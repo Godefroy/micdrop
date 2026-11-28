@@ -1,36 +1,30 @@
 ---
 title: 'Install the Micdrop Server on Node.js'
 sidebarLabel: 'Installation'
-description: 'Set up Micdrop server with WebSocket support for real-time voice conversations.'
+description: 'Add @micdrop/server, ws and your AI providers to a Node.js project, load the API keys, attach the server to Express and serve it over wss:// behind nginx.'
 order: 28
 ---
 
 # Install the Micdrop Server on Node.js
 
-Set up Micdrop server with WebSocket support for real-time voice conversations.
+The Micdrop server is a Node.js package, `@micdrop/server`, that takes one WebSocket per call and runs speech to text, the LLM and text to speech on it. You install it with the `ws` library that opens those sockets, plus one package per AI provider. The steps below go from an empty folder to a server the browser can reach in production. For the browser side, see how to [start a first call in five minutes](../getting-started).
 
-## Package Installation
-
-```bash
-npm install @micdrop/server
-```
-
-## Basic WebSocket Server
-
-Create a simple voice server using the Node.js WebSocket library:
-
-### 1. Install Dependencies
+## Install the packages
 
 ```bash
-# Install Micdrop server and WebSocket
-npm install @micdrop/server ws
-npm install -D @types/ws
-
-# Install AI providers
-npm install @micdrop/openai @micdrop/gladia @micdrop/elevenlabs
+npm install @micdrop/server ws @micdrop/openai @micdrop/gladia @micdrop/elevenlabs zod
+npm install -D typescript tsx @types/node @types/ws
 ```
 
-### 2. Create `server.ts`
+`@micdrop/server` ships CommonJS and ES module builds with its TypeScript types, so it imports the same way from either kind of project. It depends on `ws` already. Install `ws` in your own project anyway, since your code imports `WebSocketServer` from it.
+
+Each provider package declares `@micdrop/server` as a peer dependency. Keep `@micdrop/server` in your own `package.json` so that every provider shares one copy. Upgrade it along with them, since a new provider release can require a newer server.
+
+`@micdrop/openai`, `@micdrop/gemini`, `@micdrop/mistral` and `@micdrop/ai-sdk` also take `zod` 4 as a peer dependency, for the schemas of [tool calls](./tools). Drop `zod` from the command when you use none of them. This example pairs Gladia for speech to text with an OpenAI agent and ElevenLabs for the voice. Any other mix works the same way. See [what each provider package covers](../providers).
+
+## Write the server
+
+Create `server.ts`:
 
 ```typescript
 import { MicdropServer } from '@micdrop/server'
@@ -39,59 +33,117 @@ import { GladiaSTT } from '@micdrop/gladia'
 import { OpenaiAgent } from '@micdrop/openai'
 import { WebSocketServer } from 'ws'
 
-const wss = new WebSocketServer({ port: 8081 })
+const port = Number(process.env.PORT) || 8081
+const wss = new WebSocketServer({ port })
 
 wss.on('connection', (socket) => {
-  // Setup AI components
-  const agent = new OpenaiAgent({
-    apiKey: process.env.OPENAI_API_KEY || '',
-    systemPrompt: 'You are a helpful voice assistant. Keep responses concise.',
-  })
-
-  const stt = new GladiaSTT({
-    apiKey: process.env.GLADIA_API_KEY || '',
-  })
-
-  const tts = new ElevenLabsTTS({
-    apiKey: process.env.ELEVENLABS_API_KEY || '',
-    voiceId: process.env.ELEVENLABS_VOICE_ID || '',
-  })
-
-  // Create voice conversation handler
-  new MicdropServer(socket, {
+  // One MicdropServer and one set of providers per call
+  const server = new MicdropServer(socket, {
     firstMessage: 'Hello! How can I help you today?',
-    agent,
-    stt,
-    tts,
+    agent: new OpenaiAgent({
+      apiKey: process.env.OPENAI_API_KEY || '',
+      systemPrompt: 'You are a helpful voice assistant. Keep responses concise.',
+    }),
+    stt: new GladiaSTT({
+      apiKey: process.env.GLADIA_API_KEY || '',
+    }),
+    tts: new ElevenLabsTTS({
+      apiKey: process.env.ELEVENLABS_API_KEY || '',
+      voiceId: process.env.ELEVENLABS_VOICE_ID || '',
+    }),
+  })
+
+  server.on('End', ({ conversation, duration }) => {
+    console.log(`Call ended after ${duration} s, ${conversation.length} items`)
   })
 })
 
-console.log('🎤 Micdrop server running on ws://localhost:8081')
+console.log(`Micdrop server running on ws://localhost:${port}`)
 ```
 
-Of course you can use any other providers, see [AI Integrations](../providers) for more details.
+Build the providers inside the `connection` handler, because each one holds the state of a single call: the agent keeps the conversation history, the speech to text its transcription stream and the text to speech its pending audio. When the socket closes, `MicdropServer` destroys the agent, the speech to text and the text to speech it was given, then emits `End` with the conversation and the duration of the call in seconds. Listen to that event to [save the messages](./save-messages).
 
-### 3. Environment Setup
+The constructor requires an `stt` or a [realtime model](../realtime), and throws without one. `agent` and `tts` are optional. Without both, the server [only transcribes](./dictation). With an agent and no `tts`, it answers in writing.
 
-Create a `.env` file:
+## Load the API keys and run it
+
+Put the keys in a `.env` file next to `server.ts`, and keep that file out of Git:
 
 ```bash
-OPENAI_API_KEY=your_openai_api_key_here
-ELEVENLABS_API_KEY=your_elevenlabs_api_key_here
-ELEVENLABS_VOICE_ID=your_preferred_voice_id
-GLADIA_API_KEY=your_gladia_api_key_here
+OPENAI_API_KEY=your_openai_api_key
+GLADIA_API_KEY=your_gladia_api_key
+ELEVENLABS_API_KEY=your_elevenlabs_api_key
+ELEVENLABS_VOICE_ID=your_voice_id
 ```
 
-### 4. Run Server
+Node.js reads a `.env` file only when you ask it to. Pass the `--env-file` flag, available from Node.js 20.6, which `tsx` forwards to Node.js:
 
 ```bash
-# Install tsx for TypeScript execution
-npm install -g tsx
-
-# Run the server
-tsx server.ts
-
-# Or compile and run
-npx tsc server.ts
-node server.js
+npx tsx watch --env-file=.env server.ts
 ```
+
+`tsx watch` restarts the server when you save a file. That is the command the [basic example](https://github.com/Godefroy/micdrop/tree/main/examples/basic) of the Micdrop repository runs. Without `--env-file`, every key reads as an empty string and the first call fails at the first provider request.
+
+To ship JavaScript instead, compile with a `tsconfig.json` and start the output with Node.js:
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": "dist",
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "include": ["server.ts"]
+}
+```
+
+```bash
+npx tsc
+node --env-file=.env dist/server.js
+```
+
+On a host that injects the environment variables itself, start the server with `node dist/server.js`.
+
+## Attach it to an existing HTTP server
+
+The server in `server.ts` opens its own port. When your application already runs an HTTP server, for instance an Express app, hand that server to `WebSocketServer` with a path for the calls. The calls then share the port, the TLS certificate and the domain of your API:
+
+```typescript
+import express from 'express'
+import { WebSocketServer } from 'ws'
+
+const app = express()
+app.get('/health', (req, res) => res.send('ok'))
+
+const httpServer = app.listen(8081)
+const wss = new WebSocketServer({ server: httpServer, path: '/call' })
+
+wss.on('connection', (socket) => {
+  // new MicdropServer(socket, { ... }) as above
+})
+```
+
+The browser then connects to `ws://localhost:8081/call`. Fastify and NestJS each have their own WebSocket layer, which hands `MicdropServer` the `ws` socket it expects. You can accept the calls [on a Fastify route](./with-fastify) or [in a NestJS gateway](./with-nestjs).
+
+Anyone who knows the URL can open a call and spend your provider credits. [Check a token in the first message of the call](./auth-and-parameters) before you create the providers.
+
+## Serve it in production
+
+A page served over HTTPS can only open a WebSocket over TLS, so the client connects to `wss://`. Browsers also give microphone access only to HTTPS pages and to `localhost`. In practice, Node.js listens on plain `ws://` behind a reverse proxy that holds the certificate. With nginx, forward the upgrade headers on the call path:
+
+```nginx
+location /call {
+  proxy_pass http://localhost:8081;
+  proxy_http_version 1.1;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection "upgrade";
+  proxy_read_timeout 3600s;
+}
+```
+
+nginx closes a proxied connection after 60 seconds without data by default. The browser sends audio only while the user speaks, so nginx can cut the call during a long silence. With `proxy_read_timeout 3600s`, the call stays open through an hour without data.
+
+Every call keeps its socket open on one Node.js process for its whole duration. When you run several instances behind a load balancer, a call stays on the instance that accepted it, so restarting that instance cuts the calls it holds. Once the client has reconnected on its own, you can [resume the conversation](./resume-conversation) on the new connection.
