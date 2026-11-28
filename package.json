@@ -9,7 +9,8 @@
     "e2e"
   ],
   "scripts": {
-    "build": "pnpm build:server && pnpm build:client && pnpm build:web && concurrently -n \"ai-sdk,cartesia,elevenlabs,gemini,gladia,gradium,kokoro,mistral,openai,phonon,piper,pocket-tts,qwen-tts,react,react-native,smart-turn,typesafe,whisper\" -c \"blue,green,yellow,red,magenta,white,cyan,red,green,blue,cyan,magenta,yellow,green,red,blue,magenta\" \"pnpm --filter ai-sdk build\" \"pnpm --filter cartesia build\" \"pnpm --filter elevenlabs build\" \"pnpm --filter gemini build\" \"pnpm --filter gladia build\" \"pnpm --filter gradium build\" \"pnpm --filter kokoro build\" \"pnpm --filter mistral build\" \"pnpm --filter openai build\" \"pnpm --filter phonon build\" \"pnpm --filter piper build\" \"pnpm --filter pocket-tts build\" \"pnpm --filter qwen-tts build\" \"pnpm --filter react build\" \"pnpm --filter @micdrop/react-native build\" \"pnpm --filter smart-turn build\" \"pnpm --filter typesafe build\" \"pnpm --filter whisper build\"",
+    "build": "pnpm build:vad && pnpm build:server && pnpm build:client && pnpm build:web && concurrently -n \"ai-sdk,cartesia,elevenlabs,gemini,gladia,gradium,kokoro,mistral,openai,phonon,piper,pocket-tts,qwen-tts,react,react-native,smart-turn,telephony,typesafe,webrtc,whisper\" -c \"blue,green,yellow,red,magenta,white,cyan,red,green,blue,cyan,magenta,yellow,green,red,blue,yellow,magenta,cyan,green\" \"pnpm --filter ai-sdk build\" \"pnpm --filter cartesia build\" \"pnpm --filter elevenlabs build\" \"pnpm --filter gemini build\" \"pnpm --filter gladia build\" \"pnpm --filter gradium build\" \"pnpm --filter kokoro build\" \"pnpm --filter mistral build\" \"pnpm --filter openai build\" \"pnpm --filter phonon build\" \"pnpm --filter piper build\" \"pnpm --filter pocket-tts build\" \"pnpm --filter qwen-tts build\" \"pnpm --filter react build\" \"pnpm --filter @micdrop/react-native build\" \"pnpm --filter smart-turn build\" \"pnpm --filter @micdrop/telephony build\" \"pnpm --filter typesafe build\" \"pnpm --filter @micdrop/webrtc build\" \"pnpm --filter whisper build\"",
+    "build:vad": "pnpm --filter @micdrop/vad build",
     "build:server": "pnpm --filter server build",
     "build:client": "pnpm --filter client build",
     "build:web": "pnpm --filter @micdrop/web build",
@@ -17,10 +18,12 @@
     "build:website": "pnpm --filter @micdrop/website build",
     "clean": "pnpm -r clean",
     "dev:website": "pnpm --filter @micdrop/website dev",
-    "dev:main": "concurrently -n \"server,client,web,smart-turn,react\" -c \"blue,green,cyan,magenta,yellow\" \"pnpm --filter server dev\" \"pnpm --filter client dev\" \"pnpm --filter @micdrop/web dev\" \"pnpm --filter smart-turn dev\" \"pnpm --filter react dev\"",
+    "dev:main": "concurrently -n \"vad,server,client,web,smart-turn,react\" -c \"white,blue,green,cyan,magenta,yellow\" \"pnpm --filter @micdrop/vad dev\" \"pnpm --filter server dev\" \"pnpm --filter client dev\" \"pnpm --filter @micdrop/web dev\" \"pnpm --filter smart-turn dev\" \"pnpm --filter react dev\"",
     "dev:basic": "pnpm --filter @micdrop/basic dev",
     "dev:dictation": "pnpm --filter @micdrop/dictation dev",
     "dev:advanced": "pnpm --filter @micdrop/advanced dev",
+    "dev:webrtc": "pnpm --filter @micdrop/webrtc-example dev",
+    "dev:phone": "pnpm --filter @micdrop/phone-example dev",
     "dev:react-native": "pnpm --filter @micdrop/react-native-example dev",
     "dev:world": "pnpm --filter @micdrop/demo-world dev",
     "dev:support": "pnpm --filter @micdrop/demo-support dev",
@@ -29,7 +32,7 @@
     "dev:twenty-questions": "pnpm --filter @micdrop/demo-twenty-questions dev",
     "dev:storyteller": "pnpm --filter @micdrop/demo-storyteller dev",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "test": "pnpm --filter @micdrop/client --filter @micdrop/gemini --filter @micdrop/mistral --filter @micdrop/server --filter @micdrop/smart-turn test",
+    "test": "pnpm --filter @micdrop/vad --filter @micdrop/client --filter @micdrop/gemini --filter @micdrop/mistral --filter @micdrop/server --filter @micdrop/smart-turn --filter @micdrop/telephony --filter @micdrop/webrtc test",
     "test:e2e": "pnpm --filter @micdrop/e2e test"
   },
   "devDependencies": {

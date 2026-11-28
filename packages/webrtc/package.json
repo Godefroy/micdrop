@@ -1,0 +1,84 @@
+{
+  "name": "@micdrop/webrtc",
+  "version": "0.1.0",
+  "description": "🖐️🎤 Micdrop: voice conversations with AI over WebRTC, in the browser, on a phone and on a Node server",
+  "author": "Godefroy de Compreignac",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Godefroy/micdrop.git",
+    "directory": "packages/webrtc"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "webrtc",
+    "voice agent",
+    "realtime",
+    "opus",
+    "voice",
+    "conversation"
+  ],
+  "dependencies": {
+    "opusscript": "^0.1.1",
+    "werift": "^0.29.0"
+  },
+  "peerDependencies": {
+    "@micdrop/client": "^3.8.0",
+    "@micdrop/server": "^2.12.0",
+    "react-native-webrtc": ">=124.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@micdrop/client": {
+      "optional": true
+    },
+    "@micdrop/server": {
+      "optional": true
+    },
+    "react-native-webrtc": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@micdrop/client": "*",
+    "@micdrop/server": "*",
+    "@micdrop/vad": "*",
+    "@types/node": "^22.19.13",
+    "react-native-webrtc": "^124.0.7",
+    "tsup": "^8.5.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    },
+    "./react-native": {
+      "types": "./dist/react-native.d.ts",
+      "import": "./dist/react-native.mjs",
+      "require": "./dist/react-native.js"
+    },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "import": "./dist/server/index.mjs",
+      "require": "./dist/server/index.js"
+    }
+  }
+}

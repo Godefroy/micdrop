@@ -33,7 +33,13 @@ export function ControlButton({
       ]}
     >
       <Text style={styles.icon}>{icon}</Text>
-      <Text style={[styles.label, active && styles.labelActive]}>{label}</Text>
+      <Text
+        adjustsFontSizeToFit
+        numberOfLines={1}
+        style={[styles.label, active && styles.labelActive]}
+      >
+        {label}
+      </Text>
     </Pressable>
   )
 }

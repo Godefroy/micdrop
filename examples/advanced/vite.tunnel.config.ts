@@ -25,6 +25,7 @@ export default mergeConfig(
       allowedHosts: ['.trycloudflare.com'],
       proxy: {
         '/providers': 'http://localhost:8081',
+        '/webrtc': 'http://localhost:8081',
         '/call': { target: 'ws://localhost:8081', ws: true },
       },
     },

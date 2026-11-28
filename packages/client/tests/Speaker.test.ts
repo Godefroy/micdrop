@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { beforeEach, describe, it } from 'node:test'
 import { SpeakerController } from '../src/audio/Speaker'
-import { MultipleVAD } from '../src/audio/vad/MultipleVAD'
-import { VADStatus } from '../src/audio/vad/VAD'
-import { VolumeVAD } from '../src/audio/vad/VolumeVAD'
+import { MultipleVAD } from '@micdrop/vad'
+import { VADStatus } from '@micdrop/vad'
+import { VolumeVAD } from '@micdrop/vad'
 import { FakeMicSource, FakeSpeakerDriver } from './fakes'
 
 describe('Speaker', () => {

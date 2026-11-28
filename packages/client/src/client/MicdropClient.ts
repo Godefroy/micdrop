@@ -1,15 +1,25 @@
 import { EventEmitter } from 'eventemitter3'
-import { ECHO_TAIL, Mic, MicRecorder, Speaker, VAD, VADConfig } from '../audio'
-import { pcm16ToArrayBuffer } from '../audio/pcm'
+import {
+  ECHO_TAIL,
+  MicdropStorageKeys,
+  MicRecorder,
+  storage,
+  VAD,
+  VADConfig,
+} from '@micdrop/vad'
+import { Mic, Speaker } from '../audio'
 import { MicdropDevice } from '../audio/types'
-import { MicdropStorageKeys, storage } from '../storage'
+import {
+  MicdropCloseEvent,
+  MicdropClientTransport,
+  MicdropClientTransportFactory,
+  MicdropServerMessage,
+  WebSocketClientTransport,
+} from '../transport'
 import {
   MicdropClassification,
-  DEFAULT_SAMPLE_RATE,
-  MicdropClientCommands,
   MicdropConversation,
   MicdropConversationItem,
-  MicdropServerCommands,
   MicdropToolCall,
   TurnDetector,
 } from '../types'
@@ -18,7 +28,6 @@ import {
   isRecoverableError,
   MicdropClientError,
   MicdropClientErrorCode,
-  WSCloseEvent,
 } from './MicdropClientError'
 import { EchoGuard, EchoStage } from './EchoGuard'
 
@@ -42,7 +51,13 @@ export interface MicdropReconnectOptions {
 }
 
 export interface MicdropOptions {
+  /** Address of the server, for the WebSocket transport */
   url?: string
+  /**
+   * Creates what carries the call, a new one for each connection attempt.
+   * Leaving it out uses a WebSocket to `url`.
+   */
+  transport?: MicdropClientTransportFactory
   params?: Record<string, any>
   vad?: VADConfig
   /**
@@ -53,6 +68,13 @@ export interface MicdropOptions {
   turnDetector?: TurnDetector
   /** How long a turn may stay open after the detector asked to wait */
   turnMaxWait?: number
+  /**
+   * Says the server finds the turns, given `vad` in its config. The
+   * microphone then streams from the start and no VAD runs in the client.
+   * A server that does not announce `ServerTurns` gets the turns of the
+   * client VAD all the same.
+   */
+  serverTurns?: boolean
   /**
    * Keeps the user from interrupting the assistant, whose voice they cannot
    * speak over. Forced on when the microphone has no echo cancellation, and
@@ -115,10 +137,11 @@ export interface MicdropState {
   error: MicdropClientError | undefined
 }
 
-const DEFAULT_RECONNECT_OPTIONS: Required<MicdropReconnectOptions> = {
+const DEFAULT_RECONNECT_OPTIONS: Required<
+  Omit<MicdropReconnectOptions, 'connectionTimeout'>
+> = {
   maxAttempts: Infinity,
   delayMs: 1000,
-  connectionTimeout: 5000,
 }
 
 export class MicdropClient
@@ -132,12 +155,17 @@ export class MicdropClient
   public speakerDevices: MicdropDevice[] = []
   public micDevices: MicdropDevice[] = []
 
-  private ws?: WebSocket
+  private transport?: MicdropClientTransport
   private startTime = 0
   private lastNotifiedState = this.state
   private _isProcessing = false
-  // Rate of the assistant voice, announced by the server whenever it changes
-  private assistantSampleRate = DEFAULT_SAMPLE_RATE
+  // What the transport was last told about the microphone
+  private lastMicMuted = false
+  // The server detects the turns, and says when the user speaks
+  private serverTurns = false
+  // Told by the options, until the first message of the server says otherwise
+  private expectsServerTurns = false
+  private serverUserSpeaking = false
   private _isMuted = false
   private _isPaused = false
   // The call as start() and the connection leave it. The public status also
@@ -220,12 +248,43 @@ export class MicdropClient
     )
   }
 
-  get isWSStarted(): boolean {
-    return this.ws?.readyState === 1 // WebSocket.OPEN
+  /** Whether the connection to the server is open */
+  get isConnected(): boolean {
+    return this.transport?.isOpen ?? false
   }
 
+  /** Whether the connection to the server is being opened */
+  get isConnecting(): boolean {
+    return this.transport?.isConnecting ?? false
+  }
+
+  /** @deprecated Use `isConnected`, which holds whatever the transport */
+  get isWSStarted(): boolean {
+    return this.isConnected
+  }
+
+  /** @deprecated Use `isConnecting`, which holds whatever the transport */
   get isWSStarting(): boolean {
-    return this.ws?.readyState === 0 // WebSocket.CONNECTING
+    return this.isConnecting
+  }
+
+  /**
+   * Whether the microphone should stay quiet. Read from the flags set at once,
+   * since a VAD can take a moment to pause, and a transport that carries the
+   * microphone must hear of it right away.
+   */
+  private get isMicGated(): boolean {
+    return (
+      this.isMuted ||
+      this.isPaused ||
+      this.isMicMuted ||
+      (this.isInterruptionDisabled && Speaker.isPlaying)
+    )
+  }
+
+  /** Whether the server detects the turns of the user, see `ServerTurns` */
+  get isServerTurns(): boolean {
+    return this.serverTurns
   }
 
   get isMicStarted(): boolean {
@@ -233,10 +292,11 @@ export class MicdropClient
   }
 
   get isMicMuted(): boolean {
-    return this.vad?.isPaused ?? false
+    return this.micRecorder?.isPaused ?? false
   }
 
   get isUserSpeaking(): boolean {
+    if (this.serverTurns) return this.serverUserSpeaking
     return this.micRecorder?.state.isSpeaking ?? false
   }
 
@@ -301,6 +361,7 @@ export class MicdropClient
     this.cancelPendingStop()
     this.error = undefined
     this.options = { ...this.options, ...options }
+    this.expectsServerTurns = !!this.options.serverTurns
 
     // Reset state
     this.startTime = Date.now()
@@ -321,7 +382,7 @@ export class MicdropClient
       }
       // Stopped while the microphone was opening
       if (this.callStatus !== 'starting') return
-      this.openWS()
+      this.connect()
     } catch (error) {
       // A refused microphone has already stopped the call and said why
       if ((this.callStatus as MicdropStatus) !== 'stopped') {
@@ -331,8 +392,8 @@ export class MicdropClient
       throw error
     }
 
-    // Already connected, the socket was kept from a previous start
-    if (this.isWSStarted) {
+    // Already connected, the connection was kept from a previous start
+    if (this.isConnected) {
       this.callStatus = 'started'
       this.notifyStateChange()
     }
@@ -348,10 +409,9 @@ export class MicdropClient
     this.clearReconnectTimer()
 
     try {
-      // Stop websocket
-      this.stopWS()
+      this.disconnect()
     } catch (error) {
-      console.error('[MicdropClient] Error stopping WebSocket', error)
+      console.error('[MicdropClient] Error closing the connection', error)
     }
 
     // Stop speaker, before the microphone releases the audio session
@@ -367,6 +427,10 @@ export class MicdropClient
     } catch (error) {
       console.error('[MicdropClient] Error stopping microphone', error)
     }
+
+    // Out of a call, the microphone finds its own turns again
+    this.expectsServerTurns = false
+    this.setServerTurns(false)
   }
 
   /** The assistant prepares or speaks an answer */
@@ -410,14 +474,14 @@ export class MicdropClient
   }
 
   mute = () => {
-    this.vad?.pause()
+    this.micRecorder?.pause()
     this._isMuted = true
     this.notifyStateChange()
   }
 
   unmute = () => {
     if (!this.isPaused && !(this.isInterruptionDisabled && Speaker.isPlaying)) {
-      this.vad?.resume()
+      this.micRecorder?.resume()
     }
     this._isMuted = false
     this.notifyStateChange()
@@ -425,18 +489,18 @@ export class MicdropClient
 
   pause = () => {
     if (this.isPaused) return
-    this.vad?.pause()
+    this.micRecorder?.pause()
     this._isPaused = true
     this._isProcessing = false
     this.notifyStateChange()
     Speaker.stopAudio()
-    this.ws?.send(MicdropClientCommands.Mute)
+    this.transport?.send({ type: 'Mute' })
   }
 
   resume = () => {
     if (!this.isPaused) return
     if (!this.isMuted) {
-      this.vad?.resume()
+      this.micRecorder?.resume()
     }
     this._isPaused = false
     this.notifyStateChange()
@@ -481,14 +545,15 @@ export class MicdropClient
 
         // Send chunk of user speech to server
         this.micRecorder.on('Chunk', (chunk) => {
+          if (this.transport?.sendsMic) return
           this.log('User audio chunk', chunk.length)
-          this.ws?.send(pcm16ToArrayBuffer(chunk))
+          this.transport?.sendAudio(chunk)
         })
 
         // Notify server that user started speaking
-        this.micRecorder.on('StartSpeaking', () => {
+        this.micRecorder.on('StartSpeaking', (preroll) => {
           this.log('User start speaking')
-          this.ws?.send(MicdropClientCommands.StartSpeaking)
+          this.transport?.send({ type: 'StartSpeaking', preroll })
           // Interruption
           this.partialAssistantMessage = ''
           this._isProcessing = false
@@ -499,13 +564,17 @@ export class MicdropClient
         // Notify server that user speech is complete
         this.micRecorder.on('StopSpeaking', () => {
           this.log('User stop speaking')
-          this.ws?.send(MicdropClientCommands.StopSpeaking)
-          if (this.isWSStarted) {
+          this.transport?.send({ type: 'StopSpeaking' })
+          if (this.isConnected) {
             this._isProcessing = true
           }
           this.notifyStateChange()
         })
       }
+
+      // A device change during a call keeps streaming to the server, and a
+      // call that expects the server to find the turns runs no VAD at all
+      this.micRecorder.setStreaming(this.isStreamingMic)
 
       // Start microphone, on the input chosen last time when none is given
       const deviceId =
@@ -604,46 +673,60 @@ export class MicdropClient
   /**
    * Opens the connection, unless one is already open or opening.
    *
-   * The socket answers through handlers bound to it, so one left behind by a
-   * stop or a reconnection never acts on the call that followed.
+   * The transport answers through handlers bound to it, so one left behind by
+   * a stop or a reconnection never acts on the call that followed.
    */
-  private openWS() {
-    if (this.ws) {
-      this.log('WebSocket is already started')
+  private connect() {
+    if (this.transport) {
+      this.log('Already connected')
       return
     }
     if (!this.isMicStarted) {
       throw new MicdropClientError(MicdropClientErrorCode.Mic)
     }
-    if (!this.options.url) {
-      throw new MicdropClientError(MicdropClientErrorCode.MissingUrl)
-    }
-
-    const ws = new WebSocket(this.options.url)
-    ws.binaryType = 'arraybuffer'
-    this.ws = ws
-    // A new connection is a new server, which starts from the default rate
-    this.assistantSampleRate = DEFAULT_SAMPLE_RATE
+    const transport = this.createTransport()
+    this.transport = transport
+    this.lastMicMuted = this.isMicGated
+    transport.setMicMuted(this.lastMicMuted)
+    // A new connection is a new server, which says again who finds the turns
+    this.expectsServerTurns = !!this.options.serverTurns
+    this.setServerTurns(false)
     this.notifyStateChange()
 
-    const isCurrent = () => this.ws === ws
-    ws.onopen = () => isCurrent() && this.onWSOpen()
-    ws.onmessage = (event) => isCurrent() && this.onWSMessage(event)
-    ws.onclose = (event) => isCurrent() && this.onWSClose(event)
-    ws.onerror = () => isCurrent() && this.onWSError()
+    const isCurrent = () => this.transport === transport
+    transport.on('Open', () => isCurrent() && this.onTransportOpen())
+    transport.on('Message', (message) => {
+      if (isCurrent()) this.onTransportMessage(message)
+    })
+    transport.on('Audio', (pcm, sampleRate) => {
+      if (isCurrent()) this.onAssistantAudio(pcm, sampleRate)
+    })
+    transport.on('Close', (event) => isCurrent() && this.onTransportClose(event))
+    transport.on('Error', () => isCurrent() && this.onTransportError())
+    transport.connect(this.options.params)
 
     // Connection timeout
     this.connectionTimer = setTimeout(() => {
       this.connectionTimer = undefined
-      if (isCurrent() && ws.readyState === 0) {
-        this.log('WebSocket connection timeout')
-        ws.close()
+      if (isCurrent() && !transport.isOpen) {
+        this.log('Connection timeout')
+        // As a browser reports a socket that never opened
+        this.disconnect()
+        this.onTransportClose({ code: 1006, reason: 'Connection timeout' })
       }
-    }, this.options.reconnect?.connectionTimeout ?? DEFAULT_RECONNECT_OPTIONS.connectionTimeout)
+    }, this.options.reconnect?.connectionTimeout ?? transport.connectionTimeout)
   }
 
-  private onWSOpen = () => {
-    this.log('WebSocket opened')
+  private createTransport(): MicdropClientTransport {
+    if (this.options.transport) return this.options.transport()
+    if (!this.options.url) {
+      throw new MicdropClientError(MicdropClientErrorCode.MissingUrl)
+    }
+    return new WebSocketClientTransport(this.options.url)
+  }
+
+  private onTransportOpen = () => {
+    this.log('Connected')
     if (this.connectionTimer) {
       clearTimeout(this.connectionTimer)
       this.connectionTimer = undefined
@@ -653,112 +736,109 @@ export class MicdropClient
     this.error = undefined
     this.notifyStateChange()
 
-    // Send params
-    if (this.options.params) {
-      this.ws?.send(JSON.stringify(this.options.params))
-    }
-
     // Resume VAD if we paused while offline
     if (!this.isPaused && !this.isMuted) {
-      this.vad?.resume?.()
+      this.micRecorder?.resume()
     }
   }
 
-  private onWSMessage = (event: MessageEvent) => {
-    const data = event.data
+  private onAssistantAudio(pcm: Int16Array, sampleRate: number) {
+    this.log('Received audio', pcm.byteLength)
+    if (this.isPaused || this.isUserSpeaking) return
+    Speaker.playAudio(pcm, sampleRate)
+    this._isProcessing = false
+    this.notifyStateChange()
+  }
 
-    if (data instanceof ArrayBuffer) {
-      // Received assistant speech
-      this.log('Received audio', data.byteLength)
-      if (this.isPaused || this.isUserSpeaking) return
-      Speaker.playAudio(new Int16Array(data), this.assistantSampleRate)
-      this._isProcessing = false
-      this.notifyStateChange()
-      return
+  private onTransportMessage = (message: MicdropServerMessage) => {
+    this.log('Received message:', message.type)
+
+    // A server that finds the turns says so before anything else
+    if (
+      this.expectsServerTurns &&
+      message.type !== 'ServerTurns' &&
+      message.type !== 'SampleRate'
+    ) {
+      this.log('The server leaves the turns to the client')
+      this.expectsServerTurns = false
+      this.setServerTurns(false)
     }
 
-    if (typeof data !== 'string') {
-      console.warn(`[MicdropClient] Unknown message type: ${data}`)
-      return
-    }
-
-    this.log('Received message:', data)
-
-    if (data.startsWith(MicdropServerCommands.SampleRate)) {
-      // The audio that follows comes at another rate
-      const sampleRate = Number(
-        data.substring(MicdropServerCommands.SampleRate.length + 1)
-      )
-      if (Number.isFinite(sampleRate) && sampleRate > 0) {
-        this.assistantSampleRate = sampleRate
-      } else {
-        console.error('[MicdropClient] Invalid sample rate:', data)
-      }
-      return
-    }
-
-    if (data.startsWith(MicdropServerCommands.Message)) {
-      // Received user/assistant message
-      try {
-        const message = JSON.parse(
-          data.substring(MicdropServerCommands.Message.length + 1)
-        )
-        this.addMessage(message)
-      } catch (error) {
-        console.error('[MicdropClient] Error parsing message:', data, error)
-      }
-    } else if (data.startsWith(MicdropServerCommands.PartialAssistantMessage)) {
-      // The answer is still being written
-      this.setPartialAssistantMessage(data)
-    } else if (data === MicdropServerCommands.EndCall) {
-      // Call ended
-      this.emit('EndCall')
-    } else if (data === MicdropServerCommands.SkipAnswer) {
-      // Answer was skipped, listen again
-      this.partialAssistantMessage = ''
-      this._isProcessing = false
-      this.notifyStateChange()
-    } else if (data === MicdropServerCommands.CancelLastUserMessage) {
-      // Remove last user message if aborted
-      const lastMessage = this.conversation
-        .map((message) => message.role)
-        .lastIndexOf('user')
-      if (lastMessage !== -1) {
-        this.conversation = this.conversation.filter(
-          (_, index) => index !== lastMessage
-        )
+    switch (message.type) {
+      case 'Message':
+        this.addMessage(message.message)
+        break
+      case 'PartialAssistantMessage':
+        this.setPartialAssistantMessage(message.content)
+        break
+      case 'EndCall':
+        this.emit('EndCall')
+        break
+      case 'SkipAnswer':
+        // Answer was skipped, listen again
+        this.partialAssistantMessage = ''
         this._isProcessing = false
         this.notifyStateChange()
+        break
+      case 'CancelLastUserMessage': {
+        // Remove last user message if aborted
+        const lastMessage = this.conversation
+          .map((item) => item.role)
+          .lastIndexOf('user')
+        if (lastMessage !== -1) {
+          this.conversation = this.conversation.filter(
+            (_, index) => index !== lastMessage
+          )
+          this._isProcessing = false
+          this.notifyStateChange()
+        }
+        break
       }
-    } else if (data.startsWith(MicdropServerCommands.ToolCall)) {
-      // Received tool call information
-      try {
-        const toolCall = JSON.parse(
-          data.substring(MicdropServerCommands.ToolCall.length + 1)
-        )
-        this.emit('ToolCall', toolCall)
-      } catch (error) {
-        console.error('[MicdropClient] Error parsing tool call:', data, error)
-      }
-    } else if (data.startsWith(MicdropServerCommands.Classification)) {
-      // Received what the classifier made of the user turn
-      try {
-        const classification = JSON.parse(
-          data.substring(MicdropServerCommands.Classification.length + 1)
-        )
-        this.emit('Classification', classification)
-      } catch (error) {
-        console.error(
-          '[MicdropClient] Error parsing classification:',
-          data,
-          error
-        )
-      }
+      case 'ToolCall':
+        this.emit('ToolCall', message.toolCall)
+        break
+      case 'Classification':
+        this.emit('Classification', message.classification)
+        break
+      case 'ServerTurns':
+        this.log('The server detects the turns')
+        this.expectsServerTurns = false
+        this.setServerTurns(true)
+        this.notifyStateChange()
+        break
+      case 'UserStartSpeaking':
+        // The server heard the user, over the assistant included
+        this.serverUserSpeaking = true
+        this.partialAssistantMessage = ''
+        this._isProcessing = false
+        this.notifyStateChange()
+        Speaker.stopAudio()
+        break
+      case 'UserStopSpeaking':
+        this.serverUserSpeaking = false
+        this._isProcessing = true
+        this.notifyStateChange()
+        break
     }
   }
 
-  private onWSClose = (event: WSCloseEvent) => {
-    this.log('WebSocket closed', event?.code, event?.reason)
+  /** Streams the whole microphone when the server finds the turns */
+  private setServerTurns(serverTurns: boolean) {
+    this.serverTurns = serverTurns
+    this.serverUserSpeaking = false
+    this.micRecorder?.setStreaming(this.isStreamingMic)
+  }
+
+  /**
+   * Whether the microphone streams whole: the server found the turns, or is
+   * expected to until it says otherwise
+   */
+  private get isStreamingMic(): boolean {
+    return this.serverTurns || this.expectsServerTurns
+  }
+
+  private onTransportClose = (event: MicdropCloseEvent) => {
+    this.log('Connection closed', event?.code, event?.reason)
     const error = getClientErrorFromWSCloseEvent(event ?? {})
     if (error) {
       this.setError(error)
@@ -770,33 +850,32 @@ export class MicdropClient
 
     if (canReconnect) {
       this.callStatus = 'reconnecting'
-      this.stopWS()
+      this.disconnect()
       this.scheduleReconnect(config)
     } else {
       this.stop()
     }
   }
 
-  private onWSError = () => {
+  private onTransportError = () => {
     this.setError(new MicdropClientError(MicdropClientErrorCode.Connection))
   }
 
-  private stopWS() {
+  private disconnect() {
     if (this.connectionTimer) {
       clearTimeout(this.connectionTimer)
       this.connectionTimer = undefined
     }
-    const ws = this.ws
-    if (!ws) return
+    const transport = this.transport
+    if (!transport) return
     // Forgotten before it closes, so its close event finds nobody to act on
-    this.ws = undefined
-    if (ws.readyState === 1 || ws.readyState === 0) {
-      ws.close()
-    }
+    this.transport = undefined
+    transport.close()
+    transport.removeAllListeners()
     this.notifyStateChange()
   }
 
-  private scheduleReconnect(config: Required<MicdropReconnectOptions>) {
+  private scheduleReconnect(config: typeof DEFAULT_RECONNECT_OPTIONS) {
     if (this.callStatus !== 'reconnecting') return
     if (this.reconnectAttempt >= config.maxAttempts) {
       this.stop()
@@ -811,7 +890,7 @@ export class MicdropClient
 
     // Pause VAD while offline to avoid capturing audio that cannot be sent
     if (!this.isPaused && !this.isMuted) {
-      this.vad?.pause?.()
+      this.micRecorder?.pause()
     }
 
     this.clearReconnectTimer()
@@ -820,7 +899,7 @@ export class MicdropClient
       // Stopped meanwhile
       if (this.callStatus !== 'reconnecting') return
       try {
-        this.openWS()
+        this.connect()
       } catch (error) {
         // Nothing a new attempt would change, a bad address for instance
         this.setError(toClientError(error))
@@ -838,14 +917,17 @@ export class MicdropClient
   private onSpeakerStartPlaying = () => {
     this.log('Speaker started')
     // A speaker test before the call says nothing about the call
-    if (this.isWSStarted) {
+    if (this.isConnected) {
       this.echoGuard.speakerStarted(Date.now())
+      // The answer is ready once it plays, which is all a transport playing
+      // the voice on its own track tells the client
+      this._isProcessing = false
     }
     // Interrupting relies on echo cancellation to keep the assistant out of
     // the recording. Without it, what the speaker plays is left out.
     if (this.isInterruptionDisabled) {
       this.micRecorder?.setSpeakerPlaying(true)
-      this.vad?.pause()
+      this.micRecorder?.pause()
     }
     this.notifyStateChange()
   }
@@ -857,7 +939,7 @@ export class MicdropClient
     if (this.isInterruptionDisabled) {
       setTimeout(() => {
         if (!this.isMuted) {
-          this.vad?.resume()
+          this.micRecorder?.resume()
           this.notifyStateChange()
         }
         // Wait for the echo of the speaker to die out
@@ -896,7 +978,7 @@ export class MicdropClient
     this.log('Interruptions disabled until the end of the call')
     if (Speaker.isPlaying) {
       this.micRecorder?.setSpeakerPlaying(true)
-      this.vad?.pause()
+      this.micRecorder?.pause()
     }
     this.notifyStateChange()
   }
@@ -909,15 +991,7 @@ export class MicdropClient
     this.emit('Message', message)
   }
 
-  private setPartialAssistantMessage(data: string) {
-    const command = MicdropServerCommands.PartialAssistantMessage
-    let content: string
-    try {
-      content = JSON.parse(data.substring(command.length + 1))
-    } catch (error) {
-      console.error('[MicdropClient] Error parsing partial answer:', data)
-      return
-    }
+  private setPartialAssistantMessage(content: string) {
     this.partialAssistantMessage = content
     this.emit('PartialAssistantMessage', content)
     this.notifyStateChange()
@@ -931,6 +1005,13 @@ export class MicdropClient
   }
 
   private notifyStateChange() {
+    // A transport that carries the microphone is told when to keep it quiet,
+    // as the recorder does with the chunks
+    const micMuted = this.isMicGated
+    if (micMuted !== this.lastMicMuted) {
+      this.lastMicMuted = micMuted
+      this.transport?.setMicMuted(micMuted)
+    }
     const state = this.state
     this.emit('StateChange', state, this.lastNotifiedState)
     this.lastNotifiedState = state

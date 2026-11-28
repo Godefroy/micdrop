@@ -1,3 +1,4 @@
+import type { AudioSource } from '@micdrop/vad'
 import { EventEmitter } from 'eventemitter3'
 
 /**
@@ -18,6 +19,11 @@ export interface MicEvents {
   Volume: [number]
   /** The system gained or lost an audio device */
   DeviceChange: []
+  /**
+   * The microphone records into a new media stream, after a start or a device
+   * change, for the transports that send the stream itself
+   */
+  StreamChange: []
   Error: [Error]
 }
 
@@ -25,7 +31,7 @@ export interface MicEvents {
  * What a {@link VAD} listens to. The `Mic` singleton implements it, and so can
  * any other emitter, which makes voice activity detection testable on its own.
  */
-export type MicSource = Pick<EventEmitter<MicEvents>, 'on' | 'off'>
+export type MicSource = AudioSource
 
 export interface MicDriverEvents {
   /** A batch of mono samples, in the -1..1 range, with its sample rate */
@@ -52,6 +58,14 @@ export abstract class MicDriver extends EventEmitter<MicDriverEvents> {
    * False when it is known to be off, undefined when the system does not say.
    */
   get echoCancellation(): boolean | undefined {
+    return undefined
+  }
+
+  /**
+   * The media stream being recorded, on the platforms that record into one.
+   * A WebRTC transport sends it to the server as it is.
+   */
+  get mediaStream(): MediaStream | undefined {
     return undefined
   }
 

@@ -19,6 +19,8 @@ The `MicRecorder` class is a core component that can be used in two ways:
 
 This flexibility allows you to either use the full voice conversation capabilities through `MicdropClient`, or implement your own custom audio handling using just the microphone recording features of `MicRecorder`.
 
+`MicRecorder` lives in `@micdrop/vad` with the VADs, and `@micdrop/client` still exports it. It listens to any source of samples, so the server runs the same class on the audio it receives when it [detects the turns itself](/docs/server/vad), fed by an `AudioInput`. `setStreaming(true)` makes it send everything it hears and leave the turns to someone else, which is what the client does once the server says `ServerTurns`. Its `StartSpeaking` event carries the duration of the audio heard before the turn that belongs to it, in ms.
+
 ## Features
 
 - Voice activity detection (VAD)

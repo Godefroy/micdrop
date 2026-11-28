@@ -1,4 +1,9 @@
-import { MicdropError, MicdropErrorCode, waitForParams } from '@micdrop/server'
+import {
+  MicdropError,
+  MicdropErrorCode,
+  MicdropTransport,
+  waitForParams,
+} from '@micdrop/server'
 import { WebSocket } from 'ws'
 import { z } from 'zod'
 import { CallSelection } from './providers'
@@ -13,6 +18,32 @@ const providerSelectionSchema = z.object({
   model: z.string().optional(),
   voice: z.string().optional(),
 })
+
+// A voice detector and its thresholds, as tuned in the client
+const vadSchema = z.discriminatedUnion('name', [
+  z.object({
+    name: z.literal('volume'),
+    options: z.object({ history: z.number(), threshold: z.number() }).partial(),
+  }),
+  z.object({
+    name: z.literal('silero'),
+    options: z
+      .object({
+        positiveSpeechThreshold: z.number(),
+        negativeSpeechThreshold: z.number(),
+        minSpeechFrames: z.number(),
+        redemptionFrames: z.number(),
+      })
+      .partial(),
+  }),
+])
+
+const detectionSchema = z.object({
+  vads: z.array(vadSchema).min(1),
+  smartTurn: z.object({ threshold: z.number().min(0).max(1) }).optional(),
+  maxWait: z.number().min(0).max(30000).optional(),
+})
+export type DetectionParams = z.infer<typeof detectionSchema>
 
 // Params schema for the call
 export const callParamsSchema = z.object({
@@ -35,8 +66,9 @@ export const callParamsSchema = z.object({
       say_something_later: z.boolean().optional(),
     })
     .optional(),
-  // Run Smart Turn here rather than in the browser, ticked in the client
-  smartTurn: z.boolean().optional(),
+  // The detectors to run here rather than in the browser, with the settings
+  // of the panels. Absent means the browser finds the turns.
+  detection: detectionSchema.optional(),
   // System prompt written in the client. Absent, or empty, means the default
   // one the server exposes in its catalog.
   prompt: z.string().max(10000).optional(),
@@ -57,14 +89,16 @@ export const callParamsSchema = z.object({
 export type CallParams = z.infer<typeof callParamsSchema>
 
 // Optional, only if we want to check authorization and/or get other params
-export async function checkParams(socket: WebSocket): Promise<{
+export async function checkParams(
+  transport: WebSocket | MicdropTransport
+): Promise<{
   lang: string
   selection: CallSelection
   tools: ToolSelection
-  smartTurn: boolean
+  detection?: DetectionParams
 }> {
-  // Get params from first message
-  const params = await waitForParams(socket, callParamsSchema.parse)
+  // From the first message of a WebSocket, or from the offer of a WebRTC call
+  const params = await waitForParams(transport, callParamsSchema.parse)
   if (params.authorization !== AUTHORIZATION_KEY) {
     throw new MicdropError(
       MicdropErrorCode.Unauthorized,
@@ -81,6 +115,6 @@ export async function checkParams(socket: WebSocket): Promise<{
       prompt: params.prompt,
     },
     tools: params.tools ?? {},
-    smartTurn: params.smartTurn ?? false,
+    detection: params.detection,
   }
 }

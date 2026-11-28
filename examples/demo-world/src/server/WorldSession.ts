@@ -1,9 +1,4 @@
-import {
-  Agent,
-  MicdropConversationItem,
-  MicdropServer,
-  MicdropServerCommands,
-} from '@micdrop/server'
+import { Agent, MicdropConversationItem, MicdropServer } from '@micdrop/server'
 import { ChorusMoment, pickChorus } from '../shared/chorus'
 import { Lang } from '../shared/lang'
 import {
@@ -222,7 +217,7 @@ export class WorldSession {
       if (this.agent.logger) this.log(`Answer requested by ${callSite()}`)
       if (holdsTheFloor()) {
         this.log('Refusing a second answer, she is still being heard')
-        this.server.socket?.send(MicdropServerCommands.SkipAnswer)
+        this.server.send({ type: 'SkipAnswer' })
         return
       }
       answer()
@@ -642,7 +637,7 @@ export class WorldSession {
    * first syllable coming back.
    */
   private checkIdle = () => {
-    if (this.stopped || !this.server.socket || this.busy) return
+    if (this.stopped || !this.server.transport || this.busy) return
     if (Date.now() - this.silenceFrom < 6000) return
 
     if (this.speakChorus()) return

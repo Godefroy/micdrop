@@ -1,7 +1,11 @@
 import { EventEmitter } from 'eventemitter3'
-import { pcm16ToFloat, resample } from './pcm'
+import {
+  pcm16ToFloat,
+  resample,
+  VOLUME_SAMPLE_RATE,
+  VolumeMeter,
+} from '@micdrop/vad'
 import { AudioSink, ScheduledAudio } from './types'
-import { VOLUME_SAMPLE_RATE, VolumeMeter } from './volume'
 
 // Buffer this much audio before starting a fresh playback. Providers (e.g.
 // OpenAI TTS) often deliver a small first burst then pause while generating,

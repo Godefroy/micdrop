@@ -78,7 +78,7 @@ await Micdrop.start({
 
 The client keeps these options for the next call and merges the new ones into them. A second `start()` can pass only what changes, or nothing at all with `Micdrop.start({})`.
 
-The `vad` option sets how the client [detects that the user is speaking](./vad). A `turnDetector` option can also [hold the turn open while the user hesitates](./turn-detection).
+The `vad` option sets how the client [detects that the user is speaking](./vad). A `turnDetector` option can also [hold the turn open while the user hesitates](./turn-detection). When the server finds the turns itself, `serverTurns: true` keeps the client from running any VAD, as the [server VAD page](../server/vad#the-client-follows) explains.
 
 ### Open the microphone before the call
 

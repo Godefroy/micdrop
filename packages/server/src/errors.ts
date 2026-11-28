@@ -1,4 +1,5 @@
-import WebSocket from 'ws'
+import type { WebSocket } from 'ws'
+import { isMicdropTransport, MicdropTransport } from './transport'
 
 export enum MicdropErrorCode {
   BadRequest = 4400,
@@ -15,12 +16,25 @@ export class MicdropError extends Error {
   }
 }
 
-export function handleError(socket: WebSocket, error: unknown) {
-  if (error instanceof MicdropError) {
-    socket.close(error.code, error.message)
-  } else {
-    console.error(error)
-    socket.close(1011)
+/**
+ * Ends a call that cannot go on, telling the client why when the error is a
+ * `MicdropError`. Any other error is logged and closes with 1011.
+ * @param target - The socket of the call, or its transport
+ * @param error - What went wrong
+ */
+export function handleError(
+  target: WebSocket | MicdropTransport,
+  error: unknown
+) {
+  const isMicdropError = error instanceof MicdropError
+  if (!isMicdropError) console.error(error)
+  const code = isMicdropError ? error.code : 1011
+  const reason = isMicdropError ? error.message : undefined
+
+  if (isMicdropTransport(target)) {
+    target.close(code, reason)
+    return
   }
-  socket.terminate()
+  target.close(code, reason)
+  target.terminate()
 }

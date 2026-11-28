@@ -9,8 +9,8 @@ interface DetectorCardProps {
   onToggle: (enabled: boolean) => void
   /** Switching this one off would leave the microphone deaf */
   lockedOn?: boolean
-  /** Something else is doing this job, so it cannot be switched on */
-  lockedOff?: boolean
+  /** Why the switch cannot be moved right now */
+  lockedReason?: string
   note?: string
   status?: ReactNode
   children: ReactNode
@@ -30,7 +30,7 @@ export default function DetectorCard({
   enabled,
   onToggle,
   lockedOn,
-  lockedOff,
+  lockedReason,
   note,
   status,
   children,
@@ -48,13 +48,10 @@ export default function DetectorCard({
           hideLabel
           label={`Turn ${name} ${enabled ? 'off' : 'on'}`}
           checked={enabled}
-          disabled={lockedOn || lockedOff}
+          disabled={lockedOn || !!lockedReason}
           reason={
-            lockedOn
-              ? 'Keep at least one voice detector on'
-              : lockedOff
-                ? `${name} runs on the server`
-                : undefined
+            lockedReason ??
+            (lockedOn ? 'Keep at least one voice detector on' : undefined)
           }
           onChange={onToggle}
         />

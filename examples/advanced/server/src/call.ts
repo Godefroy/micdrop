@@ -1,5 +1,14 @@
-import { handleError, Logger, MicdropServer } from '@micdrop/server'
+import {
+  handleError,
+  Logger,
+  MicdropServer,
+  MicdropTransport,
+} from '@micdrop/server'
+import { SileroVAD, VolumeVAD } from '@micdrop/vad'
+import { MicdropWebRtcOffer } from '@micdrop/webrtc'
+import { WebRtcTransport } from '@micdrop/webrtc/server'
 import { FastifyInstance } from 'fastify'
+import { WebSocket } from 'ws'
 import { checkParams } from './params'
 import {
   createProviders,
@@ -30,71 +39,107 @@ export default async (app: FastifyInstance) => {
     }
   })
 
-  app.get('/call', { websocket: true }, async (socket) => {
+  // A call over a WebSocket, the default
+  app.get('/call', { websocket: true }, (socket) => runCall(socket))
+
+  // A call over WebRTC: the browser posts its offer with the params of the
+  // call, the server answers it, and the call runs on the transport it opened
+  // https://micdrop.dev/docs/transports/webrtc
+  app.post<{ Body: MicdropWebRtcOffer }>('/webrtc', async (request, reply) => {
+    let transport: WebRtcTransport
     try {
-      const { lang, selection, tools, smartTurn } = await checkParams(socket)
-
-      // Build the providers picked in the client (see the providers folder)
-      const { agent, stt, tts, realtime, ...call } = await createProviders(
-        selection,
-        lang
-      )
-      const off = Object.entries(call.auto)
-        .filter(([, on]) => !on)
-        .map(([name]) => name)
-      const parts = realtime
-        ? `${realtime.constructor.name}, a realtime model`
-        : `${agent.constructor.name}, ${stt?.constructor.name} and ` +
-          tts?.constructor.name
-      console.log(
-        `Call in ${call.lang} with ${parts}` +
-          (off.length ? `, without ${off.join(' and ')}` : '')
-      )
-      if (selection.prompt) {
-        console.log('With the system prompt written in the client')
-      }
-
-      // Run Smart Turn here when the client asked for it
-      const turnDetector = smartTurn ? await createSmartTurn() : undefined
-      if (turnDetector) {
-        console.log('Turn detection on the server')
-      }
-
-      // Start call
-      const server = new MicdropServer(socket, {
-        // firstMessage: 'Hello!',
-        generateFirstMessage: true,
-        // A realtime model hears and speaks itself, in place of the three parts
-        ...(realtime ? { realtime } : { agent, stt, tts }),
-        turnDetector,
-        // The transcript shows the answer as the agent writes it, ahead of the
-        // voice that reads it out
-        partialMessages: true,
-      })
-
-      // Listen to End event
-      server.on('End', (call) => {
-        console.log('Call ended', call)
-      })
-
-      // Setup recorder
-      record(server)
-
-      // Add the tools ticked in the client
-      const toolNames = addTools(server, agent, tools)
-      console.log(
-        toolNames.length
-          ? `Tools: ${toolNames.join(', ')}`
-          : 'Call without any tool'
-      )
-
-      // Enable debug logs
-      server.logger = new Logger('MicdropServer')
-      agent.logger = new Logger(agent.constructor.name)
-      if (stt) stt.logger = new Logger(stt.constructor.name)
-      if (tts) tts.logger = new Logger(tts.constructor.name)
+      transport = await WebRtcTransport.accept(request.body)
     } catch (error) {
-      handleError(socket, error)
+      request.log.error(error)
+      return reply.code(400).send({ error: 'Invalid offer' })
     }
+    // The call starts once the answer is on its way, what it says meanwhile
+    // waits for the data channel to open
+    void runCall(transport)
+    return transport.answer
   })
+}
+
+/** Runs a call, whatever carries it */
+async function runCall(transport: WebSocket | MicdropTransport) {
+  try {
+    const { lang, selection, tools, detection } = await checkParams(transport)
+
+    // Build the providers picked in the client (see the providers folder)
+    const { agent, stt, tts, realtime, ...call } = await createProviders(
+      selection,
+      lang
+    )
+    const off = Object.entries(call.auto)
+      .filter(([, on]) => !on)
+      .map(([name]) => name)
+    const parts = realtime
+      ? `${realtime.constructor.name}, a realtime model`
+      : `${agent.constructor.name}, ${stt?.constructor.name} and ` +
+        tts?.constructor.name
+    console.log(
+      `Call in ${call.lang} with ${parts}` +
+        (off.length ? `, without ${off.join(' and ')}` : '')
+    )
+    if (selection.prompt) {
+      console.log('With the system prompt written in the client')
+    }
+
+    // The detectors the client left to the server, tuned as in its panels
+    const vads = detection?.vads.map((vad) =>
+      vad.name === 'volume'
+        ? new VolumeVAD(vad.options)
+        : new SileroVAD(vad.options)
+    )
+    const turnDetector = detection?.smartTurn
+      ? await createSmartTurn(detection.smartTurn)
+      : undefined
+    if (vads) {
+      const names = [...vads, ...(turnDetector ? [turnDetector] : [])]
+      console.log(
+        `Turns found on the server, with ${names.map((item) => item.constructor.name).join(', ')}`
+      )
+    }
+
+    // Start call
+    const server = new MicdropServer(transport, {
+      // firstMessage: 'Hello!',
+      generateFirstMessage: true,
+      // A realtime model hears and speaks itself, in place of the three parts
+      ...(realtime ? { realtime } : { agent, stt, tts }),
+      // The server finds the turns in the audio the client streams whole,
+      // when the client asked for it, and Smart Turn ends them
+      // https://micdrop.dev/docs/server/vad
+      vad: vads?.length === 1 ? vads[0] : vads,
+      turnDetector,
+      turnMaxWait: detection?.maxWait,
+      // The transcript shows the answer as the agent writes it, ahead of the
+      // voice that reads it out
+      partialMessages: true,
+    })
+
+    // Listen to End event
+    server.on('End', (call) => {
+      console.log('Call ended', call)
+    })
+
+    // Setup recorder
+    record(server)
+
+    // Add the tools ticked in the client
+    const toolNames = addTools(server, agent, tools)
+    console.log(
+      toolNames.length
+        ? `Tools: ${toolNames.join(', ')}`
+        : 'Call without any tool'
+    )
+
+    // Enable debug logs
+    server.logger = new Logger('MicdropServer')
+    agent.logger = new Logger(agent.constructor.name)
+    if (stt) stt.logger = new Logger(stt.constructor.name)
+    if (tts) tts.logger = new Logger(tts.constructor.name)
+  } catch (error) {
+    handleError(transport, error)
+  }
 }

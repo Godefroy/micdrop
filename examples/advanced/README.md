@@ -90,6 +90,27 @@ Reset to default, at the bottom of the card, puts the whole server side back to
 what the demo starts with: its preferred providers, its checkboxes and its
 prompt.
 
+## Transport and turns
+
+The **Transport** group picks what carries the next call. A WebSocket is the
+default. WebRTC, from [`@micdrop/webrtc`](https://micdrop.dev/docs/transports/webrtc),
+posts an offer to `/webrtc` with the params of the call, then streams the
+microphone on an Opus track and plays the assistant on the track the server
+sends back.
+
+The **Detection** panel, at the top of the browser column, picks the side the
+detectors run on. In the browser, VolumeVAD, SileroVAD and Smart Turn find each
+turn and only the speech is sent. On the server, the browser streams the
+microphone whole and the call sends the detectors switched on, with their
+thresholds, for the server to run them as it does on a phone line
+([server VAD](https://micdrop.dev/docs/server/vad)). Both settings work with
+either transport, so the four combinations can be compared on the same
+providers.
+
+A WebRTC call sends its audio straight to the machine running the server, so
+the tunnel below carries only its offer: test WebRTC on a phone from the same
+network.
+
 ## Running locally
 
 The local providers need no API key and keep everything on the machine. Whisper

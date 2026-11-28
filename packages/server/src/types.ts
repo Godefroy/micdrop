@@ -13,6 +13,15 @@ export enum MicdropServerCommands {
   ToolCall = 'ToolCall',
   Classification = 'Classification',
   SampleRate = 'SampleRate',
+  /**
+   * The server detects the turns of the user, the client streams its whole
+   * microphone and stops running its own VAD
+   */
+  ServerTurns = 'ServerTurns',
+  /** The server heard the user start speaking, over the assistant included */
+  UserStartSpeaking = 'UserStartSpeaking',
+  /** The server closed the turn of the user and prepares the answer */
+  UserStopSpeaking = 'UserStopSpeaking',
 }
 
 /**
@@ -21,28 +30,8 @@ export enum MicdropServerCommands {
  */
 export const DEFAULT_SAMPLE_RATE = 16000
 
-/**
- * Hears whether a sentence has landed, where voice activity detection only
- * hears whether someone is speaking.
- *
- * `SmartTurn` from `@micdrop/smart-turn` implements it, and so can anything
- * else, a call to a service included. Both sides of a call can hold one, the
- * client to decide when its turn ends and the server to decide when to answer.
- */
-export interface TurnDetector {
-  /**
-   * Feeds the audio received since the last call
-   * @param samples - Mono samples, in the -1..1 range
-   * @param sampleRate - Sample rate of `samples`, in Hz
-   */
-  push(samples: Float32Array, sampleRate?: number): void
-
-  /** Answers whether the turn pushed so far sounds finished */
-  predict(): Promise<{ complete: boolean }>
-
-  /** Starts a new turn, forgetting the previous one */
-  reset(): void
-}
+// Defined with the turn taking it serves, which runs on both sides of a call
+export type { TurnDetector } from '@micdrop/vad'
 
 export interface MicdropCallSummary {
   conversation: MicdropConversation

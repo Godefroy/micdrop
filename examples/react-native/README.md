@@ -2,8 +2,9 @@
 
 A [Micdrop](https://micdrop.dev) voice call on a phone: one screen with a call
 button, the conversation, two level meters, and the mute, pause and speaker
-controls. The Node server next to it is the same one the
-[basic example](../basic) uses.
+controls. The call goes over a WebSocket, or over WebRTC with a switch. The
+Node server next to it runs the same AI steps as the
+[basic example](../basic), and answers both kinds of calls.
 
 Worth reading, around 400 lines in total:
 
@@ -83,12 +84,25 @@ incoming connections, allow port 8087, or run the app on a simulator.
 A phone plugged in over USB reaches the machine through
 `adb reverse tcp:8087 tcp:8087` instead.
 
+### Over WebRTC
+
+The **WebSocket** button switches the next call to WebRTC with
+[`@micdrop/webrtc`](https://micdrop.dev/docs/transports/webrtc). The app posts
+its offer to `/call` on port 8087, and the voice then travels on Opus tracks.
+react-native-webrtc sends the microphone without handing its samples to the
+app, so the server finds the turns with Silero, loaded on onnxruntime-node.
+The **Smart turn** button stays off for these calls for the same reason.
+
+The WebRTC native module comes with its config plugin in `app.json`. Rebuild
+the app with `pnpm ios` or `pnpm android` after pulling this change.
+
 ## What it shows
 
 - Starting and stopping a call, with the microphone permission asked for you
 - The conversation, kept up to date by the client
 - Voice activity detection: the assistant stops as soon as you start talking
 - Mute, pause, and switching between the loudspeaker and the earpiece
+- The same call over WebRTC, picked with the **WebSocket** button before the call
 - Microphone and assistant levels, straight from the audio being captured and played
 
 ## Where to go next

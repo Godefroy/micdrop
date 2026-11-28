@@ -65,6 +65,10 @@ export class WebMic extends MicDriver {
     return this._deviceId
   }
 
+  get mediaStream(): MediaStream | undefined {
+    return this.state.status === 'started' ? this.state.stream : undefined
+  }
+
   // Asking for echo cancellation is not getting it: some browsers and devices
   // do without, and the settings of the track say so
   get echoCancellation(): boolean | undefined {

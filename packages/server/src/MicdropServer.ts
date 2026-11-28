@@ -1,22 +1,28 @@
+import { AudioInput, MicRecorder, VADConfig } from '@micdrop/vad'
 import { EventEmitter } from 'eventemitter3'
 import { Duplex, PassThrough, Readable, Transform } from 'stream'
-import { WebSocket } from 'ws'
+import type { WebSocket } from 'ws'
 import type { Agent } from './agent'
 import { type Classifier, turnInput } from './classifier'
 import { pcm16ToFloat32 } from './audio'
 import { Logger } from './Logger'
 import type { Realtime } from './realtime'
 import type { STT } from './stt'
+import {
+  isMicdropTransport,
+  MicdropClientMessage,
+  MicdropServerMessage,
+  MicdropTransport,
+  WebSocketTransport,
+} from './transport'
 import type { TTS } from './tts'
 import {
   DEFAULT_SAMPLE_RATE,
   MicdropAnswerMetadata,
   MicdropCallSummary,
-  MicdropClientCommands,
   MicdropConversation,
   MicdropConversationItem,
   MicdropConversationMessage,
-  MicdropServerCommands,
   TurnDetector,
 } from './types'
 
@@ -30,6 +36,16 @@ const DEFAULT_TURN_MAX_WAIT = 4000 // ms
 
 /** How long an answer waits for the classification of its turn, by default */
 const DEFAULT_CLASSIFICATION_MAX_WAIT = 1000 // ms
+
+/**
+ * How long the assistant voice has to stay quiet before an answer counts as
+ * over, when a transport hangs up after the goodbye. A synthesis pauses
+ * between two sentences, never this long.
+ */
+const ANSWER_SETTLE = 1000 // ms
+
+/** How long a hang up waits for the goodbye, whatever holds it up */
+const HANG_UP_MAX_WAIT = 30000 // ms
 
 export interface MicdropServerEvents {
   End: [MicdropCallSummary]
@@ -95,12 +111,25 @@ export interface MicdropConfig {
   partialMessages?: boolean
 
   /**
+   * Detects the turns of the user on the server, from the audio it receives,
+   * instead of leaving them to the client.
+   *
+   * A phone line needs it, since its audio comes in one continuous stream. A
+   * client over a WebSocket or WebRTC follows on its own: told `ServerTurns`,
+   * it streams its whole microphone and stops running its own VAD.
+   * `'silero'` needs the model, which `import '@micdrop/vad/node'` loads.
+   */
+  vad?: VADConfig
+
+  /**
    * Waits for the rest of the sentence when the speaker paused in the middle
    * of one, instead of answering an unfinished question.
    *
-   * Prefer running the detector in the client, which reaches the same decision
-   * without the round trip and can then close its turns sooner. This is the
-   * option for the browsers where the model has nowhere to run.
+   * With `vad`, it decides when each turn the server detects is over. Without
+   * it, the client detects the turns, and running the detector in the client
+   * reaches the same decision without the round trip and can then close its
+   * turns sooner. The server one is for the browsers where the model has
+   * nowhere to run.
    */
   turnDetector?: TurnDetector
 
@@ -162,9 +191,10 @@ export interface MicdropClassifierOptions {
 }
 
 export class MicdropServer extends EventEmitter<MicdropServerEvents> {
-  public socket: WebSocket | null = null
+  /** What carries the call, until it closes */
+  public transport: MicdropTransport | null = null
   public config: MicdropConfig | null = null
-  public logger?: Logger
+  private _logger?: Logger
 
   private startTime = Date.now()
   private lastMessageSpeeched?: MicdropConversationItem
@@ -174,9 +204,11 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   // Counts the assistant messages sent, so the partial answer of one already
   // settled is not sent after it
   private assistantMessages = 0
-  // Rate the client plays the assistant voice at, which it takes as the
-  // default until told otherwise
-  private assistantSampleRate = DEFAULT_SAMPLE_RATE
+  // When the assistant voice last went out, to tell when an answer is over
+  private lastAssistantAudioAt = 0
+  // Answers whose text is still being written
+  private openAnswers = new Set<Readable>()
+  private isHangingUp = false
 
   // Holds the conversation when no agent does, and keeps it readable once the
   // call is over and the config is gone
@@ -197,11 +229,30 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   // earlier stretch of speech is dropped rather than answering over them
   private turnRound = 0
 
-  constructor(socket: WebSocket, config: MicdropConfig) {
+  // Turns detected on the server, from the audio of the transport
+  private input?: AudioInput
+  private recorder?: MicRecorder
+  // The recorder is being restarted, what it reports on the way is dropped
+  private isResettingTurns = false
+
+  /**
+   * @param transport - What carries the call, or the socket of a client that
+   *   speaks the Micdrop protocol over a WebSocket
+   * @param config - What hears, answers and speaks
+   */
+  constructor(transport: MicdropTransport | WebSocket, config: MicdropConfig) {
     super()
-    this.socket = socket
+    this.transport = isMicdropTransport(transport)
+      ? transport
+      : new WebSocketTransport(transport)
     this.config = config
     this.log(`Call started`)
+
+    if (!config.vad && !this.transport.clientTurns) {
+      throw new Error(
+        `${this.transport.constructor.name} carries no turns: set \`vad\` in the config so the server detects them`
+      )
+    }
 
     const { realtime } = config
     if (realtime) {
@@ -229,28 +280,25 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     if (agent) {
       agent.on('Message', this.onMessageAgent)
       agent.on('CancelLastUserMessage', () =>
-        this.socket?.send(MicdropServerCommands.CancelLastUserMessage)
+        this.send({ type: 'CancelLastUserMessage' })
       )
-      agent.on('SkipAnswer', () =>
-        this.socket?.send(MicdropServerCommands.SkipAnswer)
-      )
-      agent.on('EndCall', () =>
-        this.socket?.send(MicdropServerCommands.EndCall)
-      )
+      agent.on('SkipAnswer', () => this.send({ type: 'SkipAnswer' }))
+      agent.on('EndCall', this.onEndCall)
       agent.on('ToolCall', (toolCall) =>
-        this.socket?.send(
-          `${MicdropServerCommands.ToolCall} ${JSON.stringify(toolCall)}`
-        )
+        this.send({ type: 'ToolCall', toolCall })
       )
     }
 
     // Setup classifier
     if (config.classifierOptions?.sendToClient) {
       config.classifier?.on('Classification', (classification) =>
-        this.socket?.send(
-          `${MicdropServerCommands.Classification} ${JSON.stringify(classification)}`
-        )
+        this.send({ type: 'Classification', classification })
       )
+    }
+
+    // Detect the turns here, and tell the client before anything else
+    if (config.vad) {
+      this.startServerTurns(config.vad)
     }
 
     // Assistant speaks first
@@ -259,8 +307,42 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     queueMicrotask(() => this.sendFirstMessage())
 
     // Listen to events
-    socket.on('close', this.onClose)
-    socket.on('message', this.onMessage)
+    this.transport.on('Close', this.onClose)
+    this.transport.on('Audio', this.onAudio)
+    this.transport.on('Command', this.onCommand)
+  }
+
+  /**
+   * The socket of the call, when it travels over a WebSocket
+   * @deprecated Use `transport`, which carries the call whatever it is
+   */
+  get socket(): WebSocket | null {
+    return this.transport instanceof WebSocketTransport
+      ? this.transport.socket
+      : null
+  }
+
+  get logger(): Logger | undefined {
+    return this._logger
+  }
+
+  /** Logs the call, and what carries it */
+  set logger(logger: Logger | undefined) {
+    this._logger = logger
+    if (this.transport) this.transport.logger = logger
+  }
+
+  /** Sends a message to the far end, while the call lasts */
+  send(message: MicdropServerMessage) {
+    this.transport?.send(message)
+  }
+
+  /**
+   * Ends the call now, as if the far end had left
+   * @param reason - Why, for the transports that pass it on
+   */
+  close(reason?: string) {
+    this.transport?.close(1000, reason)
   }
 
   /** Everything said so far, whether an agent or the server keeps it */
@@ -308,18 +390,18 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     this.config?.classifier?.cancel()
     this.config?.tts?.cancel()
     this.agent?.cancel()
+    // An answer cut short may never finish its text
+    this.openAnswers.clear()
     // Clear the queue
     this.operationQueue = []
   }
 
-  private onClose = (code?: number, reason?: Buffer) => {
+  private onClose = (code?: number, reason?: string) => {
     this.releaseHeldTurn()
+    this.stopServerTurns()
     if (!this.config) return
     // 1005 when the client stopped the call, 1001 when its page went away
-    this.log('Connection closed', {
-      code,
-      reason: reason?.toString() || undefined,
-    })
+    this.log('Connection closed', { code, reason })
     const duration = Math.round((Date.now() - this.startTime) / 1000)
     const conversation = this.conversation
 
@@ -337,45 +419,106 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
 
     // Unset params, keeping the conversation readable
     this.ownConversation = conversation
-    this.socket = null
+    this.transport = null
     this.config = null
   }
 
-  private onMessage = async (message: Buffer) => {
-    if (message.byteLength === 0) return
-    if (!Buffer.isBuffer(message)) {
-      this.log('Message is not a buffer')
+  private onCommand = (command: MicdropClientMessage) => {
+    // Muting stops the turn whoever detects it
+    if (command.type === 'Mute') {
+      this.onMute()
       return
     }
+    // The server hears the turns itself, a client that still sends them is
+    // one written before `ServerTurns`
+    if (this.recorder) return
+    if (command.type === 'StartSpeaking') this.onStartSpeaking()
+    else this.onStopSpeaking()
+  }
 
-    // Commands
-    if (message.byteLength < 15) {
-      const cmd = message.toString()
-      this.log(`Command: ${cmd}`)
-
-      if (cmd === MicdropClientCommands.StartSpeaking) {
-        // User started speaking
-        this.onStartSpeaking()
-      } else if (cmd === MicdropClientCommands.Mute) {
-        // User muted the call
-        this.onMute()
-      } else if (cmd === MicdropClientCommands.StopSpeaking) {
-        // User stopped speaking
-        this.onStopSpeaking()
-      }
+  private onAudio = (chunk: Buffer) => {
+    if (this.input) {
+      this.input.pushPcm16(
+        new Int16Array(chunk.buffer, chunk.byteOffset, chunk.byteLength >> 1),
+        DEFAULT_SAMPLE_RATE
+      )
+    } else if (this.currentUserStream) {
+      this.onUserAudio(chunk)
     }
+  }
 
-    // Audio chunk
-    else if (this.currentUserStream) {
-      this.onUserAudio(message)
-    }
+  /**
+   * Starts detecting the turns of the user from the audio received, with the
+   * same recorder the client runs on its microphone
+   */
+  private startServerTurns(vad: VADConfig) {
+    const config = this.config
+    if (!config) return
+    this.input = new AudioInput()
+    const recorder = new MicRecorder(
+      vad,
+      config.turnDetector,
+      config.turnMaxWait ?? DEFAULT_TURN_MAX_WAIT
+    )
+    this.recorder = recorder
+
+    recorder.on('StartSpeaking', () => {
+      if (this.isResettingTurns) return
+      this.log('User started speaking')
+      this.send({ type: 'UserStartSpeaking' })
+      this.onStartSpeaking()
+    })
+    recorder.on('Chunk', (pcm) => {
+      if (this.isResettingTurns) return
+      this.onUserAudio(Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength))
+    })
+    recorder.on('StopSpeaking', () => {
+      if (this.isResettingTurns) return
+      this.log('User stopped speaking')
+      this.send({ type: 'UserStopSpeaking' })
+      this.onStopSpeaking()
+    })
+
+    this.send({ type: 'ServerTurns' })
+    recorder.start(this.input).catch((error) => {
+      this.log('Turn detection failed to start:', error)
+    })
+  }
+
+  /** Forgets the turn under way, so a muted call starts listening anew */
+  private resetServerTurns() {
+    const recorder = this.recorder
+    const input = this.input
+    if (!recorder || !input) return
+    this.isResettingTurns = true
+    recorder.stop()
+    input.reset()
+    this.isResettingTurns = false
+    recorder.start(input).catch((error) => {
+      this.log('Turn detection failed to restart:', error)
+    })
+  }
+
+  private stopServerTurns() {
+    if (!this.recorder) return
+    this.isResettingTurns = true
+    this.recorder.stop()
+    this.recorder.removeAllListeners()
+    this.recorder = undefined
+    this.input = undefined
+  }
+
+  /** What decides when a turn detected by the client is over */
+  private get clientTurnDetector(): TurnDetector | undefined {
+    // A server that detects the turns hands its detector to the recorder
+    return this.recorder ? undefined : this.config?.turnDetector
   }
 
   private onUserAudio(chunk: Buffer) {
     this.log(`Received chunk (${chunk.byteLength} bytes)`)
     this.currentUserStream?.write(chunk)
     this.userSpeechChunks++
-    this.config?.turnDetector?.push(pcm16ToFloat32(chunk), DEFAULT_SAMPLE_RATE)
+    this.clientTurnDetector?.push(pcm16ToFloat32(chunk), DEFAULT_SAMPLE_RATE)
     this.emit('UserAudio', chunk)
   }
 
@@ -386,7 +529,11 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     this.currentUserStream?.end()
     this.currentUserStream = undefined
     this.cancel()
+    // A paused client stops playing, so does the far end of a transport that
+    // buffers the voice
+    this.transport?.clearAudio()
     this.config?.realtime?.discardTurn()
+    this.resetServerTurns()
   }
 
   private onStartSpeaking() {
@@ -395,8 +542,10 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     this.userSpeechChunks = 0
     this.currentUserStream?.end()
     this.currentUserStream = new PassThrough()
-    this.config.turnDetector?.reset()
+    this.clientTurnDetector?.reset()
     this.turnComplete = undefined
+    // What the far end still holds of the previous answer goes
+    this.transport?.clearAudio()
     // The rest of the sentence is arriving, so the deadline can go
     this.releaseHeldTurn()
     if (this.config.realtime) {
@@ -417,7 +566,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
 
     // If user is not speaking or no chunks were received, skip
     if (hasNoUserSpeech) {
-      this.socket?.send(MicdropServerCommands.SkipAnswer)
+      this.send({ type: 'SkipAnswer' })
       return
     }
 
@@ -444,7 +593,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   }
 
   private async predictTurnComplete(): Promise<boolean> {
-    const detector = this.config?.turnDetector
+    const detector = this.clientTurnDetector
     if (!detector) return true
     try {
       const { complete } = await detector.predict()
@@ -464,7 +613,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     if (round !== this.turnRound || !this.config) return
     if (!complete) {
       this.log('Waiting for the rest of the sentence')
-      this.socket?.send(MicdropServerCommands.SkipAnswer)
+      this.send({ type: 'SkipAnswer' })
       this.holdTurn()
       return
     }
@@ -512,7 +661,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
 
     // Skip answer if transcript is empty
     if (transcript === '') {
-      this.socket?.send(MicdropServerCommands.SkipAnswer)
+      this.send({ type: 'SkipAnswer' })
       return
     }
 
@@ -527,23 +676,55 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   }
 
   private onAssistantAudio = (audio: Buffer) => {
-    if (!this.socket) return
+    if (!this.transport) return
 
-    // Audio goes out at the rate it was produced, the client resamples it
-    // once to its own output. The rate can change during a call, when a
-    // FallbackTTS moves on to a provider speaking at another one, so it is
-    // read with every chunk and announced before the first chunk at a new one.
+    // The rate can change during a call, when a FallbackTTS moves on to a
+    // provider speaking at another one, so it is read with every chunk
     const source = this.config?.realtime ?? this.config?.tts
     const sampleRate = source?.sampleRate ?? DEFAULT_SAMPLE_RATE
-    if (sampleRate !== this.assistantSampleRate) {
-      this.log(`Assistant voice now at ${sampleRate} Hz`)
-      this.assistantSampleRate = sampleRate
-      this.socket.send(`${MicdropServerCommands.SampleRate} ${sampleRate}`)
-    }
 
     this.log(`Send audio chunk (${audio.byteLength} bytes)`)
-    this.socket.send(audio)
+    this.lastAssistantAudioAt = Date.now()
+    this.transport.sendAudio(audio, sampleRate)
     this.emit('AssistantAudio', audio, sampleRate)
+  }
+
+  /**
+   * The agent hangs up. A client hears of it and stops when it sees fit, a
+   * transport with nobody at the far end to do it hangs up once the goodbye
+   * has been played.
+   */
+  private onEndCall = () => {
+    this.send({ type: 'EndCall' })
+    if (!this.transport?.hangsUp || this.isHangingUp) return
+    this.isHangingUp = true
+    this.hangUpAfterAnswer()
+  }
+
+  private async hangUpAfterAnswer() {
+    await this.waitForAnswerEnd()
+    const transport = this.transport
+    if (!transport) return
+    await transport.waitForPlayback()
+    this.log('Hanging up')
+    transport.close(1000, 'The assistant ended the call')
+  }
+
+  /** Resolves once no answer is being written nor spoken */
+  private async waitForAnswerEnd() {
+    let quietChecks = 0
+    const deadline = Date.now() + HANG_UP_MAX_WAIT
+    while (this.transport && Date.now() < deadline) {
+      const busy =
+        this.isProcessingQueue ||
+        this.operationQueue.length > 0 ||
+        this.openAnswers.size > 0 ||
+        Date.now() - this.lastAssistantAudioAt < ANSWER_SETTLE
+      quietChecks = busy ? 0 : quietChecks + 1
+      // Twice in a row, so an answer queued right after the first check counts
+      if (quietChecks >= 2) return
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
   }
 
   private onMessageAgent = (message: MicdropConversationItem) => {
@@ -588,9 +769,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   }
 
   private sendMessage(message: MicdropConversationItem) {
-    this.socket?.send(
-      `${MicdropServerCommands.Message} ${JSON.stringify(message)}`
-    )
+    this.send({ type: 'Message', message })
     this.emit('Message', message)
     if (message.role === 'assistant') this.assistantMessages++
 
@@ -601,11 +780,9 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   }
 
   private sendPartialAnswer(content: string) {
-    if (!this.socket || content === '') return
+    if (!this.transport || content === '') return
     this.log(`Send partial answer: "${content}"`)
-    this.socket.send(
-      `${MicdropServerCommands.PartialAssistantMessage} ${JSON.stringify(content)}`
-    )
+    this.send({ type: 'PartialAssistantMessage', content })
   }
 
   private sendFirstMessage() {
@@ -621,7 +798,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     } else {
       // Skip answer if no first message is provided
       // to avoid keeping the client in a processing state
-      this.socket?.send(MicdropServerCommands.SkipAnswer)
+      this.send({ type: 'SkipAnswer' })
     }
   }
 
@@ -648,7 +825,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     // Nothing generates an answer, hand the turn back to the user
     if (!this.config.agent) {
       this.log('No agent, skipping answer')
-      this.socket?.send(MicdropServerCommands.SkipAnswer)
+      this.send({ type: 'SkipAnswer' })
       return
     }
 
@@ -688,10 +865,10 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
           this.lastMessageSpeeched = undefined
         }
       } else {
-        this.socket?.send(MicdropServerCommands.SkipAnswer)
+        this.send({ type: 'SkipAnswer' })
       }
     } catch (error) {
-      this.socket?.send(MicdropServerCommands.SkipAnswer)
+      this.send({ type: 'SkipAnswer' })
       throw error
     }
   }
@@ -762,7 +939,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   }
 
   private async _speak(message: string | Readable) {
-    if (!this.socket || !this.config) return
+    if (!this.transport || !this.config) return
 
     // A realtime model reads the text in its own voice
     if (this.config.realtime) {
@@ -789,6 +966,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
 
     // Run TTS
     if (this.config.tts) {
+      this.trackAnswer(textStream)
       this.config.tts.speak(textStream)
       return
     }
@@ -797,7 +975,17 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     // back, since it is the first audio chunk that normally tells the client
     // it can stop waiting.
     await drain(textStream)
-    this.socket?.send(MicdropServerCommands.SkipAnswer)
+    this.send({ type: 'SkipAnswer' })
+  }
+
+  /** Counts the answer as under way until its text is fully written */
+  private trackAnswer(stream: Readable) {
+    if (stream.readableEnded || stream.destroyed) return
+    this.openAnswers.add(stream)
+    const settle = () => this.openAnswers.delete(stream)
+    stream.once('end', settle)
+    stream.once('close', settle)
+    stream.once('error', settle)
   }
 }
 

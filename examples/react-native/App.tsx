@@ -1,7 +1,7 @@
 // A whole voice call in one screen.
 // Micdrop takes care of the microphone permission, the voice activity
-// detection, the audio session and the WebSocket, so this file only reads a
-// state and draws it.
+// detection, the audio session and the connection, a WebSocket or WebRTC, so
+// this file only reads a state and draws it.
 // https://micdrop.dev/docs/react-native
 
 import {
@@ -20,6 +20,7 @@ import {
 import '@micdrop/react-native/silero'
 import { SmartTurn } from '@micdrop/smart-turn'
 import '@micdrop/smart-turn/react-native'
+import { webRtcTransport } from '@micdrop/webrtc/react-native'
 import { StatusBar } from 'expo-status-bar'
 import React, { useCallback, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -32,7 +33,7 @@ import { Conversation } from './src/components/Conversation'
 import { ControlButton } from './src/components/ControlButton'
 import { StatusPill } from './src/components/StatusPill'
 import { VolumeBar } from './src/components/VolumeBar'
-import { getServerUrl } from './src/config'
+import { getOfferUrl, getServerUrl } from './src/config'
 import { colors } from './src/theme'
 
 /**
@@ -59,6 +60,7 @@ function Call() {
   const { speakerVolume } = useSpeakerVolume()
   const [error, setError] = useState<string>()
   const [turnDetection, setTurnDetection] = useState(false)
+  const [webRtc, setWebRtc] = useState(false)
 
   // Everything about the call lives in this one state
   // https://micdrop.dev/docs/client/call-state
@@ -71,14 +73,24 @@ function Call() {
       if (state.isStarted || state.isStarting) {
         await Micdrop.stop()
       } else {
-        // Asks for the microphone, opens the WebSocket and starts listening
+        // Asks for the microphone, connects and starts listening
         // https://micdrop.dev/docs/client/start-stop-call
-        await Micdrop.start({ url: getServerUrl() })
+        await Micdrop.start(
+          webRtc
+            ? // The same call over WebRTC, where the server finds the turns,
+              // so the phone runs no VAD of its own
+              // https://micdrop.dev/docs/transports/webrtc
+              {
+                transport: webRtcTransport({ url: getOfferUrl() }),
+                serverTurns: true,
+              }
+            : { url: getServerUrl() }
+        )
       }
     } catch {
       // Already reported by useMicdropError below
     }
-  }, [state.isStarted, state.isStarting])
+  }, [state.isStarted, state.isStarting, webRtc])
 
   const handleMute = useCallback(() => {
     if (state.isMuted) Micdrop.unmute()
@@ -107,6 +119,8 @@ function Call() {
       )
     }
   }, [turnDetection])
+
+  const handleTransport = useCallback(() => setWebRtc((value) => !value), [])
 
   const handleOutput = useCallback(() => {
     Micdrop.changeSpeakerDevice(onEarpiece ? SPEAKER_DEVICE : EARPIECE_DEVICE)
@@ -177,7 +191,17 @@ function Call() {
           label="Smart turn"
           icon={turnDetection ? '🧠' : '💤'}
           active={turnDetection}
+          // Over WebRTC the server finds the turns, the client has none to end
+          disabled={webRtc}
           onPress={handleTurnDetection}
+        />
+        <ControlButton
+          label={webRtc ? 'WebRTC' : 'WebSocket'}
+          icon={webRtc ? '📡' : '🔌'}
+          active={webRtc}
+          // Picked before the call, which keeps its transport to the end
+          disabled={state.isStarted || state.isStarting}
+          onPress={handleTransport}
         />
       </View>
 

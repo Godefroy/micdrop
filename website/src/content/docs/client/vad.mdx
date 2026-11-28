@@ -1,5 +1,6 @@
 ---
-title: 'Voice Activity Detection in the Micdrop Client'
+title: 'Voice Activity Detection (VAD) in the Micdrop Client'
+sidebarLabel: 'Voice Activity Detection (VAD)'
 description: 'Micdrop uses a VAD (Voice Activity Detection) to detect speech and silence and send chunks of audio to the server only when speech is detected.'
 order: 12
 ---
@@ -11,6 +12,8 @@ Voice activity detection (VAD) classifies short audio frames as speech or non-sp
 Micdrop offers a volume detector and Silero. Each trades latency against false positives, and [Silero, WebRTC VAD and a volume threshold](/blog/voice-activity-detection-browser) react differently to background noise.
 
 Micdrop keeps recent audio in reserve while the detector confirms speech, so the first syllable reaches the server with the rest of the sentence.
+
+The server can [detect the turns itself](/docs/server/vad) with the same VADs, which a phone call needs. The client then streams its whole microphone and follows the server.
 
 When interruptions are enabled, the microphone records speech over the assistant’s reply, with echo cancellation keeping the assistant’s voice out of the recording. When interruptions are disabled, Micdrop does not send microphone audio captured while the assistant speaks or for 300 ms afterward. The client disables interruptions automatically when the browser reports that echo cancellation is off.
 

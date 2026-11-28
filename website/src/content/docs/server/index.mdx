@@ -49,6 +49,25 @@ wss.on('connection', (socket) => {
 })
 ```
 
+## Browsers, apps and phones
+
+A socket handed to `MicdropServer` runs the call over a WebSocket. The server
+also takes a [transport](../transports), which carries the same call over
+[WebRTC](../transports/webrtc) or over a [phone line](../transports/telephony)
+from Twilio, Vonage, Telnyx or Plivo:
+
+```typescript
+import { TwilioTransport } from '@micdrop/telephony'
+import '@micdrop/vad/node'
+
+new MicdropServer(new TwilioTransport(socket), {
+  vad: 'silero', // A phone line needs the server to find the turns
+  agent,
+  stt,
+  tts,
+})
+```
+
 ## Calls that transcribe or write
 
 `agent` and `tts` are optional. A server given a speech to text alone

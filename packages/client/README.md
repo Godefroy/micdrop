@@ -17,12 +17,12 @@ Both re-export everything here, so `import { Micdrop } from '@micdrop/web'` give
 
 ## What lives here
 
-- `MicdropClient` and the `Micdrop` singleton: the WebSocket protocol, the call state, reconnection, interruption
+- `MicdropClient` and the `Micdrop` singleton: the call state, reconnection, interruption
+- `MicdropClientTransport` and `WebSocketClientTransport`: what carries the call, a WebSocket by default and [WebRTC](../webrtc) with `@micdrop/webrtc`
 - `Mic` and `Speaker`: one microphone and one speaker for the app, in front of a pluggable driver
-- `MicRecorder`: the reserve of audio, the chunking at 16 kHz, the wiring to the VAD
-- `VolumeVAD`, `SileroVAD`, `MultipleVAD`: voice activity detection, the same on every platform
 - `Pcm16AudioStream`: gapless playback of the chunks as they arrive
-- `VolumeMeter`: the level the VAD and the level meters read
+
+It also re-exports [`@micdrop/vad`](../vad), the voice activity detection and turn taking shared with the server: `MicRecorder`, `VolumeVAD`, `SileroVAD`, `MultipleVAD` and `VolumeMeter`.
 
 ## Writing a platform package
 

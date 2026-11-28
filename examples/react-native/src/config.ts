@@ -10,13 +10,13 @@ const ANDROID_EMULATOR_HOST = '10.0.2.2'
 const LOOPBACK = ['localhost', '127.0.0.1']
 
 /**
- * Address of the server started by `server/src/server.ts`.
+ * Host of the server started by `server/src/server.ts`.
  *
  * Expo knows the address the app was loaded from, which is the machine running
  * the server, so a simulator, an emulator and a phone on the same Wi-Fi all
  * reach it without anything to configure.
  */
-export function getServerUrl(): string {
+function getServerHost(): string {
   const hostUri =
     Constants.expoConfig?.hostUri ??
     (Constants.expoGoConfig as { debuggerHost?: string } | undefined)
@@ -28,5 +28,15 @@ export function getServerUrl(): string {
     host = ANDROID_EMULATOR_HOST
   }
 
-  return `ws://${host}:${PORT}`
+  return `${host}:${PORT}`
+}
+
+/** Where the WebSocket of a call connects */
+export function getServerUrl(): string {
+  return `ws://${getServerHost()}`
+}
+
+/** Where a WebRTC call posts its offer */
+export function getOfferUrl(): string {
+  return `http://${getServerHost()}/call`
 }

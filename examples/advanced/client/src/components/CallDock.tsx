@@ -12,7 +12,12 @@ import {
   PiPlayFill,
   PiWarningBold,
 } from 'react-icons/pi'
-import { getServerTurnDetection, getVADConfig } from '../detection'
+import { webRtcTransport } from '@micdrop/webrtc'
+import {
+  getDetectionOptions,
+  getServerDetection,
+  getTransport,
+} from '../detection'
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion'
 import { getInterruptionsEnabled } from '../interruptions'
 import {
@@ -56,8 +61,14 @@ export default function CallDock() {
   // One button: the microphone is asked for as the call starts
   const handleStart = () => {
     Micdrop.start({
-      url: `${SERVER_URL.replace(/^http/, 'ws')}/call`,
-      vad: getVADConfig(),
+      // A WebSocket, or WebRTC, as picked in the rail. The params travel
+      // with the offer of a WebRTC call.
+      ...(getTransport() === 'webrtc'
+        ? { transport: webRtcTransport({ url: `${SERVER_URL}/webrtc` }) }
+        : { url: `${SERVER_URL.replace(/^http/, 'ws')}/call` }),
+      // The detectors run in the browser, or the browser leaves them to the
+      // server and runs none
+      ...getDetectionOptions(),
       params: {
         authorization: '1234',
         // Language, providers, agent prompts and tools picked in the rail
@@ -68,8 +79,8 @@ export default function CallDock() {
         tools: getToolOptions(),
         // The system prompt as the editor shows it
         prompt: getPrompt(),
-        // The server weighs the turns when the browser is not doing it
-        smartTurn: getServerTurnDetection(),
+        // The detectors the server runs, when the browser leaves them to it
+        detection: getServerDetection(),
       },
       disableInterruption: !getInterruptionsEnabled(),
       debugLog: true,

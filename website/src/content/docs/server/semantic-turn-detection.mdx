@@ -6,7 +6,7 @@ order: 42
 
 # Semantic Turn Detection
 
-A voice agent has to tell four events apart: the user starts speaking, the user stops speaking, the user has finished the thought, and the user speaks over the assistant. In Micdrop, [voice activity detection in the client](/docs/client/vad) detects the first two and closes the turn after a stretch of silence. Semantic turn detection tells whether the thought is finished, in the [browser](/docs/client/turn-detection) or on the server with `turnDetector` and `autoSemanticTurn`. The client and the server handle the interruption together.
+A voice agent has to tell four events apart: the user starts speaking, the user stops speaking, the user has finished the thought, and the user speaks over the assistant. In Micdrop, [voice activity detection in the client](/docs/client/vad), or [on the server](/docs/server/vad) for a phone call, detects the first two and closes the turn after a stretch of silence. Semantic turn detection tells whether the thought is finished, in the [browser](/docs/client/turn-detection) or on the server with `turnDetector` and `autoSemanticTurn`. The client and the server handle the interruption together.
 
 A user who pauses in the middle of a sentence has not finished speaking. Voice activity detection cannot tell the difference, so the server answers a half question. Semantic turn detection waits for the thought to land.
 

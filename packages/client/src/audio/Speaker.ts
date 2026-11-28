@@ -1,5 +1,5 @@
 import { EventEmitter } from 'eventemitter3'
-import { storage, MicdropStorageKeys } from '../storage'
+import { storage, MicdropStorageKeys } from '@micdrop/vad'
 import { DEFAULT_SAMPLE_RATE } from '../types'
 import { MicdropDevice, SpeakerDriver } from './types'
 

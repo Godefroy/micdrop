@@ -64,11 +64,16 @@ space and a JSON payload:
 Message {"role":"user","content":"What time is it?"}
 ```
 
-The server sorts the frames of the client by size. It reads a frame under 15
-bytes as a command, and anything longer as audio. It keeps audio only between
+The server tells the frames of the client apart by their kind: a text frame is
+a command or the params, a binary frame is audio. It keeps audio only between
 `StartSpeaking` and `StopSpeaking`, and drops a chunk that arrives outside a
 turn. A client of your own therefore sends audio only between a
-`StartSpeaking` and the `StopSpeaking` that follows it.
+`StartSpeaking` and the `StopSpeaking` that follows it, unless the server
+[detects the turns itself](#when-the-server-detects-the-turns).
+
+Servers older than 2.12 sorted the frames by size, reading anything under 15
+bytes as a command. Clients have always sent commands as text and audio as
+binary, so both readings agree on every frame a Micdrop client sends.
 
 ## Opening a call
 
@@ -129,6 +134,33 @@ answer in progress, agent and text to speech alike, then transcribes the new
 turn. On the wire, the whole interruption is that one `StartSpeaking` sent
 while the assistant speaks.
 
+## When the server detects the turns
+
+A server configured with [`vad`](./vad) finds the turns in the audio itself.
+Its first frame is `ServerTurns`, before the first message. From then on the
+client streams its whole microphone, silences included, in chunks of 100 ms,
+and sends no more `StartSpeaking` nor `StopSpeaking`. The server tells it what
+it hears instead:
+
+```text
+← ServerTurns
+← Message {"role":"assistant","content":"Hello, how can I help?"}
+← <binary>
+→ <binary, 3200 bytes>
+→ <binary, 3200 bytes>
+← UserStartSpeaking
+→ <binary, 3200 bytes>
+← UserStopSpeaking
+← Message {"role":"user","content":"What time is it?"}
+← <binary>
+```
+
+`UserStartSpeaking` also stops the assistant: the client stops its speaker and
+drops the audio still on its way, as for an interruption it detected itself.
+`Mute` keeps its meaning, and a paused or muted client streams nothing.
+A client older than 3.8 ignores `ServerTurns` and keeps sending its turns,
+which the server then ignores, so upgrade the client before turning `vad` on.
+
 ## When the server sends SkipAnswer
 
 `SkipAnswer` tells the client that this turn ends without a voice and that it
@@ -174,6 +206,9 @@ client at least as recent as the server, since an older one ignores
 | `StopSpeaking` | The user has finished the turn. |
 | `Mute` | The call is paused with `pause()`. The server ends the turn in progress and cancels the answer it was preparing. |
 
+With `ServerTurns`, the client sends `Mute` only. The two others come from the
+server.
+
 `mute()` acts in the browser only. It stops the voice activity detection, so
 the server receives no more turns.
 
@@ -189,6 +224,9 @@ the server receives no more turns.
 | `ToolCall` | An object with `name`, `parameters` and `output`, as JSON | A tool the agent called, with its result, sent for the tools declared with `emitOutput`, so the client can [handle the tool call](../client/handling-tool-calls). |
 | `SampleRate` | A number of Hz | The rate of the audio chunks that follow, sent when it changes, as in `SampleRate 24000`. |
 | `Classification` | The classification as JSON | What the [classifier](../classifiers) made of the user turn. Sent when the server has a classifier and `classifierOptions.sendToClient` is on. |
+| `ServerTurns` | None | The server detects the turns. The client streams its whole microphone from now on. |
+| `UserStartSpeaking` | None | The server heard the user start speaking. The client stops the assistant and shows the user speaking. |
+| `UserStopSpeaking` | None | The server closed the turn of the user and prepares the answer. |
 
 ## Closing and reconnecting
 
@@ -213,3 +251,14 @@ Each connection reaches a new `MicdropServer`. The client sends its params
 again, and the server starts from an empty conversation at 16 kHz. To carry on
 where the call stopped, store the messages and
 [replay them into the agent](./resume-conversation) of the new connection.
+
+## Other transports
+
+The same text messages travel over [WebRTC](../transports/webrtc), on a data
+channel, while the audio goes as Opus tracks. A
+[phone line](../transports/telephony) carries no text: its transport turns the
+assistant voice into the format of the provider and acts on the few messages
+that concern it, such as a hang up. `MicdropServer` writes the same messages
+whatever carries them, as `MicdropServerMessage` objects that each transport
+encodes, and [a transport of your own](../transports/custom) can carry them
+anywhere.

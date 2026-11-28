@@ -19,7 +19,8 @@ For browser implementation, see [@micdrop/client](https://micdrop.dev/docs/clien
   - Audio conversion
   - Interruptions handling
 - 💬 Conversation state management
-- 🌐 WebSocket-based audio streaming
+- 🌐 Transports for WebSocket, [WebRTC](../webrtc) and [phone lines](../telephony) from Twilio, Vonage, Telnyx and Plivo
+- 👂 Turns detected by the client, or on the server with the same [VAD](../vad)
 
 ## Installation
 

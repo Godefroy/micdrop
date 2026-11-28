@@ -2,13 +2,9 @@ import { MicController } from './Mic'
 import { SpeakerController } from './Speaker'
 
 export * from './Mic'
-export * from './MicRecorder'
 export * from './Pcm16AudioStream'
-export * from './pcm'
 export * from './Speaker'
 export * from './types'
-export * from './vad'
-export * from './volume'
 
 const globalScope = globalThis as typeof globalThis & {
   micdropMic?: MicController

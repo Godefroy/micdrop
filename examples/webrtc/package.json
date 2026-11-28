@@ -1,0 +1,27 @@
+{
+  "name": "@micdrop/webrtc-example",
+  "version": "1.0.0",
+  "author": "Godefroy de Compreignac",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,green \"pnpm dev:server\" \"pnpm dev:client\"",
+    "dev:server": "tsx watch --env-file=.env src/server.ts",
+    "dev:client": "vite --port 8100",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@micdrop/openai": "*",
+    "@micdrop/server": "*",
+    "@micdrop/web": "*",
+    "@micdrop/webrtc": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.13",
+    "concurrently": "^9.2.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.5"
+  }
+}

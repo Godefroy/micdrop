@@ -1,13 +1,6 @@
 import { EventEmitter } from 'eventemitter3'
-import { concatFloat32, resample } from './pcm'
+import { LevelTracker } from '@micdrop/vad'
 import { MicDriver, MicdropDevice, MicEvents } from './types'
-import { VOLUME_SAMPLE_RATE, VolumeMeter } from './volume'
-
-// Audio worth this much time is measured at once before reporting a level,
-// which is also the pace at which the VAD makes decisions.
-const VOLUME_INTERVAL = 100 // ms
-// Samples the measurement looks at, at VOLUME_SAMPLE_RATE
-const VOLUME_WINDOW = 512
 // How long the captured audio is timed before its rate is judged
 const RATE_CHECK_DURATION = 2000 // ms
 // How far the delivered rate may drift from the announced one
@@ -22,10 +15,7 @@ const RATE_TOLERANCE = 0.15
  */
 export class MicController extends EventEmitter<MicEvents> {
   private driver: MicDriver | undefined
-  private meter = new VolumeMeter()
-  private pending: Float32Array[] = []
-  private pendingLength = 0
-  private pendingRate = VOLUME_SAMPLE_RATE
+  private level = new LevelTracker()
   private rateCheckedAt = 0
   private rateCheckSamples = 0
   private rateWarned = false
@@ -72,13 +62,20 @@ export class MicController extends EventEmitter<MicEvents> {
     return this.driver?.echoCancellation
   }
 
+  /** The media stream being recorded, on the platforms that record into one */
+  get mediaStream(): MediaStream | undefined {
+    return this.driver?.mediaStream
+  }
+
   /**
    * Asks for the microphone permission and starts capturing
    * @param deviceId - Input device to record from, defaults to the system one
    */
   async start(deviceId?: string) {
     this.resetVolume()
+    const previous = this.mediaStream
     await this.getDriver().start(deviceId)
+    if (this.mediaStream !== previous) this.emit('StreamChange')
   }
 
   /** Stops capturing and releases the microphone */
@@ -97,31 +94,10 @@ export class MicController extends EventEmitter<MicEvents> {
     this.emit('Frames', frames, sampleRate)
     this.checkRate(frames.length, sampleRate)
 
-    if (sampleRate !== this.pendingRate) {
-      this.pending = []
-      this.pendingLength = 0
-      this.pendingRate = sampleRate
-      this.meter.reset()
-    }
-
-    this.pending.push(frames)
-    this.pendingLength += frames.length
-
-    const interval = Math.round((VOLUME_INTERVAL / 1000) * sampleRate)
-    if (this.pendingLength < interval) return
-
-    // Measure the end of what was gathered, which is what the room sounds like
-    // right now
-    const needed = Math.ceil((VOLUME_WINDOW * sampleRate) / VOLUME_SAMPLE_RATE)
-    const gathered = concatFloat32(this.pending)
-    const window = gathered.subarray(Math.max(0, gathered.length - needed))
-    this.pending = []
-    this.pendingLength = 0
-
-    this.volume = this.meter.measure(
-      resample(window, sampleRate, VOLUME_SAMPLE_RATE)
-    )
-    this.emit('Volume', this.volume)
+    const volume = this.level.push(frames, sampleRate)
+    if (volume === undefined) return
+    this.volume = volume
+    this.emit('Volume', volume)
   }
 
   /**
@@ -169,9 +145,7 @@ export class MicController extends EventEmitter<MicEvents> {
   }
 
   private resetVolume() {
-    this.pending = []
-    this.pendingLength = 0
-    this.meter.reset()
+    this.level.reset()
     this.volume = -Infinity
     this.rateCheckedAt = 0
     this.rateCheckSamples = 0

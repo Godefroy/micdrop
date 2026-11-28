@@ -43,8 +43,10 @@ the lowest level its model accepts. The packages leave that level to the model.
 
 ### Core Architecture
 
-- **@micdrop/client**: Browser library handling microphone input, audio playback, and WebSocket communication with the server
+- **@micdrop/client**: Browser library handling microphone input, audio playback, and communication with the server through a transport
 - **@micdrop/server**: Server implementation orchestrating audio streaming and AI integration
+- **@micdrop/vad**: VADs and `MicRecorder` (turn taking), shared by client and server. The client re-exports it. Build it before server and client.
+- **Transports**: `MicdropTransport` on the server and `MicdropClientTransport` on the client, WebSocket by default. `@micdrop/webrtc` and `@micdrop/telephony` (Twilio, Vonage, Telnyx, Plivo) add others. The text format of the protocol lives in `packages/server/src/transport/protocol.ts`, which the client imports by relative path.
 - **Agent System**: Abstract base class for LLM agents with conversation management and event handling
 - **Modular AI Providers**: Separate packages for OpenAI, ElevenLabs, Cartesia, Mistral, and Gladia integrations
 
@@ -58,7 +60,7 @@ they document.
 
 **MicdropClient** (`packages/client/src/client/MicdropClient.ts`):
 
-- Manages WebSocket connection, microphone, and speaker
+- Manages the connection (through its transport), microphone, and speaker
 - Handles voice activity detection (VAD) and real-time audio streaming
 - Emits state changes and manages conversation flow
 - Key states: `isListening`, `isProcessing`, `isUserSpeaking`, `isAssistantSpeaking`
@@ -66,7 +68,7 @@ they document.
 **MicdropServer** (`packages/server/src/MicdropServer.ts`):
 
 - Orchestrates STT, Agent, and TTS components
-- Handles WebSocket communication with clients
+- Talks to the far end through a `MicdropTransport`, and detects the turns itself when given `vad`
 - Manages conversation flow and audio streaming
 - Supports interruption and cancellation
 
