@@ -87,13 +87,16 @@ function cases(): Case[] {
 }
 
 // Folders of the repository whose node_modules can lend a dependency
+// The packages come before the root, whose hoisted copies can be older: a
+// project typed against two copies of zod, one for its own tools and one for
+// the packages, makes the compiler run out of memory
 const lenders = [
-  repoDir,
   ...['packages', 'examples'].flatMap((group) =>
     readdirSync(path.join(repoDir, group)).map((dir) =>
       path.join(repoDir, group, dir)
     )
   ),
+  repoDir,
 ]
 
 /** Finds a dependency installed somewhere in the repository */
