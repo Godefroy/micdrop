@@ -8,6 +8,19 @@ order: 14
 
 A voice agent feels quick or slow long before the language model is involved. This page follows one turn from the last syllable to the first sound of the answer, says what each step costs, and points at the settings worth touching.
 
+## Measure your own calls
+
+The server times every turn of every call. Before touching any setting, read where your own time goes: the [metrics](/docs/server/metrics) split the silence after each turn into transcription, agent and voice, and [OpenTelemetry tracing](/docs/server/opentelemetry) lays the turns of a call out on a timeline.
+
+```typescript
+server.on('End', ({ metrics }) => {
+  console.log('Median silence', metrics.latency.total?.median, 'ms')
+  console.log('Agent, first token', metrics.latency.llm?.median, 'ms')
+})
+```
+
+What they measure starts when the turn closes, so the silence the voice detector waits before closing it, the subject of most of this page, comes on top.
+
 ## The budget of one turn
 
 The numbers below were measured on a MacBook Pro M2, in Chromium, over the French half of the Smart Turn test set. Your own will differ, the order of the steps will not.

@@ -333,6 +333,21 @@ Executes a tool call and handles the result. This method:
 - Emits a `ToolCall` event if the tool has `emitOutput: true`
 - Returns the output and whether to skip the answer
 
+### `reportUsage(usage: MicdropLlmUsage)`
+
+Reports what a request to the model consumed, so the [metrics](../server/metrics) of the turn and the [traces](../server/opentelemetry) carry it. Call it once per request, with what the provider returned. An answer that takes several requests, to run tools, reports each one, and the server adds them up.
+
+```typescript
+const response = await client.chat(request)
+this.reportUsage({
+  model: response.model,
+  inputTokens: response.usage.prompt_tokens,
+  outputTokens: response.usage.completion_tokens,
+})
+```
+
+Every field is optional: `model`, `inputTokens`, `outputTokens` and `cachedInputTokens`. An agent that never calls it leaves the tokens out of the metrics.
+
 ### `answerWriter(stream: Writable): (text: string) => void`
 
 Returns a function that writes the answer to the stream as it is generated, through the `speech()` part of the answer transforms. With `extractJson()`, it stops writing at the first `{`, so the JSON to extract is never spoken. Call it once per answer and pass it every piece of text.

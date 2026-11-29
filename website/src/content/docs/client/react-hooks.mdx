@@ -156,6 +156,32 @@ and the `duration` in ms. Pass a stable callback (`useCallback`), since the hook
 subscribes again whenever it changes. Type the result with
 `useMicdropClassification<MyResult>(...)`.
 
+### useMicdropMetrics
+
+Receive the latency and usage of each turn, once the server calls
+[`forwardMetrics()`](../server/metrics#show-the-metrics-in-the-client):
+
+```tsx
+import { useMicdropMetrics } from '@micdrop/react'
+import { useCallback, useState } from 'react'
+
+function LatencyBadge() {
+  const [latency, setLatency] = useState<number>()
+
+  const handleMetrics = useCallback(({ latency }) => {
+    if (latency.total !== undefined) setLatency(latency.total)
+  }, [])
+
+  useMicdropMetrics(handleMetrics)
+
+  return <span className="latency">{latency} ms</span>
+}
+```
+
+The callback receives a `MicdropTurnMetrics`, described on the
+[metrics page](../server/metrics). Pass a stable callback (`useCallback`), since
+the hook subscribes again whenever it changes.
+
 ### useMicVolume
 
 Monitor microphone volume levels:
