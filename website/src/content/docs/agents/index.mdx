@@ -15,6 +15,8 @@ the call ends. It is passed to the server as `agent`.
 - **[OpenAI](./openai)**, GPT models through the Responses API
 - **[Gemini](./gemini)**, Gemini Flash models through the Interactions API
 - **[Mistral](./mistral)**, Mistral models through Mistral AI's API
+- **[Mastra](./mastra)**, an agent built with Mastra, with its tools, workflows and memory
+- **[OpenAI Agents SDK](./openai-agents)**, an agent built with the OpenAI Agents SDK, with its tools, guardrails and handoffs
 
 Hosted and open weight language models differ in [tool call accuracy, delay before the first word and price](/blog/top-llms-voice-agents).
 The [local LLM guide](../local-models/agent) runs the agent on your own machine
@@ -24,3 +26,9 @@ with Ollama.
 
 Any other model plugs in by extending the [`Agent` class](./custom), and
 [`FallbackAgent`](./fallback) switches to another provider when one fails.
+
+## Several agents in one call
+
+[`handoffTool()`](./handoff) lets an agent hand the call over to another one,
+with its own prompt, tools and model, and [`mcpTools()`](./mcp) gives an agent
+the tools of an MCP server.

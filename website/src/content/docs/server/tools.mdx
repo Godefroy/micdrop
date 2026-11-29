@@ -209,6 +209,7 @@ Three public methods of the agent act on the call:
 | `endCall()`               | Emits `EndCall`, so the call ends once the goodbye has been played                 |
 | `skipAnswer()`            | Hands the turn back to the user without answering                                  |
 | `cancelLastUserMessage()` | Removes the last user message from the conversation, on the server and the client |
+| `handoff(agent)`          | Hands the call over to another agent once the answer is over, see [Agent handoff](../agents/handoff) |
 
 A custom tool calls them through its `agent` argument. This one transfers the call to a human, then hangs up:
 
@@ -224,6 +225,27 @@ agent.addTool({
 ```
 
 The [built-in tools](#built-in-tools) are written the same way. `endCallTool()` calls `agent.endCall()`. `semanticTurnTool()` is declared with `skipAnswer` and calls `agent.skipAnswer()`. `ignoreNoiseTool()` is declared with `skipAnswer` and calls `agent.cancelLastUserMessage()`. Your application can call these methods outside any tool too, for instance `agent.endCall()` when a timer runs out.
+
+## Asking the user to confirm
+
+`confirmTool()` wraps a tool so it runs only once the user agreed to it on the call. The first call runs nothing and tells the model to describe what it is about to do and ask. The same call, with the same arguments, runs once the user has spoken since and the model heard a yes.
+
+```typescript
+import { confirmTool } from '@micdrop/server'
+
+const agent = new OpenaiAgent({
+  apiKey: process.env.OPENAI_API_KEY || '',
+  systemPrompt: 'You help customers with their orders',
+  tools: [
+    getOrderTool,
+    confirmTool(cancelOrderTool, {
+      message: 'Read the order number back to the user and ask for a yes.',
+    }),
+  ],
+})
+```
+
+The check reads the conversation only, so the wrapped tool can be shared between calls and agents. Once confirmed, the model speaks to report the result, whatever `skipAnswer` the tool declares. The [MCP tools](../agents/mcp) use it through their `confirm` option.
 
 ## Removing Tools
 
