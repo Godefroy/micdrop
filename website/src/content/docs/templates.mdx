@@ -70,8 +70,16 @@ telephony provider when creating the project, and the generated
 
 - Greets the caller as soon as the call connects
 - Hangs up once the caller says goodbye
-- Transfers the caller to a person when `TRANSFER_NUMBER` is set, with Twilio,
-  Telnyx and Plivo
+- Transfers the caller to a person when `TRANSFER_NUMBER` is set, at once or
+  after briefing them, through [`transferCallTool()`](./transports/call-transfer)
+- Reads the keys pressed on the keypad, and checks in when the caller stays
+  silent
+- Places calls with `POST /call` when `OUTBOUND_API_KEY` is set, and leaves a
+  message when a voicemail picks up, as [outbound calls](./transports/outbound-calls)
+  explain
+- Refuses the webhooks your provider did not sign, unless
+  `VERIFY_SIGNATURES=false`, as [securing the webhooks](./transports/telephony#securing-the-webhooks)
+  explains
 - Saves the audio and the transcript of each call when `RECORDINGS_DIR` is set,
   through the [recorder](./server/recording-audio)
 - Logs the conversation once the call is over, ready to send to your CRM

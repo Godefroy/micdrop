@@ -170,6 +170,43 @@ threshold of 0.5 cuts a phone caller off in the middle of a sentence.
 | `turns.detector` | `SmartTurn` from `@micdrop/smart-turn`, which waits for the end of a sentence. It reads 16 kHz, which the transport provides |
 | `turns.maxWait` | The default 4000 ms. A caller pauses longer than in a browser, never that long |
 
+## Securing the webhooks
+
+Anyone who finds the address of your webhooks can call them. Each provider
+signs its requests, and `@micdrop/telephony` checks those signatures. Pass the
+request as your server received it: the address the provider called, the raw
+body before any parsing, and the headers.
+
+| Provider | Function | What it checks |
+| --- | --- | --- |
+| Twilio | `validateTwilioSignature()` | The `X-Twilio-Signature` header, an HMAC-SHA1 of the address and the form fields, keyed by the auth token |
+| Telnyx | `validateTelnyxSignature()` | The `telnyx-signature-ed25519` header, an Ed25519 signature checked with the public key of the account, no older than five minutes |
+| Vonage | `validateVonageSignature()` | The JWT of the `Authorization` header, signed with the signature secret of the account, and the hash of the body it carries |
+| Plivo | `validatePlivoSignature()` | The `X-Plivo-Signature-V3` header, an HMAC-SHA256 of the address, the fields and a nonce, keyed by the auth token |
+
+```ts
+import { validateTwilioSignature } from '@micdrop/telephony'
+
+const signed = validateTwilioSignature({
+  authToken: process.env.TWILIO_AUTH_TOKEN!,
+  signature: request.headers['x-twilio-signature'],
+  // The address as configured at Twilio, behind any proxy
+  url: `https://${process.env.PUBLIC_HOST}${request.url}`,
+  params: new URLSearchParams(body),
+})
+if (!signed) return response.writeHead(403).end()
+```
+
+The address has to be the one the provider called: behind a tunnel or a
+proxy, rebuild it from your public host rather than from the `Host` header.
+Twilio also signs the opening of its Media Stream, with the `wss://` address
+of the stream and no fields.
+
+The stream itself opens on the address your webhook answered with. Make it
+secret, a path that ends with a token only the signed webhooks reveal, and the
+stream is as safe as the webhooks. The [phone template](../templates#phone-agent)
+does both, on by default.
+
 ## Testing on your machine
 
 The provider needs to reach your webhook and your WebSocket from the internet.

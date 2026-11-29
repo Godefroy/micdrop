@@ -3,82 +3,102 @@
 // https://micdrop.dev/docs/transports/telnyx
 
 import {
+  callApi,
+  TelephonyCalls,
   TelephonyTransport,
-  TelnyxTransport,
+  telnyxCall,
   telnyxStreamOptions,
+  TelnyxTransport,
+  validateTelnyxSignature,
 } from '@micdrop/telephony'
 import type { WebSocket } from 'ws'
-
-export interface WebhookRequest {
-  url: URL
-  body: string
-  host: string
-}
-
-export interface WebhookAnswer {
-  contentType: string
-  body: string
-}
+import {
+  header,
+  OutboundCall,
+  securePath,
+  signingSecret,
+  Webhook,
+  WebhookRequest,
+} from './webhooks'
 
 export const provider = 'Telnyx'
 
-/** Where Telnyx opens the stream of each call */
-export const streamPath = '/telnyx/stream'
-
 const apiKey = process.env.TELNYX_API_KEY
 if (!apiKey) throw new Error('TELNYX_API_KEY is missing, set it in .env')
+const publicKey = signingSecret(
+  'TELNYX_PUBLIC_KEY',
+  'Telnyx signs its webhooks, and the server checks them with the public key of your account'
+)
+// The Call Control application, for warm transfers and outbound calls
+const connectionId = process.env.TELNYX_CONNECTION_ID
 
-/** Calls an action of Telnyx Call Control on a call */
-async function callAction(callId: string, action: string, body: object) {
-  const response = await fetch(
-    `https://api.telnyx.com/v2/calls/${encodeURIComponent(callId)}/actions/${action}`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-    }
-  )
-  if (!response.ok) {
-    throw new Error(`Telnyx refused ${action}: ${response.status}`)
-  }
+/** Transfers go through Call Control, with the API key */
+export const canUseApi = true
+
+// The calls under way, to hand them the machine detection and the steps of a
+// warm transfer
+const calls = new TelephonyCalls()
+
+/** Where Telnyx opens the stream of each call */
+export const streamPath = securePath('/telnyx/stream', apiKey)
+
+/**
+ * Whether Telnyx signed a request
+ * https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+ */
+export function isSigned({ headers, body }: WebhookRequest) {
+  return validateTelnyxSignature({
+    publicKey,
+    signature: header(headers, 'telnyx-signature-ed25519'),
+    timestamp: header(headers, 'telnyx-timestamp'),
+    body,
+  })
 }
 
 /** The webhooks Telnyx calls, by path */
-export const webhooks: Record<
-  string,
-  (request: WebhookRequest) => Promise<WebhookAnswer>
-> = {
+export const webhooks: Record<string, Webhook> = {
   // Webhook of the Call Control application
-  '/telnyx/webhook': async ({ body, host }) => {
-    const { data } = JSON.parse(body || '{}')
-    if (data?.event_type === 'call.initiated') {
-      // Answered without holding the webhook, which Telnyx wants quickly
-      callAction(
-        data.payload.call_control_id,
-        'answer',
-        telnyxStreamOptions({ url: `wss://${host}${streamPath}` })
-      ).catch((error) => console.error(error))
-    }
-    return { contentType: 'application/json', body: '{}' }
+  '/telnyx/webhook': async ({ url, body }) => {
+    const event = JSON.parse(body || '{}')
+    // Machine detection and warm transfers report here
+    if (calls.telnyxWebhook(event)) return
+    const { data } = event
+    if (data?.event_type !== 'call.initiated') return
+    if (data.payload.direction !== 'incoming') return
+    // Answered without holding the webhook, which Telnyx wants quickly
+    callApi(
+      'Telnyx answer',
+      `https://api.telnyx.com/v2/calls/${encodeURIComponent(data.payload.call_control_id)}/actions/answer`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(
+          telnyxStreamOptions({ url: `wss://${url.host}${streamPath}` })
+        ),
+      }
+    ).catch((error) => console.error(error))
   },
 }
 
 export function createTransport(socket: WebSocket): TelephonyTransport {
-  return new TelnyxTransport(socket, { apiKey })
+  return calls.add(new TelnyxTransport(socket, { apiKey, connectionId }))
 }
 
 /**
- * Transfers the call to another number, through Call Control
- * https://developers.telnyx.com/api/call-control/transfer-call
+ * Calls a number, and tells a person from a voicemail as soon as it picks up
+ * https://micdrop.dev/docs/transports/outbound-calls
  */
-export const transferCall = async (
-  transport: TelephonyTransport,
-  to: string
-) => {
-  const callId = transport.call.callId
-  if (!callId) throw new Error('The call has no identifier yet')
-  await callAction(callId, 'transfer', { to })
-}
+export const placeCall = connectionId
+  ? ({ to, from, host }: OutboundCall) =>
+      telnyxCall({
+        apiKey,
+        connectionId,
+        to,
+        from,
+        url: `wss://${host}${streamPath}`,
+        machineDetection: 'greeting_end',
+      })
+  : undefined

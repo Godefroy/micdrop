@@ -3,86 +3,106 @@
 // https://micdrop.dev/docs/transports/plivo
 
 import {
-  PlivoTransport,
+  plivoCall,
   plivoStreamXml,
+  plivoTransferXml,
+  PlivoTransport,
+  TelephonyCalls,
   TelephonyTransport,
+  validatePlivoSignature,
 } from '@micdrop/telephony'
 import type { WebSocket } from 'ws'
-
-export interface WebhookRequest {
-  url: URL
-  body: string
-  host: string
-}
-
-export interface WebhookAnswer {
-  contentType: string
-  body: string
-}
+import {
+  header,
+  OutboundCall,
+  securePath,
+  signingSecret,
+  Webhook,
+  WebhookRequest,
+  xml,
+} from './webhooks'
 
 export const provider = 'Plivo'
 
-/** Where Plivo opens the stream of each call */
-export const streamPath = '/plivo/stream'
-
 const authId = process.env.PLIVO_AUTH_ID
-const authToken = process.env.PLIVO_AUTH_TOKEN
+const authToken = signingSecret(
+  'PLIVO_AUTH_TOKEN',
+  'Plivo signs its webhooks with the auth token of your account'
+)
+const credentials = authId && authToken ? { authId, authToken } : undefined
+
+/** Hang ups, transfers and outbound calls go through the API of Plivo */
+export const canUseApi = !!credentials
+
+// The calls under way, to hand them the results of machine detection
+const calls = new TelephonyCalls()
+
+/** Where Plivo opens the stream of each call */
+export const streamPath = securePath('/plivo/stream', authToken)
+
+/**
+ * Whether Plivo signed a request
+ * https://www.plivo.com/docs/voice/concepts/signature-validation
+ */
+export function isSigned({ href, method, headers, body }: WebhookRequest) {
+  return validatePlivoSignature({
+    authToken,
+    signature: header(headers, 'X-Plivo-Signature-V3'),
+    nonce: header(headers, 'X-Plivo-Signature-V3-Nonce'),
+    url: href,
+    method,
+    params: method === 'POST' ? new URLSearchParams(body) : undefined,
+  })
+}
 
 /** The webhooks Plivo calls, by path */
-export const webhooks: Record<
-  string,
-  (request: WebhookRequest) => Promise<WebhookAnswer>
-> = {
+export const webhooks: Record<string, Webhook> = {
   // Answer URL of the application, HTTP POST
-  '/plivo/answer': async ({ host }) => ({
-    contentType: 'text/xml',
-    body: plivoStreamXml({ url: `wss://${host}${streamPath}` }),
-  }),
+  '/plivo/answer': async ({ url, body }) => {
+    const form = new URLSearchParams(body)
+    return xml(
+      plivoStreamXml({
+        url: `wss://${url.host}${streamPath}`,
+        // Handed back by waitForParams when the stream starts
+        parameters: { direction: form.get('Direction') ?? 'inbound' },
+      })
+    )
+  },
 
   // What a transfer plays: a dial to the number it asked for
-  '/plivo/transfer': async ({ url }) => ({
-    contentType: 'text/xml',
-    body: `<Response><Dial><Number>${escapeXml(url.searchParams.get('to') ?? '')}</Number></Dial></Response>`,
-  }),
+  '/plivo/transfer': async ({ url }) =>
+    xml(plivoTransferXml({ to: url.searchParams.get('to') ?? '' })),
+
+  // Result of the machine detection of an outbound call
+  '/plivo/amd': async ({ body }) => {
+    calls.plivoMachineDetection(new URLSearchParams(body))
+  },
 }
 
 export function createTransport(socket: WebSocket): TelephonyTransport {
-  // The credentials let the server hang up through the API
-  return new PlivoTransport(socket, { authId, authToken })
+  const host = process.env.PUBLIC_HOST
+  return calls.add(
+    new PlivoTransport(socket, {
+      ...credentials,
+      // Plivo only transfers a call to an XML it fetches
+      transferUrl: ({ to }) =>
+        `https://${host}/plivo/transfer?to=${encodeURIComponent(to)}`,
+    })
+  )
 }
 
 /**
- * Transfers the call to another number: Plivo leaves the stream for the XML of
- * /plivo/transfer
- * https://www.plivo.com/docs/voice/api/call/transfer-a-call
+ * Calls a number, and tells a person from a voicemail as soon as it picks up
+ * https://micdrop.dev/docs/transports/outbound-calls
  */
-export const transferCall =
-  authId && authToken
-    ? async (transport: TelephonyTransport, to: string) => {
-        const callId = transport.call.callId
-        if (!callId) throw new Error('The call has no identifier yet')
-        const host = process.env.PUBLIC_HOST
-        const response = await fetch(
-          `https://api.plivo.com/v1/Account/${encodeURIComponent(authId)}/Call/${encodeURIComponent(callId)}/`,
-          {
-            method: 'POST',
-            headers: {
-              Authorization: `Basic ${Buffer.from(`${authId}:${authToken}`).toString('base64')}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              legs: 'aleg',
-              aleg_url: `https://${host}/plivo/transfer?to=${encodeURIComponent(to)}`,
-              aleg_method: 'GET',
-            }),
-          }
-        )
-        if (!response.ok) {
-          throw new Error(`Plivo refused the transfer: ${response.status}`)
-        }
-      }
-    : undefined
-
-function escapeXml(value: string) {
-  return value.replace(/[<>&'"]/g, (c) => `&#${c.charCodeAt(0)};`)
-}
+export const placeCall =
+  credentials &&
+  (({ to, from, host }: OutboundCall) =>
+    plivoCall({
+      ...credentials,
+      to,
+      from,
+      answerUrl: `https://${host}/plivo/answer`,
+      machineDetection: true,
+      machineDetectionUrl: `https://${host}/plivo/amd`,
+    }))

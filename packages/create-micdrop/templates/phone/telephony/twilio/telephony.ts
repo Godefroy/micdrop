@@ -3,83 +3,93 @@
 // https://micdrop.dev/docs/transports/twilio
 
 import {
+  TelephonyCalls,
   TelephonyTransport,
-  TwilioTransport,
+  twilioCall,
   twilioStreamTwiml,
+  TwilioTransport,
+  validateTwilioSignature,
 } from '@micdrop/telephony'
 import type { WebSocket } from 'ws'
-
-export interface WebhookRequest {
-  url: URL
-  body: string
-  host: string
-}
-
-export interface WebhookAnswer {
-  contentType: string
-  body: string
-}
+import {
+  header,
+  OutboundCall,
+  securePath,
+  signingSecret,
+  Webhook,
+  WebhookRequest,
+  xml,
+} from './webhooks'
 
 export const provider = 'Twilio'
 
+const accountSid = process.env.TWILIO_ACCOUNT_SID
+const authToken = signingSecret(
+  'TWILIO_AUTH_TOKEN',
+  'Twilio signs its webhooks with the auth token of your account'
+)
+const credentials =
+  accountSid && authToken ? { accountSid, authToken } : undefined
+
+/** Transfers and outbound calls go through the REST API of Twilio */
+export const canUseApi = !!credentials
+
+// The calls under way, to hand them the results of machine detection
+const calls = new TelephonyCalls()
+
 /** Where Twilio opens the stream of each call */
-export const streamPath = '/twilio/stream'
+export const streamPath = securePath('/twilio/stream', authToken)
+
+/**
+ * Whether Twilio signed a request
+ * https://www.twilio.com/docs/usage/security#validating-requests
+ */
+export function isSigned({ href, headers, body }: WebhookRequest) {
+  return validateTwilioSignature({
+    authToken,
+    signature: header(headers, 'X-Twilio-Signature'),
+    url: href,
+    params: new URLSearchParams(body),
+  })
+}
 
 /** The webhooks Twilio calls, by path */
-export const webhooks: Record<
-  string,
-  (request: WebhookRequest) => Promise<WebhookAnswer>
-> = {
+export const webhooks: Record<string, Webhook> = {
   // Voice webhook of the number, HTTP POST
-  '/twilio/voice': async ({ body, host }) => {
+  '/twilio/voice': async ({ url, body }) => {
     const form = new URLSearchParams(body)
-    return {
-      contentType: 'text/xml',
-      body: twilioStreamTwiml({
-        url: `wss://${host}${streamPath}`,
+    return xml(
+      twilioStreamTwiml({
+        url: `wss://${url.host}${streamPath}`,
         // Handed back by waitForParams when the stream starts
         parameters: { caller: form.get('From') ?? '' },
-      }),
-    }
+      })
+    )
+  },
+
+  // Result of the machine detection of an outbound call
+  '/twilio/amd': async ({ body }) => {
+    calls.twilioMachineDetection(new URLSearchParams(body))
   },
 }
 
 export function createTransport(socket: WebSocket): TelephonyTransport {
-  return new TwilioTransport(socket)
+  return calls.add(new TwilioTransport(socket, credentials))
 }
-
-const accountSid = process.env.TWILIO_ACCOUNT_SID
-const authToken = process.env.TWILIO_AUTH_TOKEN
 
 /**
- * Transfers the call to another number: the call leaves the stream for a
- * `<Dial>`, through the REST API of Twilio
- * https://www.twilio.com/docs/voice/api/call-resource#update-a-call-resource
+ * Calls a number, and tells a person from a voicemail as soon as it picks up
+ * https://micdrop.dev/docs/transports/outbound-calls
  */
-export const transferCall =
-  accountSid && authToken
-    ? async (transport: TelephonyTransport, to: string) => {
-        const callSid = transport.call.callId
-        if (!callSid) throw new Error('The call has no identifier yet')
-        const response = await fetch(
-          `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Calls/${callSid}.json`,
-          {
-            method: 'POST',
-            headers: {
-              Authorization: `Basic ${Buffer.from(`${accountSid}:${authToken}`).toString('base64')}`,
-              'Content-Type': 'application/x-www-form-urlencoded',
-            },
-            body: new URLSearchParams({
-              Twiml: `<Response><Dial>${escapeXml(to)}</Dial></Response>`,
-            }),
-          }
-        )
-        if (!response.ok) {
-          throw new Error(`Twilio refused the transfer: ${response.status}`)
-        }
-      }
-    : undefined
-
-function escapeXml(value: string) {
-  return value.replace(/[<>&'"]/g, (c) => `&#${c.charCodeAt(0)};`)
-}
+export const placeCall =
+  credentials &&
+  (({ to, from, host }: OutboundCall) =>
+    twilioCall({
+      ...credentials,
+      to,
+      from,
+      url: `wss://${host}${streamPath}`,
+      parameters: { direction: 'outbound' },
+      machineDetection: true,
+      machineDetectionUrl: `https://${host}/twilio/amd`,
+    }))

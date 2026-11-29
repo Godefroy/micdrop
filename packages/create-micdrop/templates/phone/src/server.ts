@@ -1,4 +1,4 @@
-// A phone number answered by a voice agent.
+// A phone number answered by a voice agent, which can also place calls.
 // The telephony provider calls a webhook when a call comes in, the server
 // answers with a document that streams the call to a WebSocket of this server,
 // and a telephony transport runs the call there with Micdrop.
@@ -6,56 +6,67 @@
 
 import { createServer } from 'node:http'
 import {
+  dtmfInput,
   endCallTool,
+  idleTimeout,
   MicdropServer,
   Tool,
   waitForParams,
 } from '@micdrop/server'
-import { TelephonyTransport } from '@micdrop/telephony'
+import {
+  answeringMachine,
+  sendDtmfTool,
+  TelephonyTransport,
+  transferCallTool,
+} from '@micdrop/telephony'
 // Loads Silero, which finds the turns of the caller on the server
 import '@micdrop/vad/node'
 import { WebSocketServer } from 'ws'
-import { z } from 'zod'
 import { createAi } from './ai'
 import { recordCall } from './recording'
 import * as telephony from './telephony'
+import { verifySignatures } from './webhooks'
 
-const PORT = Number(process.env.PORT || 3001)
-const host = process.env.PUBLIC_HOST || `localhost:${PORT}`
-const transferNumber = process.env.TRANSFER_NUMBER
+const env = process.env
+const PORT = Number(env.PORT || 3001)
+const host = env.PUBLIC_HOST || `localhost:${PORT}`
 
 const SYSTEM_PROMPT = `You answer the phone for a small company.
 Your answers are spoken on a phone line, so keep them short and conversational.
 When the caller says goodbye, end the call.`
 
-/** Runs a call once the provider opened its stream */
-async function runCall(transport: TelephonyTransport) {
-  const params = await waitForParams(transport, (value) => value)
-  console.log('Call started', transport.call, params)
-
-  // Functions the assistant can call during the call
+/** Functions the assistant can call during the call */
+function createTools(outbound: boolean): Tool[] {
   // https://micdrop.dev/docs/server/tools
   const tools: Tool[] = [
     // Hangs up once the goodbye has played
     // https://micdrop.dev/docs/server/auto-end-call
     endCallTool(),
   ]
-  if (transferNumber && telephony.transferCall) {
-    const transferCall = telephony.transferCall
-    tools.push({
-      name: 'transfer_call',
-      description:
-        'Transfers the caller to a person. Call it only when the caller asks for a human, after telling them you are transferring them.',
-      inputSchema: z.object({}),
-      execute: async () => {
-        // Lets the sentence announcing the transfer play first
-        await transport.waitForPlayback()
-        await transferCall(transport, transferNumber)
-        return 'Transferred'
-      },
-    })
+  // Sends the caller to a person, once the announcement has played
+  // https://micdrop.dev/docs/transports/call-transfer
+  if (env.TRANSFER_NUMBER && telephony.canUseApi) {
+    tools.push(
+      transferCallTool({
+        to: env.TRANSFER_NUMBER,
+        mode: env.TRANSFER_MODE === 'warm' ? 'warm' : 'cold',
+      })
+    )
   }
+  // Calling a company, the assistant may meet its phone menu
+  if (outbound) tools.push(sendDtmfTool())
+  return tools
+}
 
+/** Runs a call once the provider opened its stream */
+async function runCall(transport: TelephonyTransport) {
+  const params = await waitForParams(transport, (value) => value)
+  const outbound =
+    transport.call.direction === 'outbound' || params.direction === 'outbound'
+  console.log('Call started', transport.call, params)
+
+  const tools = createTools(outbound)
+  const transfers = tools.some((tool) => tool.name === 'transfer_call')
   const server = new MicdropServer(transport, {
     // A phone line has no client to find the turns, the server does it
     // https://micdrop.dev/docs/server/vad
@@ -63,19 +74,33 @@ async function runCall(transport: TelephonyTransport) {
 
     // Spoken as soon as the call connects
     // https://micdrop.dev/docs/server/first-message
-    firstMessage: 'Hello, thanks for calling. How can I help you?',
+    firstMessage: outbound
+      ? 'Hello, this is the assistant of Acme calling. Do you have a minute?'
+      : 'Hello, thanks for calling. How can I help you?',
 
     // The providers picked when the project was created, in ai.ts
     ...createAi({
-      systemPrompt: transferNumber
+      systemPrompt: transfers
         ? `${SYSTEM_PROMPT}\nWhen the caller asks for a person, transfer the call.`
         : SYSTEM_PROMPT,
       tools,
     }),
   })
 
-  // Keys pressed on the phone
-  transport.on('Dtmf', (digit) => console.log(`Key ${digit} pressed`))
+  // Keys pressed on the keypad become what the caller said
+  // https://micdrop.dev/docs/transports/phone-keypad
+  dtmfInput(server)
+
+  // "Are you still there?" after 10 s of silence, then goodbye
+  idleTimeout(server, { timeout: 10000 })
+
+  // A voicemail that picks up an outbound call gets a message, then the call
+  // ends
+  if (outbound) {
+    answeringMachine(server, {
+      message: 'Hi, this is Acme. Please call us back. Goodbye!',
+    })
+  }
 
   // Saves the call, audio and transcript, when RECORDINGS_DIR is set
   recordCall(server, transport)
@@ -91,17 +116,69 @@ async function runCall(transport: TelephonyTransport) {
   })
 }
 
+/**
+ * Places a call: `POST /call` with `{ "to": "+14155550100" }` and the header
+ * `Authorization: Bearer <OUTBOUND_API_KEY>`
+ */
+async function placeCall(authorization: string | undefined, body: string) {
+  if (!env.OUTBOUND_API_KEY || !env.OUTBOUND_NUMBER || !telephony.placeCall) {
+    return { status: 404 }
+  }
+  if (authorization !== `Bearer ${env.OUTBOUND_API_KEY}`) {
+    return { status: 401 }
+  }
+  const { to } = JSON.parse(body || '{}')
+  if (typeof to !== 'string' || !/^\+[1-9]\d{5,14}$/.test(to)) {
+    return { status: 400, body: { error: 'to: a number in E.164 format' } }
+  }
+  const call = await telephony.placeCall({
+    to,
+    from: env.OUTBOUND_NUMBER,
+    host,
+  })
+  return { status: 200, body: call }
+}
+
 const http = createServer(async (request, response) => {
   try {
-    const url = new URL(request.url ?? '/', `https://${host}`)
-    const handler = telephony.webhooks[url.pathname]
-    if (!handler) {
+    const href = `https://${host}${request.url ?? '/'}`
+    const url = new URL(href)
+    // Kept as received, since the signature covers it
+    const chunks: Buffer[] = []
+    for await (const chunk of request) chunks.push(chunk)
+    const body = Buffer.concat(chunks).toString()
+
+    if (url.pathname === '/call' && request.method === 'POST') {
+      const result = await placeCall(request.headers.authorization, body)
+      response.writeHead(result.status, { 'Content-Type': 'application/json' })
+      response.end(JSON.stringify(result.body ?? {}))
+      return
+    }
+
+    const webhook = telephony.webhooks[url.pathname]
+    if (!webhook) {
       response.writeHead(404).end()
       return
     }
-    let body = ''
-    for await (const chunk of request) body += chunk
-    const answer = await handler({ url, body, host })
+    const webhookRequest = {
+      url,
+      href,
+      method: request.method ?? 'GET',
+      headers: request.headers,
+      body,
+    }
+    if (verifySignatures && !telephony.isSigned(webhookRequest)) {
+      console.warn(
+        `Refused ${url.pathname}: its signature does not match. Check that PUBLIC_HOST is the host ${telephony.provider} calls.`
+      )
+      response.writeHead(403).end()
+      return
+    }
+    const answer = await webhook(webhookRequest)
+    if (!answer) {
+      response.writeHead(204).end()
+      return
+    }
     response.writeHead(200, { 'Content-Type': answer.contentType })
     response.end(answer.body)
   } catch (error) {
@@ -128,5 +205,8 @@ http.listen(PORT, () => {
   console.log(`${telephony.provider} reaches it at https://${host}`)
   for (const path of Object.keys(telephony.webhooks)) {
     console.log(`  webhook https://${host}${path}`)
+  }
+  if (!verifySignatures) {
+    console.warn('Webhook signatures are not checked (VERIFY_SIGNATURES=false)')
   }
 })

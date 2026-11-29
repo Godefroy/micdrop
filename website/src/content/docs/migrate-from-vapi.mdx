@@ -43,8 +43,8 @@ describes it, and the AI providers it can start with.
 | `firstMessage` | [`firstMessage`](./server/first-message) |
 | Function tools and the `tool-calls` event | [Tools](./server/tools) with an `execute` function |
 | `endCall` tool | [`endCallTool()`](./server/auto-end-call) |
-| `transferCall` tool | The `transfer_call` tool of the phone template |
-| `dtmf` events from the keypad | The `Dtmf` event of the [telephony transport](./transports/telephony) |
+| `transferCall` tool | [`transferCallTool()`](./transports/call-transfer) |
+| `dtmf` events from the keypad | [`dtmfInput()`](./transports/phone-keypad) |
 | `end-of-call-report` | The `End` event of `MicdropServer` |
 | `artifactPlan.recordingEnabled` | [`MicdropRecorder`](./server/recording-audio) |
 | Dynamic variables, `{{name}}` | Call parameters, read with [`waitForParams`](./server/auth-and-parameters) |
@@ -145,21 +145,14 @@ agent.on('Message', (message) => {
 ## Transfers
 
 The `transferCall` tool of Vapi with a destination of `type: "number"` maps to
-the `transfer_call` tool of the phone template. Set `TRANSFER_NUMBER` in
-`.env`, and the agent transfers the caller when they ask for a person, after
-announcing it. The transfer goes through the API of the telephony provider, in
-`transferCall()` of `src/telephony.ts`:
+[`transferCallTool()`](./transports/call-transfer), which the phone template
+adds when `TRANSFER_NUMBER` is set in `.env`. The agent transfers the caller
+when they ask for a person, after announcing it, through the API of the
+telephony provider.
 
-| Provider | How the template transfers |
-| --- | --- |
-| Twilio | Updates the call with a `<Dial>` through the REST API |
-| Telnyx | The `transfer` action of Call Control |
-| Plivo | Moves the call to XML that dials the number |
-| Vonage | Left to you: the Voice API transfers with a signed JWT |
-
-This is a blind transfer, the default `transferPlan.mode` of Vapi. A warm
-transfer, where the assistant briefs the person first, is code you write in
-the same function, with the conference features of your provider.
+`TRANSFER_MODE=cold`, the default, is the blind transfer of Vapi.
+`TRANSFER_MODE=warm` matches its warm transfers that speak a summary: the
+person reached hears a summary the model wrote, then the caller joins them.
 
 ## Phone numbers
 
