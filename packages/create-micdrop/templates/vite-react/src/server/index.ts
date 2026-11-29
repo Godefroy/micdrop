@@ -14,8 +14,12 @@ const fastify = Fastify({ logger: true })
 // Before the routes: it only upgrades the routes declared after it
 await fastify.register(fastifyWebsocket)
 
-fastify.get('/call', { websocket: true }, (socket) => {
+fastify.get('/call', { websocket: true }, (socket, request) => {
   new MicdropServer(socket, {
+    // The logs of the call go to the logger of Fastify, with the request id
+    // https://micdrop.dev/docs/server/logging
+    logger: request.log,
+
     // Spoken right away, before the user says anything
     // https://micdrop.dev/docs/server/first-message
     firstMessage: 'Hi! What can I do for you?',
