@@ -126,7 +126,7 @@ wss.on('connection', (socket) => {
 })
 ```
 
-The browser then connects to `ws://localhost:8081/call`. Fastify and NestJS each have their own WebSocket layer, which hands `MicdropServer` the `ws` socket it expects. You can accept the calls [on a Fastify route](./with-fastify) or [in a NestJS gateway](./with-nestjs).
+The browser then connects to `ws://localhost:8081/call`. Fastify and NestJS each have their own WebSocket layer, which hands `MicdropServer` the `ws` socket it expects. You can accept the calls [on a Fastify route](./with-fastify), [in a NestJS gateway](./with-nestjs), or [in a Durable Object on Cloudflare Workers](./cloudflare-workers).
 
 Anyone who knows the URL can open a call and spend your provider credits. [Check a token in the first message of the call](./auth-and-parameters) before you create the providers.
 
