@@ -1,6 +1,6 @@
 import { PassThrough, Readable } from 'stream'
 import { STT } from './STT'
-import { Logger } from '..'
+import type { Logger } from '../Logger'
 
 export interface FallbackSTTOptions {
   factories: Array<() => STT>
@@ -18,6 +18,8 @@ interface PendingUtterance {
 
 export class FallbackSTT extends STT {
   private stt: STT | null = null
+  // The logger of the call, for each STT in turn
+  private parentLogger?: Logger
   private sttIndex = -1 // Start at -1 because we need to increment it before using it
   // In the order spoken, each STT giving one transcript per utterance in turn
   private pending: PendingUtterance[] = []
@@ -48,6 +50,12 @@ export class FallbackSTT extends STT {
     this.stt?.transcribe(utterance.stream)
   }
 
+  attachLogger(parent: Logger) {
+    super.attachLogger(parent)
+    this.parentLogger = parent
+    this.stt?.attachLogger?.(parent)
+  }
+
   destroy() {
     super.destroy()
     this.stt?.destroy()
@@ -65,13 +73,7 @@ export class FallbackSTT extends STT {
     this.stt = this.options.factories[this.sttIndex]()
     this.stt.on('Transcript', this.onTranscript)
     this.stt.on('Failed', this.onFailed)
-
-    // Set logger after event loop
-    setTimeout(() => {
-      if (this.stt && this.logger) {
-        this.stt.logger = new Logger(this.stt.constructor.name)
-      }
-    }, 0)
+    if (this.parentLogger) this.stt.attachLogger?.(this.parentLogger)
   }
 
   private onTranscript = (transcript: string) => {
@@ -84,10 +86,12 @@ export class FallbackSTT extends STT {
    * each gets its own transcript. One still being spoken keeps going there.
    */
   private onFailed = () => {
-    this.log('STT failed, trying next STT')
+    this.logger.warn('STT failed, trying the next one', {
+      failed: this.stt?.constructor.name,
+    })
     this.startNextSTT()
 
-    if (this.pending.length > 0) this.log('Sending audio chunks again')
+    if (this.pending.length > 0) this.logger.debug('Sending the audio again')
     for (const utterance of this.pending) {
       utterance.stream = new PassThrough()
       this.stt?.transcribe(utterance.stream)

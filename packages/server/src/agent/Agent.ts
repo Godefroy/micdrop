@@ -1,7 +1,7 @@
 import { EventEmitter } from 'eventemitter3'
 import { PassThrough, Readable, Writable } from 'stream'
 import type { z } from 'zod'
-import { Logger } from '../Logger'
+import { ComponentLogger, Logger, type MicdropLoggerInput } from '../Logger'
 import type { MicdropServer } from '../MicdropServer'
 import {
   MicdropAnswerMetadata,
@@ -97,7 +97,36 @@ export abstract class Agent<
   Options extends AgentOptions = AgentOptions,
   Events extends AgentEvents = AgentEvents,
 > extends EventEmitter<Events> {
-  public logger?: Logger
+  /** Gives this component its logger, see `logger` */
+  protected readonly componentLogger = new ComponentLogger(
+    'agent',
+    () => this.constructor.name
+  )
+
+  /**
+   * Logs what the agent does. `MicdropServer` attaches it to the logger of the
+   * call, with the call id and the component in every line.
+   */
+  get logger(): Logger {
+    return this.componentLogger.logger
+  }
+
+  /**
+   * Sets the logger by hand, which wins over the one of the call
+   * @deprecated Pass `logger` to `MicdropServer`, which gives every component
+   * its own, or call `attachLogger()` on a component used on its own
+   */
+  set logger(input: MicdropLoggerInput | undefined) {
+    this.componentLogger.set(input)
+  }
+
+  /**
+   * Logs under a parent logger, adding the component and provider to its
+   * fields. `MicdropServer` calls it with the logger of the call.
+   */
+  attachLogger(parent: Logger) {
+    this.componentLogger.attach(parent)
+  }
   public conversation: MicdropConversation
   public tools: Tool[]
   /** What reworks the answers, in order */
@@ -158,13 +187,13 @@ export abstract class Agent<
   cancel() {
     this.answerCount++
     if (!this.answerController) return
-    this.log('Cancel')
+    this.logger.debug('Answer cancelled')
     this.answerController.abort()
     this.answerController = undefined
   }
 
   answer(): Readable {
-    this.log('Start answering')
+    this.logger.debug('Answering')
     this.answerCount++
     // One answer at a time: the previous one is no longer wanted
     this.answerController?.abort()
@@ -202,7 +231,9 @@ export abstract class Agent<
     if (answerTimeout) {
       timer = setTimeout(() => {
         if (hasWritten || signal.aborted) return
-        this.log(`No answer after ${answerTimeout} ms, giving up`)
+        this.logger.warn('No answer in time, giving up', {
+          timeoutMs: answerTimeout,
+        })
         if (this.answerController === controller) {
           this.answerController = undefined
         }
@@ -229,7 +260,7 @@ export abstract class Agent<
         return this.generateAnswer(writer, signal)
       })
       .catch((error) => {
-        if (!signal.aborted) this.log('Error answering:', error)
+        if (!signal.aborted) this.logger.error('Answer failed', { error })
       })
       // End stream
       .finally(() => {
@@ -260,11 +291,11 @@ export abstract class Agent<
     }
     const handoff: MicdropHandoff = { ...options, to }
     if (this.isAnswering) {
-      this.log('Handoff after the answer')
+      this.logger.debug('Handoff after the answer', { to: to.constructor.name })
       this.pendingHandoff = handoff
       return
     }
-    this.log('Handoff')
+    this.logger.debug('Handoff', { to: to.constructor.name })
     this.emitAgentEvent('Handoff', handoff)
   }
 
@@ -301,11 +332,11 @@ export abstract class Agent<
     // the next turn, and emit a Message event that consumers store as an empty
     // exchange in their transcripts.
     if (text.trim() === '') {
-      this.log(`Skipping empty ${role} message`)
+      this.logger.debug('Empty message skipped', { role })
       return
     }
 
-    this.log(`Adding ${role} message to conversation: ${text}`)
+    this.logger.debug('Message added', { role, text })
     const message: MicdropConversationMessage = {
       role,
       content: text,
@@ -318,7 +349,7 @@ export abstract class Agent<
   addToolMessage(
     message: MicdropConversationToolCall | MicdropConversationToolResult
   ) {
-    this.log('Adding tool message:', message)
+    this.logger.debug('Tool message added', { role: message.role })
     this.conversation.push(message)
     this.emitAgentEvent('Message', message)
   }
@@ -328,7 +359,7 @@ export abstract class Agent<
    * line hangs up once the goodbye has been played.
    */
   endCall() {
-    this.log('Ending call')
+    this.logger.info('Ending the call')
     this.emitAgentEvent('EndCall')
   }
 
@@ -337,7 +368,7 @@ export abstract class Agent<
    * when it carried nothing worth an answer
    */
   cancelLastUserMessage() {
-    this.log('Cancelling last user message')
+    this.logger.debug('Last user message cancelled')
     const lastMessageIndex = this.conversation.findLastIndex(
       (message) => message.role === 'user'
     )
@@ -367,18 +398,18 @@ export abstract class Agent<
   afterAnswer(action: AfterAnswerAction) {
     const emitter = this as unknown as EventEmitter<AgentEvents>
     if (emitter.listenerCount('AfterAnswer') === 0) {
-      console.error(
-        '[Agent] afterAnswer() needs the agent to run in a MicdropServer, the action is dropped'
+      this.logger.error(
+        'afterAnswer() needs the agent to run in a MicdropServer, the action is dropped'
       )
       return
     }
-    this.log('Action queued after the answer')
+    this.logger.debug('Action queued after the answer')
     this.emitAgentEvent('AfterAnswer', action)
   }
 
   /** Hands the turn back to the user without answering */
   skipAnswer() {
-    this.log('Skipping answer')
+    this.logger.debug('Answer skipped')
     this.emitAgentEvent('SkipAnswer')
   }
 
@@ -432,11 +463,11 @@ export abstract class Agent<
     const tool = this.getTool(toolCall.toolName)
     if (!tool) {
       const error = `Tool not found "${toolCall.toolName}"`
-      this.log(error)
+      this.logger.warn('Unknown tool', { tool: toolCall.toolName })
       return { output: { error } }
     }
 
-    this.log('Executing tool:', toolCall.toolName, toolCall.parameters)
+    this.logger.debug('Running tool', { tool: toolCall.toolName })
 
     // Save tool call in conversation
     this.addToolMessage(toolCall)
@@ -472,15 +503,18 @@ export abstract class Agent<
       }
     } catch (error: any) {
       const isLate = error instanceof ToolLateError
-      if (isLate) this.log(error.message)
-      else console.error(`[${this.constructor.name}] Tool failed:`, error)
+      if (isLate) {
+        this.logger.warn('Tool too slow', { tool: toolCall.toolName })
+      } else {
+        this.logger.error('Tool failed', { tool: toolCall.toolName, error })
+      }
       const output = { error: error?.message ?? String(error) }
       const result = recordResult(output)
       if (isLate) {
         // The result it returns later takes the place of the error
         execution.then(
           (lateOutput) => {
-            this.log(`Tool "${toolCall.toolName}" returned late`)
+            this.logger.debug('Tool returned late', { tool: toolCall.toolName })
             result.output = JSON.stringify(lateOutput ?? null)
             emitOutput(lateOutput)
           },
@@ -528,7 +562,7 @@ export abstract class Agent<
     let metadata: MicdropAnswerMetadata | undefined
     for (const transform of this.transforms) {
       if (!transform.message) continue
-      const result = transform.message(message)
+      const result = transform.message(message, { logger: this.logger })
       message = result.message
       if (result.metadata) metadata = { ...metadata, ...result.metadata }
     }
@@ -539,7 +573,7 @@ export abstract class Agent<
     const handoff = this.pendingHandoff
     if (!handoff) return
     this.pendingHandoff = undefined
-    this.log('Handoff')
+    this.logger.debug('Handoff', { to: handoff.to.constructor.name })
     this.emitAgentEvent(
       'Handoff',
       signal.aborted ? { ...handoff, answer: false } : handoff
@@ -560,12 +594,16 @@ export abstract class Agent<
     emitter.emit(event, ...(args as any))
   }
 
+  /**
+   * Logs at `debug` level
+   * @deprecated Use `this.logger.debug()`, `info()`, `warn()` or `error()`
+   */
   protected log(...message: any[]) {
-    this.logger?.log(...message)
+    this.logger.log(...message)
   }
 
   destroy() {
-    this.log('Destroyed')
+    this.logger.debug('Destroyed')
     this.removeAllListeners()
     this.cancel()
   }

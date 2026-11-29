@@ -31,7 +31,7 @@ export class MockTTS extends TTS {
         await new Promise((resolve) => setTimeout(resolve, 200))
         if (generation !== this.generation) return
         const audio = fs.readFileSync(filePath)
-        this.log(`Loaded chunk (${audio.length} bytes)`)
+        this.logger.trace('Loaded chunk', { bytes: audio.length })
         this.emit('Audio', audio)
       }
     })

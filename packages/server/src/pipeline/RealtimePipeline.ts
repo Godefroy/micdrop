@@ -1,4 +1,5 @@
 import type { Readable } from 'stream'
+import type { Logger } from '../Logger'
 import type { Realtime } from '../realtime'
 import { Pipeline, PipelineOptions } from './Pipeline'
 import { readText } from './streams'
@@ -33,6 +34,10 @@ export class RealtimePipeline extends Pipeline {
       }
     })
     realtime.on('SkipAnswer', () => this.metrics.skip(this.metrics.turn))
+  }
+
+  protected attachComponentLoggers(parent: Logger) {
+    this.agent.attachLogger(parent)
   }
 
   get sampleRate(): number {

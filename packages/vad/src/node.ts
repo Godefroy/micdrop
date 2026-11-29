@@ -89,9 +89,7 @@ function getSession(): LazySession<SessionHandle> {
   if (!shared) {
     const current = options
     shared = new LazySession('Silero', async () => {
-      const bytes = await readModel(
-        current.model ?? DEFAULT_SILERO_MODEL_URL
-      )
+      const bytes = await readModel(current.model ?? DEFAULT_SILERO_MODEL_URL)
       const session = await InferenceSession.create(bytes as Uint8Array, {
         executionMode: 'sequential',
         interOpNumThreads: 1,

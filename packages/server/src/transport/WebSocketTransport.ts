@@ -61,7 +61,7 @@ export class WebSocketTransport<
     // Audio goes out at the rate it was produced, the client resamples it
     // once to its own output, and hears of a new rate before its first chunk
     if (sampleRate !== this.assistantSampleRate) {
-      this.log(`Assistant voice now at ${sampleRate} Hz`)
+      this.logger.debug('Assistant voice rate changed', { sampleRate })
       this.assistantSampleRate = sampleRate
       this.send({ type: 'SampleRate', sampleRate })
     }
@@ -87,7 +87,7 @@ export class WebSocketTransport<
     const text = buffer.toString()
     const command = decodeClientMessage(text)
     if (command) {
-      this.log(`Command: ${text}`)
+      this.logger.debug('Command', { command: text })
       this.emit('Command', command)
       return
     }
@@ -99,7 +99,9 @@ export class WebSocketTransport<
       // An unknown audio chunk of a socket that does not tell text from
       // binary, or a command of a newer client: neither breaks the call
       if (isBinary === undefined) this.emit('Audio', buffer)
-      else this.log(`Unknown message: ${text.substring(0, 100)}`)
+      else {
+        this.logger.warn('Unknown message', { message: text.substring(0, 100) })
+      }
     }
   }
 }

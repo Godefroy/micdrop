@@ -217,11 +217,18 @@ function isPlainObject(value: unknown): value is LogFields {
   return prototype === Object.prototype || prototype === null
 }
 
-/** Explicit outputs that cannot tell their level get the call, not each chunk */
+/**
+ * Explicit outputs that cannot tell their level get the call, not each chunk.
+ * A logger of the kind that came before levels received every line but the
+ * chunks, and still does.
+ */
 function defaultLevelFor(output: LogOutput): LogThreshold {
   if (output === defaultConsole) return 'info'
+  if (legacyOutputs.has(output)) return 'debug'
   return output.isEnabled ? 'trace' : 'info'
 }
+
+const legacyOutputs = new WeakSet<LogOutput>()
 
 const defaultConsole = consoleOutput()
 
@@ -303,7 +310,7 @@ function legacyOutput(
   logger: LegacyLogger,
   log: (...message: any[]) => void
 ): LogOutput {
-  return {
+  const output: LogOutput = {
     write({ message, fields }) {
       const own: LogFields = {}
       for (const key in fields) {
@@ -316,4 +323,6 @@ function legacyOutput(
       } else log.call(logger, message, own)
     },
   }
+  legacyOutputs.add(output)
+  return output
 }

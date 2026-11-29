@@ -1,6 +1,6 @@
 import { PassThrough, Readable } from 'stream'
 import { TTS } from './TTS'
-import { Logger } from '..'
+import type { Logger } from '../Logger'
 
 export interface FallbackTTSOptions {
   factories: Array<() => TTS>
@@ -14,6 +14,8 @@ interface CurrentUtterance {
 
 export class FallbackTTS extends TTS {
   private tts: TTS | null = null
+  // The logger of the call, for each TTS in turn
+  private parentLogger?: Logger
   private ttsIndex = -1 // Start at -1 because we need to increment it before using it
   private current?: CurrentUtterance
 
@@ -49,6 +51,12 @@ export class FallbackTTS extends TTS {
     this.tts?.cancel()
   }
 
+  attachLogger(parent: Logger) {
+    super.attachLogger(parent)
+    this.parentLogger = parent
+    this.tts?.attachLogger?.(parent)
+  }
+
   destroy() {
     super.destroy()
     this.tts?.destroy()
@@ -65,13 +73,7 @@ export class FallbackTTS extends TTS {
     this.tts = this.options.factories[this.ttsIndex]()
     this.tts.on('Audio', this.onAudio)
     this.tts.on('Failed', this.onFailed)
-
-    // Set logger after event loop
-    setTimeout(() => {
-      if (this.tts && this.logger) {
-        this.tts.logger = new Logger(this.tts.constructor.name)
-      }
-    }, 0)
+    if (this.parentLogger) this.tts.attachLogger?.(this.parentLogger)
   }
 
   private onAudio = (audio: Buffer) => {
@@ -83,13 +85,15 @@ export class FallbackTTS extends TTS {
    * being written goes on there, so its end is spoken too.
    */
   private onFailed = (chunks: string[]) => {
-    this.log('TTS failed, trying next TTS')
+    this.logger.warn('TTS failed, trying the next one', {
+      failed: this.tts?.constructor.name,
+    })
     this.startNextTTS()
 
     const utterance = this.current
     const continues = !!utterance && !utterance.ended
     if (chunks.length === 0 && !continues) return
-    this.log('Sending text chunks again')
+    this.logger.debug('Sending the text again')
     const stream = new PassThrough()
     this.tts?.speak(stream)
     chunks.forEach((chunk) => stream.write(chunk))

@@ -1,4 +1,5 @@
 import { AudioInput, MicRecorder, VADConfig } from '@micdrop/vad'
+import type { Logger } from '../Logger'
 import { DEFAULT_SAMPLE_RATE, TurnDetector } from '../types'
 import { Turns } from './Turns'
 
@@ -25,7 +26,7 @@ export class ServerTurns extends Turns {
     this.recorder = recorder
     recorder.on('StartSpeaking', () => {
       if (this.isResetting) return
-      this.log('User started speaking')
+      this.logger.debug('Speech detected')
       this.emit('Start')
     })
     recorder.on('Chunk', (pcm) => {
@@ -37,14 +38,19 @@ export class ServerTurns extends Turns {
     })
     recorder.on('StopSpeaking', () => {
       if (this.isResetting) return
-      this.log('User stopped speaking')
+      this.logger.debug('End of speech detected')
       this.emit('Stop')
     })
   }
 
+  attachLogger(parent: Logger) {
+    super.attachLogger(parent)
+    this.recorder.attachLogger(this.logger)
+  }
+
   start() {
     this.recorder.start(this.input).catch((error) => {
-      this.log('Turn detection failed to start:', error)
+      this.logger.error('Turn detection failed to start', { error })
     })
   }
 
@@ -65,7 +71,7 @@ export class ServerTurns extends Turns {
     this.input.reset()
     this.isResetting = false
     this.recorder.start(this.input).catch((error) => {
-      this.log('Turn detection failed to restart:', error)
+      this.logger.error('Turn detection failed to restart', { error })
     })
   }
 

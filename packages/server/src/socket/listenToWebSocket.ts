@@ -1,4 +1,5 @@
 import type { RawData, WebSocket } from 'ws'
+import { getDefaultLogger } from '../Logger'
 import { isStandardWebSocket, StandardWebSocket } from './StandardWebSocket'
 
 export interface WebSocketListeners {
@@ -78,7 +79,12 @@ function listenToStandardWebSocket(
     const current = (pending ?? Promise.resolve())
       .then(() => (isBlob(data) ? data.arrayBuffer() : data))
       .then(deliver)
-      .catch((error) => console.error('Unreadable WebSocket message:', error))
+      .catch((error) =>
+        getDefaultLogger().warn('Unreadable WebSocket message', {
+          component: 'transport',
+          error,
+        })
+      )
       .finally(() => {
         if (pending === current) pending = undefined
       })

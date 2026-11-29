@@ -1,3 +1,4 @@
+import type { Logger } from '../Logger'
 import type { MicdropAnswerMetadata } from '../types'
 
 /**
@@ -21,10 +22,19 @@ export interface AnswerTransform {
    * Rewrites the complete answer before it goes in the conversation, and can
    * add to the metadata of the message
    */
-  message?(message: string): {
+  message?(
+    message: string,
+    context?: AnswerTransformContext
+  ): {
     message: string
     metadata?: MicdropAnswerMetadata
   }
+}
+
+/** What a transform gets to work with, besides the answer */
+export interface AnswerTransformContext {
+  /** Logger of the agent */
+  logger: Logger
 }
 
 export interface ExtractOptions {
@@ -59,7 +69,7 @@ export function extractJson(options: ExtractOptions = {}): AnswerTransform {
       }
     },
 
-    message(message) {
+    message(message, context) {
       const start = message.indexOf('{')
       if (start === -1) return { message }
       const end = message.lastIndexOf('}')
@@ -73,10 +83,10 @@ export function extractJson(options: ExtractOptions = {}): AnswerTransform {
         options.callback?.(value)
         if (options.saveInMetadata) metadata = { extracted: value }
       } catch (error) {
-        console.error(
-          `[Agent] Error parsing extracted value (${extractedText}):`,
-          error
-        )
+        context?.logger.warn('Unreadable JSON at the end of the answer', {
+          text: extractedText,
+          error,
+        })
       }
 
       // Remove extracted value from message

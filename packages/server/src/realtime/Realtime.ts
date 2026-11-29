@@ -81,6 +81,12 @@ export abstract class Realtime<
   private userTranscriptTimer?: ReturnType<typeof setTimeout>
   private afterUserTranscript: Array<() => void> = []
 
+  constructor(options: Options) {
+    super(options)
+    // Logs as a realtime model, which takes the place of stt, agent and tts
+    this.componentLogger.component = 'realtime'
+  }
+
   /**
    * The user started speaking.
    *
@@ -139,7 +145,7 @@ export abstract class Realtime<
     this.queue = []
     const answer = this.currentAnswer
     if (!answer) return
-    this.log('Cancel')
+    this.logger.debug('Answer cancelled')
     this.currentAnswer = undefined
     this.discarding = true
     this.cancelAnswer()
@@ -369,7 +375,9 @@ export abstract class Realtime<
     this.awaitingUserTranscript = true
     this.clearUserTranscriptTimer()
     this.userTranscriptTimer = setTimeout(() => {
-      this.log('No transcript of the turn, recording the answer anyway')
+      this.logger.debug(
+        'No transcript of the turn, recording the answer anyway'
+      )
       this.commitUserTranscript()
     }, USER_TRANSCRIPT_TIMEOUT)
   }

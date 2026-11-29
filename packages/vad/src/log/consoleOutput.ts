@@ -170,8 +170,9 @@ function consoleMethod(level: LogLevel): (...args: unknown[]) => void {
 }
 
 function isBrowserLike() {
-  if (typeof window !== 'undefined') return true
-  return typeof navigator !== 'undefined' && navigator.product === 'ReactNative'
+  const scope = globalThis as any
+  if (scope.window !== undefined) return true
+  return scope.navigator?.product === 'ReactNative'
 }
 
 function supportsColors() {

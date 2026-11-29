@@ -2,7 +2,7 @@ import { EventEmitter } from 'eventemitter3'
 import type { Readable } from 'stream'
 import type { Agent } from '../agent'
 import type { Classifier } from '../classifier'
-import { Logger } from '../Logger'
+import { ComponentLogger, Logger, type MicdropLoggerInput } from '../Logger'
 import { MetricsCollector } from '../metrics/MetricsCollector'
 import {
   type MicdropClassifierOptions,
@@ -37,7 +37,45 @@ export interface PipelineOptions {
  * the pipeline does the rest the same way for both.
  */
 export abstract class Pipeline extends EventEmitter<PipelineEvents> {
-  public logger?: Logger
+  /** Gives this component its logger, see `logger` */
+  protected readonly componentLogger = new ComponentLogger(
+    'pipeline',
+    () => this.constructor.name
+  )
+
+  /**
+   * Logs what the pipeline does. `MicdropServer` attaches it to the logger of the
+   * call, with the call id and the component in every line.
+   */
+  get logger(): Logger {
+    return this.componentLogger.logger
+  }
+
+  /**
+   * Sets the logger by hand, which wins over the one of the call
+   * @deprecated Pass `logger` to `MicdropServer`, which gives every component
+   * its own, or call `attachLogger()` on a component used on its own
+   */
+  set logger(input: MicdropLoggerInput | undefined) {
+    this.componentLogger.set(input)
+  }
+
+  /**
+   * Logs under a parent logger, adding the component and provider to its
+   * fields. `MicdropServer` calls it with the logger of the call.
+   */
+  attachLogger(parent: Logger) {
+    this.componentLogger.attach(parent)
+    this.callLogger = parent
+    this.classification.attachLogger(parent)
+    this.attachComponentLoggers(parent)
+  }
+
+  /** The logger of the call, once attached, for the components handed over later */
+  protected callLogger?: Logger
+
+  /** Logs what the pipeline chains under the call */
+  protected abstract attachComponentLoggers(parent: Logger): void
 
   /** Holds the conversation, and answers when something generates answers */
   abstract readonly agent: Agent
@@ -70,7 +108,7 @@ export abstract class Pipeline extends EventEmitter<PipelineEvents> {
       options.classifier,
       options.classifierOptions ?? {},
       () => this.agent.conversation,
-      (...message) => this.log(...message)
+      () => this.logger
     )
   }
 
@@ -139,8 +177,12 @@ export abstract class Pipeline extends EventEmitter<PipelineEvents> {
   /** Releases what the pipeline chains, besides the agent and classifier */
   protected destroyComponents() {}
 
+  /**
+   * Logs at `debug` level
+   * @deprecated Use `this.logger.debug()`, `info()`, `warn()` or `error()`
+   */
   protected log(...message: any[]) {
-    this.logger?.log(...message)
+    this.logger.log(...message)
   }
 
   private enqueue(operation: () => Promise<void>) {
@@ -157,7 +199,7 @@ export abstract class Pipeline extends EventEmitter<PipelineEvents> {
       try {
         await operation()
       } catch (error) {
-        this.log('Error processing queued operation:', error)
+        this.logger.error('Answer failed', { error })
       }
     }
     this.isProcessingQueue = false

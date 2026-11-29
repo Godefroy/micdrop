@@ -1,5 +1,6 @@
 import { PassThrough, Readable, Transform } from 'stream'
 import { type Agent, handoffConversation, type MicdropHandoff } from '../agent'
+import type { Logger } from '../Logger'
 import type { MetricsTurn } from '../metrics/MetricsCollector'
 import type { STT } from '../stt'
 import type { TTS } from '../tts'
@@ -114,6 +115,12 @@ export class CascadePipeline extends Pipeline {
     return super.isBusy || this.openAnswers.size > 0
   }
 
+  protected attachComponentLoggers(parent: Logger) {
+    this.stt.attachLogger?.(parent)
+    this.tts?.attachLogger?.(parent)
+    this.agents.forEach((agent) => agent.attachLogger?.(parent))
+  }
+
   protected stopSpeaking() {
     this.tts?.cancel()
   }
@@ -154,13 +161,16 @@ export class CascadePipeline extends Pipeline {
     if (this.isDestroyed) return
     const from = this.currentAgent
     if (to === from) return
-    this.log(`Handoff from ${from.constructor.name} to ${to.constructor.name}`)
+    this.logger.info('Handoff', {
+      from: from.constructor.name,
+      to: to.constructor.name,
+    })
     to.conversation = handoffConversation(
       from.conversation,
       to.conversation,
       history
     )
-    to.logger ??= from.logger
+    if (this.callLogger) to.attachLogger?.(this.callLogger)
     this.unbindAgent(from)
     this.currentAgent = to
     this.bindAgent(to)
@@ -175,10 +185,10 @@ export class CascadePipeline extends Pipeline {
     if (this.isDestroyed) return
     if (this.pendingTranscripts > 0) this.pendingTranscripts--
     if (transcript === '') {
+      this.logger.debug('Empty transcript, skipping')
       this.emit('SkipAnswer')
       return
     }
-    this.log(`User transcript: "${transcript}"`)
     this.metrics.transcript()
     this.agent.addUserMessage(transcript)
     this.emit('Transcript', transcript)
@@ -194,7 +204,7 @@ export class CascadePipeline extends Pipeline {
    */
   private onSTTFailed = () => {
     if (this.isDestroyed) return
-    this.log('Speech to text failed, the turn goes unanswered')
+    this.logger.warn('Speech to text failed, the turn goes unanswered')
     if (this.pendingTranscripts > 0) this.pendingTranscripts--
     this.emit('SkipAnswer')
   }
@@ -206,14 +216,14 @@ export class CascadePipeline extends Pipeline {
    */
   private onTTSFailed = () => {
     if (this.isDestroyed) return
-    this.log('Text to speech failed, the answer goes unspoken')
+    this.logger.warn('Text to speech failed, the answer goes unspoken')
     this.emit('SkipAnswer')
   }
 
   protected async generateAnswer() {
     // Nothing generates an answer, hand the turn back to the user
     if (!this.answers) {
-      this.log('No agent, skipping answer')
+      this.logger.debug('No agent, skipping answer')
       this.metrics.skip(this.metrics.turn)
       this.emit('SkipAnswer')
       return
@@ -223,7 +233,7 @@ export class CascadePipeline extends Pipeline {
     const conversation = this.agent.conversation
     const lastMessage = conversation[conversation.length - 1]
     if (this.lastMessageSpeeched === lastMessage) {
-      this.log('Already answered, skipping')
+      this.logger.debug('Already answered, skipping')
       return
     }
     this.lastMessageSpeeched = lastMessage

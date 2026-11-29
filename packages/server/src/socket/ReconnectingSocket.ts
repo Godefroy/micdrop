@@ -1,6 +1,7 @@
 import { EventEmitter } from 'eventemitter3'
 import WebSocket, { ClientOptions, RawData } from 'ws'
 import { FetchWebSocket, isCloudflareWorkers } from './FetchWebSocket'
+import { getDefaultLogger, Logger } from '../Logger'
 
 /**
  * Where a {@link ReconnectingSocket} stands.
@@ -50,7 +51,13 @@ export interface ReconnectingSocketOptions {
     message: string | (() => string)
   }
 
-  /** Receives the log lines, the `log` method of the owner usually */
+  /**
+   * Logs the connection, usually `() => this.logger` from the provider that
+   * owns it, so its lines carry the call and the provider
+   */
+  logger?: Logger | (() => Logger)
+
+  /** @deprecated Use `logger` */
   log?: (...message: any[]) => void
 }
 
@@ -185,7 +192,7 @@ export class ReconnectingSocket extends EventEmitter<ReconnectingSocketEvents> {
    */
   restart() {
     if (this._status === 'destroyed') return
-    this.log('Restarting the connection')
+    this.logger.debug('Restarting the connection')
     this.clearRetryTimer()
     this.drop()
     this.everOpened = false
@@ -240,7 +247,7 @@ export class ReconnectingSocket extends EventEmitter<ReconnectingSocketEvents> {
     )
 
     socket.on('error', (error: Error) => {
-      this.log('WebSocket error:', error.message)
+      this.logger.debug('WebSocket error', { error: error.message })
       fail(error)
     })
 
@@ -287,7 +294,7 @@ export class ReconnectingSocket extends EventEmitter<ReconnectingSocketEvents> {
       if (this.socket !== socket) return
       // Whatever the code, the server closed a connection the owner still
       // wants, so it is opened again: a graceful close too
-      this.log('Connection closed', { code, reason })
+      this.logger.debug('Connection closed', { code, reason })
       this.drop()
       // Out of `open` before anyone hears of it, so a Close listener that
       // waits on ready() waits for the next connection
@@ -300,7 +307,7 @@ export class ReconnectingSocket extends EventEmitter<ReconnectingSocketEvents> {
   }
 
   private onOpen() {
-    this.log('Connection opened')
+    this.logger.debug('Connection opened')
     const reconnected = this.everOpened
     this.everOpened = true
     // A server can accept the connection and close it right away, a refused
@@ -335,7 +342,7 @@ export class ReconnectingSocket extends EventEmitter<ReconnectingSocketEvents> {
   }
 
   private onAttemptFailed(error: Error) {
-    this.log('Connection failed:', error.message)
+    this.logger.warn('Connection failed', { error: error.message })
     this.scheduleRetry(error)
   }
 
@@ -343,14 +350,14 @@ export class ReconnectingSocket extends EventEmitter<ReconnectingSocketEvents> {
     if (this._status === 'destroyed') return
     this.retryCount++
     if (this.retryCount > (this.options.maxRetry ?? DEFAULT_MAX_RETRY)) {
-      this.log('Max retries reached, giving up')
+      this.logger.error('Connection lost, no retry left')
       this.setStatus('failed')
       this.settleWaiters(false)
       this.emit('Failed', error)
       return
     }
     this.setStatus('reconnecting')
-    this.log(`Reconnecting (attempt ${this.retryCount})`)
+    this.logger.info('Reconnecting', { attempt: this.retryCount })
     this.clearRetryTimer()
     this.retryTimer = setTimeout(() => {
       this.retryTimer = undefined
@@ -408,8 +415,17 @@ export class ReconnectingSocket extends EventEmitter<ReconnectingSocketEvents> {
     this.emit('StatusChange', status)
   }
 
-  private log(...message: any[]) {
-    this.options.log?.(...message)
+  private legacyLogger?: Logger
+
+  private get logger(): Logger {
+    const { logger, log } = this.options
+    if (typeof logger === 'function') return logger()
+    if (logger) return logger
+    if (log) {
+      this.legacyLogger ??= new Logger({ level: 'debug', output: { log } })
+      return this.legacyLogger
+    }
+    return getDefaultLogger()
   }
 }
 

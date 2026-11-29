@@ -270,7 +270,7 @@ describe('toLogger', () => {
   it('logs to an object with only log(), without the context', () => {
     const lines: unknown[][] = []
     const logger = toLogger({ log: (...args: unknown[]) => lines.push(args) })
-    assert.equal(logger.level, 'info')
+    assert.equal(logger.level, 'debug')
     logger
       .child({ callId: 'abc', component: 'stt' })
       .info('Transcript', { text: 'Hi' })

@@ -1,5 +1,5 @@
 import { PassThrough } from 'stream'
-import { Logger } from '../Logger'
+import type { Logger } from '../Logger'
 import {
   MicdropConversationItem,
   MicdropLlmUsage,
@@ -14,6 +14,8 @@ export interface FallbackAgentOptions {
 
 export class FallbackAgent extends Agent {
   private agent: Agent | null = null
+  // The logger of the call, for each agent in turn
+  private parentLogger?: Logger
   private agentIndex = -1 // Start at -1 because we need to increment it before using it
 
   constructor(private readonly fallbackOptions: FallbackAgentOptions) {
@@ -59,14 +61,22 @@ export class FallbackAgent extends Agent {
       // A cancelled answer stops there, it did not fail
       if (!failed || signal.aborted) return
 
-      this.log('Agent failed, trying next agent')
+      this.logger.warn('Agent failed, trying the next one', {
+        failed: agent.constructor.name,
+      })
       this.startNextAgent()
     }
 
     // Every agent failed within this rotation: report it so an outer consumer
     // (e.g. a wrapping FallbackAgent) can react.
-    this.log('All agents failed')
+    this.logger.error('All agents failed')
     this.emit('Failed')
+  }
+
+  attachLogger(parent: Logger) {
+    super.attachLogger(parent)
+    this.parentLogger = parent
+    this.agent?.attachLogger(parent)
   }
 
   cancel() {
@@ -134,13 +144,7 @@ export class FallbackAgent extends Agent {
 
     // Destroy the previous agent (after moving the conversation over)
     previousAgent?.destroy()
-
-    // Set logger after event loop
-    setTimeout(() => {
-      if (this.agent && this.logger) {
-        this.agent.logger = new Logger(this.agent.constructor.name)
-      }
-    }, 0)
+    if (this.parentLogger) agent.attachLogger(this.parentLogger)
   }
 
   private onAfterAnswer = (action: AfterAnswerAction) => {

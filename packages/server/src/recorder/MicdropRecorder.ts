@@ -1,7 +1,7 @@
 import { EventEmitter } from 'eventemitter3'
 import type { MicdropServer } from '../MicdropServer'
 import type { MicdropConversationItem } from '../types'
-import { Logger } from '../Logger'
+import { ComponentLogger, Logger, type MicdropLoggerInput } from '../Logger'
 import { Pcm16Resampler } from '../audio'
 import { DEFAULT_SAMPLE_RATE } from '../types'
 
@@ -21,7 +21,35 @@ export interface MicdropRecorderEvents {
 }
 
 export class MicdropRecorder extends EventEmitter<MicdropRecorderEvents> {
-  public logger?: Logger
+  /** Gives this component its logger, see `logger` */
+  protected readonly componentLogger = new ComponentLogger(
+    'recorder',
+    () => this.constructor.name
+  )
+
+  /**
+   * Logs what the recorder does, under the logger of the call it records
+   */
+  get logger(): Logger {
+    return this.componentLogger.logger
+  }
+
+  /**
+   * Sets the logger by hand, which wins over the one of the call
+   * @deprecated Pass `logger` to `MicdropServer`, which gives every component
+   * its own, or call `attachLogger()` on a component used on its own
+   */
+  set logger(input: MicdropLoggerInput | undefined) {
+    this.componentLogger.set(input)
+  }
+
+  /**
+   * Logs under a parent logger, adding the component and provider to its
+   * fields. `MicdropServer` calls it with the logger of the call.
+   */
+  attachLogger(parent: Logger) {
+    this.componentLogger.attach(parent)
+  }
 
   private audioMessages: AudioMessage[] = []
   private currentUserChunks: Buffer[] = []
@@ -36,6 +64,7 @@ export class MicdropRecorder extends EventEmitter<MicdropRecorderEvents> {
 
   constructor(private server: MicdropServer) {
     super()
+    if (server.logger) this.attachLogger(server.logger)
     this.setupListeners()
   }
 
@@ -54,12 +83,12 @@ export class MicdropRecorder extends EventEmitter<MicdropRecorderEvents> {
         this.finalizeAssistantAudio()
       } else {
         // Discard orphaned chunks (no associated message)
-        this.log('Discarding orphaned assistant audio chunks')
+        this.logger.debug('Discarding assistant audio without a message')
         this.currentAssistantChunks = []
       }
     }
 
-    this.log('Recording user audio chunk')
+    this.logger.trace('Recording user audio', { bytes: chunk.byteLength })
     this.currentUserChunks.push(chunk)
   }
 
@@ -73,12 +102,14 @@ export class MicdropRecorder extends EventEmitter<MicdropRecorderEvents> {
         this.finalizeUserAudio()
       } else {
         // Discard orphaned chunks (no associated message)
-        this.log('Discarding orphaned user audio chunks')
+        this.logger.debug('Discarding user audio without a message')
         this.currentUserChunks = []
       }
     }
 
-    this.log('Recording assistant audio chunk')
+    this.logger.trace('Recording assistant audio', {
+      bytes: chunk.byteLength,
+    })
     this.currentAssistantChunks.push(this.toAssistantRate(chunk, sampleRate))
   }
 
@@ -130,9 +161,10 @@ export class MicdropRecorder extends EventEmitter<MicdropRecorderEvents> {
       role: 'user',
     }
 
-    this.log(
-      `Finalized user audio: ${buffer.length} bytes, message index ${this.lastUserMessageIndex}`
-    )
+    this.logger.debug('User audio recorded', {
+      bytes: buffer.length,
+      messageIndex: this.lastUserMessageIndex,
+    })
     this.audioMessages.push(audioMessage)
     this.emit('AudioMessage', audioMessage)
 
@@ -157,9 +189,10 @@ export class MicdropRecorder extends EventEmitter<MicdropRecorderEvents> {
       role: 'assistant',
     }
 
-    this.log(
-      `Finalized assistant audio: ${buffer.length} bytes, message index ${this.lastAssistantMessageIndex}`
-    )
+    this.logger.debug('Assistant audio recorded', {
+      bytes: buffer.length,
+      messageIndex: this.lastAssistantMessageIndex,
+    })
     this.audioMessages.push(audioMessage)
     this.emit('AudioMessage', audioMessage)
 
@@ -178,7 +211,9 @@ export class MicdropRecorder extends EventEmitter<MicdropRecorderEvents> {
       this.finalizeAssistantAudio()
     }
 
-    this.log(`Recording complete: ${this.audioMessages.length} audio messages`)
+    this.logger.debug('Recording complete', {
+      messages: this.audioMessages.length,
+    })
     this.emit('Complete', this.audioMessages)
   }
 
@@ -187,7 +222,7 @@ export class MicdropRecorder extends EventEmitter<MicdropRecorderEvents> {
   }
 
   public destroy() {
-    this.log('Destroyed')
+    this.logger.debug('Destroyed')
     this.server.off('UserAudio', this.onUserAudio)
     this.server.off('AssistantAudio', this.onAssistantAudio)
     this.server.off('End', this.onEnd)
@@ -196,7 +231,11 @@ export class MicdropRecorder extends EventEmitter<MicdropRecorderEvents> {
     this.removeAllListeners()
   }
 
+  /**
+   * Logs at `debug` level
+   * @deprecated Use `this.logger.debug()`, `info()`, `warn()` or `error()`
+   */
   protected log(...message: any[]) {
-    this.logger?.log(...message)
+    this.logger.log(...message)
   }
 }

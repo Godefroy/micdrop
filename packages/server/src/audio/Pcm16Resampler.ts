@@ -123,7 +123,9 @@ class LowPassFilter {
     for (let n = 0; n < FILTER_TAPS; n++) {
       const x = n - middle
       const sinc =
-        x === 0 ? 2 * cutoff : Math.sin(2 * Math.PI * cutoff * x) / (Math.PI * x)
+        x === 0
+          ? 2 * cutoff
+          : Math.sin(2 * Math.PI * cutoff * x) / (Math.PI * x)
       // Blackman window
       const a = (2 * Math.PI * n) / (FILTER_TAPS - 1)
       const window = 0.42 - 0.5 * Math.cos(a) + 0.08 * Math.cos(2 * a)

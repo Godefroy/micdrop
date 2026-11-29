@@ -1,6 +1,7 @@
 import type { AudioFilter, VADConfig } from '@micdrop/vad'
 import type { Agent } from './agent'
 import type { Classifier } from './classifier'
+import type { MicdropLoggerInput } from './Logger'
 import type { MicdropClassifierOptions } from './pipeline'
 import type { Realtime } from './realtime'
 import type { STT } from './stt'
@@ -96,6 +97,20 @@ interface MicdropCommonConfig {
    * Give each call its own filters, since they hold the state of its stream.
    */
   audioFilters?: AudioFilter[]
+
+  /**
+   * Where the logs of the call go, each line carrying the call id and the
+   * component that logged it: `true` or a level such as `'debug'` for the
+   * console, a logger of the application (pino, winston, `console`, the
+   * logger of a Fastify request...), or a function receiving each entry.
+   *
+   * Left out, the call logs through the default logger, which writes the
+   * warnings and errors to the console, or the level `MICDROP_LOG` gives.
+   */
+  logger?: MicdropLoggerInput
+
+  /** Id of the call in its log lines, a random one by default */
+  callId?: string
 
   /** @deprecated Use `firstMessage: { generate: true }` */
   generateFirstMessage?: boolean

@@ -6,7 +6,12 @@ import { MicdropConfig, ResolvedMicdropConfig, resolveConfig } from './config'
 import type { Agent } from './agent'
 import { float32ToPcm16, Pcm16Aligner, pcm16ToFloat32 } from './audio'
 import { serverLimits } from './limits'
-import { Logger } from './Logger'
+import {
+  getDefaultLogger,
+  Logger,
+  type MicdropLoggerInput,
+  toLogger,
+} from './Logger'
 import type { AfterAnswerAction } from './agent'
 import type { StandardWebSocket } from './socket/StandardWebSocket'
 import { CascadePipeline, Pipeline, RealtimePipeline } from './pipeline'
@@ -68,7 +73,11 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   public transport: MicdropTransport<any> | null = null
   /** The config of the call, until it closes */
   public config: MicdropConfig | null = null
-  private _logger?: Logger
+  /** Id of the call, in every line it logs */
+  public readonly callId: string
+  // Logs of the call, and of the server itself
+  private callLogger: Logger
+  private serverLogger: Logger
 
   // What hears, answers and speaks, kept once the call is over so its
   // conversation stays readable
@@ -107,13 +116,15 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     config: MicdropConfig
   ) {
     super()
+    this.callId = config.callId ?? createCallId()
+    this.callLogger = createCallLogger(config.logger, this.callId)
+    this.serverLogger = this.callLogger.child({ component: 'server' })
     this.transport = isMicdropTransport(transport)
       ? transport
       : new WebSocketTransport(transport)
     this.config = config
     const options = resolveConfig(config)
     this.options = options
-    this.log(`Call started`)
 
     if (!options.vad && !this.transport.clientTurns) {
       throw new Error(
@@ -122,6 +133,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     }
 
     this.pipeline = createPipeline(config, options)
+    this.pipeline.metrics.on('Turn', this.logTurn)
     this.pipeline.on('Audio', this.onAssistantAudio)
     this.pipeline.on('PartialMessage', this.sendPartialAnswer)
     this.pipeline.on('Transcript', this.onTranscript)
@@ -148,6 +160,10 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     this.turns.on('Audio', this.onUserAudio)
     this.turns.on('Hold', () => this.send({ type: 'SkipAnswer' }))
     this.turns.on('Stop', this.onTurnStop)
+    // Every component logs under the call from now on
+    this.attachLoggers()
+    this.serverLogger.info('Call started', describeCall(config, this.transport))
+
     if (this.turns instanceof ServerTurns) {
       this.send({ type: 'ServerTurns' })
       this.turns.start()
@@ -164,7 +180,9 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
       filters.on('Frames', (samples) =>
         this.turns.pushAudio(float32ToPcm16(samples))
       )
-      filters.on('Error', (error) => this.log('Audio filter failed:', error))
+      filters.on('Error', (error) =>
+        this.serverLogger.error('Audio filter failed', { error })
+      )
       this.audioFilters = filters
     }
 
@@ -184,16 +202,23 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     return isStandardWebSocket(socket) ? null : (socket as WebSocket)
   }
 
-  get logger(): Logger | undefined {
-    return this._logger
+  /**
+   * Logs of the call: every line carries its id. Log through it to tie the
+   * lines of the application to the call.
+   */
+  get logger(): Logger {
+    return this.callLogger
   }
 
-  /** Logs the call, and what carries it */
-  set logger(logger: Logger | undefined) {
-    this._logger = logger
-    this.pipeline.logger = logger
-    this.turns.logger = logger
-    if (this.transport) this.transport.logger = logger
+  /**
+   * Replaces the logger of the call, and of every component not given one by
+   * hand
+   * @deprecated Pass `logger` in the config
+   */
+  set logger(input: MicdropLoggerInput | undefined) {
+    this.callLogger = createCallLogger(input, this.callId)
+    this.serverLogger = this.callLogger.child({ component: 'server' })
+    this.attachLoggers()
   }
 
   /** Sends a message to the far end, while the call lasts */
@@ -286,8 +311,25 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     return this.isClosed
   }
 
-  private log(...message: any[]) {
-    this.logger?.log(...message)
+  /** Hands the logger of the call to everything that runs it */
+  private attachLoggers() {
+    this.pipeline.attachLogger(this.callLogger)
+    this.turns.attachLogger(this.callLogger)
+    this.transport?.attachLogger?.(this.callLogger)
+  }
+
+  private logTurn = (turn: MicdropTurnMetrics) => {
+    if (!this.serverLogger.isEnabled('info')) return
+    const { latency } = turn
+    this.serverLogger.info('Turn ended', {
+      turn: turn.index,
+      trigger: turn.trigger,
+      ...(turn.interrupted ? { interrupted: true } : {}),
+      ...(latency.total !== undefined ? { latencyMs: latency.total } : {}),
+      ...(latency.stt !== undefined ? { sttMs: latency.stt } : {}),
+      ...(latency.llm !== undefined ? { llmMs: latency.llm } : {}),
+      ...(latency.tts !== undefined ? { ttsMs: latency.tts } : {}),
+    })
   }
 
   private onClose = (code?: number, reason?: string) => {
@@ -296,11 +338,22 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     this.audioFilters = undefined
     if (this.isClosed) return
     this.isClosed = true
-    // 1005 when the client stopped the call, 1001 when its page went away
-    this.log('Connection closed', { code, reason })
     // Reports the turn still open before the call sums up
     const metrics = this.pipeline.metrics.end()
     const duration = Math.round(metrics.duration / 1000)
+    // 1005 when the client stopped the call, 1001 when its page went away
+    this.serverLogger.info('Call ended', {
+      code,
+      ...(reason ? { reason } : {}),
+      durationS: duration,
+      turns: metrics.turns,
+      ...(metrics.interruptions
+        ? { interruptions: metrics.interruptions }
+        : {}),
+      ...(metrics.latency.total
+        ? { medianLatencyMs: metrics.latency.total.median }
+        : {}),
+    })
     const conversation = this.conversation
 
     // Everything the call holds goes now, whatever it was doing
@@ -336,7 +389,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
 
   private onUserAudio = (chunk: Buffer) => {
     if (!this.currentUserStream) return
-    this.log(`Received chunk (${chunk.byteLength} bytes)`)
+    this.serverLogger.trace('User audio', { bytes: chunk.byteLength })
     this.currentUserStream.write(chunk)
     this.userSpeechChunks++
     this.pipeline.metrics.userAudio(chunk.byteLength)
@@ -361,6 +414,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     // Measured before the cancel, which tells whether the answer was cut short
     this.pipeline.metrics.userStart()
     if (this.turns.detectsOnServer) this.send({ type: 'UserStartSpeaking' })
+    this.serverLogger.info('User started speaking')
     this.clearTranscriptTimer()
     this.emit('UserStartSpeaking')
     this.endUserStream()
@@ -375,6 +429,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   private onTurnStop = () => {
     this.pipeline.metrics.userStop()
     if (this.turns.detectsOnServer) this.send({ type: 'UserStopSpeaking' })
+    this.serverLogger.info('User stopped speaking')
     this.emit('UserStopSpeaking')
     const hasNoUserSpeech =
       !this.currentUserStream || this.userSpeechChunks === 0
@@ -382,6 +437,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
 
     // If user is not speaking or no chunks were received, skip
     if (hasNoUserSpeech) {
+      this.serverLogger.debug('No speech in the turn, skipping')
       this.pipeline.dropEmptyTurn()
       this.send({ type: 'SkipAnswer' })
       return
@@ -389,7 +445,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
 
     // A realtime model answers the audio, an STT may have its transcript ready
     if (this.pipeline.isTurnReady) {
-      this.log('User stopped speaking and the turn is ready, answering')
+      this.serverLogger.debug('Turn ready, answering')
       this.answerUserTurn()
       return
     }
@@ -403,7 +459,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   private onTranscript = () => {
     if (this.currentUserStream || this.isTurnDiscarded) return
     if (!this.pipeline.isTurnReady) return
-    this.log('User stopped speaking, answering')
+    this.serverLogger.debug('Transcript ready, answering')
     this.answerUserTurn()
   }
 
@@ -413,7 +469,9 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     this.transcriptTimer = setTimeout(() => {
       this.transcriptTimer = undefined
       if (this.isClosed || this.currentUserStream) return
-      this.log(`No transcript after ${serverLimits.transcriptMaxWait} ms`)
+      this.serverLogger.warn('No transcript in time', {
+        waitedMs: serverLimits.transcriptMaxWait,
+      })
       this.pipeline.forgetPendingTranscripts()
       // What did come is answered, the turn goes back to the user otherwise
       if (this.pipeline.isTurnReady) this.answerUserTurn()
@@ -443,7 +501,10 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   private onAssistantAudio = (audio: Buffer) => {
     if (!this.transport) return
     const sampleRate = this.pipeline.sampleRate
-    this.log(`Send audio chunk (${audio.byteLength} bytes)`)
+    this.serverLogger.trace('Assistant audio', {
+      bytes: audio.byteLength,
+      sampleRate,
+    })
     this.lastAssistantAudioAt = Date.now()
     this.pipeline.metrics.assistantAudio(audio.byteLength, sampleRate)
     this.transport.sendAudio(audio, sampleRate)
@@ -470,7 +531,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     try {
       await action(this)
     } catch (error) {
-      console.error('[MicdropServer] Action after the answer failed:', error)
+      this.serverLogger.error('Action after the answer failed', { error })
     }
   }
 
@@ -479,7 +540,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     const transport = this.transport
     if (!transport) return
     await transport.waitForPlayback()
-    this.log('Hanging up')
+    this.serverLogger.info('Hanging up')
     transport.close(1000, 'The assistant ended the call')
   }
 
@@ -540,13 +601,14 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   }
 
   private sendMessage = (message: MicdropConversationItem) => {
+    logMessage(this.serverLogger, message)
     this.send({ type: 'Message', message })
     this.emit('Message', message)
   }
 
   private sendPartialAnswer = (content: string) => {
     if (!this.transport || content === '') return
-    this.log(`Send partial answer: "${content}"`)
+    this.serverLogger.trace('Partial answer', { text: content })
     this.send({ type: 'PartialAssistantMessage', content })
   }
 
@@ -566,6 +628,70 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
       // to avoid keeping the client in a processing state
       this.send({ type: 'SkipAnswer' })
     }
+  }
+}
+
+/** A short random id, to tell the lines of concurrent calls apart */
+function createCallId(): string {
+  const crypto = (globalThis as any).crypto
+  if (typeof crypto?.randomUUID === 'function') {
+    return crypto.randomUUID().slice(0, 8)
+  }
+  return Math.random().toString(16).slice(2, 10).padEnd(8, '0')
+}
+
+function createCallLogger(
+  input: MicdropLoggerInput | undefined,
+  callId: string
+): Logger {
+  const root = input === undefined ? getDefaultLogger() : toLogger(input)
+  return root.child({ callId })
+}
+
+/** What runs the call, for its first log line */
+function describeCall(
+  config: MicdropConfig,
+  transport: MicdropTransport<any>
+): Record<string, string> {
+  const name = (component: object | undefined) =>
+    component?.constructor?.name ?? 'none'
+  if (config.realtime) {
+    return {
+      transport: name(transport),
+      realtime: name(config.realtime),
+    }
+  }
+  return {
+    transport: name(transport),
+    stt: name(config.stt),
+    agent: name(config.agent),
+    tts: name(config.tts),
+  }
+}
+
+/** Logs what is said: what the user and assistant say at info level */
+function logMessage(logger: Logger, message: MicdropConversationItem) {
+  switch (message.role) {
+    case 'user':
+      logger.info('User', { text: message.content })
+      break
+    case 'assistant':
+      logger.info('Assistant', { text: message.content })
+      break
+    case 'tool_call':
+      logger.info('Tool call', {
+        tool: message.toolName,
+        parameters: message.parameters,
+      })
+      break
+    case 'tool_result':
+      logger.debug('Tool result', {
+        tool: message.toolName,
+        output: message.output,
+      })
+      break
+    default:
+      logger.debug('System message', { text: message.content })
   }
 }
 

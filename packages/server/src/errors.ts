@@ -1,4 +1,5 @@
 import type { WebSocket } from 'ws'
+import { getDefaultLogger } from './Logger'
 import {
   isStandardWebSocket,
   StandardWebSocket,
@@ -31,7 +32,12 @@ export function handleError(
   error: unknown
 ) {
   const isMicdropError = error instanceof MicdropError
-  if (!isMicdropError) console.error(error)
+  if (!isMicdropError) {
+    const logger = isMicdropTransport(target)
+      ? target.logger
+      : getDefaultLogger().child({ component: 'server' })
+    logger.error('Call failed', { error })
+  }
   const code = isMicdropError ? error.code : 1011
   const reason = isMicdropError ? error.message : undefined
 

@@ -86,7 +86,7 @@ export abstract class SentenceTTS extends TTS {
     })
 
     textStream.on('error', (error) => {
-      this.log('Error in text stream', error)
+      this.logger.warn('Text stream failed', { error })
     })
 
     textStream.on('end', () => {
@@ -97,7 +97,7 @@ export abstract class SentenceTTS extends TTS {
   }
 
   cancel() {
-    this.log('Cancel')
+    this.logger.debug('Cancelled')
     this.generation++
     // Increment counter to ignore queued work and the sentence in flight
     this.counter++
@@ -126,7 +126,7 @@ export abstract class SentenceTTS extends TTS {
       this.controller = controller
 
       try {
-        this.log(`Synthesizing: "${text}"`)
+        this.logger.debug('Synthesizing', { text })
         // A cancel stops the wait, even for a synthesis that never returns,
         // so the sentences of the next answer are not stuck behind it
         const audio = await untilAborted(
@@ -139,7 +139,7 @@ export abstract class SentenceTTS extends TTS {
       } catch (error) {
         // A cancelled utterance is not a failure, it left its queue on purpose
         if (counter !== this.counter) continue
-        this.log('Error synthesizing speech', error)
+        this.logger.warn('Synthesis failed', { error })
         this.emit('Failed', [text, ...this.queue])
         this.queue = []
       } finally {
