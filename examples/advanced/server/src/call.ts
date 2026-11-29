@@ -1,4 +1,5 @@
 import {
+  forwardMetrics,
   handleError,
   Logger,
   MicdropServer,
@@ -124,6 +125,11 @@ async function runCall(transport: WebSocket | MicdropTransport) {
     server.on('End', (call) => {
       console.log('Call ended', call)
     })
+
+    // Send the latency and usage of each turn to the client, where the
+    // devtools panel shows them (open the page with ?devtools)
+    // https://micdrop.dev/docs/client/devtools
+    forwardMetrics(server)
 
     // Setup recorder
     record(server)
