@@ -162,7 +162,7 @@ assert.ok((await story).interrupted)
 expectToolCall(stop, 'lookup_order')
 ```
 
-The fake voice plays each word for 1 ms. A longer one, `{ tts: new TextTTS({ wordDuration: 200 }) }`, keeps the answer audible long enough to speak over it.
+The fake voice plays each word as a single sample, so an answer is over as soon as it is written. A longer voice, `{ tts: new TextTTS({ wordDuration: 200 }) }`, keeps the answer audible long enough to speak over it.
 
 ### Options
 

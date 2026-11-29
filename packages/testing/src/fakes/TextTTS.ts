@@ -11,7 +11,7 @@ export class TextTTS extends SentenceTTS {
   public sentences: string[] = []
   /** Time each word takes to synthesize, in ms */
   public wordDelay: number
-  /** Duration of the voice of each word, in ms */
+  /** Duration of the voice of each word, in ms, a single sample at 0 */
   public wordDuration: number
   /** Fails its next sentence, like a provider refusing the request */
   public failNext = false
@@ -20,7 +20,7 @@ export class TextTTS extends SentenceTTS {
 
   constructor({
     wordDelay = 0,
-    wordDuration = 1,
+    wordDuration = 0,
   }: { wordDelay?: number; wordDuration?: number } = {}) {
     super()
     this.wordDelay = wordDelay
