@@ -115,7 +115,8 @@ export class OpenaiAgentsAgent<TContext = undefined> extends Agent<
       // An aborted run throws too, but that is the cancellation the base
       // asked for, not a failure to report
       if (signal.aborted) return
-      console.error('[OpenaiAgentsAgent] Error answering:', error)
+      this.logger.error('Error answering', { error })
+
       this.emit('Failed')
     }
   }

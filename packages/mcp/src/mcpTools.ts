@@ -1,4 +1,4 @@
-import { confirmTool, type Tool } from '@micdrop/server'
+import { confirmTool, getDefaultLogger, type Tool } from '@micdrop/server'
 import { z } from 'zod'
 
 /** A tool as an MCP server lists it */
@@ -147,7 +147,9 @@ function inputSchema(info: McpToolInfo): z.ZodObject {
     const schema = z.fromJSONSchema(info.inputSchema as any)
     if (schema instanceof z.ZodObject) return schema
   } catch (error) {
-    console.error(`[mcpTools] Unreadable schema of "${info.name}":`, error)
+    getDefaultLogger()
+      .child({ component: 'agent', provider: 'mcpTools' })
+      .warn('Unreadable schema', { tool: info.name, error })
   }
   // A schema zod cannot read: the model writes any object, the server checks
   return z.looseObject({})

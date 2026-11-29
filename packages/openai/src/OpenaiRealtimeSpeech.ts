@@ -1,4 +1,4 @@
-import { ReconnectingSocket } from '@micdrop/server'
+import { type Logger, ReconnectingSocket } from '@micdrop/server'
 import { parseMessage, sessionHandshake } from './session'
 
 /**
@@ -75,7 +75,7 @@ export class OpenaiRealtimeSpeech {
 
   constructor(
     private readonly options: OpenaiRealtimeSpeechOptions,
-    private readonly log: (...message: any[]) => void
+    private readonly logger: () => Logger
   ) {
     const { model, apiKey } = options
     this.socket = new ReconnectingSocket({
@@ -83,7 +83,7 @@ export class OpenaiRealtimeSpeech {
       clientOptions: { headers: { Authorization: `Bearer ${apiKey}` } },
       connectionTimeout: options.connectionTimeout,
       handshake: sessionHandshake,
-      log,
+      logger,
     })
     this.socket.on('Open', () => {
       // Sent before any response, and the API handles events in order
@@ -105,7 +105,7 @@ export class OpenaiRealtimeSpeech {
       try {
         this.handleMessage(parseMessage(data))
       } catch (error) {
-        this.log('Error handling message', error)
+        this.logger().warn('Error handling message', { error })
       }
     })
     // Opened right away, so the first sentence does not wait for the handshake
@@ -291,7 +291,7 @@ export class OpenaiRealtimeSpeech {
         // reword a sentence, so a difference is worth seeing in the logs
         const item = this.responses.get(message.response_id)
         if (item && normalize(message.transcript) !== normalize(item.text)) {
-          this.log(`Read differently: "${message.transcript}"`)
+          this.logger().debug('Read differently', { text: message.transcript })
         }
         break
       }
@@ -317,7 +317,8 @@ export class OpenaiRealtimeSpeech {
       case 'error': {
         // Cancelling a response that just ended is expected
         if (message.error?.code === 'response_cancel_not_active') break
-        this.log('Error:', message.error)
+        this.logger().warn('Provider error', { error: message.error })
+
         // A sentence refused before it became a response would wait forever
         const item = this.items.get(message.error?.event_id)
         if (item) this.finish(item, 'failed', new Error(message.error?.message))

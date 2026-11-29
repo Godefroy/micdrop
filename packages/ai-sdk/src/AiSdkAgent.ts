@@ -79,7 +79,7 @@ export class AiSdkAgent extends Agent<AiSdkAgentOptions> {
 
       for await (const textPart of result.textStream) {
         if (skipAnswer || signal.aborted) return
-        this.log(`Answer chunk: "${textPart}"`)
+        this.logger.trace('Answer chunk', { text: textPart })
         write(textPart)
       }
       if (skipAnswer || signal.aborted) return
@@ -96,8 +96,9 @@ export class AiSdkAgent extends Agent<AiSdkAgentOptions> {
       // An aborted request throws too, but that is the cancellation the base
       // asked for, not a failure to report
       if (!signal.aborted) {
-        console.error('[AiSdkAgent] Error answering:', error)
-        this.log('Generation failed, giving up')
+        this.logger.error('Error answering', { error })
+        this.logger.error('Generation failed, giving up')
+
         this.emit('Failed')
       }
     }

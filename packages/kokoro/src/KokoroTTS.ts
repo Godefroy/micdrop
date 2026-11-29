@@ -93,12 +93,13 @@ export class KokoroTTS extends SentenceTTS {
 
     const synthesizerOptions = this.getSynthesizerOptions()
     loadSynthesizer(synthesizerOptions).catch((error) => {
-      console.error('[KokoroTTS] Failed to load model:', error)
+      this.logger.error('Failed to load model', { error })
     })
 
     if (options.warmup !== false) {
       warmupSynthesizer(synthesizerOptions, this.getVoice())
-        .then(() => this.log('Model warmed up'))
+        .then(() => this.logger.debug('Model warmed up'))
+
         .catch(() => {})
     }
   }

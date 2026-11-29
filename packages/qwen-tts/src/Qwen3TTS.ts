@@ -155,9 +155,9 @@ export class Qwen3TTS extends SentenceTTS {
               }
             )
         )
-        .then(() => this.log('Model warmed up'))
+        .then(() => this.logger.debug('Model warmed up'))
         .catch((error) => {
-          console.error('[Qwen3TTS] Failed to warm the model up:', error)
+          this.logger.warn('Failed to warm the model up', { error })
         })
     }
   }

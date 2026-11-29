@@ -88,13 +88,13 @@ export class OpenaiAgent extends Agent<OpenaiAgentOptions> {
           if (error instanceof StepInterruptedError) {
             // Text already reached the stream or tools already ran: a retry
             // would say or do it again, so the step keeps what it got
-            console.error('[OpenaiAgent] Answer interrupted:', error.reason)
+            this.logger.warn('Answer interrupted', { error: error.reason })
             outcome = error.outcome
             break
           }
-          console.error('[OpenaiAgent] Error answering:', error)
+          this.logger.error('Error answering', { error, attempt: tryCount + 1 })
           if (tryCount >= maxRetry) {
-            this.log('Max retries reached, giving up')
+            this.logger.error('Max retries reached, giving up')
             this.emit('Failed')
             return
           }
@@ -117,7 +117,7 @@ export class OpenaiAgent extends Agent<OpenaiAgentOptions> {
       // Query again when the model called a tool without answering, so the
       // turn still produces something to say
     }
-    console.error('[OpenaiAgent] Max steps reached')
+    this.logger.error('Max steps reached')
   }
 
   /**
@@ -161,7 +161,8 @@ export class OpenaiAgent extends Agent<OpenaiAgentOptions> {
             // Ignore extra outputs, we keep the first answer only
             if (outcome.recorded) break
 
-            this.log(`Answer chunk: "${event.delta}"`)
+            this.logger.trace('Answer chunk', { text: event.delta })
+
             outcome.text += event.delta
             produced = true
             write(event.delta)

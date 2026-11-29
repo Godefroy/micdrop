@@ -1,4 +1,4 @@
-import { SharedInstances } from '@micdrop/server'
+import { getDefaultLogger, SharedInstances } from '@micdrop/server'
 import { join } from 'path'
 import { Worker } from 'worker_threads'
 import { downloadHubModel, HubOptions, parseHubModel } from './hub'
@@ -202,7 +202,11 @@ export class Synthesizer {
   private die(error: Error) {
     if (this.state.status === 'dead') return
     this.state = { status: 'dead', error }
-    console.error('[PhononTTS] Worker died:', error)
+    // Shared by every call, so it logs outside of any of them
+    getDefaultLogger()
+      .child({ component: 'tts', provider: 'PhononTTS' })
+      .error('Worker died', { error })
+
     const generations = [...this.generations.values()]
     this.generations.clear()
     for (const generation of generations) generation.reject(error)

@@ -115,7 +115,7 @@ export class OpenaiRealtime extends Realtime<OpenaiRealtimeOptions> {
       retryDelay: options.retryDelay,
       maxRetry: options.maxRetry,
       handshake: sessionHandshake,
-      log: (...message) => this.log(...message),
+      logger: () => this.logger,
     })
     this.socket.on('Open', ({ reconnected }) => this.onOpen(reconnected))
     this.socket.on('Close', () => {
@@ -272,7 +272,7 @@ export class OpenaiRealtime extends Realtime<OpenaiRealtimeOptions> {
     }
     if (this.connection === 'closed') return false
     if (this.pending.length >= MAX_PENDING_EVENTS) {
-      this.log('Too many events waiting for the connection, dropped')
+      this.logger.warn('Too many events waiting for the connection, dropped')
       return false
     }
     this.pending.push(event)
@@ -427,13 +427,13 @@ export class OpenaiRealtime extends Realtime<OpenaiRealtimeOptions> {
         break
 
       case 'conversation.item.input_audio_transcription.completed':
-        this.log(`User transcript: "${message.transcript}"`)
+        this.logger.debug('User transcript', { text: message.transcript })
         this.addUserTranscript(message.transcript || '')
         this.commitUserTranscript()
         break
 
       case 'conversation.item.input_audio_transcription.failed':
-        this.log('Transcription failed:', message.error)
+        this.logger.warn('Transcription failed', { error: message.error })
         this.commitUserTranscript()
         break
 
@@ -455,7 +455,7 @@ export class OpenaiRealtime extends Realtime<OpenaiRealtimeOptions> {
       case 'error': {
         // Cancelling a response that just ended is expected
         if (message.error?.code === 'response_cancel_not_active') break
-        this.log('Error:', message.error)
+        this.logger.warn('Provider error', { error: message.error })
         // A refused request never gets a response, so the answer it was for
         // ends here, unless another response of that answer is under way
         const requestId = message.error?.event_id
@@ -480,7 +480,7 @@ export class OpenaiRealtime extends Realtime<OpenaiRealtimeOptions> {
     const generation = this.generation
 
     if (response.status === 'failed') {
-      this.log('Response failed:', response.status_details)
+      this.logger.error('Response failed', { error: response.status_details })
     }
 
     const calls = (response.output ?? []).filter(

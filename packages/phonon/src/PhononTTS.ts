@@ -160,12 +160,12 @@ export class PhononTTS extends SentenceTTS {
     parseLanguage(this.getLanguage())
 
     this.load().catch((error) => {
-      console.error('[PhononTTS] Failed to load model:', error)
+      this.logger.error('Failed to load model', { error })
     })
 
     if (options.warmup !== false) {
       this.warmup()
-        .then(() => this.log('Model warmed up'))
+        .then(() => this.logger.debug('Model warmed up'))
         .catch(() => {})
     }
   }
@@ -260,9 +260,9 @@ export class PhononTTS extends SentenceTTS {
     const language = parseLanguage(this.getLanguage())
     if (language === 'none' || !synthesizer.languages.length) return
     if (!synthesizer.languages.includes(language)) {
-      console.warn(
-        `[PhononTTS] The model speaks ${synthesizer.languages.join(', ')}, ` +
-          `not "${language}", pick another model in PHONON_MODELS`
+      this.logger.warn(
+        'The model does not speak the language, pick another model in PHONON_MODELS',
+        { language, languages: synthesizer.languages }
       )
     }
   }

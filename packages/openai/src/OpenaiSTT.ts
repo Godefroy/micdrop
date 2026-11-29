@@ -93,7 +93,7 @@ export class OpenaiSTT extends STT {
       retryDelay: options.retryDelay,
       maxRetry: options.maxRetry,
       handshake: sessionHandshake,
-      log: (...message) => this.log(...message),
+      logger: () => this.logger,
     })
     this.socket.on('Open', () => this.onOpen())
     this.socket.on('Close', () => {
@@ -198,7 +198,9 @@ export class OpenaiSTT extends STT {
   private onOpen() {
     this.sendSessionUpdate()
     this.unacknowledged = []
-    if (this.utterances.length > 0) this.log('Sending audio chunks again')
+    if (this.utterances.length > 0) {
+      this.logger.debug('Sending audio chunks again')
+    }
     for (const utterance of this.utterances) {
       // Already transcribed, it only waits for its turn to be given
       if (utterance.transcript !== undefined) continue
@@ -244,14 +246,14 @@ export class OpenaiSTT extends STT {
       })
     )
     this.unacknowledged.push(utterance)
-    this.log('Committed audio buffer')
+    this.logger.debug('Committed audio buffer')
 
     // Timeout transcription if no transcript is received. A commit sent again
     // after a reconnection gives the new session the full delay.
     clearTimeout(utterance.timer)
     utterance.timer = setTimeout(() => {
       utterance.timer = undefined
-      this.log('Transcription timeout')
+      this.logger.warn('Transcription timeout')
       this.finish(utterance, '')
     }, this.options.transcriptionTimeout || DEFAULT_TRANSCRIPTION_TIMEOUT)
   }
@@ -310,10 +312,12 @@ export class OpenaiSTT extends STT {
 
       case 'conversation.item.input_audio_transcription.completed': {
         const transcript = message.transcript || ''
-        this.log(`Received completed transcript: "${transcript}"`)
+        this.logger.debug('Received completed transcript', { text: transcript })
         const utterance = this.findUtterance(message.item_id)
         if (!utterance) {
-          this.log('Transcript of an utterance already given up on, ignored')
+          this.logger.debug(
+            'Transcript of an utterance already given up on, ignored'
+          )
           break
         }
         this.finish(utterance, transcript)
@@ -321,14 +325,15 @@ export class OpenaiSTT extends STT {
       }
 
       case 'conversation.item.input_audio_transcription.failed': {
-        this.log('Transcription failed:', message.error)
+        this.logger.warn('Transcription failed', { error: message.error })
         const utterance = this.findUtterance(message.item_id)
         if (utterance) this.finish(utterance, '')
         break
       }
 
       case 'error': {
-        this.log('Error:', message.error)
+        this.logger.warn('Provider error', { error: message.error })
+
         // A refused commit, of a buffer too short for instance, is never
         // acknowledged nor transcribed
         const utterance = this.utterances.find(

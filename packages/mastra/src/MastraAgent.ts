@@ -153,7 +153,8 @@ export class MastraAgent extends Agent<AgentOptions & MastraAgentOptions> {
       // An aborted request throws too, but that is the cancellation the base
       // asked for, not a failure to report
       if (signal.aborted) return
-      console.error('[MastraAgent] Error answering:', error)
+      this.logger.error('Error answering', { error })
+
       // What reached the memory before the failure is not sent again
       if (this.options.memory) this.lastRemembered = sent
       this.emit('Failed')

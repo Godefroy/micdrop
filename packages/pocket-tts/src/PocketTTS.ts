@@ -105,12 +105,13 @@ export class PocketTTS extends SentenceTTS {
     resolveModelFiles(options.modelDir)
 
     loadSynthesizer(this.getSynthesizerOptions()).catch((error) => {
-      console.error('[PocketTTS] Failed to load model:', error)
+      this.logger.error('Failed to load model', { error })
     })
 
     if (options.warmup !== false) {
       this.warmup()
-        .then(() => this.log('Model warmed up'))
+        .then(() => this.logger.debug('Model warmed up'))
+
         .catch(() => {})
     }
   }
