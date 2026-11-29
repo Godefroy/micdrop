@@ -1,4 +1,4 @@
-import type { VADConfig } from '@micdrop/vad'
+import type { AudioFilter, VADConfig } from '@micdrop/vad'
 import type { Agent } from './agent'
 import type { Classifier } from './classifier'
 import type { MicdropClassifierOptions } from './pipeline'
@@ -87,6 +87,16 @@ interface MicdropCommonConfig {
   /** Classifies each turn of the user, next to the answer */
   classification?: MicdropClassificationConfig
 
+  /**
+   * Filters the audio of the user as it arrives, one filter after the other,
+   * before turn detection, transcription and the `UserAudio` event.
+   *
+   * Suits a phone line, whose audio reaches the server as it was captured:
+   * `RnnoiseFilter` from `@micdrop/rnnoise` removes the background noise.
+   * Give each call its own filters, since they hold the state of its stream.
+   */
+  audioFilters?: AudioFilter[]
+
   /** @deprecated Use `firstMessage: { generate: true }` */
   generateFirstMessage?: boolean
   /** @deprecated Use `turns.vad` */
@@ -160,6 +170,7 @@ export interface ResolvedMicdropConfig {
   turnMaxWait: number
   classifier?: Classifier<any, any>
   classifierOptions: MicdropClassifierOptions
+  audioFilters: AudioFilter[]
 }
 
 export function resolveConfig(config: MicdropConfig): ResolvedMicdropConfig {
@@ -180,5 +191,6 @@ export function resolveConfig(config: MicdropConfig): ResolvedMicdropConfig {
     turnMaxWait: turns?.maxWait ?? config.turnMaxWait ?? DEFAULT_TURN_MAX_WAIT,
     classifier,
     classifierOptions,
+    audioFilters: config.audioFilters ?? [],
   }
 }

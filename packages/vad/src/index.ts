@@ -1,4 +1,5 @@
 export * from './AudioInput'
+export * from './filter'
 export * from './lazySession'
 export * from './MicRecorder'
 export * from './pcm'

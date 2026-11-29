@@ -35,6 +35,19 @@ describe('Mic', () => {
     assert.deepEqual(frames, [160])
   })
 
+  it('filters the samples before the level and the listeners', () => {
+    const frames: number[] = []
+    mic.on('Frames', (samples) => frames.push(samples[0]))
+    mic.setFilters([{ process: (samples) => samples.map(() => 0) }])
+    for (let i = 0; i < 10; i++) driver.push(sine(0.01, { amplitude: 0.5 }))
+    assert.ok(frames.every((sample) => sample === 0))
+    assert.equal(volumes[0], -Infinity)
+
+    mic.setFilters([])
+    driver.push(new Float32Array([0.5]))
+    assert.equal(frames[frames.length - 1], 0.5)
+  })
+
   it('reports a level about ten times a second', () => {
     // 10 ms frames, so one level every ten of them
     for (let i = 0; i < 30; i++) driver.push(sine(0.01, { amplitude: 0.5 }))

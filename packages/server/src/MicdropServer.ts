@@ -1,7 +1,9 @@
+import { AudioFilterChain } from '@micdrop/vad'
 import { EventEmitter } from 'eventemitter3'
 import { PassThrough, Readable } from 'stream'
 import type { WebSocket } from 'ws'
 import { MicdropConfig, ResolvedMicdropConfig, resolveConfig } from './config'
+import { float32ToPcm16, Pcm16Aligner, pcm16ToFloat32 } from './audio'
 import { Logger } from './Logger'
 import { CascadePipeline, Pipeline, RealtimePipeline } from './pipeline'
 import {
@@ -13,6 +15,7 @@ import {
 } from './transport'
 import { ClientTurns, ServerTurns, Turns } from './turns'
 import {
+  DEFAULT_SAMPLE_RATE,
   MicdropAnswerMetadata,
   MicdropCallSummary,
   MicdropConversation,
@@ -75,6 +78,10 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
 
   // Tells when the user speaks, whoever detects it
   private turns: Turns
+  // Filters the audio of the user before anything hears it, when given any
+  private audioFilters?: AudioFilterChain
+  // Keeps a sample split between two chunks whole, for the filters
+  private filterAligner = new Pcm16Aligner()
   // Audio of the turn under way, for the pipeline
   private currentUserStream?: PassThrough
   private userSpeechChunks = 0
@@ -144,6 +151,16 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     // Deferred so consumers (e.g. MicdropRecorder) can subscribe to the server
     // events before the first message is added to the conversation.
     queueMicrotask(() => this.sendFirstMessage())
+
+    // Filter the audio of the user before the turns hear it
+    if (options.audioFilters.length > 0) {
+      const filters = new AudioFilterChain(options.audioFilters)
+      filters.on('Frames', (samples) =>
+        this.turns.pushAudio(float32ToPcm16(samples))
+      )
+      filters.on('Error', (error) => this.log('Audio filter failed:', error))
+      this.audioFilters = filters
+    }
 
     // Listen to events
     this.transport.on('Close', this.onClose)
@@ -222,6 +239,8 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
 
   private onClose = (code?: number, reason?: string) => {
     this.turns.destroy()
+    this.audioFilters?.destroy()
+    this.audioFilters = undefined
     if (this.isClosed) return
     this.isClosed = true
     // 1005 when the client stopped the call, 1001 when its page went away
@@ -246,7 +265,12 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   }
 
   private onAudio = (chunk: Buffer) => {
-    this.turns.pushAudio(chunk)
+    if (this.audioFilters) {
+      const samples = pcm16ToFloat32(this.filterAligner.process(chunk))
+      this.audioFilters.push(samples, DEFAULT_SAMPLE_RATE)
+    } else {
+      this.turns.pushAudio(chunk)
+    }
   }
 
   private onUserAudio = (chunk: Buffer) => {
