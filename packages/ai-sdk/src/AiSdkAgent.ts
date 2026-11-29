@@ -46,7 +46,17 @@ export class AiSdkAgent extends Agent<AiSdkAgentOptions> {
         tools: this.buildTools(),
         maxRetries: this.options.maxRetry ?? DEFAULT_MAX_RETRY,
         providerOptions: this.options.providerOptions,
-        stopWhen: stepCountIs(5),
+        // A tool that skips the answer ends the call's turn, so no request
+        // follows it for a text nobody hears
+        stopWhen: [
+          stepCountIs(5),
+          ({ steps }) =>
+            !!steps
+              .at(-1)
+              ?.toolCalls.some(
+                (toolCall) => this.getTool(toolCall.toolName)?.skipAnswer
+              ),
+        ],
         onStepFinish: (step) => {
           // Each step is one request to the model
           // Optional, so the package still runs on a server older than 2.15.0

@@ -70,10 +70,9 @@ describe('Support agent', () => {
     const call = await TestCall.start(
       createCallConfig(
         scriptedModel([
+          // The handoff skips the answer, so the support model is not asked
+          // again after the tool and billing answers next
           [{ tool: 'transfer_to_billing' }],
-          // The AI SDK asks the support model once more after the tool, and
-          // the agent drops that answer since the handoff skips it
-          'Dropped.',
           'Billing here. Which invoice is it about?',
         ])
       )
