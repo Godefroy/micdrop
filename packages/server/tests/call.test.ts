@@ -96,6 +96,39 @@ describe('MicdropServer call controls', () => {
 })
 
 describe('idleTimeout', () => {
+  it('waits while an action of the agent runs, such as a transfer that rings', async () => {
+    let finish: (() => void) | undefined
+    class TransferringAgent extends Agent {
+      constructor() {
+        super({ systemPrompt: '' })
+      }
+      protected async generateAnswer(stream: PassThrough) {
+        stream.write('Let me get someone.')
+        this.addAssistantMessage('Let me get someone.')
+        this.afterAnswer(
+          () => new Promise<void>((resolve) => (finish = resolve))
+        )
+      }
+    }
+    const transport = new FakeTransport()
+    const server = createServer(transport, new TransferringAgent())
+    const attempts: number[] = []
+    idleTimeout(server, {
+      timeout: 200,
+      onIdle: (attempt) => {
+        attempts.push(attempt)
+        return false
+      },
+    })
+    await userTurn(transport)
+    await waitFor(() => !!finish, 'the action', 5000)
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    assert.deepEqual(attempts, [], 'no check in while the action runs')
+    finish!()
+    await waitFor(() => attempts.length > 0, 'the check in', 5000)
+    server.close()
+  })
+
   it('checks in after the silence, then says goodbye and ends the call', async () => {
     const transport = new FakeTransport()
     const server = createServer(transport, new MockAgent(), 'Hello there')
@@ -204,10 +237,7 @@ describe('dtmfInput', () => {
       'user: The user typed 123 on the keypad.',
       'assistant: Assistant Message 0',
     ])
-    assert.deepEqual(
-      (server.conversation[1] as any).metadata,
-      { dtmf: '123' }
-    )
+    assert.deepEqual((server.conversation[1] as any).metadata, { dtmf: '123' })
     server.close()
   })
 

@@ -79,6 +79,8 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   // When the assistant voice last went out, to tell when an answer is over
   private lastAssistantAudioAt = 0
   private isHangingUp = false
+  // Actions of the agent waiting for the answer to end, or running
+  private runningActions = 0
 
   // Tells when the user speaks, whoever detects it
   private turns: Turns
@@ -271,9 +273,12 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     this.pipeline.agent.endCall()
   }
 
-  /** Whether an answer or a speech is waiting, being written or spoken */
+  /**
+   * Whether an answer or a speech is waiting, being written or spoken, or an
+   * action of the agent runs after it, such as a transfer that rings
+   */
   get isBusy(): boolean {
-    return this.pipeline.isBusy
+    return this.pipeline.isBusy || this.runningActions > 0
   }
 
   /** Whether the call is over */
@@ -514,7 +519,8 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   }
 
   private onAfterAnswer = (action: AfterAnswerAction) => {
-    this.runAfterAnswer(action)
+    this.runningActions++
+    this.runAfterAnswer(action).finally(() => this.runningActions--)
   }
 
   private onAgentUsage = (usage: MicdropLlmUsage) => {
