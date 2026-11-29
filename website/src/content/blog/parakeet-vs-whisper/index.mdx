@@ -1,0 +1,257 @@
+---
+title: 'Parakeet vs Whisper: Which Speech to Text for a Voice Agent?'
+h1: 'Parakeet vs Whisper for a real-time voice agent in Node'
+summary: 'NVIDIA Parakeet TDT 0.6B v2 and v3 against Whisper large-v3 and turbo: word errors per language, speed on CPU and GPU, streaming, license and Node setup.'
+date: 2026-11-29
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'parakeet vs whisper'
+  - 'whisper vs parakeet'
+  - 'parakeet v3 vs whisper'
+  - 'parakeet tdt vs whisper'
+  - 'faster whisper vs parakeet'
+  - 'nvidia parakeet vs whisper'
+similarPosts:
+  - 'local-speech-to-text-node'
+  - 'top-open-source-speech-to-text-models'
+  - 'deepspeech-alternatives'
+takeaways:
+  - 'Parakeet TDT 0.6B makes fewer word errors than Whisper large-v3 on the current English Open ASR Leaderboard, 6.91% for v2 against 8.18%, and transcribes more than twenty times faster on a GPU.'
+  - 'Outside English, the better model depends on the language. Parakeet v3 makes fewer errors in French on every benchmark NVIDIA published, while Whisper large-v3 makes fewer in Portuguese, Dutch and Swedish. In German, Spanish, Italian and Polish, the better model changes from one benchmark to the next.'
+  - 'Whisper covers 99 languages and Parakeet v3 covers 25 European ones, so a call in Japanese, Arabic or Hindi needs Whisper or another model.'
+  - 'Both models wait for the end of a sentence before they transcribe it. Parakeet v2 goes from 6.04% to 22.8% word errors when it streams with 1.12 seconds of latency, so pair either model with voice activity detection.'
+  - 'Whisper installs in Node with one npm command. Parakeet runs through the sherpa-onnx native addon with a 640 MB int8 model. Its CC BY 4.0 license asks you to credit NVIDIA.'
+---
+
+NVIDIA Parakeet TDT 0.6B is a better choice than OpenAI Whisper for a real-time voice agent in English: it makes fewer word errors on the current Open ASR Leaderboard and transcribes faster, about 23 times faster than Whisper large-v3 on a datacenter GPU. Published figures on a desktop CPU put it about four times ahead of Whisper `small`, a checkpoint less than half its size. In the other European languages Parakeet v3 covers, the answer depends on the language. Parakeet makes fewer errors in French, while Whisper large-v3 does better in Portuguese, Dutch and the Nordic languages. In German, Spanish, Italian and Polish, the better model changes from one benchmark to the next. Whisper is the only one of the two for languages outside Europe, and the simplest to set up in Node. Both models transcribe a finished sentence, which suits a voice agent where voice activity detection cuts the audio when the user stops speaking.
+
+This comparison covers `parakeet-tdt-0.6b-v2` (English) and `parakeet-tdt-0.6b-v3` (25 European languages) against Whisper large-v3, large-v3-turbo and the smaller Whisper checkpoints that run on a laptop CPU. faster-whisper and whisper.cpp run the same Whisper weights on faster runtimes, so they make the same errors as Whisper and only change its speed. Newer open models such as NVIDIA's Nemotron streaming models, Moonshine and Qwen3-ASR are compared in a [ranking of open source speech to text models](/blog/top-open-source-speech-to-text-models).
+
+## Parakeet and Whisper side by side
+
+| | Parakeet TDT 0.6B | Whisper |
+| --- | --- | --- |
+| Publisher and release | NVIDIA, v2 in May 2025, v3 in August 2025 | OpenAI, large-v3 in November 2023, large-v3-turbo in October 2024 |
+| Size | 600M parameters | 39M (`tiny`) to 1.55B (large-v3), 809M for turbo |
+| Languages | English (v2), 25 European languages with automatic detection (v3) | 99, plus translation into English |
+| English word error rate, Open ASR Leaderboard, November 2026 | 6.91% (v2), 7.03% (v3) | 8.18% (large-v3), 8.68% (turbo) |
+| Throughput on a datacenter GPU (RTFx) | 3,333 (v3) | 146 (large-v3) |
+| How it reads audio | At its real length, up to 24 minutes in one pass | In thirty second windows, short sentences padded with silence |
+| Streaming | No, 22.8% word errors at 1.12 seconds of latency (v2) | No |
+| Weights license | CC BY 4.0 | MIT, Apache 2.0 for large-v3 |
+| Download for CPU | About 640 MB in int8 (sherpa-onnx export) | 45 MB (`tiny`) to 850 MB (turbo) in `q8` |
+| From Node | `sherpa-onnx-node` native addon | [`@micdrop/whisper`](/docs/speech-to-text/whisper) on Transformers.js, whisper.cpp addons |
+
+The throughput comes from NVIDIA's paper on Parakeet v3, measured on the leaderboard's previous method. RTFx is how many seconds of audio the model gets through per second of compute, in large batches.
+
+## Parakeet makes fewer errors than Whisper in English
+
+On the Hugging Face Open ASR Leaderboard of November 2026, Parakeet v2 averages 6.91% word errors in English and v3 averages 7.03%. Whisper large-v3 averages 8.18% and large-v3-turbo 8.68%. The leaderboard changed its method on 2 November 2026: it dropped the LibriSpeech audiobooks from its average and added harder sets, such as meetings, earnings calls and accented English. A [word error rate](/blog/what-is-automatic-speech-recognition#word-error-rate-and-what-it-hides) quoted in an older comparison therefore runs lower than today's. Compare two scores only when they come from the same version of the board.
+
+NVIDIA [measured Parakeet v3 on the eight sets of the previous method](https://arxiv.org/abs/2509.14128), where v3 averaged 6.32% against 7.44% for Whisper large-v3. The gap is widest on meeting recordings (AMI), 11.39% against 15.95%, and on European Parliament speeches (VoxPopuli), 6.09% against 9.54%. Whisper does better on SPGI financial calls, 2.94% against 3.98%. On Earnings-22 the two nearly tie, at 11.19% and 11.29%. Meeting audio, with people talking over each other at an ordinary pace, sounds more like a voice call than an audiobook does, so the AMI gap matters most for an agent. Whisper still does better on clearly read sentences: on FLEURS it makes 4.25% errors in English against 4.85% for Parakeet v3.
+
+NVIDIA also [tested Parakeet v2 on phone-quality audio](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2). Across the test sets of its model card, v2 averages 6.05% word errors on the original audio and 6.32% once the audio is converted to 8 kHz μ-law and back, so it holds up on a telephone line. Background music or noise at a signal to noise ratio of 5 dB raises that average to 8.23%.
+
+## In other languages, the winner depends on the language
+
+In the same paper, NVIDIA scores both models on three sets per language: FLEURS (read Wikipedia sentences), MLS (read audiobooks) and CoVoST2 (sentences read by volunteers of Mozilla's Common Voice). Over 24 European languages, Parakeet v3 averages 9.7% and Whisper large-v3 9.9%. These close averages hide wide gaps in both directions.
+
+| Language | Parakeet v3, FLEURS | Whisper large-v3, FLEURS | Parakeet v3, CoVoST2 | Whisper large-v3, CoVoST2 |
+| --- | --- | --- | --- | --- |
+| English | 4.85% | 4.25% | 6.80% | 8.52% |
+| French | 5.15% | 6.31% | 6.05% | 11.02% |
+| German | 5.04% | 4.30% | 4.84% | 5.94% |
+| Spanish | 3.45% | 3.12% | 3.41% | 4.32% |
+| Italian | 3.00% | 2.31% | 3.69% | 5.45% |
+| Portuguese | 4.76% | 3.65% | 3.96% | 3.72% |
+| Dutch | 7.48% | 5.57% | 6.50% | 5.97% |
+| Polish | 7.31% | 4.74% | Not scored | Not scored |
+| Swedish | 15.08% | 7.88% | 20.16% | 8.06% |
+| Ukrainian | 6.79% | 6.51% | 5.10% | 12.52% |
+| Greek | 20.70% | 27.03% | Not scored | Not scored |
+
+Parakeet does best against Whisper in French: it makes fewer errors on all three sets, including 4.97% against 7.15% on MLS. The leaderboard's multilingual track also scores v3 at 5.38% in French. Whisper makes fewer errors on every set in Portuguese, Dutch and Swedish. On FLEURS it is also far ahead in Danish and Finnish. In German, Spanish, Italian and Polish, Whisper makes fewer errors on FLEURS and Parakeet on CoVoST2 or MLS, so test both on recordings of your own calls. Parakeet is far ahead in Maltese, 20.46% against 68.89% on FLEURS, and in Greek.
+
+A Whisper checkpoint fine-tuned on one language changes the comparison again. On five French sentences with proper nouns and numbers, Micdrop measured 2% word errors for `whisper-small` fine-tuned on French, against 17% for large-v3-turbo. Nobody has published a comparison between that fine-tune and Parakeet v3 yet. The Hugging Face hub holds a fine-tuned Whisper for most languages, far more than Parakeet has today.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A clean side-by-side comparison infographic of word error rates per language for two speech recognition models. Title at the top in a modern clean bold sans-serif: "Word errors on FLEURS, lower is better". Two legend chips: an emerald chip labeled "Parakeet v3" and a sky-blue chip labeled "Whisper large-v3". Below, eight rows, each with a language name on the left and two thin horizontal bars side by side, the shorter bar of each row glowing slightly brighter. Exact rows, labels and numbers: "English" 4.85% (emerald) and 4.25% (sky blue). "French" 5.15% and 6.31%. "German" 5.04% and 4.30%. "Spanish" 3.45% and 3.12%. "Italian" 3.00% and 2.31%. "Dutch" 7.48% and 5.57%. "Swedish" 15.08% and 7.88%. "Greek" 20.70% and 27.03%. Each number printed at the end of its bar. Bars drawn to scale. Footer in small text: "Source: NVIDIA, Canary-1B-v2 and Parakeet-TDT-0.6B-v3 paper, 2025". No other text."
+    Regenerate if NVIDIA publishes new FLEURS scores for either model. Last data sync: 2026-11-29. */}
+![Word errors on FLEURS per language: Parakeet v3 makes fewer errors in French and Greek, Whisper large-v3 in English, German, Spanish, Italian, Dutch and Swedish](./fleurs-word-errors.jpg)
+
+## Parakeet transcribes faster, most of all on short sentences
+
+By NVIDIA's measures on the leaderboard, Parakeet v3 gets through 3,333 seconds of audio per second of compute on a datacenter GPU, about 23 times more than the 146 of Whisper large-v3. Two design choices explain the gap. Parakeet's token and duration transducer predicts how many audio frames each token covers and skips ahead, while Whisper's decoder writes one token at a time through 32 layers, cut to 4 in turbo. Whisper also pads every sentence to thirty seconds of audio, so the encoder does the same work for "yes" as for a long answer.
+
+On a CPU, the figure that matters for a voice agent is the time to transcribe one short sentence. Micdrop measured Whisper through Transformers.js with `q8` weights already loaded, on a MacBook Pro M2: about 320 ms for `tiny`, 440 ms for `base`, 1000 ms for `small` and 3800 ms for turbo on a three second sentence.
+
+{/* TODO ANECDOTE: latency of Parakeet v2 or v3 in int8 through sherpa-onnx-node on a three second sentence, on the same MacBook Pro M2 CPU, model already loaded, to set next to the Whisper figures. */}
+
+Most published CPU figures for Parakeet come from long recordings. The sherpa-onnx team [measured v3 in int8 with two threads](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-transducer/nemo-transducer-models.html): it transcribed 334 seconds of speech, cut by voice activity detection, in 9.4 seconds, about 36 times faster than real time. The same page gives 1.25 seconds for a 3.8 second clip, on an unnamed CPU. The authors of a [community server built on the int8 export](https://github.com/groxaxo/parakeet-tdt-0.6b-v3-fastapi-openai) report about 30 times real time on an Intel i7-12700KF. faster-whisper [runs Whisper `small` in int8 at about 7.6 times real time](https://github.com/SYSTRAN/faster-whisper) on an i7-12700K, by its own README. Parakeet therefore ran about four times faster on that CPU family, even though it is a much larger model. Measure both on your own server with sentences as short as the answers of your calls.
+
+## Both models transcribe finished sentences
+
+Wrappers such as whisper.cpp's `whisper-stream` re-run Whisper on overlapping chunks to show words as they come, at the cost of repeated work. Parakeet does worse when cut into chunks. NVIDIA measured it next to its [streaming parakeet-unified model](https://huggingface.co/nvidia/parakeet-unified-en-0.6b): Parakeet v2 goes from 6.04% offline to 7.99% with 2.08 seconds of latency, 22.83% at 1.12 seconds and 69.55% at 0.56 seconds.
+
+A voice agent rarely needs streaming. Voice activity detection hears the user stop, then the server sends the finished sentence to the model, so the wait is the time to transcribe one sentence. Parakeet, which reads that sentence at its real length, has the edge there. When you do need words while the user is still speaking, NVIDIA's parakeet-unified-en-0.6b stays at 6.29% word errors with 1.12 seconds of latency. Nemotron Speech Streaming cuts the audio into chunks as short as 80 ms. Both come under the NVIDIA Open Model License.
+
+## Both licenses allow commercial use if you credit the authors
+
+Both models can ship in a commercial product with no revenue cap. Parakeet's weights are under CC BY 4.0, which asks you to credit NVIDIA, link to the license and say whether you changed the model. You can put that credit in the legal notices of your app. Whisper's code and most of its checkpoints are under MIT, which asks you to keep the copyright notice. Large-v3 is under Apache 2.0. A fine-tuned Whisper carries the license its author chose. The French checkpoint Micdrop uses is Apache 2.0, for example. NVIDIA's newer streaming models, parakeet-unified and Nemotron Speech Streaming for English, use the NVIDIA Open Model License, which asks for a notice file.
+
+## What else differs in a call
+
+- Parakeet writes punctuation and capitals and gives a timestamp for each word. Whisper writes punctuation too. Its word timestamps come from runtimes that align its attention, such as Transformers.js and whisper.cpp.
+- Whisper sometimes invents words on silence and noise. Allison Koenecke, then at Cornell University, and her coauthors found hallucinated phrases in about 1% of Whisper transcriptions in a 2024 study. `@micdrop/whisper` drops the sound tags and subtitle credits that Whisper invents on silence. No such study covers Parakeet yet.
+- Parakeet in sherpa-onnx takes hotwords, a list of names or terms it should favor, with the `modified_beam_search` decoding method. Whisper takes a text prompt with the spellings you expect, in whisper.cpp and faster-whisper.
+- Parakeet reads up to 24 minutes in one pass, while Whisper splits long audio into windows and stitches them back together. In a voice call the user speaks in short sentences, so the difference matters only for recordings.
+- Whisper also translates speech into English. Parakeet only transcribes. For translation, NVIDIA offers its Canary models.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A clean two-column comparison card infographic. Left card with an emerald accent, header "Parakeet TDT 0.6B". Right card with a sky-blue accent, header "Whisper". Headers in a modern clean bold sans-serif. Six aligned rows, a small label on the far left of each row and one value in each card. Exact rows: label "Languages": "25 European" and "99". Label "English errors": "6.91%" and "8.18%". Label "Reads audio": "At its real length" and "30 second window". Label "Streams": "No" and "No". Label "License": "CC BY 4.0" and "MIT, Apache 2.0". Label "From Node": "sherpa-onnx-node" and "@micdrop/whisper". Simple geometric icons: a short sound wave for the left card, a long padded sound wave for the right card. No other text, no logos."
+    Regenerate if either model gets a new version or the English leaderboard scores change. Last data sync: 2026-11-29. */}
+![Parakeet TDT 0.6B against Whisper on languages, English errors, how each reads audio, streaming, license and how to run it from Node](./parakeet-vs-whisper-card.jpg)
+
+## How to run Whisper and Parakeet from Node
+
+Whisper is the quicker start. [`@micdrop/whisper`](/docs/speech-to-text/whisper) runs it inside the Node process through Transformers.js and ONNX Runtime, downloads the weights on first use and shares them across every call of the process:
+
+```typescript
+import { MicdropServer } from '@micdrop/server'
+import { WhisperSTT } from '@micdrop/whisper'
+
+new MicdropServer(socket, {
+  stt: new WhisperSTT({ model: 'base', language: 'en' }),
+  // ... agent and tts
+})
+```
+
+whisper.cpp reaches Node through addons such as `nodejs-whisper`. faster-whisper runs as a Python service your Node server calls over HTTP. You can compare both with Parakeet for [running speech to text locally in Node](/blog/local-speech-to-text-node).
+
+Parakeet runs in Node through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), an Apache 2.0 runtime whose `sherpa-onnx-node` addon ships prebuilt binaries for Linux, Windows and macOS. Download `sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2` from its releases page, or the v2 archive for English only. Each one extracts to about 640 MB. Then wrap the recognizer in a class that implements the [speech to text interface](/docs/speech-to-text/custom):
+
+```typescript
+import { MicdropServer, STT, pcm16ToFloat32 } from '@micdrop/server'
+import { Readable } from 'stream'
+
+// sherpa-onnx-node ships no type declarations
+const sherpa = require('sherpa-onnx-node')
+
+const dir = './sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8'
+
+// Loaded once and shared by every call of the process
+const recognizer = new sherpa.OfflineRecognizer({
+  featConfig: { sampleRate: 16000, featureDim: 80 },
+  modelConfig: {
+    transducer: {
+      encoder: `${dir}/encoder.int8.onnx`,
+      decoder: `${dir}/decoder.int8.onnx`,
+      joiner: `${dir}/joiner.int8.onnx`,
+    },
+    tokens: `${dir}/tokens.txt`,
+    numThreads: 2,
+    provider: 'cpu',
+    modelType: 'nemo_transducer',
+  },
+})
+
+class ParakeetSTT extends STT {
+  transcribe(audioStream: Readable) {
+    const chunks: Buffer[] = []
+    audioStream.on('data', (chunk: Buffer) => chunks.push(chunk))
+    audioStream.on('end', () => {
+      try {
+        const stream = recognizer.createStream()
+        stream.acceptWaveform({
+          sampleRate: 16000,
+          samples: pcm16ToFloat32(Buffer.concat(chunks)),
+        })
+        recognizer.decode(stream)
+        this.emit('Transcript', recognizer.getResult(stream).text.trim())
+      } catch (error) {
+        this.log('Transcription failed', error)
+        this.emit('Failed', chunks)
+      }
+    })
+  }
+}
+
+new MicdropServer(socket, {
+  stt: new ParakeetSTT(),
+  // ... agent and tts
+})
+```
+
+The audio arrives as 16-bit PCM at 16 kHz, one sentence per stream. `pcm16ToFloat32` converts it to the floats sherpa-onnx expects. `decode()` is synchronous and holds the Node event loop while it runs. That is fine for one call at a time. A server handling several calls at once should run the recognizer in a worker thread. Outside Node, you can run Parakeet in Python on a GPU with NVIDIA's NeMo, or on Apple Silicon with parakeet-mlx.
+
+## Where Micdrop fits
+
+[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI, in the browser, on iOS and Android, and in a Node server. The model is the easy part of a voice agent. The browser client captures the microphone, detects when the user stops speaking and sends the sentence over a WebSocket, then the server hands it to the speech to text model, passes the transcript to the agent, streams the voice back and handles a user who talks over the answer. Whisper and Parakeet plug into the same `stt` option, so switching from one to the other changes one line while the agent and the voice stay as they are.
+
+[`FallbackSTT`](/docs/speech-to-text/fallback) switches to a second model or a hosted API when the local one fails, and replays the audio of the sentence in progress. [Hosted transcription APIs](/blog/gpt-4o-transcribe-vs-gemini-vs-voxtral) cost between $0.18 and $0.75 per hour of audio in September 2026. Micdrop runs on your own server with no per-minute fee. You build the hosting, the dashboard and the call history yourself.
+
+## Which one to pick
+
+```mermaid
+graph TD
+    A[Language of the call] --> B{Covered by Parakeet v3?}
+    B -->|No| C[Whisper, or a Whisper checkpoint fine-tuned on that language]
+    B -->|English| D{Where does it run?}
+    D -->|Server CPU or GPU| E[Parakeet v2]
+    D -->|Laptop, one npm install| F[Whisper base through @micdrop/whisper]
+    B -->|Another European language| G{Which language?}
+    G -->|French, Greek, Maltese| I[Parakeet v3]
+    G -->|Portuguese, Dutch, Nordic languages| L[Whisper large-v3]
+    G -->|German, Spanish, Italian, Polish| H[Test both on your own audio]
+    A --> J{Words needed while the user speaks?}
+    J -->|Yes| K[parakeet-unified or Nemotron Speech Streaming]
+```
+
+Take Parakeet v2 for an English agent on a server: it makes fewer errors than Whisper large-v3 and reads a short sentence without padding it to thirty seconds. Take Parakeet v3 for French, Greek or Maltese, Whisper large-v3 for Portuguese, Dutch and the Nordic languages, and test both on your own calls in German, Spanish, Italian and Polish. Keep Whisper for a language Parakeet does not cover, for a checkpoint fine-tuned on your language, and for the quickest start on a laptop. The [local Whisper checkpoints](/docs/local-models/speech-to-text) differ a lot by language, so pick one by the language of the call before its size. You can [start a first voice call in about five minutes](/docs/getting-started) with Whisper, then move to Parakeet once your agent runs on a server.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Is Parakeet more accurate than Whisper?">
+    In English, yes. Parakeet TDT 0.6B v2 averages 6.91% word errors on the
+    Open ASR Leaderboard of November 2026, against 8.18% for Whisper large-v3
+    and 8.68% for large-v3-turbo. In other languages it depends: Parakeet v3
+    makes fewer errors in French on every set NVIDIA published, while Whisper
+    large-v3 makes fewer in Portuguese, Dutch and Swedish.
+  </FaqItem>
+  <FaqItem question="What languages does Parakeet v3 support?">
+    Parakeet v3 transcribes 25 European languages and detects which one it
+    hears: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian,
+    Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian,
+    Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish,
+    Swedish and Ukrainian. Parakeet v2 transcribes English only.
+  </FaqItem>
+  <FaqItem question="What are the differences between Parakeet v3 and v2?">
+    Both have 600M parameters and the same architecture. v2, from May 2025,
+    transcribes English and averages 6.91% on the English leaderboard. v3, from
+    August 2025, adds 24 European languages with automatic detection and
+    averages 7.03% in English. For an English-only agent, take v2. For a call
+    in another European language, or one that switches language, take v3.
+  </FaqItem>
+  <FaqItem question="Is NVIDIA Parakeet open source?">
+    Its weights are open under CC BY 4.0, which allows commercial use as long
+    as you credit NVIDIA and link to the license. NVIDIA publishes them on
+    Hugging Face, and the NeMo toolkit that trains and runs them is Apache 2.0.
+    sherpa-onnx publishes int8 exports that run on a CPU, from Node among other
+    languages.
+  </FaqItem>
+  <FaqItem question="Is faster-whisper faster than Parakeet?">
+    No. faster-whisper runs Whisper's weights on CTranslate2 and transcribes
+    `small` at about 7.6 times real time in int8 on an Intel i7-12700K, by its
+    own README. A community build of Parakeet v3 in int8 reports about 30 times
+    real time on an i7-12700KF. faster-whisper keeps Whisper's thirty second
+    window, so it makes the same errors as Whisper and still pads short
+    sentences.
+  </FaqItem>
+  <FaqItem question="Is there anything better than Whisper?">
+    Parakeet, NVIDIA's Nemotron models, Qwen3-ASR, IBM Granite Speech and
+    Cohere Transcribe all make fewer errors than Whisper large-v3 on the
+    English Open ASR Leaderboard. Whisper still covers more languages than most of
+    them, has fine-tuned checkpoints for most languages and runs on every
+    runtime, Node included.
+  </FaqItem>
+</FaqList>
