@@ -1741,6 +1741,34 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
+  packages/testing:
+    dependencies:
+      '@micdrop/server':
+        specifier: '>=2.14.0'
+        version: link:../server
+      '@micdrop/vad':
+        specifier: ^0.1.0
+        version: link:../vad
+    devDependencies:
+      '@types/node':
+        specifier: ^22.19.13
+        version: 22.20.5
+      ai:
+        specifier: ^7.0.155
+        version: 7.0.178(zod@4.6.7)
+      tsup:
+        specifier: ^8.5.1
+        version: 8.5.1(jiti@2.7.0)(postcss@8.5.33)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
+      tsx:
+        specifier: ^4.20.6
+        version: 4.23.15
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   packages/typesafe:
     dependencies:
       '@micdrop/server':
