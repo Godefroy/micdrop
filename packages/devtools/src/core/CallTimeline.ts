@@ -32,6 +32,11 @@ export class CallTimeline {
   private maxEvents: number
   /** Increments on every change, for `useSyncExternalStore` and the like */
   version = 0
+  /**
+   * The events come from an exported call rather than from a client, so
+   * nothing in them is live anymore
+   */
+  replay = false
 
   constructor(options: CallTimelineOptions = {}) {
     this.maxEvents = options.maxEvents ?? 10000
@@ -68,6 +73,12 @@ export class CallTimeline {
       if (!event.content) return
     }
 
+    // A call that starts takes the place of the one loaded
+    if (event.type === 'callStart' && this.replay) {
+      this.replay = false
+      this.list = []
+    }
+
     const stamped = { ...event, at } as TimelineEvent
     if (stamped.type === 'partial') {
       this.openPartial = stamped
@@ -92,6 +103,7 @@ export class CallTimeline {
   clear() {
     this.list = []
     this.openPartial = undefined
+    this.replay = false
     this.changed()
   }
 
@@ -107,6 +119,7 @@ export class CallTimeline {
     }
     this.list = parsed.events.slice(-this.maxEvents)
     this.openPartial = undefined
+    this.replay = true
     this.changed()
   }
 
@@ -141,7 +154,7 @@ export class CallTimeline {
 
   private compute() {
     if (!this.cache) {
-      const turns = buildTurns(this.list)
+      const turns = buildTurns(this.list, { replay: this.replay })
       this.cache = { turns, summary: summarize(turns) }
     }
     return this.cache

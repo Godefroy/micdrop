@@ -398,6 +398,23 @@ describe('CallTimeline', () => {
     )
   })
 
+  it('shows a loaded call as over, until a new call starts', () => {
+    const timeline = new CallTimeline()
+    timeline.load({
+      format: 'micdrop-call',
+      version: 1,
+      exportedAt: '',
+      summary: summarize([]),
+      turns: [],
+      events: events({ type: 'callStart' }, { type: 'userStart' }),
+    })
+    assert.equal(timeline.replay, true)
+    assert.equal(timeline.turns[0].status, 'done')
+    timeline.record({ type: 'callStart' })
+    assert.equal(timeline.replay, false)
+    assert.equal(timeline.events.length, 1)
+  })
+
   it('exports a call and loads it back', () => {
     const timeline = new CallTimeline()
     timeline.record({ type: 'userStart', at: 10 })

@@ -61,9 +61,14 @@ const hasContent = (bucket: Bucket) =>
  * the gap between the two clocks. What the client sees on its own, the user
  * speaking and the voice playing, goes to the latest turn.
  * @param events - The events of the call, oldest first
+ * @param options.replay - The events were loaded from an export: every turn
+ *   is over, the last one included
  * @returns The turns, oldest first
  */
-export function buildTurns(events: readonly TimelineEvent[]): TimelineTurn[] {
+export function buildTurns(
+  events: readonly TimelineEvent[],
+  options: { replay?: boolean } = {}
+): TimelineTurn[] {
   // Without metrics, every event goes to the latest turn
   const serverMode = events.some((event) => event.type === 'metrics')
   const buckets: Bucket[] = [newBucket()]
@@ -115,6 +120,7 @@ export function buildTurns(events: readonly TimelineEvent[]): TimelineTurn[] {
     bucket.events.push(event)
   }
 
+  if (options.replay) callStopped = true
   return buckets
     .filter(hasContent)
     .map((bucket, i, all) =>
