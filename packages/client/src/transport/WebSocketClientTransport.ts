@@ -82,7 +82,7 @@ export class WebSocketClientTransport extends MicdropClientTransport {
       return
     }
     if (typeof data !== 'string') {
-      console.warn(`[MicdropClient] Unknown message type: ${data}`)
+      this.logger.warn('Unknown message type', { type: typeof data })
       return
     }
 
@@ -90,7 +90,7 @@ export class WebSocketClientTransport extends MicdropClientTransport {
     try {
       message = decodeServerMessage(data)
     } catch (error) {
-      console.error('[MicdropClient] Error parsing message:', data, error)
+      this.logger.error('Unreadable message', { message: data, error })
       return
     }
     if (!message) return

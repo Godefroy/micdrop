@@ -1,4 +1,9 @@
 import { EventEmitter } from 'eventemitter3'
+import {
+  ComponentLogger,
+  type Logger,
+  type MicdropLoggerInput,
+} from '@micdrop/vad'
 import type {
   MicdropClientMessage,
   MicdropServerMessage,
@@ -45,6 +50,30 @@ export abstract class MicdropClientTransport extends EventEmitter<MicdropClientT
    * candidates and negotiates before it opens, a WebSocket only connects.
    */
   readonly connectionTimeout: number = 5000
+
+  /** Gives this component its logger, see `logger` */
+  protected readonly componentLogger = new ComponentLogger(
+    'transport',
+    () => this.constructor.name
+  )
+
+  /** Logs what the transport does, under the logger of the client running it */
+  get logger(): Logger {
+    return this.componentLogger.logger
+  }
+
+  /**
+   * Sets the logger by hand, which wins over the one of the client
+   * @deprecated Pass `logger` to the options of the client
+   */
+  set logger(input: MicdropLoggerInput | undefined) {
+    this.componentLogger.set(input)
+  }
+
+  /** Logs under a parent logger, the one of the client */
+  attachLogger(parent: Logger) {
+    this.componentLogger.attach(parent)
+  }
 
   /** Whether the connection is open */
   abstract get isOpen(): boolean

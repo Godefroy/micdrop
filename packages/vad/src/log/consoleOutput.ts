@@ -118,7 +118,11 @@ export function formatValue(value: unknown): string {
   ) {
     return String(value)
   }
-  if (value instanceof Error) return JSON.stringify(value.message)
+  if (value instanceof Error) {
+    const code = (value as { code?: unknown }).code
+    const text = value.message || value.name
+    return JSON.stringify(code !== undefined ? `${text} (${code})` : text)
+  }
   if (value instanceof Date) return value.toISOString()
   if (isBinary(value)) return `<${value.byteLength} bytes>`
   try {

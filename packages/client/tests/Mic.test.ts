@@ -103,7 +103,7 @@ describe('Mic', () => {
     }
 
     assert.equal(warnings.length, 1, 'said once, not on every frame')
-    assert.match(warnings[0], /announces 16000 Hz but delivers/)
+    assert.match(warnings[0], /another rate.*announcedRate=16000/)
   })
 
   it('stays quiet when the rate is honest', async () => {

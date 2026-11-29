@@ -1,5 +1,12 @@
 import { EventEmitter } from 'eventemitter3'
-import { AudioFilter, AudioFilterChain, LevelTracker } from '@micdrop/vad'
+import {
+  AudioFilter,
+  AudioFilterChain,
+  ComponentLogger,
+  LevelTracker,
+  type Logger,
+  type MicdropLoggerInput,
+} from '@micdrop/vad'
 import { MicDriver, MicdropDevice, MicEvents } from './types'
 // How long the captured audio is timed before its rate is judged
 const RATE_CHECK_DURATION = 2000 // ms
@@ -14,6 +21,30 @@ const RATE_TOLERANCE = 0.15
  * Nothing here knows which platform it runs on.
  */
 export class MicController extends EventEmitter<MicEvents> {
+  /** Gives this component its logger, see `logger` */
+  protected readonly componentLogger = new ComponentLogger(
+    'mic',
+    () => undefined
+  )
+
+  /** Logs what the microphone does, under the logger of the client running it */
+  get logger(): Logger {
+    return this.componentLogger.logger
+  }
+
+  /**
+   * Sets the logger by hand, which wins over the one of the client
+   * @deprecated Pass `logger` to the options of the client
+   */
+  set logger(input: MicdropLoggerInput | undefined) {
+    this.componentLogger.set(input)
+  }
+
+  /** Logs under a parent logger, the one of the client */
+  attachLogger(parent: Logger) {
+    this.componentLogger.attach(parent)
+  }
+
   private driver: MicDriver | undefined
   private level = new LevelTracker()
   private rateCheckedAt = 0
@@ -88,7 +119,7 @@ export class MicController extends EventEmitter<MicEvents> {
     const chain = new AudioFilterChain(filters)
     chain.on('Frames', this.onFilteredFrames)
     chain.on('Error', (error) =>
-      console.error('[Micdrop] Audio filter failed:', error)
+      this.logger.error('Audio filter failed', { error })
     )
     this.filters = chain
   }
@@ -161,9 +192,9 @@ export class MicController extends EventEmitter<MicEvents> {
     if (Math.abs(delivered - sampleRate) / sampleRate <= RATE_TOLERANCE) return
 
     this.rateWarned = true
-    console.warn(
-      `[Micdrop] The microphone announces ${sampleRate} Hz but delivers about ${Math.round(delivered)} Hz. ` +
-        'Speech is being sent at the wrong speed, so transcription will be poor.'
+    this.logger.warn(
+      'The microphone delivers another rate than it announces: speech is sent at the wrong speed, so transcription will be poor',
+      { announcedRate: sampleRate, deliveredRate: Math.round(delivered) }
     )
   }
 
