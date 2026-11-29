@@ -32,8 +32,9 @@
     "dev:twenty-questions": "pnpm --filter @micdrop/demo-twenty-questions dev",
     "dev:storyteller": "pnpm --filter @micdrop/demo-storyteller dev",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "test": "pnpm --filter @micdrop/assemblyai --filter @micdrop/client --filter @micdrop/deepgram --filter @micdrop/gemini --filter @micdrop/mistral --filter @micdrop/otel --filter @micdrop/rnnoise --filter @micdrop/server --filter @micdrop/smart-turn --filter @micdrop/telephony --filter @micdrop/vad --filter @micdrop/webrtc test",
-    "test:e2e": "pnpm --filter @micdrop/e2e test"
+    "test": "pnpm --filter @micdrop/assemblyai --filter @micdrop/client --filter @micdrop/deepgram --filter @micdrop/gemini --filter @micdrop/mistral --filter @micdrop/otel --filter @micdrop/rnnoise --filter @micdrop/server --filter @micdrop/smart-turn --filter @micdrop/telephony --filter @micdrop/vad --filter @micdrop/webrtc --filter create-micdrop test",
+    "test:e2e": "pnpm --filter @micdrop/e2e test",
+    "test:templates": "pnpm --filter create-micdrop test:templates"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

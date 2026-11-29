@@ -49,6 +49,7 @@ the lowest level its model accepts. The packages leave that level to the model.
 - **Transports**: `MicdropTransport` on the server and `MicdropClientTransport` on the client, WebSocket by default. `@micdrop/webrtc` and `@micdrop/telephony` (Twilio, Vonage, Telnyx, Plivo) add others. The text format of the protocol lives in `packages/server/src/transport/protocol.ts`, which the client imports by relative path.
 - **Agent System**: Abstract base class for LLM agents with conversation management and event handling
 - **Modular AI Providers**: Separate packages for OpenAI, ElevenLabs, Cartesia, Mistral, and Gladia integrations
+- **create-micdrop**: the `npm create micdrop` CLI. Its templates live in `packages/create-micdrop/templates` and its provider catalog in `src/providers.ts`. When a package API they use changes, update them and run `pnpm test:templates` (needs `pnpm build`).
 
 `@micdrop/web` and `@micdrop/react-native` are the two platform layers over the
 same client. Any improvement to one goes to the other, packages and examples

@@ -1,0 +1,39 @@
+{
+  "name": "{{name}}",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "dev": "concurrently -n server,app -c blue,green \"npm:dev:server\" \"npm:dev:app\"",
+    "dev:server": "tsx watch --env-file=server/.env server/index.ts",
+    "dev:app": "expo start --dev-client",
+    "ios": "expo run:ios",
+    "android": "expo run:android",
+    "typecheck": "tsc --noEmit && tsc -p server/tsconfig.json"
+  },
+  "dependencies": {
+    "@micdrop/react": "*",
+    "@micdrop/react-native": "*",
+    "expo": "~58.0.23",
+    "expo-constants": "~58.0.15",
+    "expo-dev-client": "~58.0.18",
+    "expo-status-bar": "~58.0.4",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-audio-api": "^0.13.3",
+    "react-native-gesture-handler": "~3.3.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-worklets": "0.13.0"
+  },
+  "devDependencies": {
+    "@micdrop/server": "*",
+    "@types/node": "^22.19.13",
+    "@types/react": "~19.3.0",
+    "@types/ws": "^8.18.1",
+    "concurrently": "^9.2.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "ws": "^8.19.0"
+  }
+}

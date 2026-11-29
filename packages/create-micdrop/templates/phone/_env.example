@@ -1,0 +1,14 @@
+# Port of the server
+PORT=3001
+
+# Public host of this server, as the tunnel gives it (ngrok, cloudflared),
+# without the protocol, such as abcd.ngrok.app
+PUBLIC_HOST=
+
+# Number the assistant transfers the caller to when they ask for a person,
+# in E.164 format such as +14155550100. Leave empty to turn transfers off.
+TRANSFER_NUMBER=
+
+# Folder where each call is saved, audio and transcript. Leave empty to
+# record nothing. Tell your callers they are recorded.
+RECORDINGS_DIR=

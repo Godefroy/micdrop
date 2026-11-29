@@ -1,0 +1,55 @@
+{
+  "name": "create-micdrop",
+  "version": "0.1.0",
+  "description": "\ud83d\udd90\ufe0f\ud83c\udfa4 Micdrop: start a voice AI app in one command",
+  "author": "Godefroy de Compreignac",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "create-micdrop": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "test:templates": "tsx scripts/test-templates.ts"
+  },
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "engines": {
+    "node": ">=20.12"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Godefroy/micdrop.git",
+    "directory": "packages/create-micdrop"
+  },
+  "homepage": "https://micdrop.dev/docs/templates",
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "micdrop",
+    "create",
+    "scaffold",
+    "template",
+    "voice agent",
+    "voice ai",
+    "phone agent"
+  ],
+  "dependencies": {
+    "@clack/prompts": "^1.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.13",
+    "prettier": "^3.9.10",
+    "tsup": "^8.5.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}
