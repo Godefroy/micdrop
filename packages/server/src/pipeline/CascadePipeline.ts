@@ -37,6 +37,10 @@ export class CascadePipeline extends Pipeline {
   private assistantMessages = 0
   // Answers whose text is still being written
   private openAnswers = new Set<Readable>()
+  // Turns handed to the STT whose transcript has not come yet. The STT gives
+  // one per turn, in order, so a transcript of a turn the user spoke over
+  // does not pass for the transcript of the turn that followed.
+  private pendingTranscripts = 0
 
   constructor(options: CascadePipelineOptions) {
     super(options)
@@ -48,7 +52,9 @@ export class CascadePipeline extends Pipeline {
     this.metrics.options = { voiced: !!this.tts, spontaneous: false }
 
     this.stt.on('Transcript', this.onTranscript)
+    this.stt.on('Failed', this.onSTTFailed)
     this.tts?.on('Audio', this.onAudio)
+    this.tts?.on('Failed', this.onTTSFailed)
     this.bindAgent(this.currentAgent)
   }
 
@@ -66,12 +72,29 @@ export class CascadePipeline extends Pipeline {
     const conversation = this.agent.conversation
     const lastMessage = conversation[conversation.length - 1]
     return (
-      lastMessage?.role === 'user' && this.lastMessageSpeeched !== lastMessage
+      this.pendingTranscripts === 0 &&
+      lastMessage?.role === 'user' &&
+      this.lastMessageSpeeched !== lastMessage
     )
   }
 
   startTurn(stream: Readable) {
+    this.pendingTranscripts++
     this.stt.transcribe(stream)
+  }
+
+  /** The STT may never transcribe a turn without speech */
+  dropEmptyTurn() {
+    if (this.pendingTranscripts > 0) this.pendingTranscripts--
+  }
+
+  /** The transcripts still to come answer nothing, or never come */
+  forgetPendingTranscripts() {
+    this.pendingTranscripts = 0
+  }
+
+  discardTurn() {
+    this.forgetPendingTranscripts()
   }
 
   endTurn() {
@@ -150,6 +173,7 @@ export class CascadePipeline extends Pipeline {
 
   private onTranscript = (transcript: string) => {
     if (this.isDestroyed) return
+    if (this.pendingTranscripts > 0) this.pendingTranscripts--
     if (transcript === '') {
       this.emit('SkipAnswer')
       return
@@ -162,6 +186,28 @@ export class CascadePipeline extends Pipeline {
 
   private onAudio = (audio: Buffer) => {
     this.emit('Audio', audio)
+  }
+
+  /**
+   * The STT gave up on the turn, which a `FallbackSTT` would have handed to
+   * the next one: nothing will answer it, so the user gets the turn back
+   */
+  private onSTTFailed = () => {
+    if (this.isDestroyed) return
+    this.log('Speech to text failed, the turn goes unanswered')
+    if (this.pendingTranscripts > 0) this.pendingTranscripts--
+    this.emit('SkipAnswer')
+  }
+
+  /**
+   * The TTS gave up on the answer, which a `FallbackTTS` would have handed to
+   * the next one: its text still reaches the client as a message, and the
+   * client stops waiting for a voice
+   */
+  private onTTSFailed = () => {
+    if (this.isDestroyed) return
+    this.log('Text to speech failed, the answer goes unspoken')
+    this.emit('SkipAnswer')
   }
 
   protected async generateAnswer() {

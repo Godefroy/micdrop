@@ -127,7 +127,12 @@ export abstract class SentenceTTS extends TTS {
 
       try {
         this.log(`Synthesizing: "${text}"`)
-        const audio = await this.synthesize(text, controller.signal)
+        // A cancel stops the wait, even for a synthesis that never returns,
+        // so the sentences of the next answer are not stuck behind it
+        const audio = await untilAborted(
+          this.synthesize(text, controller.signal),
+          controller.signal
+        )
         // The utterance may have been cancelled while it was being synthesized
         if (counter !== this.counter) continue
         if (audio?.length) this.emit('Audio', audio)
@@ -146,4 +151,25 @@ export abstract class SentenceTTS extends TTS {
     // Sentences may have arrived right as we exited the loop
     if (this.queue.length > 0) this.drain()
   }
+}
+
+/** Resolves with the synthesis, or with nothing once the signal aborts */
+function untilAborted(
+  synthesis: Promise<Buffer | undefined>,
+  signal: AbortSignal
+): Promise<Buffer | undefined> {
+  return new Promise((resolve, reject) => {
+    const onAbort = () => resolve(undefined)
+    signal.addEventListener('abort', onAbort, { once: true })
+    synthesis.then(
+      (audio) => {
+        signal.removeEventListener('abort', onAbort)
+        resolve(audio)
+      },
+      (error) => {
+        signal.removeEventListener('abort', onAbort)
+        reject(error)
+      }
+    )
+  })
 }

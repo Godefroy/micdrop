@@ -45,6 +45,16 @@ export interface AgentOptions {
   /** @deprecated Add `extractJson()` to `transforms`, with the same options */
   extract?: ExtractOptions
 
+  /**
+   * How long an answer may take to write its first word, tool calls included,
+   * in milliseconds. No limit by default.
+   *
+   * Past it the answer is abandoned and the agent emits `Failed`: a
+   * `FallbackAgent` moves on to its next agent, and otherwise the turn goes
+   * back to the user instead of leaving them waiting on a model that hangs.
+   */
+  answerTimeout?: number
+
   // Function called before any answer is generated
   // Return true to skip generation, or a text to answer it instead
   onBeforeAnswer?: (
@@ -152,23 +162,62 @@ export abstract class Agent<
     const controller = new AbortController()
     this.answerController = controller
     const { signal } = controller
+
+    // What the agent writes goes through `writer`, what the pipeline reads is
+    // `stream`. The answer ends the moment it is cancelled, even when the
+    // model or a tool never returns, so nothing downstream waits on it, and
+    // what a late generation still writes is dropped.
     const stream = new PassThrough()
+    const writer = new PassThrough()
+    let hasWritten = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const end = () => {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', end)
+      if (!stream.writableEnded) stream.end()
+    }
+    writer.on('data', (chunk) => {
+      if (signal.aborted || stream.writableEnded) return
+      if (!hasWritten) {
+        hasWritten = true
+        clearTimeout(timer)
+      }
+      stream.write(chunk)
+    })
+    writer.on('end', end)
+    // A write after the end of an abandoned answer is not worth a crash
+    writer.on('error', () => {})
+    signal.addEventListener('abort', end)
+
+    const { answerTimeout } = this.options
+    if (answerTimeout) {
+      timer = setTimeout(() => {
+        if (hasWritten || signal.aborted) return
+        this.log(`No answer after ${answerTimeout} ms, giving up`)
+        if (this.answerController === controller) {
+          this.answerController = undefined
+        }
+        // Failed first, so a FallbackAgent knows why the stream ends
+        this.emitAgentEvent('Failed')
+        controller.abort()
+      }, answerTimeout)
+    }
 
     Promise.resolve()
       // Call hook onBeforeAnswer
       .then(() =>
-        this.options.onBeforeAnswer?.bind(this as unknown as Agent)(stream)
+        this.options.onBeforeAnswer?.bind(this as unknown as Agent)(writer)
       )
       // Generate answer (if not skipped or given)
       .then((result) => {
         if (signal.aborted) return
         if (typeof result === 'string') {
-          stream.write(result)
+          writer.write(result)
           this.addAssistantMessage(result)
           return
         }
         if (result) return
-        return this.generateAnswer(stream, signal)
+        return this.generateAnswer(writer, signal)
       })
       .catch((error) => {
         if (!signal.aborted) this.log('Error answering:', error)
@@ -178,9 +227,7 @@ export abstract class Agent<
         // Handed over before the end of the stream, so the pipeline knows the
         // empty answer is not a skipped one
         this.emitPendingHandoff(signal)
-        if (stream.writable) {
-          stream.end()
-        }
+        if (!writer.writableEnded) writer.end()
         if (this.answerController === controller) {
           this.answerController = undefined
         }
@@ -328,28 +375,60 @@ export abstract class Agent<
     return tools
   }
 
+  /**
+   * Runs a tool the model called, and records the call and its result in the
+   * conversation.
+   *
+   * The call always gets a result, which the next request of most models
+   * requires: an error when the tool throws, when it outlasts its `timeout`,
+   * or when the answer is cancelled before it returns. In that last case the
+   * result the tool may still return is dropped.
+   */
   protected async executeTool(toolCall: MicdropConversationToolCall) {
-    try {
-      const tool = this.getTool(toolCall.toolName)
-      if (!tool) {
-        throw new Error(`Tool not found "${toolCall.toolName}"`)
-      }
-
-      this.log('Executing tool:', toolCall.toolName, toolCall.parameters)
-
-      // Save tool call in conversation
-      this.addToolMessage(toolCall)
-
-      const parameters = JSON.parse(toolCall.parameters)
-      const output = tool.execute ? await tool.execute(parameters, this) : {}
-
-      // Save tool result in conversation
+    // The answer under way, whose cancel stops waiting for the tool
+    const signal = this.answerController?.signal
+    let recorded = false
+    const recordResult = (output: unknown) => {
+      if (recorded) return
+      recorded = true
       this.addToolMessage({
         role: 'tool_result',
         toolCallId: toolCall.toolCallId,
         toolName: toolCall.toolName,
         output: JSON.stringify(output ?? null),
       })
+    }
+
+    const tool = this.getTool(toolCall.toolName)
+    if (!tool) {
+      const error = `Tool not found "${toolCall.toolName}"`
+      this.log(error)
+      return { output: { error } }
+    }
+
+    this.log('Executing tool:', toolCall.toolName, toolCall.parameters)
+
+    // Save tool call in conversation
+    this.addToolMessage(toolCall)
+
+    let parameters: any
+    try {
+      parameters = JSON.parse(toolCall.parameters)
+    } catch (error: any) {
+      const output = { error: `Invalid parameters: ${error.message}` }
+      recordResult(output)
+      return { output }
+    }
+
+    try {
+      const output = await raceTool(
+        Promise.resolve().then(() => tool.execute?.(parameters, this) ?? {}),
+        tool,
+        signal
+      )
+
+      // Save tool result in conversation
+      recordResult(output)
 
       // Emit output
       if (tool.emitOutput) {
@@ -365,12 +444,11 @@ export abstract class Agent<
         skipAnswer: tool.skipAnswer,
       }
     } catch (error: any) {
-      console.error('[OpenaiAgent] Error executing tool:', error)
-      return {
-        output: {
-          error: error.message,
-        },
-      }
+      if (error instanceof ToolInterruptedError) this.log(error.message)
+      else console.error(`[${this.constructor.name}] Tool failed:`, error)
+      const output = { error: error?.message ?? String(error) }
+      recordResult(output)
+      return { output }
     }
   }
 
@@ -448,4 +526,47 @@ export abstract class Agent<
     this.removeAllListeners()
     this.cancel()
   }
+}
+
+/** The answer that called the tool was cancelled before it returned */
+class ToolInterruptedError extends Error {
+  constructor() {
+    super('The answer was interrupted before the tool returned')
+  }
+}
+
+/**
+ * Waits for a tool, no longer than its timeout nor past the cancel of the
+ * answer that called it
+ */
+function raceTool<T>(
+  execution: Promise<T>,
+  tool: Tool,
+  signal: AbortSignal | undefined
+): Promise<T> {
+  if (!tool.timeout && !signal) return execution
+  return new Promise<T>((resolve, reject) => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const onAbort = () => settle(() => reject(new ToolInterruptedError()))
+    const settle = (finish: () => void) => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', onAbort)
+      finish()
+    }
+    if (signal?.aborted) return onAbort()
+    signal?.addEventListener('abort', onAbort)
+    if (tool.timeout) {
+      timer = setTimeout(
+        () =>
+          settle(() =>
+            reject(new Error(`The tool took longer than ${tool.timeout} ms`))
+          ),
+        tool.timeout
+      )
+    }
+    execution.then(
+      (output) => settle(() => resolve(output)),
+      (error) => settle(() => reject(error))
+    )
+  })
 }

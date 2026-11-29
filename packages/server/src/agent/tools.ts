@@ -10,6 +10,12 @@ export interface Tool<Schema extends z.ZodObject = z.ZodObject> {
   execute?: (input: z.infer<Schema>, agent: Agent) => any | Promise<any>
   skipAnswer?: boolean
   emitOutput?: boolean
+  /**
+   * How long the tool may run, in milliseconds. No limit by default. Past it
+   * the model gets an error as the result of the call, and can tell the user
+   * instead of going quiet.
+   */
+  timeout?: number
 }
 
 export const AUTO_END_CALL_TOOL_NAME = 'end_call'

@@ -5,6 +5,7 @@ import type { WebSocket } from 'ws'
 import { MicdropConfig, ResolvedMicdropConfig, resolveConfig } from './config'
 import type { Agent } from './agent'
 import { float32ToPcm16, Pcm16Aligner, pcm16ToFloat32 } from './audio'
+import { serverLimits } from './limits'
 import { Logger } from './Logger'
 import { CascadePipeline, Pipeline, RealtimePipeline } from './pipeline'
 import {
@@ -34,16 +35,6 @@ export type {
   MicdropRealtimeConfig,
   MicdropTurnsConfig,
 } from './config'
-
-/**
- * How long the assistant voice has to stay quiet before an answer counts as
- * over, when a transport hangs up after the goodbye. A synthesis pauses
- * between two sentences, never this long.
- */
-const ANSWER_SETTLE = 1000 // ms
-
-/** How long a hang up waits for the goodbye, whatever holds it up */
-const HANG_UP_MAX_WAIT = 30000 // ms
 
 export interface MicdropServerEvents {
   /** The call is over, with its conversation and its metrics */
@@ -90,6 +81,8 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   private userSpeechChunks = 0
   // The user muted during the turn, whose late transcripts go unanswered
   private isTurnDiscarded = false
+  // Runs while an ended turn waits for its transcript
+  private transcriptTimer?: ReturnType<typeof setTimeout>
 
   /**
    * @param transport - What carries the call, or the socket of a client that
@@ -255,9 +248,17 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     const duration = Math.round(metrics.duration / 1000)
     const conversation = this.conversation
 
+    // Everything the call holds goes now, whatever it was doing
+    this.clearTranscriptTimer()
+    this.endUserStream()
     this.pipeline.destroy()
+    const transport = this.transport
+    transport?.off('Close', this.onClose)
+    transport?.off('Audio', this.onAudio)
+    transport?.off('Command', this.onCommand)
 
     this.emit('End', { conversation, duration, metrics })
+    this.removeAllListeners()
 
     this.transport = null
     this.config = null
@@ -290,6 +291,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   private onMute() {
     this.pipeline.metrics.mute()
     this.isTurnDiscarded = true
+    this.clearTranscriptTimer()
     this.turns.reset()
     this.endUserStream()
     this.cancel()
@@ -304,6 +306,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     // Measured before the cancel, which tells whether the answer was cut short
     this.pipeline.metrics.userStart()
     if (this.turns.detectsOnServer) this.send({ type: 'UserStartSpeaking' })
+    this.clearTranscriptTimer()
     this.endUserStream()
     this.currentUserStream = new PassThrough()
     this.isTurnDiscarded = false
@@ -322,6 +325,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
 
     // If user is not speaking or no chunks were received, skip
     if (hasNoUserSpeech) {
+      this.pipeline.dropEmptyTurn()
       this.send({ type: 'SkipAnswer' })
       return
     }
@@ -330,14 +334,40 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     if (this.pipeline.isTurnReady) {
       this.log('User stopped speaking and the turn is ready, answering')
       this.answerUserTurn()
+      return
     }
+    this.waitForTranscript()
   }
 
-  /** A transcript landed, which answers the turn if the user is done */
+  /**
+   * A transcript landed, which answers the turn if the user is done, and if
+   * it is the transcript of their last turn rather than of one they spoke over
+   */
   private onTranscript = () => {
     if (this.currentUserStream || this.isTurnDiscarded) return
+    if (!this.pipeline.isTurnReady) return
     this.log('User stopped speaking, answering')
     this.answerUserTurn()
+  }
+
+  /** Hands the turn back to the client if its transcript never comes */
+  private waitForTranscript() {
+    this.clearTranscriptTimer()
+    this.transcriptTimer = setTimeout(() => {
+      this.transcriptTimer = undefined
+      if (this.isClosed || this.currentUserStream) return
+      this.log(`No transcript after ${serverLimits.transcriptMaxWait} ms`)
+      this.pipeline.forgetPendingTranscripts()
+      // What did come is answered, the turn goes back to the user otherwise
+      if (this.pipeline.isTurnReady) this.answerUserTurn()
+      else this.send({ type: 'SkipAnswer' })
+    }, serverLimits.transcriptMaxWait)
+  }
+
+  private clearTranscriptTimer() {
+    if (!this.transcriptTimer) return
+    clearTimeout(this.transcriptTimer)
+    this.transcriptTimer = undefined
   }
 
   private endUserStream() {
@@ -347,6 +377,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   }
 
   private answerUserTurn() {
+    this.clearTranscriptTimer()
     if (this.isClosed) return
     this.cancel()
     this.pipeline.endTurn()
@@ -386,11 +417,11 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   /** Resolves once no answer is being written nor spoken */
   private async waitForAnswerEnd() {
     let quietChecks = 0
-    const deadline = Date.now() + HANG_UP_MAX_WAIT
+    const deadline = Date.now() + serverLimits.hangUpMaxWait
     while (this.transport && Date.now() < deadline) {
       const busy =
         this.pipeline.isBusy ||
-        Date.now() - this.lastAssistantAudioAt < ANSWER_SETTLE
+        Date.now() - this.lastAssistantAudioAt < serverLimits.answerSettle
       quietChecks = busy ? 0 : quietChecks + 1
       // Twice in a row, so an answer queued right after the first check counts
       if (quietChecks >= 2) return

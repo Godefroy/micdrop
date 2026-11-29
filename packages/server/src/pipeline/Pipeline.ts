@@ -83,6 +83,15 @@ export abstract class Pipeline extends EventEmitter<PipelineEvents> {
   /** Drops the turn under way, without answering it */
   discardTurn() {}
 
+  /** The turn that just ended carried no speech, and goes unanswered */
+  dropEmptyTurn() {}
+
+  /**
+   * Stops waiting for what the turns already ended still have to deliver, a
+   * transcript that never came for instance
+   */
+  forgetPendingTranscripts() {}
+
   /** Generates an answer to the conversation and speaks it */
   protected abstract generateAnswer(): Promise<void>
 
