@@ -4,7 +4,9 @@ import { describe, it } from 'node:test'
 import {
   Agent,
   AgentOptions,
+  AnswerTransform,
   endCallTool,
+  extractJson,
   ignoreNoiseTool,
   MicdropConversationMessage,
   semanticTurnTool,
@@ -98,9 +100,10 @@ describe('Agent extract', () => {
   class PiecesAgent extends Agent {
     constructor(
       private pieces: string[],
-      extract?: AgentOptions['extract']
+      extract?: AgentOptions['extract'],
+      transforms?: AnswerTransform[]
     ) {
-      super({ systemPrompt: '', extract })
+      super({ systemPrompt: '', extract, transforms })
     }
 
     protected async generateAnswer(stream: PassThrough) {
@@ -140,6 +143,28 @@ describe('Agent extract', () => {
     )
     assert.equal(spoken, 'Use {braces} freely')
     assert.equal(last.content, 'Use {braces} freely')
+  })
+
+  it('chains its transforms, in order, on the speech and the message', async () => {
+    const noStars: AnswerTransform = {
+      speech: () => (text) => text.replaceAll('*', ''),
+      message: (message) => ({
+        message: message.replaceAll('*', ''),
+        metadata: { cleaned: true },
+      }),
+    }
+    const { spoken, last } = await answer(
+      new PiecesAgent(['**Hello**', ' there {"mood":', '"happy"}'], undefined, [
+        extractJson({ saveInMetadata: true }),
+        noStars,
+      ])
+    )
+    assert.equal(spoken, 'Hello there')
+    assert.equal(last.content, 'Hello there')
+    assert.deepEqual(last.metadata, {
+      extracted: { mood: 'happy' },
+      cleaned: true,
+    })
   })
 })
 

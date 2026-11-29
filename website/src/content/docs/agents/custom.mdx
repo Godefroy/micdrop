@@ -64,9 +64,9 @@ export interface AgentOptions {
   // More can come later with addTool()
   tools?: Tool[]
 
-  // Extract a JSON value from the answer
-  // The value must be at the end of the answer, from its first `{`
-  extract?: ExtractOptions
+  // Rework the answers, the speech while they are written and the
+  // message once complete. extractJson() reads a JSON value at the end
+  transforms?: AnswerTransform[]
 
   // Function called before any answer is generated
   // Return true to skip generation, or a text to answer it instead
@@ -281,14 +281,14 @@ agent.addToolMessage({
 
 ### `extract(message: string): { message: string; metadata?: MicdropAnswerMetadata }`
 
-Cuts the JSON object from the end of a complete answer and parses it, according to the `extract` option. Returns the cleaned message, and the object in `metadata.extracted` when `saveInMetadata` is on.
+Runs the `message()` part of the [answer transforms](../server/extract#write-your-own-transform) on a complete answer, in order. Returns the message to record and the metadata the transforms added. With `extractJson({ saveInMetadata: true })`, the object goes in `metadata.extracted`.
 
 ```typescript
 const result = agent.extract('The answer is 42. {"score":42}')
 // Returns: { message: 'The answer is 42.', metadata: { extracted: { score: 42 } } }
 ```
 
-It is called automatically when the `extract` option is provided. It is public so that you can use it to extract data from the answer before adding it to the conversation, if you really need to.
+Call it on the complete answer before adding it to the conversation with `addAssistantMessage()`.
 
 ### `endCall()`
 
@@ -335,7 +335,7 @@ Executes a tool call and handles the result. This method:
 
 ### `answerWriter(stream: Writable): (text: string) => void`
 
-Returns a function that writes the answer to the stream as it is generated. With `extract` set, it stops writing at the first `{`, so the JSON to extract is never spoken. Call it once per answer and pass it every piece of text.
+Returns a function that writes the answer to the stream as it is generated, through the `speech()` part of the answer transforms. With `extractJson()`, it stops writing at the first `{`, so the JSON to extract is never spoken. Call it once per answer and pass it every piece of text.
 
 ### `log(...message: any[])`
 

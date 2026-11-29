@@ -12,6 +12,7 @@ import {
   MicdropToolCall,
 } from '../types'
 import { endCallTool, ignoreNoiseTool, semanticTurnTool, Tool } from './tools'
+import { AnswerTransform, ExtractOptions, extractJson } from './transforms'
 
 export interface AgentOptions {
   systemPrompt: string
@@ -32,8 +33,14 @@ export interface AgentOptions {
   /** @deprecated Add `ignoreNoiseTool()` to `tools`, with a `description` to reword it */
   autoIgnoreUserNoise?: boolean | string
 
-  // Extract a JSON value from the answer
-  // The value must be at the end of the answer, from its first `{`
+  /**
+   * Rework the answers, the speech while they are written and the message
+   * once they are complete. `extractJson()` reads a JSON value the model
+   * writes at the end of its answer.
+   */
+  transforms?: AnswerTransform[]
+
+  /** @deprecated Add `extractJson()` to `transforms`, with the same options */
   extract?: ExtractOptions
 
   // Function called before any answer is generated
@@ -55,18 +62,6 @@ export interface AgentEvents {
   Failed: []
 }
 
-export interface ExtractOptions {
-  /** Called with the parsed value */
-  callback?: (value: any) => void
-  /** Keeps the parsed value in the metadata of the message, as `extracted` */
-  saveInMetadata?: boolean
-  /** @deprecated JSON is the only format, this flag changes nothing */
-  json?: true
-}
-
-/** @deprecated Use `ExtractOptions` */
-export type ExtractJsonOptions = ExtractOptions
-
 export abstract class Agent<
   Options extends AgentOptions = AgentOptions,
   Events extends AgentEvents = AgentEvents,
@@ -74,6 +69,8 @@ export abstract class Agent<
   public logger?: Logger
   public conversation: MicdropConversation
   public tools: Tool[]
+  /** What reworks the answers, in order */
+  public transforms: AnswerTransform[]
 
   // Aborted when the answer is cancelled, or replaced by the next one
   private answerController?: AbortController
@@ -88,6 +85,10 @@ export abstract class Agent<
     super()
     this.conversation = [{ role: 'system', content: options.systemPrompt }]
     this.tools = [...this.getDefaultTools(), ...(options.tools ?? [])]
+    this.transforms = [
+      ...(options.extract ? [extractJson(options.extract)] : []),
+      ...(options.transforms ?? []),
+    ]
   }
 
   /**
@@ -325,54 +326,43 @@ export abstract class Agent<
   }
 
   /**
-   * Writes the answer to the stream as it is generated, leaving out the JSON
-   * value to extract: the voice stops at its first `{`.
+   * Writes the answer to the stream as it is generated, through the speech of
+   * the transforms. Called once per answer, with every piece of its text.
    *
-   * The value is cut from the message once the answer is complete, by
-   * `extract()`. Only the speech has to be cut while streaming.
+   * What the transforms keep out of the speech, a JSON value to extract for
+   * instance, is cut from the message once the answer is complete, by
+   * `extract()`.
    */
   protected answerWriter(stream: Writable): (text: string) => void {
-    let extracting = false
+    const filters = this.transforms.flatMap((transform) =>
+      transform.speech ? [transform.speech()] : []
+    )
     return (text) => {
-      if (extracting || !text) return
-      if (this.options.extract) {
-        const start = text.indexOf('{')
-        if (start !== -1) {
-          extracting = true
-          text = text.slice(0, start).trimEnd()
-          if (!text) return
-        }
+      for (const filter of filters) {
+        if (!text) return
+        text = filter(text)
       }
-      stream.write(text)
+      if (text) stream.write(text)
     }
   }
 
-  /** Cuts the JSON value to extract from a complete answer, and parses it */
-  public extract(message: string) {
-    const options = this.options.extract
-    let metadata: MicdropAnswerMetadata | undefined = undefined
-    if (!options) return { message, metadata }
-
-    const start = message.indexOf('{')
-    if (start === -1) return { message, metadata }
-    const end = message.lastIndexOf('}')
-    const extractedText = message
-      .slice(start, end === -1 ? undefined : end + 1)
-      .trim()
-
-    try {
-      const value = JSON.parse(extractedText)
-      options.callback?.(value)
-      if (options.saveInMetadata) metadata = { extracted: value }
-    } catch (error) {
-      console.error(
-        `[Agent] Error parsing extracted value (${extractedText}):`,
-        error
-      )
+  /**
+   * Runs the transforms on a complete answer, before it goes in the
+   * conversation
+   * @returns The message to record, and the metadata the transforms added
+   */
+  public extract(message: string): {
+    message: string
+    metadata?: MicdropAnswerMetadata
+  } {
+    let metadata: MicdropAnswerMetadata | undefined
+    for (const transform of this.transforms) {
+      if (!transform.message) continue
+      const result = transform.message(message)
+      message = result.message
+      if (result.metadata) metadata = { ...metadata, ...result.metadata }
     }
-
-    // Remove extracted value from message
-    return { message: message.slice(0, start).trimEnd(), metadata }
+    return { message, metadata }
   }
 
   /**

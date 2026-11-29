@@ -177,7 +177,7 @@ Pipecat has this too, through `ServiceSwitcher` and its failover strategy, which
 
 ### Structured data extraction
 
-The `extract` option pulls JSON or tagged data out of the LLM's response while the voice stream keeps running.
+The [`extractJson()`](/docs/server/extract) answer transform pulls JSON out of the LLM's response while the voice stream keeps running.
 
 ### React hooks
 
@@ -227,7 +227,7 @@ This comparison was checked in August 2026. Both projects keep moving fast.
 | **Semantic turn detection** | Built-in, bundled ONNX classifier | Smart Turn in the browser or Node, plus an optional LLM check |
 | **Noise filtering** | Audio filters, most needing a vendor key | Built-in at the transcript level |
 | **Provider fallback** | Built-in (ServiceSwitcher) | Built-in (FallbackSTT, FallbackTTS, FallbackAgent) |
-| **Data extraction** | Hand-rolled over function calling | Built-in (`extract` option) |
+| **Data extraction** | Hand-rolled over function calling | Built-in (`extractJson()` transform) |
 | **Tool calling** | Supported, schema inferred from the signature | Supported with Zod schemas |
 | **EU data sovereignty** | European providers, no EU hosting of its own | Native French/EU provider integrations |
 | **AI services** | 100+ in the catalogue | Any via Vercel AI SDK + native adapters |

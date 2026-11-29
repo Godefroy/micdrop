@@ -1,3 +1,4 @@
+import { extractJson } from '@micdrop/server'
 import type { Agent, AgentOptions } from '@micdrop/server'
 import { afterEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
@@ -8,7 +9,7 @@ import { sleep, waitFor } from '../wait.js'
 export interface AgentScenarioOptions {
   /** Keys the provider needs, the scenarios are skipped without them */
   keys: string[]
-  create(options: Pick<AgentOptions, 'systemPrompt' | 'extract'>): Agent
+  create(options: Pick<AgentOptions, 'systemPrompt' | 'transforms'>): Agent
 }
 
 const BRIEF = 'You are a voice assistant. Answer in one short sentence.'
@@ -32,7 +33,7 @@ export function describeAgent(name: string, options: AgentScenarioOptions) {
   describe.skipIf(!hasKeys(...options.keys))(name, () => {
     const instances: Agent[] = []
     const create = (
-      agentOptions: Pick<AgentOptions, 'systemPrompt' | 'extract'> = {
+      agentOptions: Pick<AgentOptions, 'systemPrompt' | 'transforms'> = {
         systemPrompt: BRIEF,
       }
     ) => {
@@ -112,11 +113,12 @@ export function describeAgent(name: string, options: AgentScenarioOptions) {
           'You are a voice assistant. When the user names a city, thank them, ' +
           'then append its city and country names as compact JSON, with the ' +
           'keys "city" and "country", without a code block.',
-        extract: {
-          json: true,
-          saveInMetadata: true,
-          callback: (value: unknown) => extracted.push(value),
-        },
+        transforms: [
+          extractJson({
+            saveInMetadata: true,
+            callback: (value: unknown) => extracted.push(value),
+          }),
+        ],
       })
       agent.addUserMessage('I live in Paris.')
 

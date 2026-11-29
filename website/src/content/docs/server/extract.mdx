@@ -13,9 +13,12 @@ The model writes the object in the same answer as the speech, so one request sti
 
 ## Turn it on
 
-Add the `extract` option to the agent, and tell the model in the system prompt which object to write and where:
+Add `extractJson()` to the `transforms` of the agent, and tell the model in the system prompt which object to write and where:
 
 ```typescript
+import { OpenaiAgent } from '@micdrop/openai'
+import { extractJson } from '@micdrop/server'
+
 const agent = new OpenaiAgent({
   apiKey: process.env.OPENAI_API_KEY || '',
   systemPrompt: `You collect the name, age and city of the user.
@@ -23,12 +26,14 @@ Answer in one or two short sentences, with no braces in them.
 When you learn something new about the user, end your answer with
 a JSON object holding everything known so far, for example:
 {"name": "John", "age": 25, "city": "Paris"}`,
-  extract: {
-    callback: (data) => {
-      console.log('Extracted data:', data)
-    },
-    saveInMetadata: true,
-  },
+  transforms: [
+    extractJson({
+      callback: (data) => {
+        console.log('Extracted data:', data)
+      },
+      saveInMetadata: true,
+    }),
+  ],
 })
 ```
 
@@ -50,9 +55,13 @@ The text to speech reads `Nice to meet you John! I've noted your information.` T
 }
 ```
 
-`OpenaiAgent`, `MistralAgent`, `GeminiAgent` and `AiSdkAgent` all take the option. A [`FallbackAgent`](../agents/fallback) leaves extraction to whichever child agent answers, so set `extract` in each child's factory. In a [custom agent](../agents/custom), write the answer through `answerWriter()` and pass the complete answer to `extract()` to get the same behaviour.
+`OpenaiAgent`, `MistralAgent`, `GeminiAgent` and `AiSdkAgent` all take `transforms`. A [`FallbackAgent`](../agents/fallback) leaves the transforms to whichever child agent answers, so set them in each child's factory. In a [custom agent](../agents/custom), write the answer through `answerWriter()` and pass the complete answer to `extract()` to get the same behaviour.
+
+The former `extract` option is deprecated in favour of `extractJson()`, which takes the same options.
 
 ## Extract options
+
+`extractJson()` takes an optional object:
 
 | Option           | Type                   | Description                                                   |
 | ---------------- | ---------------------- | ------------------------------------------------------------- |
@@ -96,6 +105,29 @@ Micdrop.on('Message', (message) => {
 ```
 
 The user can read that metadata in their browser. Keep a value meant only for your server in the callback, and leave `saveInMetadata` off.
+
+## Write your own transform
+
+`extractJson()` is one answer transform among those you can write. A transform has two optional parts. `speech()` filters the text sent to the voice while the answer is written: Micdrop calls it once per answer, and the function it returns receives each piece of text and returns what to speak of it. `message()` rewrites the complete answer before it goes in the conversation, and can add to the metadata of the message.
+
+This one keeps the markdown stars of the model out of the voice and of the conversation:
+
+```typescript
+import { AnswerTransform, extractJson } from '@micdrop/server'
+
+const noStars: AnswerTransform = {
+  speech: () => (text) => text.replaceAll('*', ''),
+  message: (message) => ({ message: message.replaceAll('*', '') }),
+}
+
+const agent = new OpenaiAgent({
+  apiKey: process.env.OPENAI_API_KEY || '',
+  systemPrompt: 'You are a helpful assistant',
+  transforms: [extractJson({ saveInMetadata: true }), noStars],
+})
+```
+
+The transforms run in the order of the array, each one on what the one before left, and their metadata is merged. The [partial messages](./partial-messages) sent to the client carry the filtered speech.
 
 ## Extraction or a tool call
 
