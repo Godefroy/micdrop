@@ -6,7 +6,9 @@
 //
 // Optional, each enabled by its variables in .env:
 // - a transfer to a person, cold or warm (TRANSFER_NUMBER)
-// - outbound calls that leave a voicemail on a machine (POST /<provider>/call)
+// - outbound calls that leave a voicemail on a machine (POST /<provider>/call,
+//   with OUTBOUND_API_KEY)
+// On by default: the webhooks a provider did not sign are refused.
 // Always on: RNNoise removes the noise around the caller.
 // Always on: the keypad goes into the conversation, and the assistant checks
 // in when the caller stays silent.
@@ -39,6 +41,10 @@ import {
   twilioCall,
   twilioStreamTwiml,
   TwilioTransport,
+  validatePlivoSignature,
+  validateTelnyxSignature,
+  validateTwilioSignature,
+  validateVonageSignature,
   vonageCall,
   vonageConnectNcco,
   VonageTransport,
@@ -74,6 +80,70 @@ const plivo = {
 
 // The calls under way, for what the providers report to a webhook
 const calls = new TelephonyCalls()
+
+// Refuses the webhooks a provider did not sign, unless VERIFY_SIGNATURES=false
+// https://micdrop.dev/docs/transports/telephony#securing-the-webhooks
+const verifySignatures = env.VERIFY_SIGNATURES !== 'false'
+const PROVIDERS = ['twilio', 'vonage', 'telnyx', 'plivo']
+
+/** Whether the provider signed a request, with the secret of its account */
+function isSigned(
+  provider: string,
+  request: IncomingMessage,
+  href: string,
+  body: string
+): boolean {
+  const header = (name: string) => {
+    const value = request.headers[name]
+    return Array.isArray(value) ? value[0] : value
+  }
+  const secrets: Record<string, string | undefined> = {
+    twilio: env.TWILIO_AUTH_TOKEN,
+    vonage: env.VONAGE_SIGNATURE_SECRET,
+    telnyx: env.TELNYX_PUBLIC_KEY,
+    plivo: env.PLIVO_AUTH_TOKEN,
+  }
+  const secret = secrets[provider]
+  if (!secret) {
+    console.warn(
+      `Refused a webhook of ${provider}: set the secret it signs with in .env, or VERIFY_SIGNATURES=false`
+    )
+    return false
+  }
+  switch (provider) {
+    case 'twilio':
+      return validateTwilioSignature({
+        authToken: secret,
+        signature: header('x-twilio-signature'),
+        url: href,
+        params: new URLSearchParams(body),
+      })
+    case 'vonage':
+      return validateVonageSignature({
+        signatureSecret: secret,
+        authorization: header('authorization'),
+        body,
+      })
+    case 'telnyx':
+      return validateTelnyxSignature({
+        publicKey: secret,
+        signature: header('telnyx-signature-ed25519'),
+        timestamp: header('telnyx-timestamp'),
+        body,
+      })
+    case 'plivo':
+      return validatePlivoSignature({
+        authToken: secret,
+        signature: header('x-plivo-signature-v3'),
+        nonce: header('x-plivo-signature-v3-nonce'),
+        url: href,
+        method: request.method ?? 'GET',
+        params:
+          request.method === 'POST' ? new URLSearchParams(body) : undefined,
+      })
+  }
+  return false
+}
 
 /** The tools of the agent, a transfer included when a number is set */
 function tools(outbound: boolean): Tool[] {
@@ -156,9 +226,29 @@ async function handleWebhook(
   request: IncomingMessage,
   response: ServerResponse
 ) {
-  const url = new URL(request.url ?? '/', `https://${host}`)
-  let body = ''
-  for await (const chunk of request) body += chunk
+  const href = `https://${host}${request.url ?? '/'}`
+  const url = new URL(href)
+  // Kept as received, since the signatures cover it
+  const chunks: Buffer[] = []
+  for await (const chunk of request) chunks.push(chunk)
+  const body = Buffer.concat(chunks).toString()
+  const provider = url.pathname.split('/')[1]
+  const outboundRoute = url.pathname.endsWith('/call')
+  if (outboundRoute) {
+    // Placing calls costs money: only with the key of OUTBOUND_API_KEY
+    if (
+      !env.OUTBOUND_API_KEY ||
+      request.headers.authorization !== `Bearer ${env.OUTBOUND_API_KEY}`
+    ) {
+      return response.writeHead(401).end()
+    }
+  } else if (
+    verifySignatures &&
+    PROVIDERS.includes(provider) &&
+    !isSigned(provider, request, href, body)
+  ) {
+    return response.writeHead(403).end()
+  }
   const json = () => JSON.parse(body || '{}')
   const sendXml = (xml: string) => {
     response.writeHead(200, { 'Content-Type': 'text/xml' })
@@ -242,7 +332,6 @@ async function handleWebhook(
       const to = url.searchParams.get('to') ?? ''
       const purpose = url.searchParams.get('purpose') ?? 'your account'
       const from = env.OUTBOUND_NUMBER ?? ''
-      const provider = url.pathname.split('/')[1]
       const stream = `wss://${host}/${provider}/stream`
       const parameters = { purpose }
       const placed =
