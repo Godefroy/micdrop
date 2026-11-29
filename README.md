@@ -157,18 +157,21 @@ Detailed comparisons with [Vapi](https://micdrop.dev/blog/alternative-to-vapi), 
 
 ## 🔌 Providers
 
-| Package                                        | Speech to text  |                Agent (LLM)                |  Text to speech   | Speech to speech |
-| ---------------------------------------------- | :-------------: | :---------------------------------------: | :---------------: | :--------------: |
-| [`@micdrop/openai`](./packages/openai)         |       ✅        |                    ✅                     |        ✅         | ✅ Realtime API  |
-| [`@micdrop/gemini`](./packages/gemini)         |       ✅        |                    ✅                     |        ✅         |  ✅ Gemini Live  |
-| [`@micdrop/mistral`](./packages/mistral)       |   ✅ Voxtral    |                    ✅                     | ✅ Voxtral Speech |                  |
-| [`@micdrop/ai-sdk`](./packages/ai-sdk)         |                 | ✅ any [AI SDK](https://ai-sdk.dev) model |                   |                  |
-| [`@micdrop/gladia`](./packages/gladia)         |       ✅        |                                           |                   |                  |
-| [`@micdrop/gradium`](./packages/gradium)       |       ✅        |                                           |        ✅         |                  |
-| [`@micdrop/deepgram`](./packages/deepgram)     | ✅ Nova-3, Flux |                                           |     ✅ Aura-2     |                  |
-| [`@micdrop/assemblyai`](./packages/assemblyai) |       ✅        |                                           |                   |                  |
-| [`@micdrop/elevenlabs`](./packages/elevenlabs) |                 |                                           |        ✅         |                  |
-| [`@micdrop/cartesia`](./packages/cartesia)     |                 |                                           |        ✅         |                  |
+| Package                                            | Speech to text  |                Agent (LLM)                |  Text to speech   | Speech to speech |
+| -------------------------------------------------- | :-------------: | :---------------------------------------: | :---------------: | :--------------: |
+| [`@micdrop/openai`](./packages/openai)             |       ✅        |                    ✅                     |        ✅         | ✅ Realtime API  |
+| [`@micdrop/gemini`](./packages/gemini)             |       ✅        |                    ✅                     |        ✅         |  ✅ Gemini Live  |
+| [`@micdrop/mistral`](./packages/mistral)           |   ✅ Voxtral    |                    ✅                     | ✅ Voxtral Speech |                  |
+| [`@micdrop/ai-sdk`](./packages/ai-sdk)             |                 | ✅ any [AI SDK](https://ai-sdk.dev) model |                   |                  |
+| [`@micdrop/gladia`](./packages/gladia)             |       ✅        |                                           |                   |                  |
+| [`@micdrop/gradium`](./packages/gradium)           |       ✅        |                                           |        ✅         |                  |
+| [`@micdrop/grok`](./packages/grok)                 |       ✅        |                                           |        ✅         |  ✅ Grok Voice   |
+| [`@micdrop/speechmatics`](./packages/speechmatics) |       ✅        |                                           |                   |                  |
+| [`@micdrop/deepgram`](./packages/deepgram)         | ✅ Nova-3, Flux |                                           |     ✅ Aura-2     |                  |
+| [`@micdrop/assemblyai`](./packages/assemblyai)     |       ✅        |                                           |                   |                  |
+| [`@micdrop/elevenlabs`](./packages/elevenlabs)     |                 |                                           |        ✅         |                  |
+| [`@micdrop/cartesia`](./packages/cartesia)         |                 |                                           |        ✅         |                  |
+| [`@micdrop/inworld`](./packages/inworld)           |                 |                                           |        ✅         |                  |
 
 **Local models**, with no API key and no data leaving your machine:
 
