@@ -178,7 +178,8 @@ export class MistralAgent extends Agent<MistralAgentOptions> {
         // The last chunk carries what the request consumed
         const usage = event.data.usage
         if (usage) {
-          this.reportUsage({
+          // Optional, so the package still runs on a server older than 2.15.0
+          this.reportUsage?.({
             model: event.data.model,
             inputTokens: usage.promptTokens,
             outputTokens: usage.completionTokens,

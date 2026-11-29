@@ -239,7 +239,8 @@ export class GeminiAgent extends Agent<GeminiAgentOptions> {
         case 'interaction.completed': {
           const usage = event.interaction?.usage
           if (usage) {
-            this.reportUsage({
+            // Optional, so the package still runs on a server older than 2.15.0
+            this.reportUsage?.({
               model: this.options.model || DEFAULT_MODEL,
               inputTokens: usage.total_input_tokens,
               // Thoughts are billed as output

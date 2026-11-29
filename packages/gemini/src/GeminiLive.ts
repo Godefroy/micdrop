@@ -333,7 +333,8 @@ export class GeminiLive extends Realtime<GeminiLiveOptions> {
   private onMessage = (message: any) => {
     const usage = message.usageMetadata
     if (usage) {
-      this.reportUsage({
+      // Optional, so the package still runs on a server older than 2.15.0
+      this.reportUsage?.({
         model: this.options.model || DEFAULT_MODEL,
         inputTokens: usage.promptTokenCount,
         outputTokens: usage.responseTokenCount,

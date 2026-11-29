@@ -413,7 +413,8 @@ export class OpenaiRealtime extends Realtime<OpenaiRealtimeOptions> {
       case 'response.done': {
         const usage = message.response?.usage
         if (usage) {
-          this.reportUsage({
+          // Optional, so the package still runs on a server older than 2.15.0
+          this.reportUsage?.({
             model: this.options.model || DEFAULT_MODEL,
             inputTokens: usage.input_tokens,
             outputTokens: usage.output_tokens,

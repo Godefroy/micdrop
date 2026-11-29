@@ -188,7 +188,8 @@ export class OpenaiAgent extends Agent<OpenaiAgentOptions> {
           case 'response.completed': {
             const usage = event.response.usage
             if (usage) {
-              this.reportUsage({
+              // Optional, so the package still runs on a server older than 2.15.0
+              this.reportUsage?.({
                 model: event.response.model,
                 inputTokens: usage.input_tokens,
                 outputTokens: usage.output_tokens,

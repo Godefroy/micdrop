@@ -49,7 +49,8 @@ export class AiSdkAgent extends Agent<AiSdkAgentOptions> {
         stopWhen: stepCountIs(5),
         onStepFinish: (step) => {
           // Each step is one request to the model
-          this.reportUsage({
+          // Optional, so the package still runs on a server older than 2.15.0
+          this.reportUsage?.({
             model: step.model.modelId,
             inputTokens: step.usage.inputTokens,
             outputTokens: step.usage.outputTokens,
