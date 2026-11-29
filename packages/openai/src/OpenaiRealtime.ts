@@ -106,9 +106,8 @@ export class OpenaiRealtime extends Realtime<OpenaiRealtimeOptions> {
 
   constructor(options: OpenaiRealtimeOptions) {
     super(options)
-    const model = options.model || DEFAULT_MODEL
     this.socket = new ReconnectingSocket({
-      url: `wss://api.openai.com/v1/realtime?model=${encodeURIComponent(model)}`,
+      url: this.endpoint(this.model),
       clientOptions: {
         headers: { Authorization: `Bearer ${options.apiKey}` },
       },
@@ -145,7 +144,7 @@ export class OpenaiRealtime extends Realtime<OpenaiRealtimeOptions> {
   }
 
   protected appendAudio(chunk: Buffer) {
-    const audio = this.inputResampler.process(chunk)
+    const audio = this.encodeInputAudio(chunk)
     if (audio.length === 0) return
     this.send({
       type: 'input_audio_buffer.append',
@@ -223,28 +222,51 @@ export class OpenaiRealtime extends Realtime<OpenaiRealtimeOptions> {
   private createResponse(response?: object) {
     const id = `micdrop-response-${++this.requestCount}`
     const generation = this.generation
-    const accepted = this.send({
+    const accepted = this.sendAnswerEvent({
       type: 'response.create',
       // Errors caused by this event carry its id
       event_id: id,
       response: { ...response, metadata: { [REQUEST_METADATA_KEY]: id } },
     })
-    if (!accepted) {
-      // Nothing will answer it, so the answer ends now, once its caller is
-      // ready to hear that it did
-      queueMicrotask(() => {
-        if (generation === this.generation) this.endAnswer()
-      })
-      return
-    }
+    if (!accepted) return
     this.requested.set(id, { generation, outOfBand: !!response })
+  }
+
+  /**
+   * Sends an event that has the model answer.
+   * @returns False when it was dropped, and the answer ends then
+   */
+  protected sendAnswerEvent(event: object): boolean {
+    const generation = this.generation
+    if (this.send(event)) return true
+    // Nothing will answer it, so the answer ends now, once its caller is
+    // ready to hear that it did
+    queueMicrotask(() => {
+      if (generation === this.generation) this.endAnswer()
+    })
+    return false
+  }
+
+  /** Model of the session, the one in the options or the default one */
+  protected get model(): string {
+    return this.options.model || DEFAULT_MODEL
+  }
+
+  /** Address of the WebSocket for this model */
+  protected endpoint(model: string): string {
+    return `wss://api.openai.com/v1/realtime?model=${encodeURIComponent(model)}`
+  }
+
+  /** Audio of the user, from PCM16 at 16 kHz to the input format of the API */
+  protected encodeInputAudio(chunk: Buffer): Buffer {
+    return this.inputResampler.process(chunk)
   }
 
   /**
    * Sends an event, or holds it until the connection opens.
    * @returns False when it was dropped, the connection being given up on
    */
-  private send(event: object): boolean {
+  protected send(event: object): boolean {
     if (this.connection === 'connected') {
       return this.socket.send(JSON.stringify(event))
     }
@@ -274,47 +296,51 @@ export class OpenaiRealtime extends Realtime<OpenaiRealtimeOptions> {
   }
 
   private sendSessionUpdate() {
+    this.socket.send(
+      JSON.stringify({ type: 'session.update', session: this.sessionConfig() })
+    )
+  }
+
+  /** Tools of the agent, as function tools of the session */
+  protected functionTools() {
+    return this.tools.map((tool) => ({
+      type: 'function',
+      name: tool.name,
+      description: tool.description,
+      parameters: toJSONSchema(tool.inputSchema || z.object()),
+    }))
+  }
+
+  /** Settings of the session, sent on each connection and tool change */
+  protected sessionConfig(): object {
     const transcriptionModel =
       this.options.transcriptionModel || DEFAULT_TRANSCRIPTION_MODEL
-    this.socket.send(
-      JSON.stringify({
-        type: 'session.update',
-        session: {
-          type: 'realtime',
-          model: this.options.model || DEFAULT_MODEL,
-          instructions: this.options.systemPrompt,
-          ...(this.options.reasoningEffort
-            ? { reasoning: { effort: this.options.reasoningEffort } }
-            : {}),
-          output_modalities: ['audio'],
-          audio: {
-            input: {
-              format: { type: 'audio/pcm', rate: OPENAI_SAMPLE_RATE },
-              // The Micdrop client detects when the user speaks
-              turn_detection: null,
-              transcription: {
-                model: transcriptionModel,
-                ...transcriptionLanguage(
-                  transcriptionModel,
-                  this.options.language
-                ),
-              },
-              noise_reduction: { type: 'near_field' },
-            },
-            output: {
-              format: { type: 'audio/pcm', rate: OPENAI_SAMPLE_RATE },
-              voice: this.options.voice || DEFAULT_VOICE,
-            },
+    return {
+      type: 'realtime',
+      model: this.model,
+      instructions: this.options.systemPrompt,
+      ...(this.options.reasoningEffort
+        ? { reasoning: { effort: this.options.reasoningEffort } }
+        : {}),
+      output_modalities: ['audio'],
+      audio: {
+        input: {
+          format: { type: 'audio/pcm', rate: OPENAI_SAMPLE_RATE },
+          // The Micdrop client detects when the user speaks
+          turn_detection: null,
+          transcription: {
+            model: transcriptionModel,
+            ...transcriptionLanguage(transcriptionModel, this.options.language),
           },
-          tools: this.tools.map((tool) => ({
-            type: 'function',
-            name: tool.name,
-            description: tool.description,
-            parameters: toJSONSchema(tool.inputSchema || z.object()),
-          })),
+          noise_reduction: { type: 'near_field' },
         },
-      })
-    )
+        output: {
+          format: { type: 'audio/pcm', rate: OPENAI_SAMPLE_RATE },
+          voice: this.options.voice || DEFAULT_VOICE,
+        },
+      },
+      tools: this.functionTools(),
+    }
   }
 
   /**
@@ -359,7 +385,8 @@ export class OpenaiRealtime extends Realtime<OpenaiRealtimeOptions> {
     )
   }
 
-  private handleMessage(message: any) {
+  /** Reads an event of the server */
+  protected handleMessage(message: any) {
     switch (message?.type) {
       case 'response.created': {
         const id = message.response.id
