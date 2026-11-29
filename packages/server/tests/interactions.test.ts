@@ -111,3 +111,26 @@ describe('Handoff and metrics', () => {
     assert.equal(turn.usage.inputTokens, 20)
   })
 })
+
+describe('Handoff and its history', () => {
+  it('answers when the history kept ends on the question', async () => {
+    const billing = new ScriptedAgent('Billing', 'Billing here.')
+    const triage = new ScriptedAgent('Route', '', [
+      handoffTool({
+        name: 'billing',
+        to: billing,
+        // Leaves the tool calls of the agent handing over behind
+        history: (items) =>
+          items.filter(
+            (item) => item.role === 'user' || item.role === 'assistant'
+          ),
+      }),
+    ])
+    const { transport, stt, tts } = startCall(triage)
+
+    triage.callTool = 'transfer_to_billing'
+    await speak(transport, stt, 'About my invoice')
+    await waitFor(() => tts.spoken.length === 1, 'the answer of billing')
+    assert.deepEqual(tts.spoken, ['Billing here.'])
+  })
+})

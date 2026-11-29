@@ -177,6 +177,9 @@ export class CascadePipeline extends Pipeline {
     this.emit('Handoff', from, to)
     if (answer !== false) {
       this.handoffs++
+      // A history ending on the question it was handed over for is still
+      // to be answered, by this agent
+      this.lastMessageSpeeched = undefined
       this.answer()
     }
   }
