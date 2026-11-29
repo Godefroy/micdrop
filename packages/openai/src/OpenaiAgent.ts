@@ -92,12 +92,18 @@ export class OpenaiAgent extends Agent<OpenaiAgentOptions> {
             outcome = error.outcome
             break
           }
-          this.logger.error('Error answering', { error, attempt: tryCount + 1 })
           if (tryCount >= maxRetry) {
-            this.logger.error('Max retries reached, giving up')
+            this.logger.error('Answer failed, no retry left', {
+              error,
+              attempt: tryCount + 1,
+            })
             this.emit('Failed')
             return
           }
+          this.logger.warn('Answer failed, retrying', {
+            error,
+            attempt: tryCount + 1,
+          })
           await new Promise((resolve) =>
             setTimeout(resolve, this.options.retryDelay ?? DEFAULT_RETRY_DELAY)
           )
