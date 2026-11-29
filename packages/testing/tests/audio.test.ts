@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import type { Readable } from 'node:stream'
 import { describe, it } from 'node:test'
 import { STT } from '@micdrop/server'
-import { VolumeVAD } from '@micdrop/vad'
+import { VolumeVAD } from '@micdrop/core'
 import {
   audioDuration,
   AudioTestCall,

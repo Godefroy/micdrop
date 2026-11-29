@@ -1,7 +1,7 @@
 {
-  "name": "@micdrop/vad",
+  "name": "@micdrop/core",
   "version": "0.1.0",
-  "description": "🖐️🎤 Micdrop: voice activity detection and turn taking, shared by the client and the server",
+  "description": "🖐️🎤 Micdrop: what the client and the server share, in the browser and in Node: the protocol, the conversation, turn taking, voice activity detection, audio filters and the logger",
   "author": "Godefroy de Compreignac",
   "license": "MIT",
   "main": "dist/index.js",
@@ -21,12 +21,15 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Godefroy/micdrop.git",
-    "directory": "packages/vad"
+    "directory": "packages/core"
   },
   "publishConfig": {
     "access": "public"
   },
   "keywords": [
+    "voice",
+    "protocol",
+    "logger",
     "vad",
     "voice activity detection",
     "turn taking",
@@ -47,6 +50,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.19.13",
+    "esbuild": "^0.28.2",
     "onnxruntime-node": "^1.31.1",
     "tsup": "^8.5.1",
     "tsx": "^4.20.6",

@@ -10,7 +10,7 @@ import {
   VAD,
   toLogger,
   VADConfig,
-} from '@micdrop/vad'
+} from '@micdrop/core'
 import { Mic, Speaker } from '../audio'
 import { MicdropDevice } from '../audio/types'
 import {
@@ -27,7 +27,7 @@ import {
   MicdropToolCall,
   MicdropTurnMetrics,
   TurnDetector,
-} from '../types'
+} from '@micdrop/core'
 import {
   getClientErrorFromWSCloseEvent,
   isRecoverableError,

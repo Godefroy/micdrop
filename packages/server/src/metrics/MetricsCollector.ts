@@ -7,7 +7,7 @@ import type {
   MicdropTurnMetrics,
   MicdropTurnTimestamps,
   MicdropUsage,
-} from './types'
+} from '../types'
 
 /**
  * How long a turn stays open once its voice should have been played, before

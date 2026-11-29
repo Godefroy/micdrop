@@ -25,7 +25,7 @@ npm install @micdrop/rnnoise
 import { MicdropServer, waitForParams } from '@micdrop/server'
 import { RnnoiseFilter, loadRnnoise } from '@micdrop/rnnoise'
 import { TwilioTransport } from '@micdrop/telephony'
-import '@micdrop/vad/node'
+import '@micdrop/core/node'
 
 // Compiles RNNoise once, when the server starts
 await loadRnnoise()

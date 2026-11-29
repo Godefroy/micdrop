@@ -439,7 +439,7 @@ plays WAV files to your server in real time, 20 ms at a time, through your
 real speech to text, VAD and turn detector.
 
 ```bash
-npm install @micdrop/openai @micdrop/vad @micdrop/smart-turn onnxruntime-node
+npm install @micdrop/openai @micdrop/core @micdrop/smart-turn onnxruntime-node
 ```
 
 ```typescript title="tests/audio.test.ts"
@@ -455,7 +455,7 @@ import {
   TextTTS,
 } from '@micdrop/testing'
 import { createCallConfig } from '../src/agent'
-import '@micdrop/vad/node'
+import '@micdrop/core/node'
 import '@micdrop/smart-turn/node'
 
 const createAudioConfig = () => ({

@@ -1,11 +1,43 @@
-import {
+import type {
   MicdropClassification,
-  MicdropClientCommands,
   MicdropConversationItem,
-  MicdropServerCommands,
   MicdropToolCall,
-  MicdropTurnMetrics,
-} from '../types'
+} from './conversation'
+import type { MicdropTurnMetrics } from './metrics'
+
+export enum MicdropClientCommands {
+  StartSpeaking = 'StartSpeaking',
+  StopSpeaking = 'StopSpeaking',
+  Mute = 'Mute',
+}
+
+export enum MicdropServerCommands {
+  Message = 'Message',
+  PartialAssistantMessage = 'PartialAssistantMessage',
+  CancelLastUserMessage = 'CancelLastUserMessage',
+  SkipAnswer = 'SkipAnswer',
+  EndCall = 'EndCall',
+  ToolCall = 'ToolCall',
+  Classification = 'Classification',
+  SampleRate = 'SampleRate',
+  /**
+   * The server detects the turns of the user, the client streams its whole
+   * microphone and stops running its own VAD
+   */
+  ServerTurns = 'ServerTurns',
+  /** The server heard the user start speaking, over the assistant included */
+  UserStartSpeaking = 'UserStartSpeaking',
+  /** The server closed the turn of the user and prepares the answer */
+  UserStopSpeaking = 'UserStopSpeaking',
+  /** Latency and usage of a turn, when the server forwards them */
+  Metrics = 'Metrics',
+}
+
+/**
+ * Rate of the audio the client records, and of the assistant voice until the
+ * server announces another one with a `SampleRate` command.
+ */
+export const DEFAULT_SAMPLE_RATE = 16000
 
 /**
  * What the server tells the far end of a call, whatever carries it.

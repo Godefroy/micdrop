@@ -1,5 +1,5 @@
 import type { MicdropServer } from '../MicdropServer'
-import type { MicdropTurnMetrics } from './types'
+import type { MicdropTurnMetrics } from '../types'
 
 /**
  * Sends the metrics of every turn to the client, which emits them as

@@ -1,4 +1,4 @@
-import { AudioFilterChain } from '@micdrop/vad'
+import { AudioFilterChain } from '@micdrop/core'
 import { EventEmitter } from 'eventemitter3'
 import { PassThrough, Readable } from 'stream'
 import type { WebSocket } from 'ws'

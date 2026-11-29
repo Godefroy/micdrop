@@ -73,11 +73,11 @@ jobs:
       - name: Build
         if: steps.pending.outputs.dirs != ''
         run: |
-          pnpm --filter @micdrop/vad run build
+          pnpm --filter @micdrop/core run build
           pnpm --filter @micdrop/server run build
           pnpm --filter @micdrop/client run build
           pnpm --filter @micdrop/openai run build
-          pnpm ${{ steps.pending.outputs.filters }} --filter '!@micdrop/vad' --filter '!@micdrop/server' --filter '!@micdrop/client' --filter '!@micdrop/openai' run build
+          pnpm ${{ steps.pending.outputs.filters }} --filter '!@micdrop/core' --filter '!@micdrop/server' --filter '!@micdrop/client' --filter '!@micdrop/openai' run build
 
       - name: Publish
         if: steps.pending.outputs.dirs != ''

@@ -5,8 +5,8 @@ import {
   type MicdropLoggerInput,
   MicdropStorageKeys,
   storage,
-} from '@micdrop/vad'
-import { DEFAULT_SAMPLE_RATE } from '../types'
+} from '@micdrop/core'
+import { DEFAULT_SAMPLE_RATE } from '@micdrop/core'
 import { MicdropDevice, SpeakerDriver } from './types'
 
 export interface SpeakerEvents {

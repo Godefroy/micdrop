@@ -1,6 +1,6 @@
 import { EventEmitter } from 'eventemitter3'
 import { ComponentLogger, Logger, type MicdropLoggerInput } from '../Logger'
-import { MicdropClientMessage, MicdropServerMessage } from './protocol'
+import { MicdropClientMessage, MicdropServerMessage } from '@micdrop/core'
 
 export interface MicdropTransportEvents {
   /** Audio of the user, in PCM16 mono at 16 kHz */

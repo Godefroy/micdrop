@@ -4,7 +4,7 @@ import {
   MicdropServerMessage,
   TurnDetector,
 } from '@micdrop/server'
-import { AudioInput, MicRecorder, VADConfig } from '@micdrop/vad'
+import { AudioInput, MicRecorder, VADConfig } from '@micdrop/core'
 import { audioDuration } from './audio/signals'
 import type { TurnRecord } from './records'
 import {

@@ -4,7 +4,7 @@ import {
   MicdropServer,
   MicdropTransport,
 } from '@micdrop/server'
-import { SileroVAD, VolumeVAD } from '@micdrop/vad'
+import { SileroVAD, VolumeVAD } from '@micdrop/core'
 import { MicdropWebRtcOffer } from '@micdrop/webrtc'
 import { WebRtcTransport } from '@micdrop/webrtc/server'
 import { FastifyInstance } from 'fastify'
@@ -128,7 +128,7 @@ async function runCall(transport: WebSocket | MicdropTransport) {
     })
 
     // Send the latency and usage of each turn to the client, where the
-    // devtools panel shows them (open the page with ?devtools)
+    // devtools panel shows them
     // https://micdrop.dev/docs/client/devtools
     forwardMetrics(server)
 

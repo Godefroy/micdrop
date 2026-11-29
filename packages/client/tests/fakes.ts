@@ -1,4 +1,4 @@
-import { VAD } from '@micdrop/vad'
+import { VAD } from '@micdrop/core'
 import {
   AudioSink,
   MicDriver,
@@ -190,4 +190,4 @@ export {
   FakeTurnDetector,
   silence,
   sine,
-} from '../../vad/tests/fakes'
+} from '../../core/tests/fakes'

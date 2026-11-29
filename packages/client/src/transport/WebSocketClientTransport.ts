@@ -1,9 +1,9 @@
-import { pcm16ToArrayBuffer } from '@micdrop/vad'
+import { pcm16ToArrayBuffer } from '@micdrop/core'
 import {
   decodeServerMessage,
   encodeClientMessage,
-} from '../../../server/src/transport/protocol'
-import { DEFAULT_SAMPLE_RATE } from '../types'
+} from '@micdrop/core'
+import { DEFAULT_SAMPLE_RATE } from '@micdrop/core'
 import {
   MicdropClientMessage,
   MicdropClientTransport,

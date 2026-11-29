@@ -22,7 +22,7 @@ Both re-export everything here, so `import { Micdrop } from '@micdrop/web'` give
 - `Mic` and `Speaker`: one microphone and one speaker for the app, in front of a pluggable driver
 - `Pcm16AudioStream`: gapless playback of the chunks as they arrive
 
-It also re-exports [`@micdrop/vad`](../vad), the voice activity detection and turn taking shared with the server: `MicRecorder`, `VolumeVAD`, `SileroVAD`, `MultipleVAD` and `VolumeMeter`.
+It also re-exports [`@micdrop/core`](../core), what it shares with the server: the protocol, the conversation and metrics types, the logger, and the voice activity detection and turn taking (`MicRecorder`, `VolumeVAD`, `SileroVAD`, `MultipleVAD`, `VolumeMeter`).
 
 ## Writing a platform package
 

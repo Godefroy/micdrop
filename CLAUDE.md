@@ -45,8 +45,9 @@ the lowest level its model accepts. The packages leave that level to the model.
 
 - **@micdrop/client**: Browser library handling microphone input, audio playback, and communication with the server through a transport
 - **@micdrop/server**: Server implementation orchestrating audio streaming and AI integration
-- **@micdrop/vad**: VADs and `MicRecorder` (turn taking), shared by client and server. The client re-exports it. Build it before server and client.
-- **Transports**: `MicdropTransport` on the server and `MicdropClientTransport` on the client, WebSocket by default. `@micdrop/webrtc` and `@micdrop/telephony` (Twilio, Vonage, Telnyx, Plivo) add others. The text format of the protocol lives in `packages/server/src/transport/protocol.ts`, which the client imports by relative path.
+- **@micdrop/core**: what client and server share: the protocol, the conversation and metrics types, VADs and `MicRecorder` (turn taking), audio filters and the `Logger`. The client re-exports it. Build it before server and client.
+  - Its main entry runs in the browser, React Native, Node and Workers: no Node module, no dependency but `eventemitter3`, under 50 kB minified (`tests/portability.test.ts` checks it). Node-only code goes in `src/node.ts` (`@micdrop/core/node`).
+- **Transports**: `MicdropTransport` on the server and `MicdropClientTransport` on the client, WebSocket by default. `@micdrop/webrtc` and `@micdrop/telephony` (Twilio, Vonage, Telnyx, Plivo) add others. The text format of the protocol lives in `packages/core/src/protocol.ts`.
 - **Agent System**: Abstract base class for LLM agents with conversation management and event handling
 - **Modular AI Providers**: Separate packages for OpenAI, ElevenLabs, Cartesia, Mistral, and Gladia integrations
 - **create-micdrop**: the `npm create micdrop` CLI. Its templates live in `packages/create-micdrop/templates` and its provider catalog in `src/providers.ts`. When a package API they use changes, update them and run `pnpm test:templates` (needs `pnpm build`).

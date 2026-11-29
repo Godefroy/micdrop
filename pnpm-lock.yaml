@@ -171,6 +171,9 @@ importers:
       '@micdrop/cartesia':
         specifier: '*'
         version: link:../../packages/cartesia
+      '@micdrop/core':
+        specifier: '*'
+        version: link:../../packages/core
       '@micdrop/deepgram':
         specifier: '*'
         version: link:../../packages/deepgram
@@ -219,9 +222,6 @@ importers:
       '@micdrop/smart-turn':
         specifier: '*'
         version: link:../../packages/smart-turn
-      '@micdrop/vad':
-        specifier: '*'
-        version: link:../../packages/vad
       '@micdrop/web':
         specifier: '*'
         version: link:../../packages/web
@@ -832,6 +832,9 @@ importers:
 
   examples/phone:
     dependencies:
+      '@micdrop/core':
+        specifier: '*'
+        version: link:../../packages/core
       '@micdrop/openai':
         specifier: '*'
         version: link:../../packages/openai
@@ -844,9 +847,6 @@ importers:
       '@micdrop/telephony':
         specifier: '*'
         version: link:../../packages/telephony
-      '@micdrop/vad':
-        specifier: '*'
-        version: link:../../packages/vad
       onnxruntime-node:
         specifier: ^1.31.1
         version: 1.31.1
@@ -927,15 +927,15 @@ importers:
         specifier: 0.13.0
         version: 0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
     devDependencies:
+      '@micdrop/core':
+        specifier: '*'
+        version: link:../../packages/core
       '@micdrop/openai':
         specifier: '*'
         version: link:../../packages/openai
       '@micdrop/server':
         specifier: '*'
         version: link:../../packages/server
-      '@micdrop/vad':
-        specifier: '*'
-        version: link:../../packages/vad
       '@types/node':
         specifier: ^22.19.13
         version: 22.20.5
@@ -1097,9 +1097,9 @@ importers:
 
   packages/client:
     dependencies:
-      '@micdrop/vad':
+      '@micdrop/core':
         specifier: ^0.1.0
-        version: link:../vad
+        version: link:../core
       eventemitter3:
         specifier: ^5.0.4
         version: 5.0.4
@@ -1125,6 +1125,31 @@ importers:
       ws:
         specifier: ^8.19.0
         version: 8.22.0
+
+  packages/core:
+    dependencies:
+      eventemitter3:
+        specifier: ^5.0.4
+        version: 5.0.4
+    devDependencies:
+      '@types/node':
+        specifier: ^22.19.13
+        version: 22.20.5
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      onnxruntime-node:
+        specifier: ^1.31.1
+        version: 1.31.1
+      tsup:
+        specifier: ^8.5.1
+        version: 8.5.1(jiti@2.7.0)(postcss@8.5.33)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
+      tsx:
+        specifier: ^4.20.6
+        version: 4.23.15
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
 
   packages/create-micdrop:
     dependencies:
@@ -1648,9 +1673,9 @@ importers:
 
   packages/rnnoise:
     devDependencies:
-      '@micdrop/vad':
+      '@micdrop/core':
         specifier: ^0.1.0
-        version: link:../vad
+        version: link:../core
       '@types/node':
         specifier: ^22.19.13
         version: 22.20.5
@@ -1666,9 +1691,9 @@ importers:
 
   packages/server:
     dependencies:
-      '@micdrop/vad':
+      '@micdrop/core':
         specifier: ^0.1.0
-        version: link:../vad
+        version: link:../core
       eventemitter3:
         specifier: ^5.0.4
         version: 5.0.4
@@ -1746,12 +1771,12 @@ importers:
 
   packages/telephony:
     devDependencies:
+      '@micdrop/core':
+        specifier: '*'
+        version: link:../core
       '@micdrop/server':
         specifier: '*'
         version: link:../server
-      '@micdrop/vad':
-        specifier: '*'
-        version: link:../vad
       '@types/node':
         specifier: ^22.19.13
         version: 22.20.5
@@ -1776,12 +1801,12 @@ importers:
 
   packages/testing:
     dependencies:
+      '@micdrop/core':
+        specifier: ^0.1.0
+        version: link:../core
       '@micdrop/server':
         specifier: '>=2.14.0'
         version: link:../server
-      '@micdrop/vad':
-        specifier: ^0.1.0
-        version: link:../vad
     devDependencies:
       '@types/node':
         specifier: ^22.19.13
@@ -1817,28 +1842,6 @@ importers:
       tsup:
         specifier: ^8.5.1
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.33)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
-      typescript:
-        specifier: ^5.9.3
-        version: 5.9.3
-
-  packages/vad:
-    dependencies:
-      eventemitter3:
-        specifier: ^5.0.4
-        version: 5.0.4
-    devDependencies:
-      '@types/node':
-        specifier: ^22.19.13
-        version: 22.20.5
-      onnxruntime-node:
-        specifier: ^1.31.1
-        version: 1.31.1
-      tsup:
-        specifier: ^8.5.1
-        version: 8.5.1(jiti@2.7.0)(postcss@8.5.33)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
-      tsx:
-        specifier: ^4.20.6
-        version: 4.23.15
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -1880,12 +1883,12 @@ importers:
       '@micdrop/client':
         specifier: '*'
         version: link:../client
+      '@micdrop/core':
+        specifier: '*'
+        version: link:../core
       '@micdrop/server':
         specifier: '*'
         version: link:../server
-      '@micdrop/vad':
-        specifier: '*'
-        version: link:../vad
       '@types/node':
         specifier: ^22.19.13
         version: 22.20.5

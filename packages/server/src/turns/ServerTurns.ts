@@ -1,4 +1,4 @@
-import { AudioInput, MicRecorder, VADConfig } from '@micdrop/vad'
+import { AudioInput, MicRecorder, VADConfig } from '@micdrop/core'
 import type { Logger } from '../Logger'
 import { DEFAULT_SAMPLE_RATE, TurnDetector } from '../types'
 import { Turns } from './Turns'

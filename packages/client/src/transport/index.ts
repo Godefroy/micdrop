@@ -5,4 +5,4 @@ export * from './WebSocketClientTransport'
 export {
   decodeServerMessage,
   encodeClientMessage,
-} from '../../../server/src/transport/protocol'
+} from '@micdrop/core'

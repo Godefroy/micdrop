@@ -6,7 +6,7 @@ import {
   LevelTracker,
   type Logger,
   type MicdropLoggerInput,
-} from '@micdrop/vad'
+} from '@micdrop/core'
 import { MicDriver, MicdropDevice, MicEvents } from './types'
 // How long the captured audio is timed before its rate is judged
 const RATE_CHECK_DURATION = 2000 // ms

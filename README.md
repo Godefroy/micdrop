@@ -236,8 +236,8 @@ Any other provider plugs into the same interfaces: write a [custom agent](https:
 | [`@micdrop/react-native`](./packages/react-native) | The same client on iOS and Android                                                    |
 | [`@micdrop/react`](./packages/react)               | React hooks, for the browser and React Native                                         |
 | [`@micdrop/server`](./packages/server)             | Server orchestrating speech to text, agent and text to speech                         |
-| [`@micdrop/client`](./packages/client)             | Protocol, call state and transports shared by both clients, installed for you         |
-| [`@micdrop/vad`](./packages/vad)                   | Voice activity detection and turn taking, shared by the clients and the server        |
+| [`@micdrop/client`](./packages/client)             | Call state and transports shared by both clients, installed for you                   |
+| [`@micdrop/core`](./packages/core)                 | Protocol, turn taking, voice activity detection and logger, shared by both sides      |
 | [`@micdrop/webrtc`](./packages/webrtc)             | Calls over WebRTC, in the browser, on React Native and on the Node server             |
 | [`@micdrop/telephony`](./packages/telephony)       | Phone calls through Twilio, Vonage, Telnyx and Plivo                                  |
 | [`@micdrop/smart-turn`](./packages/smart-turn)     | Semantic end of turn detection, usable on its own in any voice app                    |

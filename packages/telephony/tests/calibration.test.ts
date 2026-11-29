@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { before, describe, it } from 'node:test'
 import { Pcm16Resampler } from '@micdrop/server'
-import { setSileroOptions } from '../../vad/src/node'
+import { setSileroOptions } from '../../core/src/node'
 import { alawToPcm16, mulawToPcm16, pcm16ToAlaw, pcm16ToMulaw } from '../src'
 
 /**

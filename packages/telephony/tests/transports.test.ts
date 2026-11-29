@@ -3,7 +3,7 @@ import { AddressInfo } from 'node:net'
 import { after, afterEach, before, describe, it } from 'node:test'
 import { WebSocket, WebSocketServer } from 'ws'
 import { MicdropServer, MockAgent, waitForParams } from '@micdrop/server'
-import { floatToPcm16, VolumeVAD } from '@micdrop/vad'
+import { floatToPcm16, VolumeVAD } from '@micdrop/core'
 import {
   PlivoTransport,
   TelephonyTransport,
@@ -12,7 +12,7 @@ import {
   VonageTransport,
 } from '../src'
 import { CountingSTT, ToneTTS, waitFor } from '../../server/tests/helpers'
-import { silence, sine } from '../../vad/tests/fakes'
+import { silence, sine } from '../../core/tests/fakes'
 import {
   FakePlivo,
   FakeProvider,

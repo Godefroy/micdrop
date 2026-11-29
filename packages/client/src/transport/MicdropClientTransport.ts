@@ -3,16 +3,16 @@ import {
   ComponentLogger,
   type Logger,
   type MicdropLoggerInput,
-} from '@micdrop/vad'
+} from '@micdrop/core'
 import type {
   MicdropClientMessage,
   MicdropServerMessage,
-} from '../../../server/src/transport/protocol'
+} from '@micdrop/core'
 
 export type {
   MicdropClientMessage,
   MicdropServerMessage,
-} from '../../../server/src/transport/protocol'
+} from '@micdrop/core'
 
 /** Why a connection closed, as a WebSocket close event gives it */
 export interface MicdropCloseEvent {

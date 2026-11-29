@@ -1,4 +1,4 @@
-import type { AudioFilter, VADConfig } from '@micdrop/vad'
+import type { AudioFilter, VADConfig } from '@micdrop/core'
 import type { Agent } from './agent'
 import type { Classifier } from './classifier'
 import { deprecate, type MicdropLoggerInput } from './Logger'
@@ -25,7 +25,7 @@ export interface MicdropTurnsConfig {
    * A phone line needs it, since its audio comes in one continuous stream. A
    * client over a WebSocket or WebRTC follows on its own: told `ServerTurns`,
    * it streams its whole microphone and stops running its own VAD.
-   * `'silero'` needs the model, which `import '@micdrop/vad/node'` loads.
+   * `'silero'` needs the model, which `import '@micdrop/core/node'` loads.
    */
   vad?: VADConfig
 

@@ -4,7 +4,7 @@ import { AddressInfo } from 'node:net'
 import { after, afterEach, before, describe, it } from 'node:test'
 import { WebSocket, WebSocketServer } from 'ws'
 import { MicdropServer, MockAgent } from '@micdrop/server'
-import { VolumeVAD } from '@micdrop/vad'
+import { VolumeVAD } from '@micdrop/core'
 import {
   answeringMachine,
   dtmfTones,

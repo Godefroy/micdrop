@@ -58,7 +58,7 @@ from Twilio, Vonage, Telnyx or Plivo:
 
 ```typescript
 import { TwilioTransport } from '@micdrop/telephony'
-import '@micdrop/vad/node'
+import '@micdrop/core/node'
 
 new MicdropServer(new TwilioTransport(socket), {
   turns: { vad: 'silero' }, // A phone line needs the server to find the turns

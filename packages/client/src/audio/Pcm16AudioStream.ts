@@ -4,7 +4,7 @@ import {
   resample,
   VOLUME_SAMPLE_RATE,
   VolumeMeter,
-} from '@micdrop/vad'
+} from '@micdrop/core'
 import { AudioSink, ScheduledAudio } from './types'
 
 // Buffer this much audio before starting a fresh playback. Providers (e.g.

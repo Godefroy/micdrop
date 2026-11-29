@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test'
 import { WebSocketServer } from 'ws'
 import { Mic, Speaker } from '../src/audio'
 import { MicdropClient } from '../src/client'
-import { MicdropClientCommands } from '../src/types'
+import { MicdropClientCommands } from '@micdrop/core'
 import { FakeMicDriver, FakeSpeakerDriver, ManualVAD } from './fakes'
 
 class RoutingSpeaker extends FakeSpeakerDriver {

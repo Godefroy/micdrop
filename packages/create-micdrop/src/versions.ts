@@ -5,6 +5,7 @@ import { version as aiSdk } from '../../ai-sdk/package.json'
 import { version as assemblyai } from '../../assemblyai/package.json'
 import { version as cartesia } from '../../cartesia/package.json'
 import { version as client } from '../../client/package.json'
+import { version as core } from '../../core/package.json'
 import { version as deepgram } from '../../deepgram/package.json'
 import { version as elevenlabs } from '../../elevenlabs/package.json'
 import { version as gemini } from '../../gemini/package.json'
@@ -22,7 +23,6 @@ import { version as reactNative } from '../../react-native/package.json'
 import { version as server } from '../../server/package.json'
 import { version as speechmatics } from '../../speechmatics/package.json'
 import { version as telephony } from '../../telephony/package.json'
-import { version as vad } from '../../vad/package.json'
 import { version as web } from '../../web/package.json'
 import { version as whisper } from '../../whisper/package.json'
 
@@ -31,6 +31,7 @@ export const MICDROP_VERSIONS: Record<string, string> = {
   '@micdrop/assemblyai': assemblyai,
   '@micdrop/cartesia': cartesia,
   '@micdrop/client': client,
+  '@micdrop/core': core,
   '@micdrop/deepgram': deepgram,
   '@micdrop/elevenlabs': elevenlabs,
   '@micdrop/gemini': gemini,
@@ -48,7 +49,6 @@ export const MICDROP_VERSIONS: Record<string, string> = {
   '@micdrop/server': server,
   '@micdrop/speechmatics': speechmatics,
   '@micdrop/telephony': telephony,
-  '@micdrop/vad': vad,
   '@micdrop/web': web,
   '@micdrop/whisper': whisper,
 }

@@ -7,7 +7,7 @@ import {
   decodeClientMessage,
   encodeServerMessage,
   MicdropServerMessage,
-} from './protocol'
+} from '@micdrop/core'
 
 // Below this size, a message whose kind is unknown is read as a command. Only
 // for sockets that do not say whether a message is text or binary: the longest

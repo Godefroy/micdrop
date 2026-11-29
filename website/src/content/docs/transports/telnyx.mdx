@@ -53,7 +53,7 @@ decodes for `waitForParams`.
 ```typescript
 import { MicdropServer, waitForParams } from '@micdrop/server'
 import { TelnyxTransport } from '@micdrop/telephony'
-import '@micdrop/vad/node'
+import '@micdrop/core/node'
 
 app.get('/telnyx/stream', { websocket: true }, async (socket) => {
   const transport = new TelnyxTransport(socket, {

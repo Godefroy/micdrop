@@ -1,4 +1,4 @@
-// The logger is shared with the client, through @micdrop/vad
+// The logger is shared with the client, through @micdrop/core
 export {
   ComponentLogger,
   consoleOutput,
@@ -11,7 +11,7 @@ export {
   Logger,
   setDefaultLogger,
   toLogger,
-} from '@micdrop/vad'
+} from '@micdrop/core'
 export type {
   ConsoleOutputOptions,
   ExternalLogger,
@@ -24,4 +24,4 @@ export type {
   LogSink,
   LogThreshold,
   MicdropLoggerInput,
-} from '@micdrop/vad'
+} from '@micdrop/core'

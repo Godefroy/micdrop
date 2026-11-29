@@ -6,7 +6,7 @@ import { WebSocketServer } from 'ws'
 import { MicdropServer, SentenceTTS, STT } from '@micdrop/server'
 import { MockAgent } from '@micdrop/server'
 import { Mic, Speaker } from '../src/audio'
-import { floatToPcm16, pcm16ToFloat } from '@micdrop/vad'
+import { floatToPcm16, pcm16ToFloat } from '@micdrop/core'
 import { MicdropClient } from '../src/client'
 import {
   FakeMicDriver,

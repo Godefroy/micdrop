@@ -1,3 +1,9 @@
 export * from './MicdropTransport'
-export * from './protocol'
+export {
+  decodeClientMessage,
+  decodeServerMessage,
+  encodeClientMessage,
+  encodeServerMessage,
+} from '@micdrop/core'
+export type { MicdropClientMessage, MicdropServerMessage } from '@micdrop/core'
 export * from './WebSocketTransport'

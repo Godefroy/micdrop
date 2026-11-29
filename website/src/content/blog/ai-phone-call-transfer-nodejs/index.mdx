@@ -223,7 +223,7 @@ reduced to Twilio.
 mkdir phone-agent && cd phone-agent
 npm init -y
 npm pkg set type=module
-npm install @micdrop/server @micdrop/telephony @micdrop/openai @micdrop/vad onnxruntime-node ws
+npm install @micdrop/server @micdrop/telephony @micdrop/openai @micdrop/core onnxruntime-node ws
 npm install -D tsx typescript @types/node @types/ws
 ```
 
@@ -245,7 +245,7 @@ import {
 } from '@micdrop/telephony'
 import { WebSocket, WebSocketServer } from 'ws'
 // Loads Silero, which finds the turns of the caller on the server
-import '@micdrop/vad/node'
+import '@micdrop/core/node'
 
 const PORT = 8102
 const env = process.env

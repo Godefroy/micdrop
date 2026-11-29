@@ -15,7 +15,7 @@ same speech to text and text to speech as in the browser. The
 complete one step by step.
 
 ```bash
-npm install @micdrop/telephony @micdrop/vad onnxruntime-node
+npm install @micdrop/telephony @micdrop/core onnxruntime-node
 ```
 
 | Provider | Transport | Audio | Page |
@@ -43,7 +43,7 @@ npm install @micdrop/telephony @micdrop/vad onnxruntime-node
 ```typescript
 import { MicdropServer, waitForParams } from '@micdrop/server'
 import { TwilioTransport } from '@micdrop/telephony'
-import '@micdrop/vad/node'
+import '@micdrop/core/node'
 
 app.get('/phone', { websocket: true }, async (socket) => {
   const transport = new TwilioTransport(socket)
@@ -67,7 +67,7 @@ server [detects the turns](../server/vad) with the same recorder the browser
 client runs, and a [turn detector](../server/semantic-turn-detection) can wait
 for the end of a sentence. Silero tells a voice from the noise of a street or
 a car far better than a level threshold, which matters on a phone.
-`import '@micdrop/vad/node'` loads it on onnxruntime-node.
+`import '@micdrop/core/node'` loads it on onnxruntime-node.
 
 ## Interruptions
 

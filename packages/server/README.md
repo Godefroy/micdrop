@@ -20,7 +20,7 @@ For browser implementation, see [@micdrop/client](https://micdrop.dev/docs/clien
   - Interruptions handling
 - 💬 Conversation state management
 - 🌐 Transports for WebSocket, [WebRTC](../webrtc) and [phone lines](../telephony) from Twilio, Vonage, Telnyx and Plivo
-- 👂 Turns detected by the client, or on the server with the same [VAD](../vad)
+- 👂 Turns detected by the client, or on the server with the same [VAD](../core)
 
 ## Installation
 

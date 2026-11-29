@@ -13,7 +13,7 @@ import {
   SentenceTTS,
   STT,
 } from '@micdrop/server'
-import { floatToPcm16, VolumeVAD } from '@micdrop/vad'
+import { floatToPcm16, VolumeVAD } from '@micdrop/core'
 import { Mic, Speaker } from '../src/audio'
 import { MicdropClient } from '../src/client'
 import {

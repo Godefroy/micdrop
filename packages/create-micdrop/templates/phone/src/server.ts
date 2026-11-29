@@ -20,7 +20,7 @@ import {
   transferCallTool,
 } from '@micdrop/telephony'
 // Loads Silero, which finds the turns of the caller on the server
-import '@micdrop/vad/node'
+import '@micdrop/core/node'
 import { WebSocketServer } from 'ws'
 import { createAi } from './ai'
 import { recordCall } from './recording'
