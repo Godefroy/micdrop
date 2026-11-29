@@ -78,6 +78,8 @@ interface PendingTransfer {
 export class TelnyxTransport extends TelephonyTransport {
   private codec: TelnyxCodec
   private pendingTransfer?: PendingTransfer
+  // Events of a transfer that came before Telnyx answered the dial
+  private earlyTransferEvents: TelnyxEvent[] = []
 
   /**
    * @param socket - The socket Telnyx opened
@@ -221,6 +223,7 @@ export class TelnyxTransport extends TelephonyTransport {
     if (this.pendingTransfer) {
       throw new Error('TelnyxTransport: a warm transfer is already under way')
     }
+    this.earlyTransferEvents = []
     const response = await callApi(
       'Telnyx dial',
       `${API}/calls`,
@@ -264,6 +267,9 @@ export class TelnyxTransport extends TelephonyTransport {
           reject(error)
         },
       }
+      const early = this.earlyTransferEvents
+      this.earlyTransferEvents = []
+      for (const event of early) this.receiveTelnyxEvent(event)
     })
     if (result.transferred) this.handOff(to)
     return result
@@ -275,9 +281,12 @@ export class TelnyxTransport extends TelephonyTransport {
    */
   receiveTelnyxEvent(event: TelnyxEvent) {
     const transfer = this.pendingTransfer
-    if (!transfer || event.payload?.call_control_id !== transfer.personId) {
+    if (!transfer) {
+      // The webhook can beat the answer of the dial
+      this.earlyTransferEvents.push(event)
       return
     }
+    if (event.payload?.call_control_id !== transfer.personId) return
     const step = async () => {
       switch (event.event_type) {
         case 'call.answered':
