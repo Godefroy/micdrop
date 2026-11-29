@@ -962,6 +962,37 @@ importers:
         specifier: ^8.19.0
         version: 8.22.0
 
+  examples/testing:
+    dependencies:
+      '@ai-sdk/openai':
+        specifier: ^4.0.122
+        version: 4.0.122(zod@4.6.7)
+      '@micdrop/ai-sdk':
+        specifier: '*'
+        version: link:../../packages/ai-sdk
+      '@micdrop/server':
+        specifier: '*'
+        version: link:../../packages/server
+      ai:
+        specifier: ^7.0.155
+        version: 7.0.178(zod@4.6.7)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@micdrop/testing':
+        specifier: '*'
+        version: link:../../packages/testing
+      '@types/node':
+        specifier: ^22.19.13
+        version: 22.20.5
+      tsx:
+        specifier: ^4.20.6
+        version: 4.23.15
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
   examples/webrtc:
     dependencies:
       '@micdrop/openai':
