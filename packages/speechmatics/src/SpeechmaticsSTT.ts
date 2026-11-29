@@ -1,11 +1,12 @@
 import {
   DeepPartial,
   ReconnectingSocket,
+  ReconnectingSocketClient,
   ReconnectingSocketHandshake,
   STT,
 } from '@micdrop/server'
 import { Readable } from 'stream'
-import WebSocket, { RawData } from 'ws'
+import type { RawData } from 'ws'
 import {
   SpeechmaticsLanguage,
   SpeechmaticsMessage,
@@ -91,8 +92,9 @@ export class SpeechmaticsSTT extends STT {
   private utterances: Utterance[] = []
   // Separates the words of two transcripts, empty for Chinese or Japanese
   private wordDelimiter = ' '
-  // Socket of the current connection, to ping it
-  private ws?: WebSocket
+  // Socket of the current connection, to ping it where the socket can (a
+  // `ws` client in Node, not a socket opened by a fetch on Workers)
+  private ws?: ReconnectingSocketClient & { ping?: () => void }
   private pingTimer?: ReturnType<typeof setInterval>
 
   constructor(private readonly options: SpeechmaticsSTTOptions) {
@@ -116,8 +118,8 @@ export class SpeechmaticsSTT extends STT {
     this.socket.connect()
 
     this.pingTimer = setInterval(() => {
-      if (this.socket.isOpen && this.ws?.readyState === WebSocket.OPEN) {
-        this.ws.ping()
+      if (this.socket.isOpen && this.ws?.readyState === 1) {
+        this.ws.ping?.()
       }
     }, PING_INTERVAL)
   }
