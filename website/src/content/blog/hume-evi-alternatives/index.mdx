@@ -1,0 +1,295 @@
+---
+title: 'Hume EVI Alternatives: What Replaces It After the Shutdown'
+h1: 'What replaces Hume EVI now that its API is retired'
+summary: 'Since Hume retired its voice APIs on 13 November 2026, move your agent to GPT Realtime, Gemini Live or a pipeline with an expressive voice, and keep one client.'
+date: 2026-11-29
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'Hume EVI alternative'
+  - 'Hume EVI alternatives'
+  - 'Hume AI alternative'
+  - 'alternative to Hume EVI'
+  - 'Hume EVI shutdown'
+  - 'Hume EVI'
+  - 'Hume AI voice'
+  - 'Hume voice AI'
+  - 'Hume Octave alternative'
+  - 'empathic voice AI'
+similarPosts:
+  - 'top-speech-to-speech-apis-voice-agents'
+  - 'openai-realtime-api-vs-pipeline'
+  - 'elevenlabs-audio-tags-voice-agent'
+takeaways:
+  - 'Hume retired its EVI and TTS APIs on 13 November 2026 and deleted the data of every account after that date. Hume voice IDs, cloned and designed voices and EVI configs do not move to another provider.'
+  - 'A speech to speech model replaces EVI in a single connection: Gemini 3.8 Live costs about $0.012 a minute of conversation and GPT-Realtime-2.1 about $0.048. Both hear the user's tone and answer in one of their provider's preset voices.'
+  - 'A pipeline of speech to text, any language model and an expressive voice replaces EVI when you want a cloned voice, a specific model or a European stack. ElevenLabs v4 audio tags, Cartesia emotion tags and Gemini TTS instructions set the tone of each answer.'
+  - 'Neither a speech to speech model nor a pipeline returns the emotion scores EVI attached to each sentence of a user message. Instead, a language model can rate the mood of each turn from the transcript. For scores read from the voice itself, Hume sells a separate real-time expression API in limited release.'
+  - 'Micdrop, an open source TypeScript library, runs GPT Realtime, Gemini Live or a pipeline behind the same browser client, so the next change of provider leaves your front end untouched.'
+---
+
+Hume's Empathic Voice Interface (EVI) stopped working on 13 November 2026, when Hume retired its EVI and text to speech APIs to focus on audio analysis. A team whose voice agent ran on EVI has two kinds of replacement. A speech to speech model, such as OpenAI's GPT-Realtime and GPT-Live or Google's Gemini Live, replaces EVI with a single connection: it hears the user's tone and answers in its own voice. A pipeline of speech to text, a language model and an expressive voice from ElevenLabs, Cartesia or Gemini TTS replaces it when you want to keep a cloned voice, pick the model or control the tone of each sentence. This guide maps each part of EVI to its replacement, compares prices at three volumes and lists what changes in your code.
+
+We publish [Micdrop](/), an open source TypeScript library for real-time voice conversations with AI, which runs both kinds of replacement. Hume's shutdown date and its EVI prices come from its own changelog and pricing page. We read the prices of the replacements on each vendor's pricing page on 17 October 2026, when we [ranked the speech to speech APIs](/blog/top-speech-to-speech-apis-voice-agents). We checked everything else on 29 November 2026.
+
+![Screenshot of the Hume homepage in November 2026, which presents its Audio Decisions API and no longer mentions EVI](./hume.png)
+
+EVI earned its place. It treated the tone of the voice as input, through a speech-language model that read the tune, rhythm and timbre of what the user said, timed its turns on that tone and answered in a matching voice. Every user message came back with Hume's expression measures attached to each sentence, which neither GPT-Realtime nor Gemini Live offers. The configuration was simple too, with a voice from Hume's Octave library, a system prompt and an optional language model from Anthropic, OpenAI or Google. It also had a React SDK and integrations with LiveKit, Pipecat, Vapi and Twilio.
+
+## What Hume's shutdown changed for EVI users
+
+### The EVI API has returned a 404 since 13 November 2026
+
+Hume posted the sunset notice in its [developer changelog](https://dev.hume.ai/changelog) on 2 October 2026. Access ended on 13 November 2026 at 12:01 a.m. EST, six weeks after the notice. On 29 November 2026, the EVI configs endpoint and the TTS endpoint both return a 404 with the message "This API was retired on 2026-11-13 and is no longer available". The old documentation pages for EVI and TTS redirect to Hume's Audio Decisions overview.
+
+On npm, the `hume` TypeScript SDK and the `@humeai/voice-react` package are both marked as no longer supported. A front end built on `useVoice` keeps compiling, but nothing answers on the other end of its WebSocket.
+
+### Account data, voices and configs are gone
+
+According to the same notice, Hume permanently deletes the data in every account after 13 November 2026. That covers chat history, transcripts, audio reconstructions and the EVI configs that held your prompts and settings. Cartesia, a voice vendor which published a [migration guide for Hume users](https://www.cartesia.ai/learn/top-hume-ai-alternatives), adds that Octave voices could never be exported. A cloned voice can be cloned again at another provider from the original recordings. A voice designed from a text prompt has no recording behind it, so you pick the closest voice in another library.
+
+Before you write any code, gather what still exists on your side: the system prompts in your repository, the tool definitions, any transcripts your server saved, and the recordings you used for cloning.
+
+### Hume's remaining products analyse audio
+
+Hume's homepage now leads with the [Audio Decisions API](https://www.hume.ai), a model that answers questions about a recording, open by waitlist. A new Expression Measurement API, in limited release since October 2026, sends emotion scores from the voice in real time. VoiceEQ, the benchmark Hume's notice points to for comparing replacement voice models, rates voice systems in real conditions. None of them holds a conversation, so a voice agent needs another provider.
+
+## What replaces each part of EVI
+
+EVI bundled five things that you now get from separate places: a speech-language model, a voice, an optional language model, emotion scores, and the SDK with its WebSocket.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Title at the top in a modern clean bold sans-serif: \"What replaces each part of Hume EVI\" Subtitle: \"Hume retired the EVI API on 13 November 2026\" Five rows, each row a pair of cards joined by a thin arrow pointing from left to right. Left column header: \"EVI\" with muted slate grey cards. Right column header: \"Replacement\" with emerald bordered cards. Rows, exactly as written: Row 1: \"Speech-language model\" → \"GPT-Realtime, GPT-Live or Gemini Live\" Row 2: \"Octave voice\" → \"ElevenLabs v4, Cartesia Sonic or Gemini TTS\" Row 3: \"Supplemental LLM\" → \"Any LLM in a pipeline\" Row 4: \"Expression measures\" → \"A mood check by the LLM\" Row 5: \"React SDK and WebSocket\" → \"Your own client and server\" Wide 16:9 layout, flat vector style, generous spacing."
+    Regenerate if a row of this mapping changes in the article. Last data sync: 2026-11-29. */}
+![Mapping from Hume EVI to its replacements: the speech-language model becomes GPT-Realtime, GPT-Live or Gemini Live, the Octave voice becomes ElevenLabs v4, Cartesia Sonic or Gemini TTS, the supplemental LLM becomes any LLM in a pipeline, the expression measures become a mood check by the LLM, and the React SDK and WebSocket become your own client and server](./evi-replacements.jpg)
+
+### A speech to speech model for a single connection
+
+A speech to speech model works the most like EVI. It hears the audio itself, so it catches hesitation, irritation or a laugh that a transcript would lose. It answers with a voice over one connection.
+
+- [Gemini Live](/docs/realtime/gemini-live) costs about $0.012 for a minute of conversation split evenly between the user and the agent, a quarter of the price of GPT-Realtime-2.1. A connection lasts about ten minutes, but you can resume the session to keep the call going.
+- [GPT-Realtime-2.1](/docs/realtime/openai-realtime) costs about $0.048 a minute, or $0.015 on its mini version, with a reasoning effort you set from minimal to xhigh.
+- GPT-Live-1 hears the user while it speaks and hands reasoning and tools to a separate backend model, for $0.05 a minute before that model.
+- Grok Voice 3.0 from xAI costs about $0.08 a minute and Amazon Nova Sonic about $0.011, slightly below Gemini Live.
+
+These models [differ on price, session length and reasoning](/blog/gpt-live-vs-gpt-realtime-vs-gemini-live). They have one limit in common for an EVI user: each answers in one of its provider's preset voices, so your Octave voice has no equivalent here.
+
+### A pipeline with an expressive voice
+
+A pipeline chains speech to text, a language model and a text to speech voice. It drops the tone of the user's voice at the transcription step, and in exchange you pick each part. For an EVI user, the voice matters most, so pick one that lets the language model set the tone of each answer:
+
+- [ElevenLabs](/docs/text-to-speech/elevenlabs) Eleven v4 Turbo performs audio tags such as `[whispers]`, `[laughs]` or `[excited]`, written by the model right before the words they change, at about 100 ms median latency. It also clones a voice from your recordings.
+- [Cartesia](/docs/text-to-speech/cartesia) Sonic takes an emotion for the whole voice, such as `calm` or `content`, and emotion tags inside the text to change it sentence by sentence, in English. Cartesia clones voices as well.
+- [Gemini TTS](/docs/text-to-speech/gemini) follows a plain instruction such as "Say cheerfully", in over 130 languages, with 30 prebuilt voices.
+
+OpenAI's `gpt-4o-mini-tts` follows [delivery instructions](/docs/text-to-speech/openai) the same way. Inworld also sells text to speech for agents. You pick the language model that replaces EVI's supplemental model: any model of OpenAI, Gemini, Mistral or Anthropic through the Vercel AI SDK. You trade the user's tone for control over each part when you [pick a pipeline over a realtime API](/blog/openai-realtime-api-vs-pipeline).
+
+### A mood check in place of expression measures
+
+Neither a speech to speech model nor a pipeline returns emotion scores for each sentence the way EVI did. The simplest replacement is to ask the language model already in your pipeline to rate the mood of each turn from the transcript, or to run a small model that [classifies the mood and intent of each turn](/blog/intent-classification-voice-agent) before the agent answers. A text classifier reads the words only, so it can mistake sarcasm for praise.
+
+When the sound of the voice matters more than the words, as in coaching or sales call review, a speech emotion API reads it alongside your speech to text. Hume's own real-time expression API does that, in limited release through its sales team. Behavioral Signals markets its speech emotion API as a Hume replacement.
+
+### A framework or a platform around the model
+
+EVI came with a client SDK and a hosted WebSocket. Your stack now needs a framework, a platform or a library to carry the audio between the user and the model.
+
+- On LiveKit Agents or Pipecat, EVI was one plugin among others. You swap it for the OpenAI, Gemini or ElevenLabs plugin in the same framework. Both frameworks run in Python, LiveKit in Node as well.
+- On Vapi, you pick another voice and model in the assistant settings. Vapi bills its $0.05 platform fee a minute on top of the providers' prices. ElevenLabs Agents and Retell AI host a whole agent the same way.
+- In a TypeScript web or mobile app, Micdrop runs the browser client and the Node server, with either kind of model behind them.
+
+## How Micdrop runs either replacement
+
+Micdrop is a set of MIT-licensed TypeScript packages: a browser client, a React Native client and a Node server that calls the providers with your own keys. It is maintained by one developer and published on npm from its public [GitHub repository](https://github.com/Godefroy/micdrop).
+
+![Screenshot of the Micdrop homepage, presenting real-time voice conversations with AI for web and React Native apps in TypeScript](../../../assets/screenshots/micdrop-homepage.png)
+
+### One client for a realtime model or a pipeline
+
+The browser connects to your server the same way whatever runs the call. On the server, a [realtime model](/docs/realtime) goes in the `realtime` option:
+
+```typescript
+import { GeminiLive } from '@micdrop/gemini'
+import { MicdropServer } from '@micdrop/server'
+
+new MicdropServer(socket, {
+  generateFirstMessage: true,
+  realtime: new GeminiLive({
+    apiKey: process.env.GEMINI_API_KEY || '',
+    systemPrompt: 'You are a warm and patient assistant',
+  }),
+})
+```
+
+To move to OpenAI, pass `OpenaiRealtime` instead. A pipeline takes `stt`, `agent` and `tts` in place of `realtime`. The front end stays the same in all three cases:
+
+```typescript
+import { Micdrop } from '@micdrop/web'
+
+Micdrop.start({ url: 'wss://your-app.com/call' })
+```
+
+When another provider retires its API, you replace it on your server alone.
+
+### A tone chosen for each answer
+
+In a pipeline, the language model writes the tone into its answer and the voice performs it. With Eleven v4 Turbo, you list the tags the model may use in the system prompt:
+
+```typescript
+import { ElevenLabsTTS } from '@micdrop/elevenlabs'
+import { OpenaiAgent } from '@micdrop/openai'
+
+const agent = new OpenaiAgent({
+  apiKey: process.env.OPENAI_API_KEY || '',
+  systemPrompt: `You are a support assistant.
+Your voice performs audio tags in square brackets, placed before the words they change.
+Use [softly] when the user sounds upset and [excited] when a problem is solved.`,
+})
+
+const tts = new ElevenLabsTTS({
+  apiKey: process.env.ELEVENLABS_API_KEY || '',
+  voiceId: process.env.ELEVENLABS_VOICE_ID || '',
+  modelId: 'eleven_v4_turbo',
+})
+```
+
+The tags reach the transcript too, so [show them as labels or strip them](/blog/elevenlabs-audio-tags-voice-agent) before display. `voiceId` takes the ID of the voice you clone again at ElevenLabs from your original recordings.
+
+### A second provider when the first one fails
+
+A [fallback](/docs/text-to-speech/fallback) wraps two voices, two speech to text services or two agents, and moves to the second when the first fails, replaying the buffered text. Providers keep retiring models, so a second provider wired in ahead of time turns the next retirement into a configuration change.
+
+### Phone lines, WebRTC and mobile on the same server
+
+EVI reached phones through Twilio. Micdrop's [telephony transport](/docs/transports/telephony) answers calls from Twilio, Vonage, Telnyx and Plivo. Its WebRTC transport carries calls on weak networks. A [React Native client](/docs/react-native) runs the same call on a phone app. The agent and the voice stay the same whichever transport carries the call.
+
+### Turn detection on intonation and complete sentences
+
+EVI timed its turns on the tone of the voice. Micdrop detects speech in the browser, can run Smart Turn, a small open model that [reads the intonation of the last seconds](/docs/client/turn-detection), and can ask the language model whether the sentence is complete. Micdrop stops the voice as soon as the user speaks over it.
+
+## Hume EVI compared with its replacements
+
+We describe EVI as it stood before 13 November 2026, from Hume's documentation and pricing page, and the replacements as of 29 November 2026, from their documentation and Micdrop's integrations.
+
+| Aspect | Hume EVI | Gemini Live | GPT-Realtime-2.1 | Pipeline with an expressive voice |
+|---|---|---|---|---|
+| **Status** | Retired on 13 November 2026 | Available | Available | Available |
+| **Hears the tone of the user** | Yes | Yes | Yes | No, the transcript drops it |
+| **Emotion scores per sentence** | Yes, Hume's expression measures | No | No | No, a mood check by the LLM instead |
+| **Tone of the answer** | Matched to the user by the model | Set by the system prompt | Set by the system prompt | Audio tags, emotion tags or instructions, sentence by sentence |
+| **Voices** | Octave library, cloned and designed voices | Preset voices | Preset voices | Any voice of the provider, cloned voices included |
+| **Language model** | Hume's, plus an optional supplemental model | Gemini | OpenAI | Any model |
+| **Tools** | Yes | Yes | Yes | Yes |
+| **Languages** | English on EVI 3, 11 on EVI 4-mini | Many | Many | Depends on the providers |
+| **Session limit** | 30 minutes | About 10 minutes per connection, resumable | Reconnects with the conversation | Set by your server |
+| **Phone calls** | Twilio integration | Through partners | Inbound SIP | Twilio, Vonage, Telnyx, Plivo through Micdrop |
+| **Price per minute** | $0.04 to $0.07 | About $0.012 | About $0.048 | Sum of the three providers |
+
+EVI did two things that none of its replacements repeats exactly: it scored the emotions in each sentence, and it matched its own tone to the user's without any instruction. A speech to speech model comes closest on the matched tone, since it hears the user. With a pipeline, you give up that tone in exchange for the choice of voice and model.
+
+## What a minute costs after EVI
+
+Hume billed EVI by the minute on monthly plans. On its pricing page of September 2026, the Pro plan cost $70 for 1,200 minutes, Scale cost $200 for 5,000 minutes and Business cost $500 for 12,500 minutes, with extra minutes at $0.06, $0.05 and $0.04. At each volume, we take Hume's cheapest plan and set it against the speech to speech models, for minutes split evenly between the user and the agent.
+
+| Minutes a month | Hume EVI, plan | Gemini 3.8 Live | GPT-Realtime-2.1-mini | GPT-Realtime-2.1 |
+|---|---|---|---|---|
+| **1,000** | $70, Pro | $12 | $15 | $48 |
+| **5,000** | $200, Scale | $60 | $75 | $240 |
+| **20,000** | $800, Business plus 7,500 extra minutes | $240 | $300 | $960 |
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Title at the top in a modern clean bold sans-serif: \"Monthly cost by conversation minutes\" Subtitle: \"EVI list prices of September 2026, replacements read in October 2026\" A grouped horizontal bar chart with three groups, one per volume, each group labelled on the left: \"1,000 min\" \"5,000 min\" \"20,000 min\". In each group, four horizontal bars, from top to bottom, with the value written at the end of each bar: Group \"1,000 min\": muted grey bar \"Hume EVI: $70\", sky blue bar \"GPT-Realtime-2.1: $48\", sky blue lighter bar \"GPT-Realtime-2.1-mini: $15\", emerald bar \"Gemini 3.8 Live: $12\". Group \"5,000 min\": grey \"Hume EVI: $200\", sky blue \"GPT-Realtime-2.1: $240\", lighter sky blue \"GPT-Realtime-2.1-mini: $75\", emerald \"Gemini 3.8 Live: $60\". Group \"20,000 min\": grey \"Hume EVI: $800\", sky blue \"GPT-Realtime-2.1: $960\", lighter sky blue \"GPT-Realtime-2.1-mini: $300\", emerald \"Gemini 3.8 Live: $240\". Bar lengths proportional to the values, on one shared scale. Small footnote at the bottom: \"Minutes split evenly between the user and the agent\" Wide 16:9 layout, flat vector style, generous spacing."
+    Regenerate if OpenAI or Google change their per-token prices. Last data sync: 2026-11-29. */}
+![Monthly cost by conversation minutes: at 1,000 minutes, Hume EVI cost $70 against $48 on GPT-Realtime-2.1, $15 on its mini version and $12 on Gemini 3.8 Live. At 5,000 minutes, $200 against $240, $75 and $60. At 20,000 minutes, $800 against $960, $300 and $240](./evi-replacement-cost.jpg)
+
+Gemini Live and GPT-Realtime-2.1-mini cost less than EVI at every volume. Full-size GPT-Realtime-2.1 costs less at low volume and more from 5,000 minutes a month. Realtime prices are per audio token, so a call where the agent talks more than half the time costs more than these figures.
+
+A pipeline comes with three bills. On the voice alone, ElevenLabs charges $40 per million characters on Eleven v4 Turbo, about $1.80 an hour of generated speech. When the agent speaks half the time, that comes to about $15 per 1,000 minutes of conversation. Speech to text and the language model come on top, at a price that depends on the providers you pick. A pipeline on OpenAI's list prices comes to about half the cost of a full-size realtime session.
+
+Micdrop itself is free under the MIT licence. You pay for the server that runs it. A hosted product came with a dashboard, a call history and stored transcripts. With Micdrop, you write that code or add a service for it.
+
+## Who should choose which
+
+Choose **Gemini Live** when you want the replacement closest to EVI's single connection, and a preset voice is acceptable. It hears the tone of the user for about $0.012 a minute, a fraction of EVI's per-minute price.
+
+Choose **GPT-Realtime-2.1 or GPT-Live** when the agent has to reason or call tools reliably over a long conversation, or when the rest of your stack already runs on OpenAI.
+
+Choose **a pipeline with ElevenLabs or Cartesia** when your product depends on a specific voice, a clone included, or on a language model you picked, or when the audio has to stay in Europe. You lose the tone of the user's voice and can rate the mood from the transcript instead.
+
+Choose **Hume's expression API or another speech emotion service** when the emotion scores were the reason you picked EVI, as in research or coaching. Run it beside whichever conversation model you choose.
+
+Choose **Vapi, ElevenLabs Agents or Retell AI** when you want a vendor to host the agent, phone numbers and call logs included, and a fee per minute fits your margins. With Micdrop, you host the agent and build the dashboard yourself, without a support contract.
+
+Choose **LiveKit Agents or Pipecat** when your back end is in Python, or when EVI ran as a plugin in one of them, since swapping the plugin is then the shortest path.
+
+Choose **Micdrop** when voice is a feature of your TypeScript web or mobile app, and you want to move between a realtime model and a pipeline without touching the front end again.
+
+If you are evaluating rather than migrating, start on a pipeline when the voice is part of your brand, and on Gemini Live when you want a working agent today for about $0.012 a minute. With Micdrop, the choice stays reversible.
+
+```mermaid
+graph TD
+  A[What did EVI give your product?] --> B[One model that hears tone]
+  A --> C[A specific or cloned voice]
+  A --> D[Emotion scores]
+  B --> E{Main constraint?}
+  E -->|Price| F[Gemini Live]
+  E -->|Reasoning and tools| G[GPT-Realtime or GPT-Live]
+  C --> H[Pipeline with ElevenLabs or Cartesia]
+  D --> I[Speech emotion API beside the conversation model]
+```
+
+## What moving to the replacement involves
+
+### Starting fresh
+
+You can [run a first voice call in about five minutes](/docs/getting-started): install the browser and server packages, give `MicdropServer` a realtime model or a speech to text, an agent and a voice, and open a WebSocket. Wiring it into a real app, behind your authentication and session, takes hours rather than days. Like any library, Micdrop stores nothing for you, so you build call history from the [message events](/docs/server/save-messages) the agent emits.
+
+### Moving an EVI integration
+
+The protocol changes, so the migration is a rewrite of the code around the model. Most of what an EVI config held has a direct counterpart:
+
+- The system prompt of your EVI config becomes `systemPrompt`, and the voice becomes the `voice` option of a realtime model or the `voiceId` of your text to speech.
+- A supplemental language model becomes the `agent` of a pipeline, on any provider.
+- Each EVI tool becomes a [function registered with `addTool`](/docs/server/tools), its JSON parameters rewritten as a Zod schema. It runs in your Node process, next to your database and your session.
+- The `user_message` and `assistant_message` events become `Message` events on the server. Partial messages show the answer word by word.
+- The expression measures of each `user_message` have no counterpart. Add a mood check by the language model if your logic read them.
+- Resuming a chat becomes [rebuilding the previous conversation](/docs/server/resume-conversation) before the call starts, from the transcripts you saved.
+- In the browser, `@micdrop/web` replaces the Hume SDK, and `useMicdropState` from `@micdrop/react` replaces the state `useVoice` returned.
+
+Voices take the most care. Clone your voice again at ElevenLabs or Cartesia from the original recordings, then test it on your real prompts, since a cloned voice in another model sounds close to the original rather than identical. For a designed voice, listen to a few candidates in the new provider's library with your own sentences. Your users noticed the outage already, so ship the new voice early and tune it in production.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="What happened to Hume EVI?">
+    Hume retired the EVI API, along with its Octave text to speech API, on 13 November 2026 at 12:01 a.m. EST. It announced the sunset in its developer changelog on 2 October 2026. Requests to the EVI endpoints now return a 404 that says the API was retired. Hume also deleted the data in every account after the shutdown. Hume continues as a company and sells audio analysis products.
+  </FaqItem>
+  <FaqItem question="What is the best alternative to Hume EVI?">
+    Gemini Live comes closest to EVI's single connection and hears the tone of the user, at about $0.012 a minute of conversation. GPT-Realtime-2.1 suits agents that reason and call tools over long calls, at about $0.048 a minute. A pipeline with an expressive voice from ElevenLabs or Cartesia suits products that depend on a specific or cloned voice. [Micdrop](/docs/realtime) runs all three behind the same TypeScript client.
+  </FaqItem>
+  <FaqItem question="Is there an open source alternative to Hume EVI?">
+    Yes, several open source projects run the code around a voice model, though the models themselves are commercial APIs. Micdrop, under MIT, runs GPT Realtime, Gemini Live or a pipeline in a TypeScript web or mobile app. LiveKit Agents, under Apache 2.0, and Pipecat, under BSD 2-Clause, do the same with a Python server. LiveKit Agents also runs on Node. Local engines such as Whisper, Kokoro and Piper run the speech to text and the voice on your own machine, with less expressive voices than EVI's.
+  </FaqItem>
+  <FaqItem question="Can I export my Hume voices and EVI configs?">
+    Your Hume voices and configs cannot be exported now. Hume deleted account data after 13 November 2026. Octave voices never had an export in the first place. You can clone a voice again at ElevenLabs or Cartesia from the recordings you used the first time. For a voice designed from a text prompt, pick the closest voice in another provider's library. System prompts and tool definitions remain wherever you kept a copy, usually in your repository.
+  </FaqItem>
+  <FaqItem question="Who made Hume AI?">
+    Alan Cowen founded Hume AI in 2021 and leads it as chief executive and chief scientist. He holds a PhD in psychology from UC Berkeley and previously led affective computing research at Google. The company built its products on research into how the voice expresses emotion.
+  </FaqItem>
+  <FaqItem question="Does Hume AI still cost money?">
+    The plans that included EVI and Octave are gone with the APIs. Before the shutdown, Hume's paid plans ran from $3 to $500 a month, with EVI minutes at $0.04 to $0.07. Hume's current products, the Audio Decisions API and the Expression Measurement API, are sold through a waitlist and its sales team, without a public price.
+  </FaqItem>
+  <FaqItem question="Should I start on Gemini Live, GPT Realtime or a pipeline?">
+    Start on Gemini Live when you want a working agent quickly for about $0.012 a minute, on a pipeline when your product depends on a specific voice or model, and on GPT-Realtime-2.1 when reasoning and tool calls matter most. With Micdrop the first choice is reversible, since moving from one to another changes server options and leaves the browser code as it is.
+  </FaqItem>
+</FaqList>
+
+## Getting started
+
+```bash
+npm install @micdrop/web @micdrop/server @micdrop/gemini
+```
+
+You can [run a first voice call in about five minutes](/docs/getting-started), then pick [the providers your project needs](/docs/providers) for a pipeline.
+
+---
+
+EVI showed that a voice agent can react to how something is said. Since Hume retired it, Gemini Live hears tone over a single connection for about $0.012 a minute, GPT-Realtime suits the agents that reason, and a pipeline with ElevenLabs or Cartesia keeps your own voice. If your product is a TypeScript web or mobile app, Micdrop runs whichever you pick behind one client, so the next provider change stays on your server.
