@@ -191,7 +191,9 @@ export abstract class TelephonyTransport extends MicdropTransport<TelephonyTrans
 
   // A phone line has nobody to read the messages of the server
   send(message: MicdropServerMessage) {
-    if (message.type === 'EndCall') this.log('The assistant ends the call')
+    if (message.type === 'EndCall') {
+      this.logger.debug('The assistant ends the call')
+    }
   }
 
   sendAudio(audio: Buffer, sampleRate: number) {
@@ -238,7 +240,7 @@ export abstract class TelephonyTransport extends MicdropTransport<TelephonyTrans
     const name = `micdrop-${++this.markCounter}`
     return new Promise<void>((resolve) => {
       const timer = setTimeout(() => {
-        this.log('The provider never confirmed the playback')
+        this.logger.warn('The provider never confirmed the playback')
         done()
       }, PLAYBACK_MAX_WAIT)
       const done = () => {
@@ -262,7 +264,7 @@ export abstract class TelephonyTransport extends MicdropTransport<TelephonyTrans
     this.cancelFrameFlush()
     if (!this.handedOff) {
       this.hangUp().catch((error) =>
-        console.error(`[${this.constructor.name}] Hang up failed:`, error)
+        this.logger.error('Hang up failed', { error })
       )
     }
     if ((this.socket.readyState ?? 1) <= 1) this.socket.close(code, reason)
@@ -280,7 +282,7 @@ export abstract class TelephonyTransport extends MicdropTransport<TelephonyTrans
    */
   async sendDtmf(digits: string): Promise<void> {
     checkDtmfDigits(digits)
-    this.log(`Sending DTMF ${digits} in the audio`)
+    this.logger.debug('Sending DTMF in the audio', { digits })
     this.sendAudio(dtmfTones(digits, this.lineRate), this.lineRate)
     await this.waitForPlayback()
   }
@@ -352,7 +354,7 @@ export abstract class TelephonyTransport extends MicdropTransport<TelephonyTrans
         ? this.machineDetection.answeredBy
         : detection.answeredBy
     this.machineDetection = { ...detection, answeredBy }
-    this.log('Machine detection', this.machineDetection)
+    this.logger.info('Machine detection', { ...this.machineDetection })
     this.emit('MachineDetection', this.machineDetection)
   }
 
@@ -387,7 +389,7 @@ export abstract class TelephonyTransport extends MicdropTransport<TelephonyTrans
    * @param to - Where the call went
    */
   protected handOff(to: string) {
-    this.log(`Call transferred to ${to}`)
+    this.logger.info('Call transferred', { to })
     this.handedOff = true
     this.transferredTo = to
     this.clearAudio()
@@ -401,8 +403,7 @@ export abstract class TelephonyTransport extends MicdropTransport<TelephonyTrans
    * @param reason - What is wrong, and how to fix it
    */
   protected fail(reason: string) {
-    console.error(`[${this.constructor.name}] ${reason}`)
-    this.log(reason)
+    this.logger.error('Misconfigured call', { reason })
     this.close(1011, reason.slice(0, 120))
   }
 
@@ -414,7 +415,7 @@ export abstract class TelephonyTransport extends MicdropTransport<TelephonyTrans
    */
   protected startStream(call: TelephonyCall, params?: any) {
     this.call = { ...this.call, ...call }
-    this.log('Stream started', this.call)
+    this.logger.info('Stream started', { ...this.call })
     this.ready = true
     const writes = this.pendingWrites
     this.pendingWrites = []
@@ -446,10 +447,10 @@ export abstract class TelephonyTransport extends MicdropTransport<TelephonyTrans
   protected receiveDtmf(digit: unknown) {
     const key = String(digit ?? '')
     if (!/^[0-9A-D*#]$/i.test(key)) {
-      this.log(`Ignored an unreadable DTMF digit: ${key}`)
+      this.logger.warn('Unreadable DTMF digit ignored', { key })
       return
     }
-    this.log(`DTMF ${key}`)
+    this.logger.debug('DTMF', { key })
     this.emit('Dtmf', key.toUpperCase())
   }
 
@@ -518,7 +519,7 @@ export abstract class TelephonyTransport extends MicdropTransport<TelephonyTrans
     try {
       this.onProviderMessage(buffer, isBinary ?? false)
     } catch (error) {
-      this.log('Unreadable message from the provider:', error)
+      this.logger.warn('Unreadable message from the provider', { error })
     }
   }
 

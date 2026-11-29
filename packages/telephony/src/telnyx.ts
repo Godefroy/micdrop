@@ -146,7 +146,7 @@ export class TelnyxTransport extends TelephonyTransport {
         this.receiveDtmf(message.dtmf?.digit)
         break
       case 'error':
-        console.error('[TelnyxTransport] Telnyx error:', message.payload)
+        this.logger.error('Telnyx error', { payload: message.payload })
         break
     }
   }
@@ -333,7 +333,9 @@ export class TelnyxTransport extends TelephonyTransport {
   private async stopStreaming(callId: string) {
     await this.action('stop the stream', callId, 'streaming_stop', {
       ...(this.call.streamId ? { stream_id: this.call.streamId } : {}),
-    }).catch((error) => this.log('Stopping the stream failed:', error))
+    }).catch((error) =>
+      this.logger.warn('Stopping the stream failed', { error })
+    )
   }
 
   private requireCallId(): string {

@@ -161,7 +161,7 @@ export function answeringMachine(
       silence: options.silence,
       maxWait: options.maxWait,
     }).catch((error) =>
-      console.error('[answeringMachine] Leaving the message failed:', error)
+      server.logger.error('Leaving the message failed', { error })
     )
   }
   transport.on('MachineDetection', onDetection)

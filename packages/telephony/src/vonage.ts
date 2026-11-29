@@ -254,7 +254,7 @@ export class VonageTransport extends TelephonyTransport {
         if ((await api.getCall(personId)).status === 'answered') continue
         await sleep(3000)
         if ((await api.getCall(callId)).status !== 'answered') return
-        this.log(
+        this.logger.info(
           'The person left before joining, the caller hears the fallback'
         )
         await api.transfer(callId, [
@@ -266,7 +266,7 @@ export class VonageTransport extends TelephonyTransport {
         return
       }
     } catch (error) {
-      console.error('[VonageTransport] Watching the transfer failed:', error)
+      this.logger.error('Watching the transfer failed', { error })
     }
   }
 

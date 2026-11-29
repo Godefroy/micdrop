@@ -113,7 +113,7 @@ export class TwilioTransport extends TelephonyTransport {
         this.receiveDtmf(message.dtmf?.digit)
         break
       case 'stop':
-        this.log('Stream stopped')
+        this.logger.debug('Stream stopped')
         break
     }
   }
@@ -230,7 +230,7 @@ export class TwilioTransport extends TelephonyTransport {
         const { status } = await api.getCall(personId)
         if (status === 'in-progress') continue
         if (await api.isConferenceStarted(room)) return
-        this.log(
+        this.logger.info(
           'The person left before joining, the caller hears the fallback'
         )
         await api.updateCall(
@@ -240,7 +240,7 @@ export class TwilioTransport extends TelephonyTransport {
         return
       }
     } catch (error) {
-      console.error('[TwilioTransport] Watching the transfer failed:', error)
+      this.logger.error('Watching the transfer failed', { error })
     }
   }
 

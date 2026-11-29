@@ -136,7 +136,10 @@ export function transferCallTool(options: TransferCallToolOptions): Tool {
           )
           server.answer()
         } catch (error) {
-          console.error('[transferCallTool] Transfer failed:', error)
+          server.logger.error('Transfer failed', {
+            tool: 'transferCall',
+            error,
+          })
           if (server.isEnded) return
           server.addSystemMessage(
             `The transfer to ${destination.name} failed. The user is still on the line with you: apologize, and offer another way to help.`
