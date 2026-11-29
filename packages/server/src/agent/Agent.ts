@@ -2,6 +2,7 @@ import { EventEmitter } from 'eventemitter3'
 import { PassThrough, Readable, Writable } from 'stream'
 import type { z } from 'zod'
 import { Logger } from '../Logger'
+import type { MicdropServer } from '../MicdropServer'
 import {
   MicdropAnswerMetadata,
   MicdropConversation,
@@ -63,6 +64,12 @@ export interface AgentOptions {
   ) => void | boolean | string | Promise<void | boolean | string>
 }
 
+/**
+ * Something to do on the call once the answer under way has been spoken, given
+ * the server that runs the call
+ */
+export type AfterAnswerAction = (server: MicdropServer) => void | Promise<void>
+
 export interface AgentEvents {
   Message: [MicdropConversationItem]
   CancelLastUserMessage: []
@@ -74,6 +81,8 @@ export interface AgentEvents {
    * whose provider reports it. The server adds it to the metrics of the turn.
    */
   Usage: [MicdropLlmUsage]
+  /** An action to run once the answer under way has been spoken */
+  AfterAnswer: [AfterAnswerAction]
   // Emitted when the agent gives up generating an answer (e.g. after exhausting
   // its retries). Used by FallbackAgent to switch to the next agent.
   Failed: []
@@ -345,6 +354,26 @@ export abstract class Agent<
    */
   protected reportUsage(usage: MicdropLlmUsage) {
     this.emitAgentEvent('Usage', usage)
+  }
+
+  /**
+   * Runs an action on the call once the answer under way has been written,
+   * spoken and played, so it comes after the words that announce it. A tool
+   * uses it to transfer the call, press keys or leave a voicemail.
+   *
+   * The server of the call runs it, and hands itself to the action. An agent
+   * that runs without a server has no call to act on, and drops it.
+   */
+  afterAnswer(action: AfterAnswerAction) {
+    const emitter = this as unknown as EventEmitter<AgentEvents>
+    if (emitter.listenerCount('AfterAnswer') === 0) {
+      console.error(
+        '[Agent] afterAnswer() needs the agent to run in a MicdropServer, the action is dropped'
+      )
+      return
+    }
+    this.log('Action queued after the answer')
+    this.emitAgentEvent('AfterAnswer', action)
   }
 
   /** Hands the turn back to the user without answering */

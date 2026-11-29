@@ -5,7 +5,7 @@ import {
   MicdropLlmUsage,
   MicdropToolCall,
 } from '../types'
-import { Agent } from './Agent'
+import { type AfterAnswerAction, Agent } from './Agent'
 import type { MicdropHandoff } from './handoff'
 
 export interface FallbackAgentOptions {
@@ -130,6 +130,7 @@ export class FallbackAgent extends Agent {
     agent.on('ToolCall', this.onToolCall)
     agent.on('Usage', this.onUsage)
     agent.on('Handoff', this.onHandoff)
+    agent.on('AfterAnswer', this.onAfterAnswer)
 
     // Destroy the previous agent (after moving the conversation over)
     previousAgent?.destroy()
@@ -140,6 +141,10 @@ export class FallbackAgent extends Agent {
         this.agent.logger = new Logger(this.agent.constructor.name)
       }
     }, 0)
+  }
+
+  private onAfterAnswer = (action: AfterAnswerAction) => {
+    this.afterAnswer(action)
   }
 
   private onUsage = (usage: MicdropLlmUsage) => {

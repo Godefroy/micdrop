@@ -1,4 +1,5 @@
 export * from './agent'
+export * from './call'
 export * from './classifier'
 export * from './audio'
 export * from './errors'

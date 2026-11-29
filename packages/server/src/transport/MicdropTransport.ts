@@ -22,11 +22,16 @@ export interface MicdropTransportEvents {
  * Carries a call between the server and the far end: a browser or an app over
  * a WebSocket or WebRTC, a phone line through a telephony provider.
  *
+ * A transport can announce events of its own on top of the shared ones, by
+ * giving its event map as `Events`.
+ *
  * `MicdropServer` only talks to this class. A transport turns what it receives
  * into user audio at 16 kHz and turn commands, and turns the messages and the
  * assistant voice of the server into whatever its far end understands.
  */
-export abstract class MicdropTransport extends EventEmitter<MicdropTransportEvents> {
+export abstract class MicdropTransport<
+  Events extends MicdropTransportEvents = MicdropTransportEvents,
+> extends EventEmitter<Events> {
   public logger?: Logger
 
   /**
@@ -92,7 +97,21 @@ export abstract class MicdropTransport extends EventEmitter<MicdropTransportEven
   /** Keeps the parameters of the call and announces them */
   protected receiveParams(params: any) {
     this.params = params
-    this.emit('Params', params)
+    this.emitTransportEvent('Params', params)
+  }
+
+  /**
+   * Emits one of the events every transport has.
+   *
+   * A subclass can add events of its own, and TypeScript then no longer knows
+   * the shared ones are among them.
+   */
+  protected emitTransportEvent<Name extends keyof MicdropTransportEvents>(
+    event: Name,
+    ...args: MicdropTransportEvents[Name]
+  ) {
+    const emitter = this as unknown as EventEmitter<MicdropTransportEvents>
+    emitter.emit(event, ...(args as any))
   }
 
   protected log(...message: any[]) {

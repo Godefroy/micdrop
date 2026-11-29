@@ -7,6 +7,7 @@ import type { Agent } from './agent'
 import { float32ToPcm16, Pcm16Aligner, pcm16ToFloat32 } from './audio'
 import { serverLimits } from './limits'
 import { Logger } from './Logger'
+import type { AfterAnswerAction } from './agent'
 import type { StandardWebSocket } from './socket/StandardWebSocket'
 import { CascadePipeline, Pipeline, RealtimePipeline } from './pipeline'
 import {
@@ -53,6 +54,10 @@ export interface MicdropServerEvents {
   UserAudio: [Buffer]
   /** Voice of the assistant, in PCM16 mono at the rate given with it, in Hz */
   AssistantAudio: [Buffer, number]
+  /** A turn of the user started, whoever detects it */
+  UserStartSpeaking: []
+  /** The turn of the user ended, and its answer is being prepared */
+  UserStopSpeaking: []
 }
 
 export class MicdropServer extends EventEmitter<MicdropServerEvents> {
@@ -222,6 +227,14 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     this.pipeline.agent.addAssistantMessage(text, metadata)
   }
 
+  /**
+   * Adds an instruction to the conversation, which the agent reads with its
+   * next answer
+   */
+  public addSystemMessage(text: string, metadata?: MicdropAnswerMetadata) {
+    this.pipeline.agent.addMessage('system', text, metadata)
+  }
+
   /** Generates an answer to the conversation and speaks it */
   public answer() {
     this.pipeline.answer()
@@ -232,9 +245,37 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     this.pipeline.speak(message)
   }
 
+  /**
+   * Speaks a text and adds it to the conversation as said by the assistant,
+   * as the first message is
+   */
+  public say(text: string) {
+    // Without an agent, speak() is the one adding it to the conversation
+    if (this.pipeline.answers) this.pipeline.agent.addAssistantMessage(text)
+    this.speak(text)
+  }
+
   /** Stops the answer under way, and drops the ones waiting */
   public cancel() {
     this.pipeline.cancel()
+  }
+
+  /**
+   * Ends the call once the answer under way has been spoken, as the agent
+   * does with `endCallTool()`
+   */
+  public endCall() {
+    this.pipeline.agent.endCall()
+  }
+
+  /** Whether an answer or a speech is waiting, being written or spoken */
+  get isBusy(): boolean {
+    return this.pipeline.isBusy
+  }
+
+  /** Whether the call is over */
+  get isEnded(): boolean {
+    return this.isClosed
   }
 
   private log(...message: any[]) {
@@ -313,6 +354,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     this.pipeline.metrics.userStart()
     if (this.turns.detectsOnServer) this.send({ type: 'UserStartSpeaking' })
     this.clearTranscriptTimer()
+    this.emit('UserStartSpeaking')
     this.endUserStream()
     this.currentUserStream = new PassThrough()
     this.isTurnDiscarded = false
@@ -325,6 +367,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   private onTurnStop = () => {
     this.pipeline.metrics.userStop()
     if (this.turns.detectsOnServer) this.send({ type: 'UserStopSpeaking' })
+    this.emit('UserStopSpeaking')
     const hasNoUserSpeech =
       !this.currentUserStream || this.userSpeechChunks === 0
     this.endUserStream()
@@ -411,6 +454,18 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     this.hangUpAfterAnswer()
   }
 
+  /** Runs an action of the agent once the answer under way has been played */
+  private async runAfterAnswer(action: AfterAnswerAction) {
+    await this.waitForAnswerEnd()
+    await this.transport?.waitForPlayback()
+    if (!this.transport) return
+    try {
+      await action(this)
+    } catch (error) {
+      console.error('[MicdropServer] Action after the answer failed:', error)
+    }
+  }
+
   private async hangUpAfterAnswer() {
     await this.waitForAnswerEnd()
     const transport = this.transport
@@ -442,6 +497,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     agent.on('EndCall', this.onEndCall)
     agent.on('ToolCall', this.sendToolCall)
     agent.on('Usage', this.onAgentUsage)
+    agent.on('AfterAnswer', this.onAfterAnswer)
   }
 
   private unbindAgent(agent: Agent) {
@@ -451,6 +507,11 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     agent.off('EndCall', this.onEndCall)
     agent.off('ToolCall', this.sendToolCall)
     agent.off('Usage', this.onAgentUsage)
+    agent.off('AfterAnswer', this.onAfterAnswer)
+  }
+
+  private onAfterAnswer = (action: AfterAnswerAction) => {
+    this.runAfterAnswer(action)
   }
 
   private onAgentUsage = (usage: MicdropLlmUsage) => {
