@@ -78,6 +78,24 @@ To make providers behave consistently, give them the same `systemPrompt` and too
 4. **Giving up**: If every agent fails within a single answer (one full rotation), the answer is skipped
 5. **Logging**: Inherits logger configuration and applies it to child agents
 
+### A model that hangs
+
+A provider can also accept the request and never answer. Give each child agent
+an `answerTimeout`: past it, the agent gives up and emits `Failed`, and the
+next agent answers the same turn.
+
+```typescript
+const agent = new FallbackAgent({
+  factories: [
+    () => new OpenaiAgent({ apiKey, systemPrompt, answerTimeout: 5000 }),
+    () => new MistralAgent({ apiKey: mistralKey, systemPrompt }),
+  ],
+})
+```
+
+The delay runs until the first word, tool calls included, so leave room for
+the tools of the agent.
+
 :::note
 The fallback is triggered by the `Failed` event, which an agent emits once it has exhausted its own retries. Text already streamed before a failure may have been sent downstream, so failover is most seamless when an agent fails before producing any output (for example on a connection error).
 :::

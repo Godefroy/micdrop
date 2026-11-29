@@ -59,6 +59,8 @@ stt.on('Transcript', (text: string) => {
 
 Emitted when the STT service fails after exhausting all retries. This event provides the buffered audio chunks that were pending transcription.
 
+[FallbackSTT](./fallback) hands those chunks to the next STT. Without it, `MicdropServer` hands the turn back to the client, which listens again instead of waiting for a transcript that will not come. An STT that never answers gets the same treatment: the server waits 10 seconds for the transcript of a finished turn, then hands the turn back, and still answers a transcript that lands later.
+
 ```typescript
 stt.on('Failed', (audioChunks: Buffer[]) => {
   console.error('STT failed with', audioChunks.length, 'pending audio chunks')

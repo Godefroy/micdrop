@@ -18,7 +18,9 @@ A Micdrop voice agent calls the functions of your app through tools. You add eac
 
 With `OpenaiAgent`, when the model answers with a tool call alone, the user hears silence while the tool runs. Once the result is in, the agent sends a new request to the model and speaks the answer that uses the result. When the model writes a sentence along with the tool call, the user hears that sentence first, then the tool runs. The model reads the result on the next turn. A tool declared with `skipAnswer` ends the turn silently.
 
-When the user interrupts, the answer stops. A tool already running still finishes. Its call and result stay in the conversation, so the model knows the outcome on the next turn.
+When the user interrupts, the answer stops at once, without waiting for a tool still running. The call gets an error as its result right away, since the next request of most models needs a result for every call. The tool still finishes, and what it returns replaces that error in the conversation, so the model knows the outcome on the next turn.
+
+A tool that throws hands its error to the model as the result of the call, `{ error }`, and the model can tell the user. A tool given a `timeout` does the same once the delay has passed, and its late result replaces the error as above.
 
 | Side    | What it does with a tool                                                                                           | Where it is documented                                     |
 | ------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
@@ -179,6 +181,7 @@ function addTools(server: MicdropServer, agent: OpenaiAgent) {
 | `execute`     | `(input, agent) => any \| Promise<any>` | Optional | Function to execute when tool is called |
 | `skipAnswer`  | `boolean`                        | `false`  | Skip assistant response after tool call |
 | `emitOutput`  | `boolean`                        | `false`  | Emit ToolCall events for monitoring     |
+| `timeout`     | `number`                         | No limit | How long the tool may run, in ms, before the model gets an error as its result |
 
 :::tip
 

@@ -68,6 +68,11 @@ export interface AgentOptions {
   // message once complete. extractJson() reads a JSON value at the end
   transforms?: AnswerTransform[]
 
+  // How long an answer may take to write its first word, tool calls
+  // included, in ms. Past it the answer is abandoned and Failed is emitted.
+  // No limit by default
+  answerTimeout?: number
+
   // Function called before any answer is generated
   // Return true to skip generation, or a text to answer it instead
   onBeforeAnswer?: (
@@ -189,6 +194,8 @@ Generates a streaming response based on the current conversation history.
 - If hook returns a text, speaks it and adds it to the conversation as the answer, without generating
 - Otherwise calls `generateAnswer()` implementation, with the signal of this answer
 - Aborts the previous answer, if one was still being generated
+- Ends the stream as soon as the answer is cancelled, even when `generateAnswer()` has not returned, and drops what it writes afterwards
+- With `answerTimeout`, gives up on an answer that wrote nothing in time: it emits `Failed`, then ends the stream
 
 ### `addMessage(role: 'user' | 'assistant' | 'system', text: string, metadata?: MicdropAnswerMetadata)`
 
@@ -329,9 +336,11 @@ Executes a tool call and handles the result. This method:
 - Finds the tool by name
 - Adds the tool call to conversation history
 - Executes the tool with the provided parameters
-- Adds the tool result to conversation history
+- Adds the tool result to conversation history, right after the call
 - Emits a `ToolCall` event if the tool has `emitOutput: true`
 - Returns the output and whether to skip the answer
+
+The call always gets a result, which the next request of most models requires. When the tool throws or gets parameters that are not JSON, the result is `{ error }`. When the tool outlasts its `timeout`, or the answer is cancelled while it runs, `executeTool()` returns at once with an error as the result, and what the tool returns later replaces it in the conversation.
 
 ### `reportUsage(usage: MicdropLlmUsage)`
 
@@ -439,8 +448,8 @@ agent.on('EndCall', () => {
 ### `Failed`
 
 Emitted when the agent gives up generating an answer, for example after
-exhausting its retries. [FallbackAgent](./fallback)
-listens to it to switch to the next agent.
+exhausting its retries, or once `answerTimeout` has passed without a word.
+[FallbackAgent](./fallback) listens to it to switch to the next agent.
 
 ```typescript
 agent.on('Failed', () => {

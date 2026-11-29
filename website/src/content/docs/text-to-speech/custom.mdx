@@ -65,6 +65,8 @@ tts.on('Audio', (audioChunk: Buffer) => {
 
 Emitted when the TTS service fails after exhausting all retries. This event provides the buffered text chunks that were pending synthesis.
 
+[FallbackTTS](./fallback) hands those chunks to the next TTS. Without it, `MicdropServer` hands the turn back to the client, which already has the answer as a message.
+
 ```typescript
 tts.on('Failed', (textChunks: string[]) => {
   console.error('TTS failed with', textChunks.length, 'pending text chunks')
