@@ -73,6 +73,10 @@ In every case, each tool call of the conversation has its result right after it.
 | The end of a turn is sent twice, or `answer()` is called during an answer | One answer |
 | Twenty turns in a row | Every message is kept, in order |
 
+### With a speech to speech model
+
+The same scenarios run with a [realtime model](../realtime) in place of the speech to text, the agent and the text to speech. The model stops speaking when the user talks over it or mutes, and what the user heard of the interrupted answer is kept. A tool that throws or outlasts its `timeout` gives the model an error as its result, and a hang up in the middle of an answer releases the model.
+
 ## Timeouts
 
 Micdrop gives up on what it waits for, so a provider that never answers cannot hold a call forever. Two limits are built in, and two are yours to set, since only you know how long your model and your tools may take.
