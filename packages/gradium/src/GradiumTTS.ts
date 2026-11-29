@@ -100,7 +100,7 @@ export class GradiumTTS extends TTS {
       connectionTimeout: options.connectionTimeout,
       retryDelay: options.retryDelay,
       maxRetry: options.maxRetry,
-      log: (...message) => this.log(...message),
+      logger: () => this.logger,
     })
     this.socket.on('Open', this.onOpen)
     this.socket.on('Message', this.onMessage)
@@ -161,7 +161,7 @@ export class GradiumTTS extends TTS {
 
     textStream.on('error', (error) => {
       if (!request || this.request !== request) return
-      this.log('Error in text stream, cancelling the audio', error)
+      this.logger.warn('Error in text stream, cancelling the audio', { error })
       this.stopRequest()
     })
 
@@ -181,7 +181,7 @@ export class GradiumTTS extends TTS {
   cancel() {
     this.generation++
     if (!this.request) return
-    this.log('Cancel')
+    this.logger.debug('Cancel')
     this.stopRequest()
   }
 
@@ -213,7 +213,7 @@ export class GradiumTTS extends TTS {
         client_req_id: clientReqId,
       } satisfies GradiumSetupMessage)
     )
-    if (sent) this.log(`Sent setup (client_req_id=${clientReqId})`)
+    if (sent) this.logger.debug('Sent setup', { clientReqId })
   }
 
   private sendTranscript(text: string, clientReqId: string) {
@@ -224,7 +224,7 @@ export class GradiumTTS extends TTS {
         client_req_id: clientReqId,
       } satisfies GradiumTextMessage)
     )
-    if (sent) this.log(`Sent transcript: "${text}"`)
+    if (sent) this.logger.trace('Sent transcript', { text })
   }
 
   /** Sends the last partial word, then the end of the text */
@@ -238,7 +238,7 @@ export class GradiumTTS extends TTS {
         client_req_id: request.id,
       } satisfies GradiumEosMessage)
     )
-    if (sent) this.log('Sent end_of_stream')
+    if (sent) this.logger.debug('Sent end_of_stream')
   }
 
   // A new connection has no session for the request under way: its setup and
@@ -246,7 +246,7 @@ export class GradiumTTS extends TTS {
   private onOpen = () => {
     const request = this.request
     if (!request) return
-    this.log('Sending the request again')
+    this.logger.debug('Sending the request again')
     this.sendSetup(request.id)
     if (request.words) this.sendTranscript(request.words, request.id)
     if (request.ended) this.sendEnd(request)
@@ -257,14 +257,14 @@ export class GradiumTTS extends TTS {
     try {
       message = JSON.parse(data.toString())
     } catch {
-      this.log('Error parsing message', data)
+      this.logger.warn('Error parsing message', { text: data.toString() })
       return
     }
 
     switch (message.type) {
       case 'ready':
         // The server emits one ready per setup, informational only
-        this.log('Server ready', message.request_id ?? '')
+        this.logger.debug('Server ready', { requestId: message.request_id })
         break
 
       case 'audio':
@@ -279,7 +279,7 @@ export class GradiumTTS extends TTS {
             message.client_req_id !== this.request.id)
         )
           return
-        this.log('Audio ended')
+        this.logger.debug('Audio ended')
         this.request = undefined
         break
 
@@ -288,7 +288,10 @@ export class GradiumTTS extends TTS {
         // it, so the error is about the current one, which gets no more audio.
         // Its text is handed over, so a FallbackTTS can speak it instead, and
         // a fresh connection keeps the next request clear of it.
-        this.log('Error:', message.message, message.code)
+        this.logger.error('Provider error', {
+          error: message.message,
+          code: message.code,
+        })
         if (!this.request) break
         this.onFailed()
         this.socket.restart()
@@ -301,7 +304,7 @@ export class GradiumTTS extends TTS {
     if (!this.request || message.client_req_id !== this.request.id) return
 
     const chunk = Buffer.from(message.audio, 'base64')
-    this.log(`Received audio chunk (${chunk.length} bytes)`)
+    this.logger.trace('Received audio chunk', { bytes: chunk.length })
     this.emit('Audio', chunk)
   }
 

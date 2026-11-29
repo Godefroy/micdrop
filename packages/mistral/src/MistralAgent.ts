@@ -107,9 +107,9 @@ export class MistralAgent extends Agent<MistralAgentOptions> {
             outcome = error.outcome
             break
           }
-          console.error('[MistralAgent] Error:', error)
+          this.logger.warn('Answer step failed', { error, attempt: tryCount })
           if (tryCount >= maxRetry) {
-            this.log('Max retries reached, giving up')
+            this.logger.error('Max retries reached, giving up')
             this.emit('Failed')
             return
           }
@@ -138,12 +138,12 @@ export class MistralAgent extends Agent<MistralAgentOptions> {
       }
       // An empty answer would come back the same on every step
       if (!outcome.ranTools) {
-        this.log('Empty answer')
+        this.logger.warn('Empty answer')
         return
       }
       // Query again in case of tool call
     }
-    console.error('[MistralAgent] Max steps reached')
+    this.logger.error('Max steps reached')
   }
 
   /**
@@ -208,7 +208,7 @@ export class MistralAgent extends Agent<MistralAgentOptions> {
         // calls, so both are read.
         const chunk = textOf(delta?.content)
         if (chunk) {
-          this.log(`Answer chunk: "${chunk}"`)
+          this.logger.trace('Answer chunk', { text: chunk })
           outcome.fullAnswer += chunk
           produced = true
           write(chunk)
@@ -251,7 +251,7 @@ export class MistralAgent extends Agent<MistralAgentOptions> {
       }
     } catch (error) {
       if (!produced || signal.aborted) throw error
-      console.error('[MistralAgent] Error after a partial answer:', error)
+      this.logger.warn('Error after a partial answer', { error })
       throw new StepInterruptedError(outcome)
     }
     return outcome

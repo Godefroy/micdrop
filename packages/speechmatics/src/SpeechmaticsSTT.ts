@@ -110,7 +110,7 @@ export class SpeechmaticsSTT extends STT {
       maxRetry: options.maxRetry,
       // The session only takes audio once it answers RecognitionStarted
       handshake: this.handshake,
-      log: (...message) => this.log(...message),
+      logger: () => this.logger,
     })
     this.socket.on('Open', this.onOpen)
     this.socket.on('Message', this.onMessage)
@@ -141,7 +141,7 @@ export class SpeechmaticsSTT extends STT {
       utterance.chunks.push(chunk)
       // Without a connection the audio waits, and goes out whole on open
       if (this.socket.send(chunk)) {
-        this.log(`Sent audio chunk (${chunk.byteLength} bytes)`)
+        this.logger.trace('Sent audio chunk', { bytes: chunk.byteLength })
       }
     })
 
@@ -155,7 +155,7 @@ export class SpeechmaticsSTT extends STT {
       // With what it heard, if the server never ends the utterance
       current.timeout = setTimeout(() => {
         current.timeout = undefined
-        this.log('Transcription timeout')
+        this.logger.warn('Transcription timeout')
         this.emitTranscript(current)
       }, this.options.transcriptionTimeout ?? DEFAULT_TRANSCRIPTION_TIMEOUT)
     })
@@ -198,7 +198,7 @@ export class SpeechmaticsSTT extends STT {
     start: (socket) => {
       this.ws = socket
       socket.send(JSON.stringify(this.startMessage()))
-      this.log('Sent StartRecognition')
+      this.logger.debug('Sent StartRecognition')
     },
     read: (data) => {
       const message = parseMessage(data)
@@ -208,7 +208,7 @@ export class SpeechmaticsSTT extends STT {
       }
       if (message.message !== 'RecognitionStarted') return false
       this.wordDelimiter = message.language_pack_info?.word_delimiter ?? ' '
-      this.log('Recognition started', message.id)
+      this.logger.debug('Recognition started', { id: message.id })
       return true
     },
   }
@@ -216,7 +216,7 @@ export class SpeechmaticsSTT extends STT {
   /** Asks the server to finalize every word heard so far, at once */
   private sendEnd() {
     this.socket.send(JSON.stringify({ message: 'ForceEndOfUtterance' }))
-    this.log('Sent ForceEndOfUtterance')
+    this.logger.debug('Sent ForceEndOfUtterance')
   }
 
   private emitTranscript(utterance: Utterance) {
@@ -231,7 +231,7 @@ export class SpeechmaticsSTT extends STT {
     let transcript = utterance.segments.join(this.wordDelimiter)
     if (this.wordDelimiter === ' ') transcript = transcript.replace(/\s+/g, ' ')
     transcript = transcript.trim()
-    this.log(`Received transcript: "${transcript}"`)
+    this.logger.debug('Received transcript', { text: transcript })
     this.emit('Transcript', transcript)
   }
 
@@ -244,7 +244,7 @@ export class SpeechmaticsSTT extends STT {
       (utterance) => utterance.status !== 'done'
     )
     if (this.utterances.length === 0) return
-    this.log('Sending audio chunks again')
+    this.logger.debug('Sending audio chunks again')
     for (const utterance of this.utterances) {
       utterance.segments = []
       utterance.chunks.forEach((chunk) => this.socket.send(chunk))
@@ -255,7 +255,7 @@ export class SpeechmaticsSTT extends STT {
   private onMessage = (data: RawData) => {
     const message = parseMessage(data)
     if (!message) {
-      this.log('Ignoring a message that is not JSON')
+      this.logger.warn('Ignoring a message that is not JSON')
       return
     }
 
@@ -265,11 +265,11 @@ export class SpeechmaticsSTT extends STT {
         if (!text) break
         const utterance = this.utterances[0]
         if (!utterance || utterance.status === 'done') {
-          this.log(`Ignoring words of a finished utterance: "${text}"`)
+          this.logger.debug('Ignoring words of a finished utterance', { text })
           break
         }
         utterance.segments.push(text)
-        this.log(`Received final words: "${text}"`)
+        this.logger.trace('Received final words', { text })
         break
       }
 
@@ -288,12 +288,12 @@ export class SpeechmaticsSTT extends STT {
       }
 
       case 'Warning':
-        this.log('Warning:', message.type, message.reason)
+        this.logger.warn('Provider warning', { reason: message.reason })
         break
 
       case 'Error':
         // The server closes the session after an error, which reconnects
-        this.log('Error:', message.type, message.reason)
+        this.logger.warn('Provider error', { reason: message.reason })
         break
 
       default:

@@ -104,7 +104,7 @@ export class GrokTTS extends TTS {
       connectionTimeout: options.connectionTimeout,
       retryDelay: options.retryDelay,
       maxRetry: options.maxRetry,
-      log: (...message) => this.log(...message),
+      logger: () => this.logger,
     })
     this.socket.on('Open', this.onOpen)
     this.socket.on('Message', this.onMessage)
@@ -137,12 +137,12 @@ export class GrokTTS extends TTS {
       const text = chunk.toString('utf-8').replace(/[\r\n ]+/g, ' ')
       utterance.text += text
       // Without a connection the text waits, and goes out whole on open
-      if (this.sendText(text)) this.log(`Sent text: "${text}"`)
+      if (this.sendText(text)) this.logger.trace('Sent text', { text })
     })
 
     textStream.on('error', (error) => {
       if (!utterance || this.utterance !== utterance) return
-      this.log('Error in text stream, cancelling the audio', error)
+      this.logger.warn('Error in text stream, cancelling the audio', { error })
       this.stopUtterance()
     })
 
@@ -161,7 +161,7 @@ export class GrokTTS extends TTS {
   cancel() {
     this.generation++
     if (!this.utterance) return
-    this.log('Cancel')
+    this.logger.debug('Cancel')
     this.stopUtterance()
   }
 
@@ -206,7 +206,7 @@ export class GrokTTS extends TTS {
 
   private sendDone() {
     if (this.socket.send(JSON.stringify({ type: 'text.done' }))) {
-      this.log('Sent text.done')
+      this.logger.debug('Sent text.done')
     }
   }
 
@@ -216,7 +216,7 @@ export class GrokTTS extends TTS {
     const utterance = this.utterance
     if (!utterance) return
     if (utterance.text) {
-      this.log('Sending text again')
+      this.logger.debug('Sending text again')
       this.sendText(utterance.text)
     }
     if (utterance.ended) this.sendDone()
@@ -227,7 +227,7 @@ export class GrokTTS extends TTS {
     try {
       message = JSON.parse(data.toString())
     } catch {
-      this.log('Error parsing message', data)
+      this.logger.warn('Error parsing message', { text: data.toString() })
       return
     }
 
@@ -235,14 +235,14 @@ export class GrokTTS extends TTS {
       case 'audio.delta': {
         if (!this.utterance || !message.delta) break
         const chunk = Buffer.from(message.delta, 'base64')
-        this.log(`Received audio chunk (${chunk.length} bytes)`)
+        this.logger.trace('Received audio chunk', { bytes: chunk.length })
         this.emit('Audio', chunk)
         break
       }
 
       case 'audio.done':
         if (!this.utterance) break
-        this.log('Audio ended')
+        this.logger.debug('Audio ended')
         this.utterance = undefined
         break
 
@@ -250,7 +250,7 @@ export class GrokTTS extends TTS {
         // The utterance gets no more audio. Its text is handed over, so a
         // FallbackTTS can speak it instead, and a fresh connection keeps the
         // next utterance clear of it.
-        this.log('Error:', message.message)
+        this.logger.error('Provider error', { error: message.message })
         if (!this.utterance) break
         this.onFailed()
         this.socket.restart()

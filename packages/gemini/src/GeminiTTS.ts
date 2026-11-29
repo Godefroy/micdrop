@@ -133,7 +133,7 @@ export class GeminiTTS extends SentenceTTS {
           throw error
         }
         if (!isBlocked(error)) throw error
-        this.log(`Sentence blocked, trying again: "${text}"`)
+        this.logger.warn('Sentence blocked, trying again', { text })
       }
     }
   }

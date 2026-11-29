@@ -101,7 +101,7 @@ export class GeminiLive extends Realtime<GeminiLiveOptions> {
     this.socket = new LiveSocket(
       options,
       () => this.buildSetup(),
-      (...message) => this.log(...message)
+      () => this.logger
     )
     this.socket.on('Ready', this.onReady)
     this.socket.on('Message', this.onMessage)
@@ -178,7 +178,9 @@ export class GeminiLive extends Realtime<GeminiLiveOptions> {
 
   protected updateTools() {
     if (this.everConnected) {
-      this.log('Tools changed after the session started, Gemini keeps the old')
+      this.logger.warn(
+        'Tools changed after the session started, Gemini keeps the old'
+      )
     }
   }
 
@@ -364,7 +366,9 @@ export class GeminiLive extends Realtime<GeminiLiveOptions> {
     }
 
     if (message.goAway) {
-      this.log('Connection ending in', message.goAway.timeLeft)
+      this.logger.debug('Connection ending', {
+        timeLeft: message.goAway.timeLeft,
+      })
       this.goingAway = true
       this.renewIfGoingAway()
     }
@@ -389,7 +393,7 @@ export class GeminiLive extends Realtime<GeminiLiveOptions> {
     }
 
     if (content.interrupted) {
-      this.log('Interrupted')
+      this.logger.debug('Interrupted')
     }
 
     if (content.generationComplete) {
@@ -488,7 +492,7 @@ export class GeminiLive extends Realtime<GeminiLiveOptions> {
       if (round.followUp) clearTimeout(round.followUp)
       round.followUp = setTimeout(() => {
         round.followUp = undefined
-        this.log('Nothing said about the tool result')
+        this.logger.debug('Nothing said about the tool result')
         this.endDeferredAnswer()
       }, TOOL_FOLLOW_UP_TIMEOUT)
     } else {

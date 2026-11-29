@@ -129,7 +129,7 @@ export class InworldTTS extends TTS {
       connectionTimeout: options.connectionTimeout,
       retryDelay: options.retryDelay,
       maxRetry: options.maxRetry,
-      log: (...message) => this.log(...message),
+      logger: () => this.logger,
     })
     this.socket.on('Open', this.onOpen)
     this.socket.on('Message', this.onMessage)
@@ -171,12 +171,12 @@ export class InworldTTS extends TTS {
       const text = chunk.toString('utf-8').replace(/[\r\n ]+/g, ' ')
       context.text += text
       // Without a connection the text waits, and goes out whole on open
-      if (this.sendText(context, text)) this.log(`Sent text: "${text}"`)
+      if (this.sendText(context, text)) this.logger.trace('Sent text', { text })
     })
 
     textStream.on('error', (error) => {
       if (!context || this.context !== context) return
-      this.log('Error in text stream, cancelling the audio', error)
+      this.logger.warn('Error in text stream, cancelling the audio', { error })
       this.stopContext()
     })
 
@@ -192,7 +192,7 @@ export class InworldTTS extends TTS {
   cancel() {
     this.generation++
     if (!this.context) return
-    this.log('Cancel')
+    this.logger.debug('Cancel')
     this.stopContext()
   }
 
@@ -257,7 +257,7 @@ export class InworldTTS extends TTS {
         : {}),
     }
     if (this.socket.send(JSON.stringify({ contextId: context.id, create }))) {
-      this.log(`Created context ${context.id}`)
+      this.logger.debug('Created context', { contextId: context.id })
     }
   }
 
@@ -292,7 +292,7 @@ export class InworldTTS extends TTS {
         JSON.stringify({ contextId: context.id, closeContext: {} })
       )
     ) {
-      this.log(`Closed context ${context.id}`)
+      this.logger.debug('Closed context', { contextId: context.id })
     }
   }
 
@@ -314,7 +314,7 @@ export class InworldTTS extends TTS {
   private onOpen = () => {
     const context = this.context
     if (!context) return
-    this.log('Sending the context again')
+    this.logger.debug('Sending the context again')
     this.sendCreate(context)
     if (context.text) this.sendText(context, context.text)
     if (context.ended) this.sendClose(context)
@@ -325,14 +325,17 @@ export class InworldTTS extends TTS {
     try {
       message = JSON.parse(data.toString())
     } catch {
-      this.log('Error parsing message', data)
+      this.logger.warn('Error parsing message', { text: data.toString() })
       return
     }
 
     const { result, error } = message
     const failure = error ?? (result?.status?.code ? result.status : undefined)
     if (failure) {
-      this.log('Error:', failure.code, failure.message)
+      this.logger.error('Provider error', {
+        error: failure.message,
+        code: failure.code,
+      })
       // An error naming another context, or none while idle, is not about
       // the utterance under way
       if (!this.context) return
@@ -351,11 +354,11 @@ export class InworldTTS extends TTS {
     const audio = result.audioChunk?.audioContent
     if (audio) {
       const chunk = Buffer.from(audio, 'base64')
-      this.log(`Received audio chunk (${chunk.length} bytes)`)
+      this.logger.trace('Received audio chunk', { bytes: chunk.length })
       this.emit('Audio', chunk)
     }
     if (result.contextClosed) {
-      this.log('Audio ended')
+      this.logger.debug('Audio ended')
       this.context = undefined
     }
   }

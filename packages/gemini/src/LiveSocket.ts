@@ -2,6 +2,7 @@ import {
   ReconnectingSocket,
   ReconnectingSocketHandshake,
   ReconnectingSocketStatus,
+  type Logger,
 } from '@micdrop/server'
 import { EventEmitter } from 'eventemitter3'
 import type { RawData } from 'ws'
@@ -61,7 +62,7 @@ export class LiveSocket extends EventEmitter<LiveSocketEvents> {
   constructor(
     options: LiveSocketOptions,
     private readonly buildSetup: () => object,
-    private readonly log: (...message: any[]) => void
+    private readonly logger: () => Logger
   ) {
     super()
     this.socket = new ReconnectingSocket({
@@ -70,7 +71,7 @@ export class LiveSocket extends EventEmitter<LiveSocketEvents> {
       retryDelay: options.retryDelay,
       maxRetry: options.maxRetry,
       handshake: this.handshake,
-      log,
+      logger,
     })
     this.socket.on('Open', this.onOpen)
     this.socket.on('Message', this.onMessage)
@@ -114,7 +115,7 @@ export class LiveSocket extends EventEmitter<LiveSocketEvents> {
    * A reconnection waiting for its delay is replaced by this one.
    */
   renew() {
-    this.log('Renewing the connection')
+    this.logger().debug('Renewing the connection')
     this.clearPendingTimeout()
     this.reconnectAttempts = 0
     this.socket.restart()
@@ -137,7 +138,7 @@ export class LiveSocket extends EventEmitter<LiveSocketEvents> {
   }
 
   private onOpen = () => {
-    this.log('Session ready')
+    this.logger().debug('Session ready')
     this.reconnectAttempts = 0
     this.emit('Ready', this.setup)
     this.flush()

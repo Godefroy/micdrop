@@ -91,7 +91,7 @@ export class GrokSTT extends STT {
       maxRetry: options.maxRetry,
       // The API takes audio once it announces the transcript
       handshake: this.handshake,
-      log: (...message) => this.log(...message),
+      logger: () => this.logger,
     })
     this.socket.on('Open', this.onOpen)
     this.socket.on('Message', this.onMessage)
@@ -116,7 +116,7 @@ export class GrokSTT extends STT {
       utterance.chunks.push(chunk)
       // Without a connection the audio waits, and goes out whole on open
       if (this.socket.send(chunk)) {
-        this.log(`Sent audio chunk (${chunk.byteLength} bytes)`)
+        this.logger.trace('Sent audio chunk', { bytes: chunk.byteLength })
       }
     })
 
@@ -130,7 +130,7 @@ export class GrokSTT extends STT {
       // With what it heard, if the API never ends the utterance
       current.timeout = setTimeout(() => {
         current.timeout = undefined
-        this.log('Transcription timeout')
+        this.logger.warn('Transcription timeout')
         this.emitTranscript(current)
       }, this.options.transcriptionTimeout ?? DEFAULT_TRANSCRIPTION_TIMEOUT)
     })
@@ -173,7 +173,7 @@ export class GrokSTT extends STT {
   /** Asks the API to finalize every word heard so far, at once */
   private sendEnd() {
     this.socket.send(JSON.stringify({ type: 'finalize' }))
-    this.log('Sent finalize')
+    this.logger.debug('Sent finalize')
   }
 
   private emitTranscript(utterance: Utterance) {
@@ -185,7 +185,7 @@ export class GrokSTT extends STT {
     // until its final words return, so they don't land in the next one
     utterance.chunks = []
     const transcript = utterance.segments.join(' ').replace(/\s+/g, ' ').trim()
-    this.log(`Received transcript: "${transcript}"`)
+    this.logger.debug('Received transcript', { text: transcript })
     this.emit('Transcript', transcript)
   }
 
@@ -197,7 +197,7 @@ export class GrokSTT extends STT {
       (utterance) => utterance.status !== 'done'
     )
     if (this.utterances.length === 0) return
-    this.log('Sending audio chunks again')
+    this.logger.debug('Sending audio chunks again')
     for (const utterance of this.utterances) {
       utterance.segments = []
       utterance.chunks.forEach((chunk) => this.socket.send(chunk))
@@ -208,13 +208,13 @@ export class GrokSTT extends STT {
   private onMessage = (data: RawData) => {
     const message = parseMessage(data)
     if (!message) {
-      this.log('Ignoring a message that is not JSON')
+      this.logger.warn('Ignoring a message that is not JSON')
       return
     }
 
     if (message.type === 'error') {
       // Most errors close the connection, which reconnects
-      this.log('Error:', message.message)
+      this.logger.warn('Provider error', { error: message.message })
       return
     }
     if (message.type !== 'transcript.partial' || !message.is_final) return
@@ -223,10 +223,10 @@ export class GrokSTT extends STT {
     const text = message.text?.trim()
     if (text) {
       if (!utterance || utterance.status === 'done') {
-        this.log(`Ignoring words of a finished utterance: "${text}"`)
+        this.logger.debug('Ignoring words of a finished utterance', { text })
       } else {
         utterance.segments.push(text)
-        this.log(`Received final words: "${text}"`)
+        this.logger.trace('Received final words', { text })
       }
     }
 
