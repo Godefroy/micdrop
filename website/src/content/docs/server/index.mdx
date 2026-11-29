@@ -121,6 +121,17 @@ For a wider tour, check out the [advanced example](https://github.com/Godefroy/m
 - **[Realtime](../realtime)** - Speech-to-speech models, in place of the three above
 - **[Classifier](../classifiers)**, typed decisions about what the user says, optional
 
+## In production
+
+- **[Metrics](./metrics)**, the latency and the usage of each turn, and
+  **[OpenTelemetry](./opentelemetry)** to send them to your observability tools
+- **[Reliability](./reliability)**, timeouts and fallbacks when a provider
+  fails
+- **[Idle timeout](./idle-timeout)**, a check in when the user stays silent,
+  then a hang up
+- **[Noise suppression](./audio-filters)** with RNNoise, before the turn
+  detection and the speech to text hear the audio
+
 ## Framework Integrations
 
 - **[Installation](./installation)** - Basic Node.js setup
