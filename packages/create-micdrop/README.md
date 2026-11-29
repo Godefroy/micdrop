@@ -25,10 +25,11 @@ install the dependencies. `pnpm create micdrop`, `yarn create micdrop` and
 
 ## AI providers
 
-Pick a preset (`openai`, `openai-realtime`, `gemini-live`, `mistral`, `local`)
-or each part of the call: speech to text, agent and text to speech, or one
-speech to speech model. The `local` preset runs Whisper, Ollama and Kokoro on
-your machine, with no key.
+Pick a preset (`openai`, `openai-realtime`, `gemini-live`, `grok-voice`,
+`mistral`, `europe`, `local`) or each part of the call: speech to text, agent
+and text to speech, or one speech to speech model. The `europe` preset runs
+Speechmatics, Mistral and Gradium on their EU endpoints, and the `local` preset
+runs Whisper, Ollama and Kokoro on your machine, with no key.
 
 ## Without questions
 

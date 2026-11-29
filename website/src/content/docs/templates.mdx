@@ -104,20 +104,25 @@ A preset sets the three parts of a call at once:
 | `openai` | OpenAI speech to text, GPT and OpenAI voices | One |
 | `openai-realtime` | The OpenAI Realtime API, one speech to speech model | One |
 | `gemini-live` | Gemini Live, one speech to speech model | One |
+| `grok-voice` | Grok Voice by xAI, one speech to speech model | One |
 | `mistral` | Voxtral to transcribe and speak, Mistral Medium to answer | One |
+| `europe` | Speechmatics, Mistral Medium and Gradium, on their EU endpoints | Three |
 | `local` | Whisper, an Ollama model and Kokoro, on your machine | None |
 
 Or pick each part:
 
 | Part | Flag | Choices |
 | --- | --- | --- |
-| Speech to text | `--stt` | `openai`, `gladia`, `mistral`, `gemini`, `whisper` |
-| Agent | `--agent` | `openai`, `mistral`, `gemini`, `ollama` |
-| Text to speech | `--tts` | `openai`, `elevenlabs`, `cartesia`, `mistral`, `gemini`, `kokoro` |
-| Speech to speech | `--realtime` | `openai`, `gemini` |
+| Speech to text | `--stt` | `openai`, `gladia`, `mistral`, `gemini`, `deepgram`, `deepgram-flux`, `assemblyai`, `speechmatics`, `grok`, `whisper` |
+| Agent | `--agent` | `openai`, `mistral`, `gemini`, `mastra`, `openai-agents`, `ollama` |
+| Text to speech | `--tts` | `openai`, `elevenlabs`, `cartesia`, `mistral`, `gemini`, `deepgram`, `inworld`, `gradium`, `grok`, `kokoro` |
+| Speech to speech | `--realtime` | `openai`, `gemini`, `grok` |
 
 The [local models](./local-models) run on your machine with no key: pull the
-Ollama model before the first call. Every other provider listed in
+Ollama model before the first call. The `mastra` and `openai-agents` agents
+build a [Mastra](./agents/mastra) or [OpenAI Agents SDK](./agents/openai-agents)
+agent at the top of `ai.ts`, running an OpenAI model, ready to receive the
+tools, workflows or handoffs of your framework. Every other provider listed in
 [AI providers](./providers) plugs into `ai.ts` the same way.
 
 ## Without questions
@@ -136,7 +141,7 @@ pnpm create micdrop my-app --template nextjs --stt gladia --agent mistral --tts 
 | Flag | Values |
 | --- | --- |
 | `--template`, `-t` | `nextjs`, `vite-react`, `expo`, `phone`, `node` |
-| `--ai` | `openai`, `openai-realtime`, `gemini-live`, `mistral`, `local` |
+| `--ai` | `openai`, `openai-realtime`, `gemini-live`, `grok-voice`, `mistral`, `europe`, `local` |
 | `--stt`, `--agent`, `--tts` | One part of the call, on top of a preset |
 | `--realtime` | A speech to speech model, in place of the three parts |
 | `--telephony` | `twilio`, `telnyx`, `vonage`, `plivo`, for the phone template |
