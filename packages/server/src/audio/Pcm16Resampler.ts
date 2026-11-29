@@ -10,6 +10,12 @@
  * filter: a voice at 24 kHz brought down to a phone line at 8 kHz would
  * otherwise fold its sibilants back into the band as a metallic hiss.
  *
+ * Upsampling interpolates with a windowed sinc, which keeps the whole band of
+ * the input and adds nothing above it. A phone line at 8 kHz brought to the
+ * 16 kHz of a speech to text keeps its consonants up to 3.4 kHz, where a
+ * straight line between samples would dull them and mirror them above 4 kHz.
+ * It delays the audio by 32 input samples, 4 ms at 8 kHz.
+ *
  * Providers use it to bridge the 16kHz PCM16 the Micdrop client records with
  * the rate their API reads, like OpenaiSTT (16kHz -> 24kHz, the GA Realtime API
  * requires >= 24kHz), and telephony transports to bring a voice to the 8 kHz
@@ -18,6 +24,7 @@
 export class Pcm16Resampler {
   private readonly step: number
   private readonly filter?: LowPassFilter
+  private readonly interpolator?: SincInterpolator
   // Half a sample left by a chunk that split it
   private oddByte?: number
   // Last sample of the previous chunk, which the next interpolation needs
@@ -26,9 +33,17 @@ export class Pcm16Resampler {
 
   constructor(inRate: number, outRate: number) {
     this.step = inRate / outRate
+    if (!Number.isFinite(inRate) || !Number.isFinite(outRate)) {
+      throw new Error(`Pcm16Resampler: invalid rates ${inRate} -> ${outRate}`)
+    }
+    if (inRate <= 0 || outRate <= 0) {
+      throw new Error(`Pcm16Resampler: invalid rates ${inRate} -> ${outRate}`)
+    }
     if (outRate < inRate) {
       // Cut a little under the new Nyquist frequency
       this.filter = new LowPassFilter((0.45 * outRate) / inRate)
+    } else if (outRate > inRate) {
+      this.interpolator = new SincInterpolator(this.step)
     }
   }
 
@@ -39,11 +54,13 @@ export class Pcm16Resampler {
     this.previous = undefined
     this.pos = 0
     this.filter?.reset()
+    this.interpolator?.reset()
   }
 
   process(chunk: Buffer): Buffer {
     let samples = this.readSamples(chunk)
     if (samples.length === 0) return Buffer.alloc(0)
+    if (this.interpolator) return toBuffer(this.interpolator.process(samples))
     if (this.filter) samples = this.filter.process(samples)
     if (this.step === 1) return toBuffer(samples)
 
@@ -138,6 +155,90 @@ class LowPassFilter {
 
   reset() {
     this.history.fill(0)
+  }
+}
+
+// Input samples on each side of an interpolated one
+const SINC_HALF_TAPS = 32
+// Steps of the interpolation table between two input samples
+const SINC_PHASES = 256
+// Cutoff, as a fraction of the Nyquist frequency of the input
+const SINC_CUTOFF = 0.94
+
+/**
+ * The impulse response of the interpolation, a Blackman windowed sinc, read
+ * from a table: one value per phase, from 0 to SINC_HALF_TAPS samples away
+ */
+let sincTable: Float64Array | undefined
+function getSincTable(): Float64Array {
+  if (sincTable) return sincTable
+  const size = SINC_HALF_TAPS * SINC_PHASES + 2
+  sincTable = new Float64Array(size)
+  for (let i = 0; i < size; i++) {
+    const t = i / SINC_PHASES
+    if (t >= SINC_HALF_TAPS) continue
+    const x = Math.PI * SINC_CUTOFF * t
+    const sinc = t === 0 ? 1 : Math.sin(x) / x
+    // Blackman window over [-SINC_HALF_TAPS, SINC_HALF_TAPS]
+    const a = (Math.PI * (t + SINC_HALF_TAPS)) / SINC_HALF_TAPS
+    const window = 0.42 - 0.5 * Math.cos(a) + 0.08 * Math.cos(2 * a)
+    sincTable[i] = SINC_CUTOFF * sinc * window
+  }
+  return sincTable
+}
+
+/**
+ * Band limited interpolation, as the samples stream through: each output
+ * sample is the sum of the input samples around it, weighted by a windowed
+ * sinc. It waits for SINC_HALF_TAPS samples after a position to compute it.
+ */
+class SincInterpolator {
+  private readonly table = getSincTable()
+  // Input samples still needed, the first at index `start`
+  private buffer = new Float64Array(0)
+  private start = 0
+  // Position of the next output sample, in input samples
+  private pos = 0
+
+  constructor(private readonly step: number) {
+    this.reset()
+  }
+
+  reset() {
+    // Silence before the stream, so the first samples have a past
+    this.buffer = new Float64Array(SINC_HALF_TAPS - 1)
+    this.start = -(SINC_HALF_TAPS - 1)
+    this.pos = 0
+  }
+
+  process(samples: Float64Array): number[] {
+    const buffer = new Float64Array(this.buffer.length + samples.length)
+    buffer.set(this.buffer)
+    buffer.set(samples, this.buffer.length)
+    const end = this.start + buffer.length // First index not received yet
+    const table = this.table
+    const out: number[] = []
+    let p = this.pos
+    while (Math.floor(p) + SINC_HALF_TAPS < end) {
+      const i = Math.floor(p)
+      const frac = p - i
+      let acc = 0
+      for (let k = i - SINC_HALF_TAPS + 1; k <= i + SINC_HALF_TAPS; k++) {
+        const distance = Math.abs(k - i - frac) * SINC_PHASES
+        const index = Math.floor(distance)
+        const weight =
+          table[index] + (table[index + 1] - table[index]) * (distance - index)
+        acc += buffer[k - this.start] * weight
+      }
+      out.push(acc)
+      p += this.step
+    }
+    // Keep what the next positions reach back to
+    const keepFrom = Math.floor(p) - SINC_HALF_TAPS + 1
+    this.buffer = buffer.slice(Math.max(0, keepFrom - this.start))
+    this.start = Math.max(this.start, keepFrom)
+    this.pos = p
+    return out
   }
 }
 
