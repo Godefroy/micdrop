@@ -109,6 +109,24 @@ voice down to the line with a low pass filter, so a voice synthesized at 24 kHz
 reaches the caller without a metallic hiss. Vonage streams at 16 kHz, twice the
 band of the others, which gives the speech to text clearer consonants.
 
+A phone line also carries the noise around the caller, which a browser would
+have removed: a street, a car, an open space. Add
+[`RnnoiseFilter`](../server/audio-filters) to `audioFilters` and the server
+removes it before turn detection and speech to text hear it, for about 15 ms
+of CPU per second of call.
+
+```typescript
+import { RnnoiseFilter } from '@micdrop/rnnoise'
+
+new MicdropServer(transport, {
+  turns: { vad: 'silero' },
+  audioFilters: [new RnnoiseFilter()],
+  agent,
+  stt,
+  tts,
+})
+```
+
 Prefer a speech to text model trained on phone audio when the provider offers
 one. The latency of a phone call adds that of the network of the provider,
 about 100 to 200 ms on top of a browser call.

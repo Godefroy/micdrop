@@ -9,6 +9,8 @@ order: 43
 
 A voice agent answers every turn it receives, so a lone "hmm" or a cough that the speech to text writes down as "Ahem" gets a reply such as "Sorry, could you repeat that?". Add `ignoreNoiseTool()` to the agent and Micdrop gives the language model a tool to drop such a turn. The model calls it instead of answering, the server removes the message from the conversation on both ends, and the assistant stays silent until the user says a real sentence.
 
+This page is about turns that hold no sentence. To remove the background noise under the voice of a caller, see [noise suppression](./audio-filters).
+
 ## Turn it on
 
 `ignoreNoiseTool()` goes in the `tools` option of every agent Micdrop ships: `OpenaiAgent`, `MistralAgent`, `GeminiAgent` and the [Vercel AI SDK agent](../agents/ai-sdk). A [custom agent](../agents/custom) gets it too, provided its `answer()` sends `this.tools` to the model and runs the calls through `executeTool()`.

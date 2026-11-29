@@ -165,6 +165,13 @@ Lists the inputs the system offers, each with an `id`, a `label` to show and its
 Records through
 [another audio library](../../react-native/custom-audio).
 
+#### `setFilters(filters: AudioFilter[]): void`
+
+Runs the captured audio through
+[audio filters](../../server/audio-filters#on-the-client), one after the other,
+before the level, the VAD and the transport hear it. An empty list removes
+them. The filters stay yours to destroy.
+
 ### Properties
 
 #### `isStarted: boolean`
@@ -195,7 +202,7 @@ loudest frequency rather than the overall energy, which lets
 #### `Frames: [Float32Array, number]`
 
 A batch of mono samples in the -1..1 range, with their sample rate. This is the
-raw capture, before any chunking.
+capture before any chunking, after the filters given to `setFilters()`.
 
 #### `DeviceChange: []`
 

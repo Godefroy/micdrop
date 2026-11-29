@@ -35,7 +35,7 @@ export enum MicdropServerCommands {
 export const DEFAULT_SAMPLE_RATE = 16000
 
 // Defined with the turn taking it serves, which runs on both sides of a call
-export type { TurnDetector } from '@micdrop/vad'
+export type { AudioFilter, TurnDetector } from '@micdrop/vad'
 
 export type * from './metrics/types'
 

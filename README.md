@@ -209,6 +209,7 @@ Any other provider plugs into the same interfaces: write a [custom agent](https:
 - A WebSocket by default, or [WebRTC](https://micdrop.dev/docs/transports/webrtc) in the browser and on React Native, answered by the Node server itself
 - [Phone calls](https://micdrop.dev/docs/transports/telephony) through [Twilio](https://micdrop.dev/docs/transports/twilio), [Vonage](https://micdrop.dev/docs/transports/vonage), [Telnyx](https://micdrop.dev/docs/transports/telnyx) or [Plivo](https://micdrop.dev/docs/transports/plivo), with interruptions, key presses and hang up
 - [Turn detection on the server](https://micdrop.dev/docs/server/vad), with Silero and Smart Turn, for calls that stream continuously
+- [Noise suppression on the server](https://micdrop.dev/docs/server/audio-filters) with RNNoise in WebAssembly, or any audio filter of your own
 - [Custom transports](https://micdrop.dev/docs/transports/custom) for any other way to carry the audio
 
 ## 📦 Packages
@@ -224,6 +225,7 @@ Any other provider plugs into the same interfaces: write a [custom agent](https:
 | [`@micdrop/webrtc`](./packages/webrtc)             | Calls over WebRTC, in the browser, on React Native and on the Node server             |
 | [`@micdrop/telephony`](./packages/telephony)       | Phone calls through Twilio, Vonage, Telnyx and Plivo                                  |
 | [`@micdrop/smart-turn`](./packages/smart-turn)     | Semantic end of turn detection, usable on its own in any voice app                    |
+| [`@micdrop/rnnoise`](./packages/rnnoise)           | Noise suppression with RNNoise in WebAssembly, for phone calls and any server audio   |
 | [`@micdrop/typesafe`](./packages/typesafe)         | Jev, TypeSafe's System One model, classifying each turn in a few hundred milliseconds |
 
 ## 🧪 Examples
@@ -265,4 +267,4 @@ MIT, see [LICENSE](LICENSE). Created by [Godefroy de Compreignac](https://github
 
 ## 🙏 Acknowledgements
 
-Thanks to [ricky0123/vad](https://github.com/ricky0123/vad) for voice activity detection in the browser, and to the Pipecat team for the open [Smart Turn](https://huggingface.co/pipecat-ai/smart-turn-v3) model.
+Thanks to [ricky0123/vad](https://github.com/ricky0123/vad) for voice activity detection in the browser, to the Pipecat team for the open [Smart Turn](https://huggingface.co/pipecat-ai/smart-turn-v3) model, and to Jean-Marc Valin and Xiph.Org for [RNNoise](https://github.com/xiph/rnnoise).
