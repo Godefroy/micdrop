@@ -39,8 +39,7 @@ export interface SimulatedCallOptions {
 
 /** A config, or what builds a fresh one for each call */
 export type ConfigSource<Config extends MicdropConfig = MicdropConfig> =
-  | Config
-  | (() => Config | Promise<Config>)
+  Config | (() => Config | Promise<Config>)
 
 /** Reads a config, building it when given a factory */
 export async function resolveConfigSource<Config extends MicdropConfig>(
@@ -64,9 +63,7 @@ export class SimulatedCall implements ConversationRecord {
   /** What the server gave when the call ended */
   summary?: MicdropCallSummary
 
-  protected readonly options: Required<
-    Omit<SimulatedCallOptions, 'logger'>
-  >
+  protected readonly options: Required<Omit<SimulatedCallOptions, 'logger'>>
   /** Whether the far end waits for an answer, as a client shows it */
   protected isProcessing = true
   private records: TurnRecord[] = []
@@ -245,9 +242,11 @@ export class SimulatedCall implements ConversationRecord {
    */
   protected openTurn(user?: string): TurnRecord {
     const previous = this.currentTurn
-    if (!previous.settledAt && previous.index > 0) {
-      previous.interrupted = !this.isSettled || this.isAssistantSpeaking
-      previous.settledAt = Date.now()
+    if (previous.index > 0) {
+      // Still answering, or its voice still heard
+      previous.interrupted =
+        (!previous.settledAt && !this.isSettled) || this.isAssistantSpeaking
+      previous.settledAt ??= Date.now()
     }
     const turn = new TurnRecord(this.records.length, user)
     this.records.push(turn)

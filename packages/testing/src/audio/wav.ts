@@ -34,7 +34,14 @@ export function decodeWav(bytes: Buffer): WavAudio {
     throw new Error('Not a WAV file')
   }
   let offset = 12
-  let format: { audioFormat: number; channels: number; sampleRate: number; bits: number } | undefined
+  let format:
+    | {
+        audioFormat: number
+        channels: number
+        sampleRate: number
+        bits: number
+      }
+    | undefined
   while (offset + 8 <= bytes.length) {
     const id = bytes.toString('ascii', offset, offset + 4)
     const size = bytes.readUInt32LE(offset + 4)

@@ -194,7 +194,8 @@ export class AudioTestCall extends SimulatedCall {
   play(pcm: Buffer, options: PlayOptions = {}): Promise<PlayedAudio> {
     this.assertOpen()
     const startAt =
-      options.at ?? (options.delay !== undefined ? this.elapsed + options.delay : 0)
+      options.at ??
+      (options.delay !== undefined ? this.elapsed + options.delay : 0)
     if (this.mode === 'manual') return this.playTurn(pcm, startAt)
     return new Promise((resolve) => {
       this.queue.push({ pcm, offset: 0, startAt, resolve })
@@ -224,8 +225,9 @@ export class AudioTestCall extends SimulatedCall {
       // The VAD hears the end of a turn after a silence
       Math.max(3000, this.options.timeout / 10)
     )
-    await this.waitUntilSettled(`an answer to turn ${before + 1}`)
-    return this.turns[this.turns.length - 1]
+    const turn = this.turns[before] ?? this.lastTurn
+    await this.settle(turn)
+    return turn
   }
 
   /**
@@ -249,10 +251,18 @@ export class AudioTestCall extends SimulatedCall {
         }
       }
       const duration = (chunk.audio.length / 2 / chunk.sampleRate) * 1000
-      if (current && arrival <= current.end + FRAME_MS && !current.interrupted) {
+      if (
+        current &&
+        arrival <= current.end + FRAME_MS &&
+        !current.interrupted
+      ) {
         current.end = Math.max(current.end, arrival) + duration
       } else {
-        current = { start: arrival, end: arrival + duration, interrupted: false }
+        current = {
+          start: arrival,
+          end: arrival + duration,
+          interrupted: false,
+        }
         segments.push(current)
       }
     }

@@ -37,7 +37,10 @@ export class TextTTS extends SentenceTTS {
       this.hangNext = false
       await new Promise<never>(() => {})
     }
-    const bytes = Math.max(2, Math.round(this.sampleRate * this.wordDuration / 1000) * 2)
+    const bytes = Math.max(
+      2,
+      Math.round((this.sampleRate * this.wordDuration) / 1000) * 2
+    )
     for (const _word of text.split(/\s+/).filter(Boolean)) {
       if (this.wordDelay > 0) await sleep(this.wordDelay)
       if (signal.aborted) return undefined

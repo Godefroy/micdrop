@@ -132,8 +132,7 @@ export function aiSdkJudge({
       reason:
         failed
           .map((result) => `${result.criterion}: ${result.reason}`)
-          .join('; ') ||
-        (missing ? 'The judge left criteria out' : undefined),
+          .join('; ') || (missing ? 'The judge left criteria out' : undefined),
     }
   }
 }

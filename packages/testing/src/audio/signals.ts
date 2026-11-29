@@ -19,7 +19,10 @@ export function silence(ms: number): Buffer {
  */
 export function tone(
   ms: number,
-  { frequency = 220, amplitude = 0.4 }: { frequency?: number; amplitude?: number } = {}
+  {
+    frequency = 220,
+    amplitude = 0.4,
+  }: { frequency?: number; amplitude?: number } = {}
 ): Buffer {
   const samples = Math.round(ms * (DEFAULT_SAMPLE_RATE / 1000))
   const pcm = Buffer.alloc(samples * 2)

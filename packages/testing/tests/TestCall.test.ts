@@ -1,11 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import {
-  endCallTool,
-  handoffTool,
-  ignoreNoiseTool,
-  STT,
-} from '@micdrop/server'
+import { endCallTool, handoffTool, ignoreNoiseTool, STT } from '@micdrop/server'
 import { z } from 'zod'
 import {
   expectAnswer,
@@ -76,10 +71,14 @@ describe('TestCall', () => {
   })
 
   it('records tool calls with their parameters and output', async () => {
-    const lookup = scriptedTool('lookup_order', ({ id }) => ({
-      id,
-      status: 'shipped',
-    }), { inputSchema: z.object({ id: z.string() }) })
+    const lookup = scriptedTool(
+      'lookup_order',
+      ({ id }) => ({
+        id,
+        status: 'shipped',
+      }),
+      { inputSchema: z.object({ id: z.string() }) }
+    )
     const call = await TestCall.start({
       agent: new ScriptedAgent(
         [
@@ -107,22 +106,21 @@ describe('TestCall', () => {
         error.message.includes('Tool call: lookup_order'),
       'the error shows the parameters it got, and the conversation'
     )
-    assert.throws(() => expectToolCall(turn, 'cancel_order'), /got calls of lookup_order/)
-    assert.throws(() => expectNoToolCall(turn, 'lookup_order'), /AssertionError|Expected no call/)
+    assert.throws(
+      () => expectToolCall(turn, 'cancel_order'),
+      /got calls of lookup_order/
+    )
+    assert.throws(
+      () => expectNoToolCall(turn, 'lookup_order'),
+      /AssertionError|Expected no call/
+    )
     await call.end()
   })
 
   it('checks the order of the tool calls', async () => {
     const call = await TestCall.start({
       agent: new ScriptedAgent(
-        [
-          [
-            { tool: 'a' },
-            { tool: 'b' },
-            { tool: 'c' },
-            { say: 'Done.' },
-          ],
-        ],
+        [[{ tool: 'a' }, { tool: 'b' }, { tool: 'c' }, { say: 'Done.' }]],
         { tools: [scriptedTool('a'), scriptedTool('b'), scriptedTool('c')] }
       ),
     })
@@ -155,10 +153,9 @@ describe('TestCall', () => {
 
   it('records that the agent ended the call, and ends it', async () => {
     const call = await TestCall.start({
-      agent: new ScriptedAgent(
-        [[{ tool: 'end_call' }, { say: 'Goodbye!' }]],
-        { tools: [endCallTool()] }
-      ),
+      agent: new ScriptedAgent([[{ tool: 'end_call' }, { say: 'Goodbye!' }]], {
+        tools: [endCallTool()],
+      }),
     })
     const turn = await call.say('Bye')
     expectEndCall(turn)
@@ -191,7 +188,9 @@ describe('TestCall', () => {
     const noise = await call.say('Hmm')
     expectSkipped(noise)
     assert.ok(noise.cancelled, 'the noise is dropped from the conversation')
-    assert.ok(!call.conversation.some((m) => m.role === 'user' && m.content === 'Hmm'))
+    assert.ok(
+      !call.conversation.some((m) => m.role === 'user' && m.content === 'Hmm')
+    )
     const next = await call.say('Are you there?')
     assert.throws(() => expectSkipped(next), /Yes\?/)
     await call.end()
@@ -218,7 +217,8 @@ describe('TestCall', () => {
     const summary = await call.end()
     expectLatency(summary.metrics, { llm: { p95: 2000, median: 2000 } })
     assert.throws(
-      () => expectLatency(summary.metrics, { stt: { max: 0 }, llm: { max: 1 } }),
+      () =>
+        expectLatency(summary.metrics, { stt: { max: 0 }, llm: { max: 1 } }),
       /llm max/
     )
   })
@@ -231,7 +231,10 @@ describe('TestCall', () => {
     const turn = await call.say('Hello')
     const metrics = await call.waitForMetrics(turn)
     assert.equal(metrics.latency.tts, undefined)
-    assert.throws(() => expectLatency(metrics, { tts: 1000 }), /tts was not measured/)
+    assert.throws(
+      () => expectLatency(metrics, { tts: 1000 }),
+      /tts was not measured/
+    )
     await call.end()
   })
 

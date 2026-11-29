@@ -122,8 +122,7 @@ export interface SimulationResult {
 export async function simulateConversation(
   options: SimulateConversationOptions
 ): Promise<SimulationResult> {
-  const { config, caller, maxTurns = 10, stopWhen, assertions, judge } =
-    options
+  const { config, caller, maxTurns = 10, stopWhen, assertions, judge } = options
   const call = await TestCall.start(config, options)
   let endedBy: SimulationEnd = 'maxTurns'
 
@@ -247,8 +246,10 @@ export function scriptedCaller(
 /** What was said, from the point of view of the caller */
 function callerMessages(call: TestCall): CallerMessage[] {
   return call.messages.flatMap((message): CallerMessage[] => {
-    if (message.role === 'user') return [{ role: 'caller', content: message.content }]
-    if (message.role === 'assistant') return [{ role: 'agent', content: message.content }]
+    if (message.role === 'user')
+      return [{ role: 'caller', content: message.content }]
+    if (message.role === 'assistant')
+      return [{ role: 'agent', content: message.content }]
     return []
   })
 }

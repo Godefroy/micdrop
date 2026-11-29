@@ -188,7 +188,8 @@ export function expectHandoff(
         (handoff.tool === to || handoff.tool === `transfer_to_${to}`))
   )
   if (!handoff) {
-    const target = typeof to === 'string' ? ` to "${to}"` : to ? ' to this agent' : ''
+    const target =
+      typeof to === 'string' ? ` to "${to}"` : to ? ' to this agent' : ''
     fail(
       `Expected a handoff${target}, got ${
         record.handoffs.length
@@ -266,12 +267,17 @@ export function expectNoAnswer(
  */
 export function expectSkipped(turn: TurnRecord): void {
   if (!turn.skipped) {
-    fail(`Expected turn ${turn.index} to go unanswered, got "${turn.answer}"`, turn)
+    fail(
+      `Expected turn ${turn.index} to go unanswered, got "${turn.answer}"`,
+      turn
+    )
   }
 }
 
 /** Limits on the latency of a turn, each the most it may take, in ms */
-export type TurnLatencyLimits = Partial<Record<keyof MicdropTurnLatency, number>>
+export type TurnLatencyLimits = Partial<
+  Record<keyof MicdropTurnLatency, number>
+>
 
 /** Limits on the latency of a call, by statistic, each in ms */
 export type CallLatencyLimits = Partial<
@@ -310,7 +316,8 @@ export function expectLatency(
     if (limit === undefined) continue
     const measured = (metrics.latency as Record<string, unknown>)[step]
     if (typeof limit === 'number') {
-      if (typeof measured !== 'number') failures.push(`${step} was not measured`)
+      if (typeof measured !== 'number')
+        failures.push(`${step} was not measured`)
       else if (measured > limit) {
         failures.push(`${step} took ${measured} ms, more than ${limit} ms`)
       }

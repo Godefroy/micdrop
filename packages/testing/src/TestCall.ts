@@ -1,8 +1,4 @@
-import type {
-  MicdropConfig,
-  MicdropPipelineConfig,
-  TTS,
-} from '@micdrop/server'
+import type { MicdropConfig, MicdropPipelineConfig, TTS } from '@micdrop/server'
 import { TextSTT } from './fakes/TextSTT'
 import { TextTTS } from './fakes/TextTTS'
 import type { TurnRecord } from './records'
@@ -137,7 +133,9 @@ function textConfig(
   if (tts && tts !== options.tts) tts.destroy()
   return {
     ...rest,
-    ...(turns?.maxWait !== undefined ? { turns: { maxWait: turns.maxWait } } : {}),
+    ...(turns?.maxWait !== undefined
+      ? { turns: { maxWait: turns.maxWait } }
+      : {}),
     stt: options.stt ?? new TextSTT(),
     tts: options.tts === false ? undefined : (options.tts ?? new TextTTS()),
   }
