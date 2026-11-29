@@ -76,8 +76,9 @@ type ModelMessage =
  * its own are recorded in the conversation too.
  */
 export class MastraAgent extends Agent<AgentOptions & MastraAgentOptions> {
-  // How much of the conversation the memory of the Mastra agent holds
-  private remembered = 0
+  // The last item of the conversation the memory of the Mastra agent holds,
+  // found again by reference after a handoff rebuilt the conversation
+  private lastRemembered?: MicdropConversationItem
 
   constructor(options: MastraAgentOptions) {
     super({ ...options, systemPrompt: options.systemPrompt ?? '' })
@@ -90,7 +91,7 @@ export class MastraAgent extends Agent<AgentOptions & MastraAgentOptions> {
     signal: AbortSignal
   ): Promise<void> {
     const write = this.answerWriter(stream)
-    const sent = this.conversation.length
+    const sent = this.conversation.at(-1)
     // A tool of the call ended the answer, a handoff for instance
     let skipAnswer = false
     let text = ''
@@ -147,14 +148,14 @@ export class MastraAgent extends Agent<AgentOptions & MastraAgentOptions> {
       // What the user heard, before a tool skipped the rest
       const { message, metadata } = this.extract(text)
       this.addAssistantMessage(message, metadata)
-      if (this.options.memory) this.remembered = this.conversation.length
+      if (this.options.memory) this.lastRemembered = this.conversation.at(-1)
     } catch (error) {
       // An aborted request throws too, but that is the cancellation the base
       // asked for, not a failure to report
       if (signal.aborted) return
       console.error('[MastraAgent] Error answering:', error)
       // What reached the memory before the failure is not sent again
-      if (this.options.memory) this.remembered = sent
+      if (this.options.memory) this.lastRemembered = sent
       this.emit('Failed')
     }
   }
@@ -172,15 +173,19 @@ export class MastraAgent extends Agent<AgentOptions & MastraAgentOptions> {
    * memory keeps the rest, the answers and tool calls of the agent included
    */
   private buildMessages(): ModelMessage[] {
-    const items = this.options.memory
-      ? this.conversation.slice(this.remembered)
-      : this.conversation
-    const messages = toModelMessages(items)
+    const remembered = this.options.memory ? this.rememberedCount() : 0
+    const messages = toModelMessages(this.conversation.slice(remembered))
     // Asked for the opening line, with nothing said yet
-    if (messages.length === 0 && this.remembered === 0) {
+    if (messages.length === 0 && remembered === 0) {
       messages.push({ role: 'user', content: FIRST_MESSAGE_PROMPT })
     }
     return messages
+  }
+
+  /** How many items at the start of the conversation the memory holds */
+  private rememberedCount(): number {
+    if (!this.lastRemembered) return 0
+    return this.conversation.lastIndexOf(this.lastRemembered) + 1
   }
 
   /** The tools of the call, which tell when one skips the rest of the answer */
