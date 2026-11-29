@@ -4,6 +4,7 @@ import {
   MicdropConversationItem,
   MicdropServerCommands,
   MicdropToolCall,
+  MicdropTurnMetrics,
 } from '../types'
 
 /**
@@ -26,6 +27,7 @@ export type MicdropServerMessage =
   | { type: 'ServerTurns' }
   | { type: 'UserStartSpeaking' }
   | { type: 'UserStopSpeaking' }
+  | { type: 'Metrics'; metrics: MicdropTurnMetrics }
 
 /** What the client tells the server about its turns */
 export type MicdropClientMessage =
@@ -59,6 +61,8 @@ export function encodeServerMessage(message: MicdropServerMessage): string {
       return `${MicdropServerCommands.Classification} ${JSON.stringify(message.classification)}`
     case 'SampleRate':
       return `${MicdropServerCommands.SampleRate} ${message.sampleRate}`
+    case 'Metrics':
+      return `${MicdropServerCommands.Metrics} ${JSON.stringify(message.metrics)}`
     default:
       return MicdropServerCommands[message.type]
   }
@@ -87,6 +91,8 @@ export function decodeServerMessage(
       return { type: 'ToolCall', toolCall: JSON.parse(argument) }
     case MicdropServerCommands.Classification:
       return { type: 'Classification', classification: JSON.parse(argument) }
+    case MicdropServerCommands.Metrics:
+      return { type: 'Metrics', metrics: JSON.parse(argument) }
     case MicdropServerCommands.SampleRate: {
       const sampleRate = Number(argument)
       if (!Number.isFinite(sampleRate) || sampleRate <= 0) {

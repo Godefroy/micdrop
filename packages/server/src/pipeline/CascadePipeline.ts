@@ -1,5 +1,6 @@
 import { PassThrough, Readable, Transform } from 'stream'
 import type { Agent } from '../agent'
+import type { MetricsTurn } from '../metrics/MetricsCollector'
 import type { STT } from '../stt'
 import type { TTS } from '../tts'
 import { DEFAULT_SAMPLE_RATE, MicdropConversationItem } from '../types'
@@ -39,6 +40,7 @@ export class CascadePipeline extends Pipeline {
     this.agent = options.agent ?? new PassiveAgent()
     this.answers = !!options.agent
     this.partialMessages = !!options.partialMessages
+    this.metrics.options = { voiced: !!this.tts, spontaneous: false }
 
     this.stt.on('Transcript', this.onTranscript)
     this.tts?.on('Audio', this.onAudio)
@@ -97,6 +99,7 @@ export class CascadePipeline extends Pipeline {
       return
     }
     this.log(`User transcript: "${transcript}"`)
+    this.metrics.transcript()
     this.agent.addUserMessage(transcript)
     this.emit('Transcript', transcript)
   }
@@ -109,6 +112,7 @@ export class CascadePipeline extends Pipeline {
     // Nothing generates an answer, hand the turn back to the user
     if (!this.answers) {
       this.log('No agent, skipping answer')
+      this.metrics.skip(this.metrics.turn)
       this.emit('SkipAnswer')
       return
     }
@@ -122,6 +126,7 @@ export class CascadePipeline extends Pipeline {
     }
     this.lastMessageSpeeched = lastMessage
     const round = this.cancelRound
+    const turn = this.metrics.answerStart(true, conversation.length)
 
     try {
       // LLM: Generate answer
@@ -137,10 +142,12 @@ export class CascadePipeline extends Pipeline {
       // this way) then drops the audio of the sentence still playing, so a
       // skipped answer cuts the assistant off mid-word.
       if (await hasContent(stream)) {
-        await this.say(
+        this.metrics.firstToken(turn)
+        await this.sayAnswer(
           this.partialMessages
             ? this.forwardPartialAnswer(stream, sentBefore)
-            : stream
+            : stream,
+          turn
         )
       } else if (round !== this.cancelRound) {
         // Cancelled before a word, so the message is still unanswered: the
@@ -149,15 +156,22 @@ export class CascadePipeline extends Pipeline {
           this.lastMessageSpeeched = undefined
         }
       } else {
+        this.metrics.skip(turn)
         this.emit('SkipAnswer')
       }
     } catch (error) {
+      this.metrics.skip(turn)
       this.emit('SkipAnswer')
       throw error
     }
   }
 
   protected async say(message: string | Readable) {
+    if (this.isDestroyed) return
+    await this.sayAnswer(message, this.metrics.answerStart(false))
+  }
+
+  private async sayAnswer(message: string | Readable, turn: MetricsTurn) {
     if (this.isDestroyed) return
 
     // Convert message to stream if needed
@@ -175,6 +189,7 @@ export class CascadePipeline extends Pipeline {
 
     // Run TTS
     if (this.tts) {
+      textStream = this.meter(textStream, turn)
       this.trackAnswer(textStream)
       this.tts.speak(textStream)
       return
@@ -184,6 +199,7 @@ export class CascadePipeline extends Pipeline {
     // back, since it is the first audio chunk that normally tells the client
     // it can stop waiting.
     await drain(textStream)
+    this.metrics.answerEnd(turn)
     this.emit('SkipAnswer')
   }
 
@@ -210,6 +226,30 @@ export class CascadePipeline extends Pipeline {
       },
     })
     return stream.pipe(forward)
+  }
+
+  /**
+   * Times the text on its way to the voice, and counts its characters: what
+   * the text to speech is billed for
+   */
+  private meter(stream: Readable, turn: MetricsTurn): Readable {
+    const metrics = this.metrics
+    let characters = 0
+    const meter = new Transform({
+      transform(chunk, _encoding, callback) {
+        const text = chunk.toString()
+        if (text !== '') {
+          metrics.firstToken(turn)
+          characters += text.length
+        }
+        callback(null, chunk)
+      },
+      flush(callback) {
+        metrics.answerEnd(turn, characters)
+        callback()
+      },
+    })
+    return stream.pipe(meter)
   }
 
   /** Counts the answer as under way until its text is fully written */

@@ -17,6 +17,7 @@ import {
   MicdropCallSummary,
   MicdropConversation,
   MicdropConversationItem,
+  MicdropTurnMetrics,
 } from './types'
 
 export type { MicdropClassifierOptions } from './pipeline'
@@ -39,7 +40,14 @@ const ANSWER_SETTLE = 1000 // ms
 const HANG_UP_MAX_WAIT = 30000 // ms
 
 export interface MicdropServerEvents {
+  /** The call is over, with its conversation and its metrics */
   End: [MicdropCallSummary]
+  /**
+   * A turn is over: the answer was heard, skipped or interrupted. Carries
+   * where its time went and what it consumed. `forwardMetrics()` sends it to
+   * the client as well.
+   */
+  Metrics: [MicdropTurnMetrics]
   /** A message was added to the conversation, by the agent or by the server */
   Message: [MicdropConversationItem]
   /** Audio of the user, in PCM16 mono at 16 kHz */
@@ -61,7 +69,6 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   private options: ResolvedMicdropConfig
   private isClosed = false
 
-  private startTime = Date.now()
   // When the assistant voice last went out, to tell when an answer is over
   private lastAssistantAudioAt = 0
   private isHangingUp = false
@@ -100,6 +107,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     this.pipeline.on('PartialMessage', this.sendPartialAnswer)
     this.pipeline.on('Transcript', this.onTranscript)
     this.pipeline.on('SkipAnswer', () => this.send({ type: 'SkipAnswer' }))
+    this.pipeline.metrics.on('Turn', (metrics) => this.emit('Metrics', metrics))
 
     // Setup agent, which a realtime model is too
     const agent = this.pipeline.agent
@@ -112,6 +120,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     agent.on('ToolCall', (toolCall) =>
       this.send({ type: 'ToolCall', toolCall })
     )
+    agent.on('Usage', (usage) => this.pipeline.metrics.llmUsage(usage))
 
     // Setup classifier
     if (options.classifierOptions.sendToClient) {
@@ -217,12 +226,14 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     this.isClosed = true
     // 1005 when the client stopped the call, 1001 when its page went away
     this.log('Connection closed', { code, reason })
-    const duration = Math.round((Date.now() - this.startTime) / 1000)
+    // Reports the turn still open before the call sums up
+    const metrics = this.pipeline.metrics.end()
+    const duration = Math.round(metrics.duration / 1000)
     const conversation = this.conversation
 
     this.pipeline.destroy()
 
-    this.emit('End', { conversation, duration })
+    this.emit('End', { conversation, duration, metrics })
 
     this.transport = null
     this.config = null
@@ -243,10 +254,12 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     this.log(`Received chunk (${chunk.byteLength} bytes)`)
     this.currentUserStream.write(chunk)
     this.userSpeechChunks++
+    this.pipeline.metrics.userAudio(chunk.byteLength)
     this.emit('UserAudio', chunk)
   }
 
   private onMute() {
+    this.pipeline.metrics.mute()
     this.isTurnDiscarded = true
     this.turns.reset()
     this.endUserStream()
@@ -259,6 +272,8 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
 
   private onTurnStart = () => {
     if (this.isClosed) return
+    // Measured before the cancel, which tells whether the answer was cut short
+    this.pipeline.metrics.userStart()
     if (this.turns.detectsOnServer) this.send({ type: 'UserStartSpeaking' })
     this.endUserStream()
     this.currentUserStream = new PassThrough()
@@ -270,6 +285,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   }
 
   private onTurnStop = () => {
+    this.pipeline.metrics.userStop()
     if (this.turns.detectsOnServer) this.send({ type: 'UserStopSpeaking' })
     const hasNoUserSpeech =
       !this.currentUserStream || this.userSpeechChunks === 0
@@ -312,6 +328,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     const sampleRate = this.pipeline.sampleRate
     this.log(`Send audio chunk (${audio.byteLength} bytes)`)
     this.lastAssistantAudioAt = Date.now()
+    this.pipeline.metrics.assistantAudio(audio.byteLength, sampleRate)
     this.transport.sendAudio(audio, sampleRate)
     this.emit('AssistantAudio', audio, sampleRate)
   }

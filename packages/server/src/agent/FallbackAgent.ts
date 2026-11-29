@@ -1,6 +1,10 @@
 import { PassThrough } from 'stream'
 import { Logger } from '../Logger'
-import { MicdropConversationItem, MicdropToolCall } from '../types'
+import {
+  MicdropConversationItem,
+  MicdropLlmUsage,
+  MicdropToolCall,
+} from '../types'
 import { Agent } from './Agent'
 
 export interface FallbackAgentOptions {
@@ -123,6 +127,7 @@ export class FallbackAgent extends Agent {
     agent.on('SkipAnswer', this.onSkipAnswer)
     agent.on('EndCall', this.onEndCall)
     agent.on('ToolCall', this.onToolCall)
+    agent.on('Usage', this.onUsage)
 
     // Destroy the previous agent (after moving the conversation over)
     previousAgent?.destroy()
@@ -133,6 +138,10 @@ export class FallbackAgent extends Agent {
         this.agent.logger = new Logger(this.agent.constructor.name)
       }
     }, 0)
+  }
+
+  private onUsage = (usage: MicdropLlmUsage) => {
+    this.reportUsage(usage)
   }
 
   private onMessage = (message: MicdropConversationItem) => {

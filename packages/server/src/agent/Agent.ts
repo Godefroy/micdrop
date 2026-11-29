@@ -9,6 +9,7 @@ import {
   MicdropConversationMessage,
   MicdropConversationToolCall,
   MicdropConversationToolResult,
+  MicdropLlmUsage,
   MicdropToolCall,
 } from '../types'
 import { endCallTool, ignoreNoiseTool, semanticTurnTool, Tool } from './tools'
@@ -57,6 +58,11 @@ export interface AgentEvents {
   SkipAnswer: []
   EndCall: []
   ToolCall: [MicdropToolCall]
+  /**
+   * What a request to the model consumed, once per request, from the agents
+   * whose provider reports it. The server adds it to the metrics of the turn.
+   */
+  Usage: [MicdropLlmUsage]
   // Emitted when the agent gives up generating an answer (e.g. after exhausting
   // its retries). Used by FallbackAgent to switch to the next agent.
   Failed: []
@@ -249,6 +255,15 @@ export abstract class Agent<
       this.conversation.splice(lastMessageIndex, 1)
     }
     this.emitAgentEvent('CancelLastUserMessage')
+  }
+
+  /**
+   * Reports what a request to the model consumed, for the metrics of the
+   * turn. Call it once per request, with what the provider returned: an
+   * answer that takes several requests, to run tools, reports each one.
+   */
+  protected reportUsage(usage: MicdropLlmUsage) {
+    this.emitAgentEvent('Usage', usage)
   }
 
   /** Hands the turn back to the user without answering */

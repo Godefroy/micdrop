@@ -1,3 +1,5 @@
+import type { MicdropCallMetrics } from './metrics/types'
+
 export enum MicdropClientCommands {
   StartSpeaking = 'StartSpeaking',
   StopSpeaking = 'StopSpeaking',
@@ -22,6 +24,8 @@ export enum MicdropServerCommands {
   UserStartSpeaking = 'UserStartSpeaking',
   /** The server closed the turn of the user and prepares the answer */
   UserStopSpeaking = 'UserStopSpeaking',
+  /** Latency and usage of a turn, when the server forwards them */
+  Metrics = 'Metrics',
 }
 
 /**
@@ -33,9 +37,14 @@ export const DEFAULT_SAMPLE_RATE = 16000
 // Defined with the turn taking it serves, which runs on both sides of a call
 export type { TurnDetector } from '@micdrop/vad'
 
+export type * from './metrics/types'
+
 export interface MicdropCallSummary {
   conversation: MicdropConversation
+  /** How long the call lasted, in seconds */
   duration: number
+  /** Latency and usage of the whole call */
+  metrics: MicdropCallMetrics
 }
 
 export type MicdropConversationItem =

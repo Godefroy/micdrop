@@ -3,6 +3,7 @@ import type { Readable } from 'stream'
 import type { Agent } from '../agent'
 import type { Classifier } from '../classifier'
 import { Logger } from '../Logger'
+import { MetricsCollector } from '../metrics/MetricsCollector'
 import {
   type MicdropClassifierOptions,
   TurnClassification,
@@ -50,6 +51,9 @@ export abstract class Pipeline extends EventEmitter<PipelineEvents> {
 
   /** Whether the turn that just ended can be answered now */
   abstract get isTurnReady(): boolean
+
+  /** Times the turns, which the server and the pipeline both mark */
+  readonly metrics = new MetricsCollector({ voiced: false, spontaneous: false })
 
   protected classification: TurnClassification
   protected isDestroyed = false
@@ -117,6 +121,7 @@ export abstract class Pipeline extends EventEmitter<PipelineEvents> {
     this.agent.destroy()
     this.destroyComponents()
     this.classification.destroy()
+    this.metrics.destroy()
     this.removeAllListeners()
   }
 
