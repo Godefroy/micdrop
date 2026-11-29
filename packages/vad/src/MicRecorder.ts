@@ -3,6 +3,8 @@ import { concatFloat32, floatToPcm16, resample } from './pcm'
 import { TurnDetector } from './types'
 import { AudioSource } from './types'
 import { equalVADConfig, getVAD, VADConfig } from './vad/getVAD'
+import type { Logger } from './log/Logger'
+import { ComponentLogger, type MicdropLoggerInput } from './log/resolve'
 import { VAD } from './vad/VAD'
 
 const SAMPLE_RATE = 16000
@@ -78,6 +80,8 @@ export class MicRecorder extends EventEmitter<MicRecorderEvents> {
    */
   public isEcho?: () => boolean
 
+  private componentLogger = new ComponentLogger('recorder', () => undefined)
+
   private mic: AudioSource | undefined
   private isRecording = false
   private speakingConfirmed = false
@@ -125,6 +129,24 @@ export class MicRecorder extends EventEmitter<MicRecorderEvents> {
     this.vad = getVAD(vadConfig)
   }
 
+  /**
+   * Logs what the recorder does, under the call when the client or the server
+   * runs it
+   */
+  get logger(): Logger {
+    return this.componentLogger.logger
+  }
+
+  set logger(input: MicdropLoggerInput | undefined) {
+    this.componentLogger.set(input)
+  }
+
+  /** Logs under a parent logger, the one of the client or the call */
+  attachLogger(parent: Logger) {
+    this.componentLogger.attach(parent)
+    this.vad.attachLogger(this.logger)
+  }
+
   start = async (mic: AudioSource) => {
     if (this.state.isStarted) {
       throw new Error('MicRecorder is already started')
@@ -150,7 +172,7 @@ export class MicRecorder extends EventEmitter<MicRecorderEvents> {
       })
     } catch (err) {
       this.stop()
-      console.error(err)
+      this.logger.error('Starting the microphone failed', { error: err })
     }
   }
 
@@ -175,7 +197,7 @@ export class MicRecorder extends EventEmitter<MicRecorderEvents> {
       // Stop speaking detection
       this.stopVad()
     } catch (err) {
-      console.error(err)
+      this.logger.error('Stopping the microphone failed', { error: err })
     }
 
     this.resetBuffers()
@@ -204,6 +226,7 @@ export class MicRecorder extends EventEmitter<MicRecorderEvents> {
 
     this.vadConfig = vadConfig
     this.vad = getVAD(vadConfig)
+    this.vad.attachLogger(this.logger)
 
     if (mic) {
       this.start(mic)
@@ -235,7 +258,7 @@ export class MicRecorder extends EventEmitter<MicRecorderEvents> {
       this.startStreaming()
     } else if (this.mic && this.state.isStarted) {
       this.startVad(this.mic).catch((error) => {
-        console.error('[Micdrop] Starting the VAD failed', error)
+        this.logger.error('Starting the VAD failed', { error })
       })
     }
   }
@@ -431,7 +454,7 @@ export class MicRecorder extends EventEmitter<MicRecorderEvents> {
       // goes quiet, and a muted one until it is unmuted
       if (!this.speakerPlaying && !this.paused) await vad.resume()
     } catch (error) {
-      console.error('[Micdrop] Restarting the VAD failed', error)
+      this.logger.error('Restarting the VAD failed', { error })
     } finally {
       this.isDroppingSpeech = false
     }
@@ -465,7 +488,7 @@ export class MicRecorder extends EventEmitter<MicRecorderEvents> {
         return
       }
     } catch (error) {
-      console.error('[Micdrop] Turn detection failed', error)
+      this.logger.warn('Turn detection failed, ending the turn', { error })
       this.endTurn()
       return
     }

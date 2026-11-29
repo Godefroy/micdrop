@@ -1,4 +1,6 @@
 import { EventEmitter } from 'eventemitter3'
+import type { Logger } from '../log/Logger'
+import { ComponentLogger, type MicdropLoggerInput } from '../log/resolve'
 import { AudioSource } from '../types'
 
 export interface VADEvents {
@@ -33,6 +35,22 @@ export abstract class VAD extends EventEmitter<VADEvents> {
   // beginning of a sentence reaches the server rather than being cut off.
   // A VAD that needs several samples to make up its mind has to say so here.
   public delay = 100 // ms
+
+  private componentLogger = new ComponentLogger('vad', () => this.name)
+
+  /** Logs what the VAD does, under the recorder running it */
+  get logger(): Logger {
+    return this.componentLogger.logger
+  }
+
+  set logger(input: MicdropLoggerInput | undefined) {
+    this.componentLogger.set(input)
+  }
+
+  /** Logs under a parent logger, the one of the recorder running the VAD */
+  attachLogger(parent: Logger) {
+    this.componentLogger.attach(parent)
+  }
 
   /**
    * Checks if the VAD is started

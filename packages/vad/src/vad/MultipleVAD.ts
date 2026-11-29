@@ -17,6 +17,11 @@ export class MultipleVAD extends VAD {
     this.delay = Math.max(...this.vads.map((vad) => vad.delay))
   }
 
+  attachLogger(parent: Parameters<VAD['attachLogger']>[0]) {
+    super.attachLogger(parent)
+    this.vads.forEach((vad) => vad.attachLogger(parent))
+  }
+
   get isStarted(): boolean {
     return this.vads.some((vad) => vad.isStarted)
   }

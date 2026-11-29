@@ -241,7 +241,7 @@ export class SileroVAD extends VAD {
         this.onProbability(probability)
       }
     } catch (error) {
-      console.error('[Micdrop] Silero VAD failed', error)
+      this.logger.error('Silero VAD failed', { error })
     } finally {
       this.processing = false
     }
