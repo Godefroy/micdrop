@@ -244,6 +244,7 @@ Clone the repository, run `pnpm install`, copy the example's `.env.example` to `
 | [Advanced](./examples/advanced)                      | `pnpm dev:advanced`         | React and Fastify, with every provider selectable from the browser |
 | [React Native](./examples/react-native)              | `pnpm dev:react-native`     | A voice call in an Expo app on iOS and Android                     |
 | [WebRTC](./examples/webrtc)                          | `pnpm dev:webrtc`           | The basic call, carried over WebRTC                                |
+| [Cloudflare](./examples/cloudflare)                  | `pnpm dev:cloudflare`       | The basic call on Cloudflare Workers, one Durable Object per call  |
 | [Phone](./examples/phone)                            | `pnpm dev:phone`            | A phone number answered on Twilio, Vonage, Telnyx or Plivo         |
 | [World](./examples/demo-world)                       | `pnpm dev:world`            | A 3D planet that talks and reshapes itself during the conversation |
 | [Storyteller](./examples/demo-storyteller)           | `pnpm dev:storyteller`      | A campfire story, with audio tags performed by ElevenLabs          |
