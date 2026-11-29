@@ -102,7 +102,7 @@ the model, before the connection is established.
 | `thinkingLevel`       | `string`            | `undefined`         | Reasoning level, required by `gemini-3.8-live-extended-thinking`         |
 | `autoEndCall`         | `boolean \| string` | `false`             | Ends the call when the user asks for it                                  |
 | `autoSemanticTurn`    | `boolean \| string` | `false`             | Lets the model wait silently when the user did not finish their sentence |
-| `autoIgnoreUserNoise` | `boolean \| string` | `false`             | Drops the turn when it carries no meaning                                |
+| [`autoIgnoreUserNoise`](../server/noise-filtering) | `boolean \| string` | `false`             | Drops the turn when it carries no meaning                                |
 | `connectionTimeout`   | `number`            | `5000`              | Time to open the connection, in milliseconds                             |
 | `retryDelay`          | `number`            | `1000`              | Delay before reconnecting, in milliseconds                               |
 | `maxRetry`            | `number`            | `3`                 | Reconnection attempts before giving up                                   |
