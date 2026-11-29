@@ -3,6 +3,7 @@ title: 'Retell AI Pricing in 2026: The Real Cost per Minute'
 h1: 'Retell AI pricing in 2026, the real cost per minute with add-ons included'
 summary: 'Retell AI bills $0.07 to $0.31 a minute. We add up each line, the add-ons and concurrency, then compare the bill with running the same providers yourself.'
 date: 2026-10-18
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -174,7 +175,7 @@ At 1,000, 10,000 and 100,000 minutes, the provider fees come to about $44, $440 
     Regenerate if Retell, OpenAI or ElevenLabs change the prices used in the worked example. Last data sync: 2026-10-18. */}
 ![Monthly bill for a web voice agent: $169, $1,690 and $16,972 on Retell AI at 1,000, 10,000 and 100,000 minutes, against $44, $440 and $4,400 in provider fees on your own server, hosting and engineering not included](./monthly-bill.jpg)
 
-On your own server, you run what Retell ran for you: the hosting, turn-taking and interruptions, call history, transcripts and a dashboard for whoever reviews calls, plus phone numbers if you need them. [Micdrop](/) is an open source TypeScript library for real-time voice conversations. It takes care of turn-taking and interruptions. `@micdrop/client` handles the microphone, voice activity detection and playback in the browser, while `@micdrop/server` runs the conversation in your Node server with the providers you choose. For phone calls, [`@micdrop/telephony`](/docs/transports/telephony) answers a Twilio, Vonage, Telnyx or Plivo number in the same server, and you pay that provider's per-minute rate directly. Micdrop is MIT licensed, so the library itself is free. This server runs the same model, voice and transcription as the worked example:
+On your own server, you run what Retell ran for you: the hosting, turn-taking and interruptions, call history, transcripts and a dashboard for whoever reviews calls, plus phone numbers if you need them. [Micdrop](/) is an open source TypeScript library for real-time voice conversations. It takes care of turn-taking and interruptions. `@micdrop/web` handles the microphone, voice activity detection and playback in the browser, while `@micdrop/server` runs the conversation in your Node server with the providers you choose. For phone calls, [`@micdrop/telephony`](/docs/transports/telephony) answers a Twilio, Vonage, Telnyx or Plivo number in the same server, and you pay that provider's per-minute rate directly. Micdrop is MIT licensed, so the library itself is free. This server runs the same model, voice and transcription as the worked example:
 
 ```typescript
 import { MicdropServer } from '@micdrop/server'
@@ -209,7 +210,7 @@ You can run a first call in about five minutes. Wiring Micdrop into an existing 
 
 ## When Retell AI is worth the price
 
-Retell is the better deal when the product is phone calls. Retell already sells phone numbers across North America, Europe and Asia, with calls at $0.015 a minute, and has built SIP trunking, warm transfer, IVR navigation, batch dialing and branded caller ID. Micdrop can answer the calls through Twilio, Vonage, Telnyx or Plivo, but rebuilding warm transfer, IVR navigation, batch dialing and branded caller ID on top would cost more than Retell's per-minute margin for a long time.
+Retell is the better deal when the product is phone calls. Retell already sells phone numbers across North America, Europe and Asia, with calls at $0.015 a minute, and has built SIP trunking, warm transfer, IVR navigation, batch dialing and branded caller ID. Micdrop answers the calls through Twilio, Vonage, Telnyx or Plivo, with [cold and warm transfers](/docs/transports/call-transfer) and the keypad, but rebuilding IVR navigation flows, batch dialing and branded caller ID on top would cost more than Retell's per-minute margin for a long time.
 
 Retell is also the better deal when you need compliance certifications this quarter. Retell holds SOC 2 Type 1 and Type 2, signs a GDPR data processing addendum and lets you sign a HIPAA business associate agreement online. Its compliance documentation states that Retell runs all its services outside the European Union, which matters if your data has to stay there.
 

@@ -25,14 +25,14 @@ takeaways:
   - 'Retell AI bills a call by the minute, and the model is one of those per-minute lines. Micdrop leaves you paying each provider directly, the model in tokens and the voice in characters.'
   - 'Retell includes 20 concurrent calls and sells the next one at $8 a month. On your own server, concurrency is the capacity you already provision.'
   - 'On Retell, custom logic means hosting a public WebSocket the platform dials into. On Micdrop, the agent is a class in the same process as your database connection.'
-  - 'Retell brings what a library cannot: phone numbers, a flow builder, SOC 2, a signed BAA, live call monitoring. Micdrop covers the conversation itself, in a browser, in a mobile app or on a phone line through Twilio, Vonage, Telnyx or Plivo.'
+  - 'Retell brings what a library cannot: phone numbers, a flow builder, SOC 2, a signed BAA, live call monitoring. Micdrop covers the conversation itself, in a browser, in a mobile app or on a phone line through Twilio, Vonage, Telnyx or Plivo, with transfers, the keypad, voicemail detection and OpenTelemetry traces.'
 ---
 
 [Retell AI](https://www.retellai.com) sells an AI call center. Its own headline says so, and everything in the product follows from it: agents you configure in a dashboard, calls as the unit of analytics, per-minute billing, warm transfers, IVR navigation, batch dialing. Teams building a phone operation get a lot for the money. Teams adding a voice mode to a web application end up paying a call-center meter for something that never touches a phone line.
 
-[Micdrop](/) is a library you install instead. `@micdrop/client` handles the browser and `@micdrop/server` handles Node, both MIT licensed and written in TypeScript, and together they run the speech-to-text, model and text-to-speech pipeline inside a server you already deploy. Your users talk to your application in a tab, in your mobile app or on a phone line through Twilio, Vonage, Telnyx or Plivo, the conversation runs in your process, and your bill comes from the speech and model providers you chose.
+[Micdrop](/) is a library you install instead. `@micdrop/web` handles the browser and `@micdrop/server` handles Node, both MIT licensed and written in TypeScript, and together they run the speech-to-text, model and text-to-speech pipeline inside a server you already deploy. Your users talk to your application in a tab, in your mobile app or on a phone line through Twilio, Vonage, Telnyx or Plivo, the conversation runs in your process, and your bill comes from the speech and model providers you chose.
 
-Start with what your product is. If it runs a phone operation, with transfers, batch dialing and call analytics, Retell is the better fit. If voice is a screen in a web app you already operate, or a phone line answered by the server you already run, the per-minute meter is buying you infrastructure you have.
+Start with what your product is. If it runs a phone operation, with batch dialing, live call monitoring and call analytics, Retell is the better fit. If voice is a screen in a web app you already operate, or a phone line answered by the server you already run, the per-minute meter is buying you infrastructure you have.
 
 ![Screenshot of the Retell AI homepage, a hosted platform for building AI phone agents](./retell-ai.png)
 
@@ -111,7 +111,7 @@ That changes how the bill is built as much as how big it is. The model bills tok
 
 ### One TypeScript codebase from the microphone to the model
 
-`@micdrop/client` runs in the browser and handles the microphone, the speaker, voice activity detection and the connection. `@micdrop/server` runs in your Node process and orchestrates the agent, the speech-to-text and the text-to-speech. Both are TypeScript, and they share types across the wire. `@micdrop/react` adds hooks for the states your UI needs to render.
+`@micdrop/web` runs in the browser and handles the microphone, the speaker, voice activity detection and the connection. `@micdrop/server` runs in your Node process and orchestrates the agent, the speech-to-text and the text-to-speech. Both are TypeScript, and they share types across the wire. `@micdrop/react` adds hooks for the states your UI needs to render.
 
 ```typescript
 import { MicdropServer } from '@micdrop/server'
@@ -142,7 +142,7 @@ That WebSocket server sits in the same application as your authentication, your 
 
 ### Any provider you want, including a fully European stack
 
-[Provider integrations](/docs/providers) ship for OpenAI, Google Gemini, Mistral, ElevenLabs, Cartesia, Gladia, Gradium and the Vercel AI SDK, and moving from one to another is changing a constructor. A call can also run on one [speech-to-speech model](/docs/realtime), OpenAI Realtime or Gemini Live, in place of separate speech-to-text, model and text-to-speech providers. The browser code stays the same either way. Running Mistral for the model, Gladia for the transcription and Gradium for the voice keeps the conversation inside the EU, with no change to the orchestration code, and the [sovereign stack guide](/docs/providers/sovereign-voice-ai) walks through it. Micdrop makes a European architecture possible, and the compliance of your deployment stays yours and your providers'.
+[Provider integrations](/docs/providers) ship as 23 packages: speech to text from Deepgram, AssemblyAI, Speechmatics, Gladia, OpenAI and others, voices from ElevenLabs, Cartesia, Inworld, Deepgram and others, models from OpenAI, Gemini, Mistral or any model of the Vercel AI SDK, agents built with Mastra or the OpenAI Agents SDK, and local models that need no API key. Moving from one to another is changing a constructor. A call can also run on one [speech-to-speech model](/docs/realtime), OpenAI Realtime, Gemini Live or Grok Voice, in place of separate speech-to-text, model and text-to-speech providers. The browser code stays the same either way. Running Mistral for the model, Gladia for the transcription and Gradium for the voice keeps the conversation inside the EU, with no change to the orchestration code, and the [sovereign stack guide](/docs/providers/sovereign-voice-ai) walks through it. Micdrop makes a European architecture possible, and the compliance of your deployment stays yours and your providers'.
 
 `@micdrop/server` handles outages too. `FallbackTTS` takes a list of factories and walks down it when a provider stops answering:
 
@@ -174,9 +174,15 @@ The pending text is buffered and replayed on the second provider, so the user he
 
 ### The real-time plumbing is already written
 
-Micdrop comes with the details that separate a voice demo from a feature you can ship. [Voice activity detection](/docs/client/vad) runs in the browser, so audio travels only while someone is speaking, which is what makes a WebSocket enough for a one-to-one call. It accepts `'volume'`, `'silero'`, your own implementation, or several combined when you want to tune latency against false positives. [Semantic turn detection](/docs/server/semantic-turn-detection) asks the model whether the sentence is finished instead of counting milliseconds of silence, so the assistant stops interrupting people mid-thought. [Noise filtering](/docs/server/noise-filtering) drops the "uh" and the throat clearing before they trigger a model call. When a network calls for it, [`@micdrop/webrtc`](/docs/transports/webrtc) carries the same call over WebRTC, and your Node server answers the offer itself, with no media server to run. On a phone call, the server finds the turns on its own with [server-side voice activity detection](/docs/server/vad). [Conversation resume](/docs/server/resume-conversation) rehydrates the agent after a dropped socket, and `MicdropRecorder` hands you raw PCM buffers tied to each message when you want to keep the audio.
+Micdrop comes with the details that separate a voice demo from a feature you can ship. [Voice activity detection](/docs/client/vad) runs in the browser, so audio travels only while someone is speaking, which is what makes a WebSocket enough for a one-to-one call. It accepts `'volume'`, `'silero'`, your own implementation, or several combined when you want to tune latency against false positives. [Semantic turn detection](/docs/server/semantic-turn-detection) asks the model whether the sentence is finished instead of counting milliseconds of silence, so the assistant stops interrupting people mid-thought. [Noise filtering](/docs/server/noise-filtering) drops the "uh" and the throat clearing before they trigger a model call, and on a phone line [RNNoise](/docs/server/audio-filters) removes the street or the car behind the caller before the speech to text hears it. When a network calls for it, [`@micdrop/webrtc`](/docs/transports/webrtc) carries the same call over WebRTC, and your Node server answers the offer itself, with no media server to run. On a phone call, the server finds the turns on its own with [server-side voice activity detection](/docs/server/vad). [Conversation resume](/docs/server/resume-conversation) rehydrates the agent after a dropped socket, and `MicdropRecorder` hands you raw PCM buffers tied to each message when you want to keep the audio.
 
 In the UI, [React hooks](/docs/client/react-hooks) expose the client state, conversation and errors included, through `useMicdropState`, plus live microphone and speaker levels through `useMicVolume` and `useSpeakerVolume`, so a waveform reacting to the user's voice is a few lines. Tool calls reach the client too, arriving as entries in the conversation history, so showing what the assistant is doing or asking the user to confirm it is a rendering job.
+
+### Phone features, testing and traces in your own stack
+
+On a phone line, the agent can [transfer the caller to a person](/blog/ai-phone-call-transfer-nodejs), at once or after briefing them with a summary, through Twilio, Vonage or Telnyx, and cold through Plivo. It reads the [keypad](/docs/transports/phone-keypad) and presses keys in a phone menu, [places calls](/docs/transports/outbound-calls) that detect an answering machine and leave a message, and checks in when the caller goes quiet. `@micdrop/telephony` also checks the signatures of the webhooks of each provider.
+
+Retell's simulation tests and call analytics have counterparts you run yourself. [`@micdrop/testing`](/docs/server/testing) runs your real agent config in your test runner, with turns written as text, simulated callers played by a model and graded by a judge, or WAV files played through your real speech to text, as [testing a voice agent with simulated callers](/blog/testing-voice-agent-simulated-callers) shows. Every turn reports its [latency and usage](/docs/server/metrics), and [`@micdrop/otel`](/docs/server/opentelemetry) sends each call as a trace to Langfuse, Grafana or any OTLP backend. How a call survives a hanging provider or a tool that throws is written down as [public scenario tests](/docs/server/reliability). A live monitoring screen and sentiment scoring stay yours to build on top.
 
 Products already run on Micdrop. [Raconte.ai](https://raconte.ai) conducts voice interviews and is built by Micdrop's maintainer. [Cibli](https://cibli.fr), a recruitment platform where candidates answer out loud, is built by a separate team. Both ship the browser and server packages together.
 
@@ -194,11 +200,11 @@ These prices come from Retell's pricing page as read on November 19, 2026. Voice
 | **How the model is billed** | Per minute of call, from $0.0016 to $0.32, up to $0.64 on the fast tier | Per token, by your provider |
 | **Platform fee** | $0.055 / min of voice infrastructure | None |
 | **Concurrency** | 20 included, then $8 / line / month, or burst at +$0.10 / min | Your server capacity |
-| **Browser SDK** | `retell-client-js-sdk`, transcript and raw audio events | `@micdrop/client`, plus React hooks |
+| **Browser SDK** | `retell-client-js-sdk`, transcript and raw audio events | `@micdrop/web`, plus React hooks |
 | **Turn-taking and interruptions** | Platform behaviour, tuned in agent settings | Code you read, configure and replace |
-| **Phone numbers, SIP / PSTN** | Yes, with warm transfer, IVR and DTMF | Calls through Twilio, Vonage, Telnyx or Plivo, with DTMF and the number bought from them. No SIP stack or transfer helper |
-| **Testing and monitoring** | Simulation tests, A/B tests, live monitoring, AI QA | Your test suite, plus `MockAgent` |
-| **Dashboard, transcripts, analytics** | Included, with sentiment and success scoring | Events and hooks, you build the UI |
+| **Phone numbers, SIP / PSTN** | Yes, with warm transfer, IVR and DTMF | Calls through Twilio, Vonage, Telnyx or Plivo, with the number bought from them: cold and warm transfers, keypad in and out, outbound calls with voicemail detection. No SIP stack and no batch dialing |
+| **Testing and monitoring** | Simulation tests, A/B tests, live monitoring, AI QA | `@micdrop/testing` in your test runner: text simulations, simulated callers with judges, audio simulations. No live monitoring |
+| **Dashboard, transcripts, analytics** | Included, with sentiment and success scoring | Per turn metrics, OpenTelemetry traces, a devtools panel. You build the dashboard |
 | **Compliance** | SOC 2 Type 1 and 2, GDPR DPA, self-serve HIPAA BAA | Determined by your hosting and providers |
 | **EU hosting** | Outside the EU, per Retell's compliance docs | Wherever you deploy |
 | **Data retention** | 1 day to 2 years per agent | Whatever your database does |
@@ -216,7 +222,7 @@ Which one is cheaper depends on volume and on what you count. At low volume the 
 
 ## Who should choose which
 
-**Choose Retell AI** when your product is a phone operation. Number provisioning, SIP integration into a contact centre, warm transfer, IVR navigation, batch dialing and call analytics are the whole platform, and rebuilding them is a company's worth of work. Choose it when you need SOC 2 or a signed BAA this quarter rather than in two, when someone outside the engineering team has to change a prompt or a flow, when simulation tests and live call monitoring are how your team ships changes, or when the people operating the voice feature work outside your Node stack.
+**Choose Retell AI** when your product is a phone operation. Number provisioning, SIP integration into a contact centre, batch dialing, live call monitoring and call analytics are the whole platform, and rebuilding them is a company's worth of work. Choose it when you need SOC 2 or a signed BAA this quarter rather than in two, when someone outside the engineering team has to change a prompt or a flow, when simulation tests and live call monitoring are how your team ships changes, or when the people operating the voice feature work outside your Node stack.
 
 **Choose Micdrop** when voice is a feature of a web application you already deploy. The signals are clearest when your backend is TypeScript, when the agent needs your database and your session context on every turn, when per-minute fees scale badly against your unit economics, when concurrency is driven by your users rather than by a campaign, when your data map cannot easily absorb a US hop, or when you want to read the code that decides when the user stopped talking. A phone line fits the same server: Micdrop answers calls from Twilio, Vonage, Telnyx or Plivo in the process that serves your web app, as the [Twilio phone agent tutorial](/blog/ai-phone-agent-twilio-node) shows step by step.
 
@@ -230,7 +236,7 @@ Plenty of teams should use neither. If you have committed to one model vendor an
 
 The [Getting Started guide](/docs/getting-started) gets a browser talking to a Node server in about five minutes: install the two packages, give `MicdropServer` an agent, a speech-to-text provider and a voice, and open a WebSocket. The only accounts you create are at the providers.
 
-Wiring that into a real application, with your authentication, your session and your own UI around it, is an afternoon's work rather than a sprint. Transcript storage, call history for your support team, sentiment or success scoring and alerting when a provider degrades take longer, and they are yours to write, on top of a database and a logger you probably already run.
+Wiring that into a real application, with your authentication, your session and your own UI around it, is an afternoon's work rather than a sprint. Transcript storage, call history for your support team and sentiment or success scoring take longer, and they are yours to write, on top of a database you probably already run. Alerting starts from the [logger](/docs/server/logging), which plugs into the one your app uses, and from the traces your OTLP backend already receives.
 
 ### Coming from Retell AI
 
@@ -240,9 +246,9 @@ A single-prompt agent moves over almost unchanged, into the `systemPrompt` of th
 
 Each Retell function becomes a function registered on the agent with a Zod schema, and the body usually gets shorter, because it now runs where your database connection already lives. If you built a custom LLM WebSocket server, that logic collapses into the agent itself and the public endpoint disappears, along with the metadata you were threading through the platform to know who was calling.
 
-In the browser, `@micdrop/client` replaces `retell-client-js-sdk`, and `Micdrop.start({ url })` replaces the access-token exchange, pointing at your own server rather than at an agent on the platform. Both SDKs report the same events: call start and end, speech boundaries, transcript updates. The UI you already built maps across with renamed handlers.
+In the browser, `@micdrop/web` replaces `retell-client-js-sdk`, and `Micdrop.start({ url })` replaces the access-token exchange, pointing at your own server rather than at an agent on the platform. Both SDKs report the same events: call start and end, speech boundaries, transcript updates. The UI you already built maps across with renamed handlers.
 
-A phone agent can move too, through [`@micdrop/telephony`](/docs/transports/telephony) and a number you buy from Twilio, Vonage, Telnyx or Plivo. That holds when it relies on none of the Retell features Micdrop leaves to you, such as warm transfer, batch calling or call analytics. A product that depends on them keeps Retell for the calls and moves the in-app conversation. Run the two in parallel behind a feature flag, and keep the Retell agent live until the traffic has moved.
+A phone agent can move too, through [`@micdrop/telephony`](/docs/transports/telephony) and a number you buy from Twilio, Vonage, Telnyx or Plivo. Warm and cold transfers, the keypad and voicemail detection come along, with [`transferCallTool()`](/docs/transports/call-transfer) and the other telephony helpers. That holds when it relies on none of the Retell features Micdrop leaves to you, such as batch calling, IVR flows built in the dashboard or call analytics. A product that depends on them keeps Retell for the calls and moves the in-app conversation. Run the two in parallel behind a feature flag, and keep the Retell agent live until the traffic has moved.
 
 ## Frequently asked questions
 
@@ -266,7 +272,7 @@ A phone agent can move too, through [`@micdrop/telephony`](/docs/transports/tele
     Pick by which unknown is bigger. If you are still unsure the voice feature will hold up with real users, Retell's playground answers that in a weekend, before you commit to any architecture. If the feature is a screen inside a web application and your backend already runs Node, starting on a library saves you a migration you can already see coming. Either way you can change your mind later. Rebuilding the pipeline takes hours, and what you throw away is the dashboard or the logging you built on top of it.
   </FaqItem>
   <FaqItem question="Does Micdrop support phone calls?">
-    Yes. [`@micdrop/telephony`](/docs/transports/telephony) answers calls from Twilio, Vonage, Telnyx and Plivo inside your Node server. The provider streams the call audio to a WebSocket of your server, and Micdrop handles the audio format, interruptions, the hang up and the keys the caller presses. You buy the number from the provider, configure its webhook and pay its per-minute rate. Retell still brings what Micdrop leaves to you: number provisioning, SIP, warm transfer, batch calling, a dashboard, call analytics and compliance certifications.
+    Yes. [`@micdrop/telephony`](/docs/transports/telephony) answers calls from Twilio, Vonage, Telnyx and Plivo inside your Node server. The provider streams the call audio to a WebSocket of your server, and Micdrop handles the audio format, interruptions, the hang up, the keys the caller presses, [cold and warm transfers](/docs/transports/call-transfer) and [outbound calls](/docs/transports/outbound-calls) that detect voicemail. You buy the number from the provider, configure its webhook and pay its per-minute rate. Retell still brings what Micdrop leaves to you: number provisioning, SIP, batch calling, a dashboard, call analytics and compliance certifications.
   </FaqItem>
   <FaqItem question="Is Retell AI a good product?">
     It scores well on the usual measures, with a G2 rating and SOC 2 coverage that are strong for the category. Motorola, Lenovo and Grab also put their names on it. The recurring criticisms in the G2 reviews are the learning curve, pricing that is hard to forecast because it is assembled from many per-minute components, integrations that take effort to set up, slow support, and weaker voices for languages other than English. It stays a good choice for a phone operation.
@@ -275,6 +281,6 @@ A phone agent can move too, through [`@micdrop/telephony`](/docs/transports/tele
 
 ---
 
-Retell and Micdrop are good at different jobs. Retell runs the conversation for you, answers phone numbers, carries SOC 2 and a signed BAA, and hands you a dashboard, a flow builder and call analytics on day one. If your product is a phone operation with transfers, campaigns and call analytics, or you need those certifications this quarter, pay the per-minute rate and ship.
+Retell and Micdrop are good at different jobs. Retell runs the conversation for you, answers phone numbers, carries SOC 2 and a signed BAA, and hands you a dashboard, a flow builder and call analytics on day one. If your product is a phone operation built on campaigns, live monitoring and call analytics, or you need those certifications this quarter, pay the per-minute rate and ship.
 
 [Micdrop](/) fits the other case, a voice mode inside a product you already run, in the browser, in a mobile app or on a phone line. The conversation runs in your own Node server, next to the session and the database it needs, and you pay your providers directly with nothing metered on top. The first working call takes about five minutes with the [Getting Started guide](/docs/getting-started).

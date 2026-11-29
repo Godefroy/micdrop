@@ -13,7 +13,7 @@ order: 38.7
 - a **simulated caller**, a persona played by a model or by a script, which talks to your agent until one of them hangs up, then assertions and judges decide whether the call went well
 - an **audio simulation**, which plays WAV files in real time through your real speech to text, VAD and turn detector, to check turn taking and interruptions
 
-The assertions throw a standard `AssertionError`, so the package works in any test runner.
+The assertions throw a standard `AssertionError`, so the package works in any test runner. The [testing tutorial](/blog/testing-voice-agent-simulated-callers) builds a full suite for a support agent, CI included.
 
 ```bash
 npm install --save-dev @micdrop/testing

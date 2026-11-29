@@ -25,12 +25,12 @@ takeaways:
   - 'Vapi runs the conversation on its own infrastructure and charges $0.05 a minute for it, before any speech or model bill. Micdrop runs the same loop inside your Node process and charges nothing.'
   - 'On Vapi, custom logic means exposing an OpenAI-shaped endpoint that the platform calls back. On Micdrop, the agent is a class in your own codebase, which you can read, subclass and debug.'
   - 'Vapi keeps the things a library cannot give you: phone numbers it provisions, a dashboard, SOC 2 and PCI DSS, a 99.9% SLA. Micdrop replaces none of that.'
-  - 'Micdrop is the right pick when voice is a feature of an application you already deploy, phone calls through Twilio, Vonage, Telnyx or Plivo included. Vapi is the better pick when your product is a phone operation that needs transfers, campaigns and a dashboard.'
+  - 'Micdrop is the right pick when voice is a feature of an application you already deploy, phone calls through Twilio, Vonage, Telnyx or Plivo included, with transfers, the keypad and voicemail detection. Vapi is the better pick when your product is a phone operation that needs campaigns, SIP into a contact centre and a dashboard for non engineers.'
 ---
 
 [Vapi](https://vapi.ai) is a hosted platform for building voice AI agents. You configure an assistant, pick a speech-to-text provider, a model and a voice, and Vapi runs the conversation on its own infrastructure, charging $0.05 a minute on top of what those providers bill you. In exchange you get phone numbers, a dashboard, compliance certifications and an SLA. For plenty of products that trade is obviously worth it.
 
-[Micdrop](/) is a library you install instead. `@micdrop/client` handles the browser and `@micdrop/server` handles Node, both MIT licensed and written in TypeScript, and together they run the same speech-to-text, model and text-to-speech loop inside a server you already deploy. With `@micdrop/telephony`, the same server also answers phone calls through Twilio, Vonage, Telnyx or Plivo. No platform sits in the middle, so there is no per-minute fee, and equally no dashboard, no phone number provisioning and nobody to call at 3am.
+[Micdrop](/) is a library you install instead. `@micdrop/web` handles the browser and `@micdrop/server` handles Node, both MIT licensed and written in TypeScript, and together they run the same speech-to-text, model and text-to-speech loop inside a server you already deploy. With `@micdrop/telephony`, the same server also answers phone calls through Twilio, Vonage, Telnyx or Plivo. No platform sits in the middle, so there is no per-minute fee, and equally no dashboard, no phone number provisioning and nobody to call at 3am.
 
 Whether the conversation runs on Vapi's servers or in yours drives everything else: what you can debug, what you pay per minute, where the audio is stored, and whether you get a dashboard or build one. Neither answer suits every product, and each difference comes with the case it favours.
 
@@ -72,7 +72,7 @@ Latency has the same problem. Vapi reports around 790ms end to end, and on the d
 
 ### One language from the microphone to the model
 
-`@micdrop/client` runs in the browser and handles the microphone, the speaker, voice activity detection and the connection. `@micdrop/server` runs in your Node process and orchestrates the agent, the speech-to-text and the text-to-speech. Both are TypeScript, and they share types across the wire. `@micdrop/react` adds hooks for the states your UI needs to render.
+`@micdrop/web` runs in the browser and handles the microphone, the speaker, voice activity detection and the connection. `@micdrop/server` runs in your Node process and orchestrates the agent, the speech-to-text and the text-to-speech. Both are TypeScript, and they share types across the wire. `@micdrop/react` adds hooks for the states your UI needs to render.
 
 One language means one toolchain. The same linter, test runner, CI and deploy cover the voice pipeline and the rest of the app, and the shape the server sends is the shape the browser expects, checked at build time rather than in a call. Most voice AI libraries are written in Python, so a TypeScript team absorbs one as a second service to run, and we made that the [whole comparison against Pipecat](/blog/alternative-to-pipecat).
 
@@ -111,7 +111,7 @@ So a voice feature costs you what those three providers charge, plus the server 
 
 ### Any provider, with a backup when it fails
 
-[Provider integrations](/docs/providers) ship for OpenAI, Google Gemini, Mistral, ElevenLabs, Cartesia, Gladia, Gradium and the Vercel AI SDK, and moving from one to another is changing a constructor. A call can also run on one [speech-to-speech model](/docs/realtime), OpenAI Realtime or Gemini Live, in place of separate speech-to-text, model and text-to-speech providers. The browser code stays the same either way.
+[Provider integrations](/docs/providers) ship as 23 packages: speech to text from Deepgram, AssemblyAI, Speechmatics, Gladia, OpenAI and others, voices from ElevenLabs, Cartesia, Inworld, Deepgram and others, models from OpenAI, Gemini, Mistral or any model of the Vercel AI SDK, agents built with Mastra or the OpenAI Agents SDK, and local models that need no API key. Moving from one to another is changing a constructor. A call can also run on one [speech-to-speech model](/docs/realtime), OpenAI Realtime, Gemini Live or Grok Voice, in place of separate speech-to-text, model and text-to-speech providers. The browser code stays the same either way.
 
 Outages are handled in the same place. `FallbackTTS` takes a list of factories and walks down it when a provider stops answering:
 
@@ -147,7 +147,7 @@ Micdrop is open at two levels, the interface you render and the classes undernea
 
 The interface is entirely yours, since there is no widget and nothing to restyle. [React hooks](/docs/client/react-hooks) expose the state locally, conversation and errors included, through `useMicdropState`, plus live microphone and speaker levels through `useMicVolume` and `useSpeakerVolume`, so a waveform reacting to the user's voice is a few lines rather than a feature request. Voice activity detection is open in the same way, taking `'volume'`, `'silero'`, your own implementation passed as an instance, or several combined in an array when you want to tune latency against false positives. Tool calls reach the client too, arriving as entries in the conversation history, so showing what the assistant is doing or asking the user to confirm it is a rendering job rather than an integration.
 
-Underneath, `Agent`, `STT` and `TTS` are abstract classes on an event emitter. Bring your own provider by implementing the interface, or subclass a provided one to override the method you disagree with and keep the others. `MicdropServer` emits the raw user and assistant audio as it flows, the agent emits every message, tool call and end-of-call decision, and `MockAgent` runs the whole pipeline in your test suite without spending anything at a provider. When none of that goes far enough, the licence is MIT and the code is yours to fork.
+Underneath, `Agent`, `STT` and `TTS` are abstract classes on an event emitter. Bring your own provider by implementing the interface, or subclass a provided one to override the method you disagree with and keep the others. `MicdropServer` emits the raw user and assistant audio as it flows, the agent emits every message, tool call and end-of-call decision, and [`@micdrop/testing`](/docs/server/testing) runs your real agent config in your test suite: turns written as text, simulated callers played by a model and graded by a judge, or WAV files played through your real speech to text and turn detection. [Testing a voice agent with simulated callers](/blog/testing-voice-agent-simulated-callers) walks through it. When none of that goes far enough, the licence is MIT and the code is yours to fork.
 
 ### A fully European stack is a configuration change
 
@@ -155,7 +155,13 @@ Running Mistral for the model, Gladia for the transcription and Gradium for the 
 
 ### The real-time plumbing is already written
 
-Micdrop comes with the details that separate a voice demo from a feature you can ship. [Voice activity detection](/docs/client/vad) runs in the browser, so audio travels only while someone is speaking, which is what makes a WebSocket enough for a one-to-one call. [Semantic turn detection](/docs/server/semantic-turn-detection) asks the model whether the sentence is finished instead of counting milliseconds of silence, so the assistant stops interrupting people mid-thought. Noise filtering drops the "uh" and the throat clearing before they trigger a model call. When a network calls for it, [`@micdrop/webrtc`](/docs/transports/webrtc) carries the same call over WebRTC, and your Node server answers the offer itself, with no media server to run. On a phone call, the server finds the turns on its own with [server-side voice activity detection](/docs/server/vad). [Conversation resume](/docs/server/resume-conversation) rehydrates the agent after a dropped socket, and `MicdropRecorder` hands you raw PCM buffers tied to each message when you want to keep the audio.
+Micdrop comes with the details that separate a voice demo from a feature you can ship. [Voice activity detection](/docs/client/vad) runs in the browser, so audio travels only while someone is speaking, which is what makes a WebSocket enough for a one-to-one call. [Semantic turn detection](/docs/server/semantic-turn-detection) asks the model whether the sentence is finished instead of counting milliseconds of silence, so the assistant stops interrupting people mid-thought. Noise filtering drops the "uh" and the throat clearing before they trigger a model call, and on a phone line [RNNoise](/docs/server/audio-filters) removes the street or the car behind the caller before the speech to text hears it. When a network calls for it, [`@micdrop/webrtc`](/docs/transports/webrtc) carries the same call over WebRTC, and your Node server answers the offer itself, with no media server to run. On a phone call, the server finds the turns on its own with [server-side voice activity detection](/docs/server/vad). [Conversation resume](/docs/server/resume-conversation) rehydrates the agent after a dropped socket, and `MicdropRecorder` hands you raw PCM buffers tied to each message when you want to keep the audio.
+
+### You can see inside every turn
+
+The timings Vapi reports from outside the pipeline, Micdrop measures from inside it. Every turn emits [metrics](/docs/server/metrics): how long the speech to text, the model and the voice each took, the tokens, the characters and the audio seconds it consumed. [`@micdrop/otel`](/docs/server/opentelemetry) sends each call as an OpenTelemetry trace to Langfuse, Jaeger, Grafana or any OTLP backend, with a span per turn and per step, and the [devtools panel](/docs/client/devtools) draws the same waterfall in your page during development. The two second turn then shows which step spent the time. [Tracing a voice agent with OpenTelemetry](/blog/opentelemetry-voice-agent-nodejs) sets it up end to end.
+
+How a call behaves when a provider hangs, a tool throws or the user hangs up mid answer is written down too, as [public scenario tests](/docs/server/reliability) that run on every change, with a load test of 1,000 concurrent calls at about 7 KB of heap each.
 
 Products already run on this. [Raconte.ai](https://raconte.ai) conducts voice interviews and is built by Micdrop's maintainer, which is worth saying out loud when it is cited as proof. [Cibli](https://cibli.fr), a recruitment platform where candidates answer out loud, is built by a separate team. Both ship the browser and server packages together.
 
@@ -167,11 +173,11 @@ Vapi last released that SDK in July 2025. Its README still asks you to switch of
 
 Micdrop's [React Native client](/docs/react-native) runs on the New Architecture and streams to the `MicdropServer` in your own Node process, the one your web app already talks to. Voice activity detection runs on the device, so audio leaves the phone only while the user speaks. The call code is the browser code with a different import. Vapi's and Micdrop's React Native SDKs both need native code, so both run from an Expo development build rather than from Expo Go.
 
-The choice on mobile is the same as on the web: where the conversation runs, and who bills the minute. Vapi charges its $0.05 a minute on a call from a mobile app just as on a call from a browser. That fee still pays for the dashboard, the call logs and the SLA, which Micdrop leaves to you on mobile as on the web.
+The choice on mobile is the same as on the web: where the conversation runs, and who bills the minute. Vapi charges its $0.05 a minute on a call from a mobile app just as on a call from a browser. That fee still pays for the dashboard, the call history and the SLA, which Micdrop leaves to you on mobile as on the web.
 
 ## Head to head
 
-These are Vapi's prices on November 15, 2026. Voice AI pricing moves fast, so check its pricing page before you commit a budget.
+These are Vapi's prices on November 15, 2026, and its features as its documentation listed them on November 29, 2026. Voice AI pricing moves fast, so check its pricing page before you commit a budget.
 
 | | Vapi | Micdrop |
 |---|---|---|
@@ -185,7 +191,9 @@ These are Vapi's prices on November 15, 2026. Voice AI pricing moves fast, so ch
 | **Platform fee** | $0.05 / min hosting fee, plus a Success Package from $29 / mo for support and concurrency | None |
 | **Provider fallback** | Voice, transcriber and model fallback plans | `FallbackTTS`, `FallbackSTT`, agent fallback |
 | **Phone numbers, SIP / PSTN** | Yes, US and Canada mainly | Calls through Twilio, Vonage, Telnyx or Plivo, with the number bought from them. No SIP stack of its own |
-| **Dashboard, transcripts, logs** | Included | Events and hooks, you build the UI |
+| **Phone features** | Transfers, keypad in and out, voicemail detection, outbound campaigns | Cold and warm transfers, keypad in and out, outbound calls with voicemail detection, idle timeout. No campaigns |
+| **Dashboard, transcripts, logs** | Included | Per turn metrics, OpenTelemetry traces and a devtools panel. The dashboard is yours to build |
+| **Testing** | [Simulations](https://docs.vapi.ai/observability/simulations-overview) in chat or voice, and Evals, set up in the dashboard | `@micdrop/testing` in your own test runner |
 | **Compliance** | SOC 2, GDPR, PCI DSS, HIPAA at $2,000 / mo | Determined by your hosting and providers |
 | **SLA and status page** | 99% on Pro, 99.9% on Premier | You operate it |
 | **Data retention** | 14 days without a package, zero retention with every Success Package from $29 / mo | Whatever your database does |
@@ -203,7 +211,7 @@ Which one is cheaper depends on volume and on what you count. At low volume the 
 
 ## Who should choose which
 
-**Choose Vapi** when your product is a phone operation. Number provisioning, outbound campaigns, SIP integration into a contact centre, call transfer, voicemail detection and a carrier relationship are the whole platform, and rebuilding them is a company's worth of work. Choose it when you need SOC 2 or PCI DSS today rather than in two quarters, when an SLA has to appear in a customer contract, when non-engineers need a dashboard to change a prompt, or when the team that will operate the voice feature does not run Node in production.
+**Choose Vapi** when your product is a phone operation. Number provisioning, outbound campaigns, SIP integration into a contact centre and a carrier relationship are the whole platform, and rebuilding them is a company's worth of work. Micdrop covers the call itself, [transfers to a person](/blog/ai-phone-call-transfer-nodejs) and voicemail detection included, and leaves the campaign tooling around it to you. Choose it when you need SOC 2 or PCI DSS today rather than in two quarters, when an SLA has to appear in a customer contract, when non-engineers need a dashboard to change a prompt, or when the team that will operate the voice feature does not run Node in production.
 
 **Choose Micdrop** when voice is a feature of a web application you already deploy. The signals are clearest when your backend is TypeScript, when the agent needs your database and your session context on every turn, when per-minute fees scale badly against your unit economics, when your data map cannot easily absorb a US orchestration hop, or when you want to read the code that decides when the user stopped talking. A phone line fits the same server: Micdrop answers calls from Twilio, Vonage, Telnyx or Plivo in the process that serves your web app.
 
@@ -217,15 +225,15 @@ Plenty of teams should use neither. If you have committed to one model vendor an
 
 The [Getting Started guide](/docs/getting-started) gets a browser talking to a Node server in about five minutes: install the two packages, give `MicdropServer` an agent, a speech-to-text provider and a voice, and open a WebSocket. The only accounts you create are at the providers.
 
-Wiring that into a real application, with your authentication, your session and your own UI around it, is an afternoon's work rather than a sprint. Storing transcripts, showing call history to your team and alerting when a provider degrades are yours to write, on top of a database and a logger you probably already run. [Message persistence](/docs/server/save-messages) and the recording hooks surface the events, and the interface on top of them is yours.
+Wiring that into a real application, with your authentication, your session and your own UI around it, is an afternoon's work rather than a sprint. Storing transcripts and showing call history to your team are yours to write, on top of a database you probably already run. [Message persistence](/docs/server/save-messages) and the recording hooks surface the events, and the interface on top of them is yours. For alerting, the [logger](/docs/server/logging) plugs into the one your app uses, and the OpenTelemetry traces land in the backend you already watch.
 
 ### Coming from Vapi
 
-There is no import tool, so you rebuild the assistant by hand. That is less work than it sounds, because most of what you built is prompt text and business logic that carries straight across.
+There is no import tool, so you rebuild the assistant by hand. That is less work than it sounds, because most of what you built is prompt text and business logic that carries straight across. The [Vapi migration guide](/docs/migrate-from-vapi) maps each Vapi concept to its Micdrop counterpart, and `npm create micdrop -- --template phone` starts from a [phone agent](/docs/templates) with the end call tool, transfers and recording already wired.
 
 Your system prompt moves over unchanged, into the `systemPrompt` of the agent. Micdrop integrates with many of the same speech and model vendors, so a stack on OpenAI, Gemini, Mistral, ElevenLabs, Cartesia or Gladia transfers as is and the same voice ID keeps working. The tools are the real work: each Vapi function becomes a function registered on the agent with a Zod schema, and the body usually gets shorter, because it now runs where your database connection already lives instead of behind an HTTP round trip. If you built a custom LLM server, that logic collapses into the agent itself and the endpoint disappears.
 
-On the browser side, `@micdrop/client` replaces `@vapi-ai/web`, and `Micdrop.start({ url })` replaces `vapi.start(assistantId)`, pointing at your own server rather than at an assistant on the platform. Both SDKs surface the same conversational moments (call start and end, speech boundaries, transcript messages), so the UI you already built maps across with renamed handlers rather than a rewrite. In a React Native app, `@micdrop/react-native` replaces `@vapi-ai/react-native` the same way.
+On the browser side, `@micdrop/web` replaces `@vapi-ai/web`, and `Micdrop.start({ url })` replaces `vapi.start(assistantId)`, pointing at your own server rather than at an assistant on the platform. Both SDKs surface the same conversational moments (call start and end, speech boundaries, transcript messages), so the UI you already built maps across with renamed handlers rather than a rewrite. In a React Native app, `@micdrop/react-native` replaces `@vapi-ai/react-native` the same way.
 
 Rebuilding the pipeline itself takes hours. Rebuilding the dashboard and the call history takes longer, since they stop being included the day you leave. Run both stacks in parallel behind a feature flag, and keep the Vapi assistant answering until the traffic has moved.
 
@@ -251,15 +259,15 @@ Rebuilding the pipeline itself takes hours. Rebuilding the dashboard and the cal
     It depends on which unknown is bigger. If you are still unsure the voice feature will hold up with real users, Vapi's free credits answer that in a weekend, before you commit to any architecture. If the feature is a screen inside a web application and your backend already runs Node, starting on a library saves you a migration you can already see coming. Either way you can change your mind later. Rebuilding the pipeline takes hours, and what you throw away is the dashboard or the logging you built on top of it.
   </FaqItem>
   <FaqItem question="Does Micdrop support phone calls?">
-    Yes. [`@micdrop/telephony`](/docs/transports/telephony) answers calls from Twilio, Vonage, Telnyx and Plivo inside your Node server. The provider streams the call audio to a WebSocket of your server, and Micdrop handles the audio format, interruptions, the hang up and the keys the caller presses. You buy the number from the provider, configure its webhook and pay its per-minute rate. The [Twilio phone agent tutorial](/blog/ai-phone-agent-twilio-node) builds one in a single file. Vapi still brings what Micdrop leaves to you: number provisioning, SIP, call transfer, campaigns, a dashboard, analytics and compliance certifications.
+    Yes. [`@micdrop/telephony`](/docs/transports/telephony) answers calls from Twilio, Vonage, Telnyx and Plivo inside your Node server. The provider streams the call audio to a WebSocket of your server, and Micdrop handles the audio format, interruptions, the hang up, the keys the caller presses, [cold and warm transfers](/docs/transports/call-transfer), and [outbound calls](/docs/transports/outbound-calls) that detect voicemail. You buy the number from the provider, configure its webhook and pay its per-minute rate. The [Twilio phone agent tutorial](/blog/ai-phone-agent-twilio-node) builds one in a single file. Vapi still brings what Micdrop leaves to you: number provisioning, SIP, campaigns, a dashboard, analytics and compliance certifications.
   </FaqItem>
   <FaqItem question="How long does it take to migrate from Vapi to Micdrop?">
-    Rebuilding the pipeline takes a few hours. The system prompt and the provider configuration transfer almost unchanged, and the tools need rewriting as typed functions in your server, which usually makes them shorter. The work that actually takes time is replacing what the platform included: call logging, transcript storage and any dashboard your team relied on. Run both behind a feature flag before cutting over.
+    Rebuilding the pipeline takes a few hours. The system prompt and the provider configuration transfer almost unchanged, and the tools need rewriting as typed functions in your server, which usually makes them shorter. The work that actually takes time is replacing what the platform included: transcript storage and any dashboard your team relied on. The [migration guide](/docs/migrate-from-vapi) maps the assistant, the tools and the transfers one by one. Run both behind a feature flag before cutting over.
   </FaqItem>
 </FaqList>
 
 ---
 
-The two are good at different jobs. Vapi runs the conversation for you, answers phone numbers, carries SOC 2 and PCI DSS and gives you a dashboard on day one. If your product is a phone operation with transfers and campaigns, or you need those certifications this quarter, pay the five cents a minute and stop reading comparisons.
+The two are good at different jobs. Vapi runs the conversation for you, answers phone numbers, carries SOC 2 and PCI DSS and gives you a dashboard on day one. If your product is a phone operation built on campaigns and a contact centre, or you need those certifications this quarter, pay the five cents a minute and stop reading comparisons.
 
 [Micdrop](/) fits the other case, a voice mode inside a product you already run, in the browser, in a mobile app or on a phone line. The conversation runs in your own Node server, so you can read it, extend it and debug it like the rest of your code, and you pay your providers directly with nothing added on top. The first working call takes about five minutes with the [Getting Started guide](/docs/getting-started).

@@ -71,6 +71,8 @@ A [detailed analysis](https://medium.com/@thom.leigh/pipecat-the-hardest-way-to-
 
 Scaling follows the same shape. Pipecat's maintainers have [recommended one bot process per call](https://github.com/pipecat-ai/pipecat/issues/764), since many of its components were not designed to run in parallel, and an [open issue from November 2026](https://github.com/pipecat-ai/pipecat/issues/6874) tracks finished pipelines that stay in memory in hosts running several sessions. Thoughtworks placed Pipecat in ["Assess" on its April 2026 Technology Radar](https://www.thoughtworks.com/radar/languages-and-frameworks/pipecat), for "a strong engineering-facing foundation" that still asks for "significant platform engineering work" before business-critical production.
 
+Micdrop takes the other side of that trade. Every call of the process runs in its own `MicdropServer` object inside one Node process, and its [load test](/docs/server/reliability#load-test) held 1000 concurrent calls at about 7 KB of heap per call, with every timer and object released once the calls ended. It can also run with no server at all, on [Cloudflare Workers](/blog/voice-agent-cloudflare-workers) with one Durable Object per call.
+
 Daily now sells the way out of that work. Pipecat Cloud went generally available in January 2026 and hosts the agents from $0.01 to $0.03 per agent minute depending on the container size, with Daily PSTN at $0.018 a minute and one-to-one WebRTC voice included. Speech and model inference stays on your own keys. It is a real option, and it turns the deployment problem into a per-minute line on top of your provider bills.
 
 ## Micdrop: built for the web
@@ -143,7 +145,9 @@ The `@micdrop/smart-turn` package plugs into the Micdrop client as a [turn detec
 
 The `ignoreNoiseTool()` tool filters filler sounds like "uh", "hmm", and throat clearing once they reach the transcript. These sounds would otherwise trigger unnecessary LLM calls and degrade conversation quality.
 
-Pipecat attacks the same problem from the audio side, with filters for RNNoise, Krisp VIVA, Picovoice Koala and ai-coustics, plus a Krisp strategy that tells a real interruption from a backchannel like "uh-huh". RNNoise is the only one of those that runs on open-source code alone. The other three need a vendor key and a second contract, and the pure-Python `NoisereduceFilter` was removed along the way.
+Pipecat attacks the same problem from the audio side, with filters for RNNoise, Krisp VIVA, Picovoice Koala and ai-coustics, plus a Krisp strategy that tells a real interruption from a backchannel like "uh-huh". RNNoise is the only one of those that runs on open-source code alone. The other three need a vendor key and a second contract.
+
+Micdrop now cleans the audio too. [`@micdrop/rnnoise`](/blog/rnnoise-noise-suppression-nodejs) runs RNNoise in WebAssembly inside the Node process, on the audio of a phone line or any transport, before turn detection and speech to text hear it, for about 15 ms of CPU per second of call. Any other suppressor plugs into the same `audioFilters` option, and the two layers work together: the filter removes the street under the voice, `ignoreNoiseTool()` drops the lone "hmm".
 
 ### Built-in fallback strategies
 
@@ -176,6 +180,12 @@ const tts = new FallbackTTS({
 When the primary provider fails, text is buffered and replayed on the backup provider. The user hears at most a brief pause, and the call carries on. Every layer of the pipeline can carry a second provider that way.
 
 Pipecat has this too, through `ServiceSwitcher` and its failover strategy, which moves to the next usable service in the list when the active one reports a non-fatal error. It wraps the services in a parallel pipeline, so switching is a construct you assemble around the services rather than a property of the service you configure.
+
+### Observability, testing and reliability
+
+Every turn reports where its silence went, speech to text, model and voice, and what it consumed, with nothing to configure. [`@micdrop/otel`](/blog/opentelemetry-voice-agent-nodejs) turns each call into an OpenTelemetry trace that Langfuse, Jaeger or any OTLP backend reads, with the answer spans on the GenAI conventions. A [devtools panel](/docs/client/devtools) draws the same turns as a timeline in the page during development. Pipecat has [OpenTelemetry tracing](https://docs.pipecat.ai/server/utilities/opentelemetry) of its own, so both projects meet here.
+
+[`@micdrop/testing`](/blog/testing-voice-agent-simulated-callers) runs your server config in node:test, vitest or jest: turns given as text, a simulated caller played by a model and graded by judges, or WAV files played through your real speech to text and VAD. Pipecat answers with [Pipecat Evals](https://docs.pipecat.ai/pipecat/evals/overview), YAML scenarios run from its CLI, in text or audio. The [reliability page](/docs/server/reliability) lists the failure scenarios Micdrop tests on every change: a tool that hangs, a provider that never answers, a user who hangs up mid answer.
 
 ### Structured data extraction
 
@@ -213,7 +223,7 @@ On a weak cellular link, WebRTC holds up better, because it sends audio over UDP
 
 ## Head-to-head comparison
 
-This comparison was checked in August 2026. Both projects keep moving fast.
+This comparison was checked in August 2026, and again on 29 November 2026. Both projects keep moving fast.
 
 | Aspect | Pipecat | Micdrop |
 |--------|---------|---------|
@@ -223,18 +233,21 @@ This comparison was checked in August 2026. Both projects keep moving fast.
 | **Speech-to-speech models** | OpenAI Realtime, Gemini Live and others, as LLM services | OpenAI Realtime and Gemini Live, through the `realtime` option |
 | **Transport** | WebRTC (production) / WebSocket (dev) | WebSocket by default, WebRTC through `@micdrop/webrtc` |
 | **Infrastructure** | Daily.co, another provider or your own WebRTC | Standard Node.js hosting, with no media server even over WebRTC |
-| **Managed option** | Pipecat Cloud, from $0.01 per agent minute | None |
+| **Managed option** | Pipecat Cloud, from $0.01 per agent minute | None. Runs serverless on Cloudflare Workers, a Durable Object per call |
+| **Calls per process** | One bot process per session, as its maintainers recommend | Every call in one Node process, 1000 calls tested at 7 KB of heap each |
 | **React support** | React SDK | React hooks (state, volume, errors) |
 | **Mobile** | React Native transports on WebRTC, Swift and Kotlin SDKs | `@micdrop/react-native`, on WebSocket or WebRTC |
 | **Semantic turn detection** | Built-in, bundled ONNX classifier | Smart Turn in the browser or Node, plus an optional LLM check |
-| **Noise filtering** | Audio filters, most needing a vendor key | Built-in at the transcript level |
+| **Noise filtering** | Audio filters, RNNoise open source, the others needing a vendor key | RNNoise in WebAssembly on the server, plus filler sounds dropped at the transcript level |
+| **Observability** | OpenTelemetry tracing | Per turn metrics, OpenTelemetry traces, devtools panel |
+| **Testing** | Pipecat Evals, text and audio scenarios | `@micdrop/testing`, text, simulated callers and audio |
 | **Provider fallback** | Built-in (ServiceSwitcher) | Built-in (FallbackSTT, FallbackTTS, FallbackAgent) |
 | **Data extraction** | Hand-rolled over function calling | Built-in (`extractJson()` transform) |
 | **Tool calling** | Supported, schema inferred from the signature | Supported with Zod schemas |
 | **EU data sovereignty** | European providers, no EU hosting of its own | Native French/EU provider integrations |
-| **AI services** | 100+ in the catalogue | Any via Vercel AI SDK + native adapters |
+| **AI services** | 100+ in the catalogue | 23 provider packages, plus any model of the Vercel AI SDK |
 | **Video support** | Yes | No (voice-focused) |
-| **Telephony** | SIP and PSTN | Media streams of Twilio, Vonage, Telnyx and Plivo, no SIP |
+| **Telephony** | SIP and PSTN, six carriers | Media streams of Twilio, Vonage, Telnyx and Plivo, with transfers, keypad and outbound calls. No SIP |
 | **License** | BSD-2-Clause | MIT |
 
 ## When Pipecat is the better choice
@@ -254,12 +267,13 @@ Micdrop is built first for one use case, and a common one: **adding real-time vo
 
 - The stack stays TypeScript and Node.js, with no Python service to deploy and maintain alongside it.
 - Any Node.js hosting works. The default WebSocket keeps the TURN, STUN and ICE layer out of the deployment, and WebRTC stays an option when your users need it.
-- Fallback between providers is configured on the agent, the speech-to-text and the voice themselves, and noise filtering is a single option rather than one of the audio filters, most of which need a vendor key.
+- Fallback between providers is configured on the agent, the speech-to-text and the voice themselves, and RNNoise runs on the server without a vendor key.
 - You bring your own provider keys, so the provider bills stay your only per-minute cost, under an MIT licence.
 - Native integrations with [Mistral](/docs/providers) (LLM and STT), [Gladia](/docs/speech-to-text/gladia) (STT) and [Gradium](/docs/providers) (STT and TTS) make a fully French stack possible.
 - React hooks, TypeScript types and a ten-line setup carry the developer experience.
 - A React Native app talks to the same Node server as the web app, with the same call code.
-- The same agent can [answer phone calls](/docs/transports/telephony) from Twilio, Vonage, Telnyx or Plivo, with turns detected on the server.
+- The same agent can [answer phone calls](/docs/transports/telephony) from Twilio, Vonage, Telnyx or Plivo, with turns detected on the server, [transfers to a person](/blog/ai-phone-call-transfer-nodejs) and outbound calls that detect a voicemail.
+- Every call of a server runs in one Node process, or on Cloudflare Workers, rather than in a process of its own.
 
 ## Frequently asked questions
 

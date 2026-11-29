@@ -45,7 +45,9 @@ app.get('/phone', { websocket: true }, async (socket) => {
 ```
 
 Each call gets its own `RnnoiseFilter`, since it learns the noise of its line.
-The server destroys it when the call ends.
+The server destroys it when the call ends. The
+[RNNoise tutorial](/blog/rnnoise-noise-suppression-nodejs) builds a complete
+Twilio agent with it.
 
 ## Where the filters run
 

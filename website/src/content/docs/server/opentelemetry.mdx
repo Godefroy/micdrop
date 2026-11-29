@@ -9,7 +9,7 @@ order: 37.6
 
 `@micdrop/otel` turns each call into an OpenTelemetry trace. The call is a span, each turn a span under it, and under each turn the transcription, the answer and the voice have their own, with the [metrics](./metrics) of the turn as attributes. Any backend that reads OTLP shows them: Langfuse, Jaeger, Grafana Tempo, Honeycomb, Datadog.
 
-A slow turn then reads at a glance: the span that stretches is the step to fix, and the answer span holds the model, its tokens and, if you allow it, the messages it was sent.
+A slow turn then reads at a glance: the span that stretches is the step to fix, and the answer span holds the model, its tokens and, if you allow it, the messages it was sent. The [OpenTelemetry tutorial](/blog/opentelemetry-voice-agent-nodejs) builds a traced agent from scratch, with Jaeger and Langfuse.
 
 ## Installation
 

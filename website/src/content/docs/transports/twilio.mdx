@@ -88,9 +88,24 @@ twilioStreamTwiml({
 
 ## Security
 
-Twilio signs the WebSocket request with an `X-Twilio-Signature` header. Check
-it with the `validateRequest` function of the Twilio SDK before accepting the
-stream, so only Twilio can open a call on your server.
+Twilio signs its webhooks and the WebSocket request of the stream with an
+`X-Twilio-Signature` header. Check it with `validateTwilioSignature()` before
+answering and before accepting the stream, so only Twilio can open a call on
+your server:
+
+```typescript
+import { validateTwilioSignature } from '@micdrop/telephony'
+
+const signed = validateTwilioSignature({
+  authToken: process.env.TWILIO_AUTH_TOKEN!,
+  signature: request.headers['x-twilio-signature'],
+  // The stream: its wss:// address, with no fields
+  url: `wss://${process.env.PUBLIC_HOST}${request.url}`,
+})
+```
+
+[Securing the webhooks](./telephony#securing-the-webhooks) shows the check of
+the voice webhook, whose form fields the signature covers.
 
 ## SignalWire
 
@@ -111,4 +126,6 @@ new TwilioTransport(socket, {
 ```
 
 See [call transfer](./call-transfer), [keypad](./phone-keypad) and
-[outbound calls](./outbound-calls). Keys go as tones in the audio.
+[outbound calls](./outbound-calls). Keys go as tones in the audio. The
+[call transfer tutorial](/blog/ai-phone-call-transfer-nodejs) puts them
+together in one Twilio server.

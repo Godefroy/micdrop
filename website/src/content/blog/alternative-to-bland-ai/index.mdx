@@ -3,6 +3,7 @@ title: 'Bland AI Alternative: Choose Your Own Models and Keys'
 h1: 'Micdrop, an open source Bland AI alternative for TypeScript web apps'
 summary: 'Bland runs its own models and bills $0.11 to $0.14 a minute. Micdrop runs the voice loop in your Node server, on the providers and keys you choose.'
 date: 2026-10-09
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -23,12 +24,12 @@ takeaways:
   - 'Bland runs its own speech-to-text, model and voice, and exposes the model as two options, base and turbo. Micdrop lets you pick each of the three, from any provider or from a local model.'
   - 'Since December 2025 Bland bills $0.14 a minute on its free plan, $0.12 on Build at $299 a month and $0.11 on Scale at $499, plus $0.015 per outbound call attempt.'
   - 'With Micdrop you pay each provider directly on your own keys, by the token, the character or the second of audio, with nothing metered on top.'
-  - 'Bland brings what a library cannot: phone numbers, batch calling, SMS, a flow builder, compliance paperwork and a team that builds your first agent. Micdrop covers the voice conversation inside your own server, from a web app, a mobile app or a phone line through Twilio, Vonage, Telnyx or Plivo.'
+  - 'Bland brings what a library cannot: phone numbers, batch calling, SMS, a flow builder, compliance paperwork and a team that builds your first agent. Micdrop covers the voice conversation inside your own server, from a web app, a mobile app or a phone line through Twilio, Vonage, Telnyx or Plivo, transfers to a person and voicemail detection included.'
 ---
 
 Teams look for a Bland AI alternative when they want to choose the models behind their voice agent. [Bland](https://www.bland.ai) runs every layer itself, its own speech-to-text, its own language model, its own voice and its own telephony, and bills the whole call at $0.11 to $0.14 a minute. The bundle suits a regulated call center well. A team adding a voice mode to a web application usually wants the opposite: its own OpenAI or Gemini key, the ElevenLabs voice its designers picked, a tool that reads its own database, and a bill that follows usage.
 
-[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. It leaves those choices to you. `@micdrop/web` runs in the browser, `@micdrop/server` runs in your Node process, and the server calls the speech-to-text, model and voice providers you configure, on your own keys. Bland is the right choice when your product is a phone operation at volume, with campaigns, SMS and transfers. If voice is a screen in an app you already deploy, or a phone line you want answered by your own server, Micdrop lets you assemble the stack yourself.
+[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. It leaves those choices to you. `@micdrop/web` runs in the browser, `@micdrop/server` runs in your Node process, and the server calls the speech-to-text, model and voice providers you configure, on your own keys. Bland is the right choice when your product is a phone operation at volume, with campaigns, SMS and memory across channels. If voice is a screen in an app you already deploy, or a phone line you want answered by your own server, Micdrop lets you assemble the stack yourself.
 
 ![Screenshot of the Bland homepage, a voice AI platform for the phone calls of regulated companies](./bland.png)
 
@@ -80,7 +81,7 @@ The WebSocket arrives at a server you already run, inside your authentication. T
 
 ### You pick every provider, and change one in a constructor
 
-Micdrop ships [integrations](/docs/providers) for OpenAI, Google Gemini, Mistral, ElevenLabs, Cartesia, Gladia, Gradium and the Vercel AI SDK. The model, the transcription and the voice are three separate objects, so each one comes from the provider that suits it:
+Micdrop ships [23 provider packages](/docs/providers): speech to text from Deepgram, AssemblyAI, Speechmatics, Gladia, OpenAI and others, voices from ElevenLabs, Cartesia, Inworld, Deepgram and others, models from OpenAI, Google Gemini, Mistral or any model of the Vercel AI SDK, agents built with Mastra or the OpenAI Agents SDK, and speech to speech models from OpenAI, Google and xAI. The model, the transcription and the voice are three separate objects, so each one comes from the provider that suits it:
 
 ```typescript
 import { MicdropServer } from '@micdrop/server'
@@ -168,13 +169,13 @@ The query uses the session you loaded when the call started, so the agent can on
 
 ### Turn detection, noise filtering and resume come built in
 
-[Voice activity detection](/docs/client/vad) runs in the browser, so audio travels only while someone speaks. [Semantic turn detection](/docs/server/semantic-turn-detection) checks whether the sentence is finished before the assistant answers, [noise filtering](/docs/server/noise-filtering) drops the coughs and the "uh" before they reach the model, and [conversation resume](/docs/server/resume-conversation) restores the agent after a dropped connection. When a network calls for it, [`@micdrop/webrtc`](/docs/transports/webrtc) carries the call over WebRTC, answered by your Node server itself with no media server to run. On a phone call, the server finds the turns on its own with [server-side voice activity detection](/docs/server/vad). To keep the transcript, listen to one event and [save each message](/docs/server/save-messages) in your own tables.
+[Voice activity detection](/docs/client/vad) runs in the browser, so audio travels only while someone speaks. [Semantic turn detection](/docs/server/semantic-turn-detection) checks whether the sentence is finished before the assistant answers, [noise filtering](/docs/server/noise-filtering) drops the coughs and the "uh" before they reach the model, and [conversation resume](/docs/server/resume-conversation) restores the agent after a dropped connection. When a network calls for it, [`@micdrop/webrtc`](/docs/transports/webrtc) carries the call over WebRTC, answered by your Node server itself with no media server to run. On a phone call, the server finds the turns on its own with [server-side voice activity detection](/docs/server/vad), [RNNoise](/docs/server/audio-filters) removes the noise behind the caller, and the agent can [transfer the call to a person](/blog/ai-phone-call-transfer-nodejs), cold or warm, read the keypad, or place calls that detect voicemail. To keep the transcript, listen to one event and [save each message](/docs/server/save-messages) in your own tables. Each turn reports its latency and usage, and [`@micdrop/otel`](/docs/server/opentelemetry) sends every call as a trace to Langfuse or any OpenTelemetry backend.
 
 Products already run on Micdrop. [Raconte.ai](https://raconte.ai), built by Micdrop's maintainer, conducts voice interviews. [Cibli](https://cibli.fr), a recruitment platform where candidates answer out loud, comes from a separate team. Both ship the browser and server packages together.
 
 ## Bland AI vs Micdrop, side by side
 
-Bland published these prices and limits in October 2026. Check its pricing page before you set a budget.
+Bland published these prices and limits in October 2026, and its testing features were read on its documentation on 29 November 2026. Check its pricing page before you set a budget.
 
 | | Bland | Micdrop |
 |---|---|---|
@@ -187,7 +188,8 @@ Bland published these prices and limits in October 2026. Check its pricing page 
 | **Custom logic** | HTTP tools, webhooks, sandboxed JavaScript nodes | TypeScript functions in your process |
 | **Agent authoring** | Pathways flow builder, prompts, Norm assistant | Code in your repository |
 | **Browser** | Widget at $0.01 per message, or `@blandsdk/client` connecting to Bland | `@micdrop/web`, `@micdrop/react`, connecting to your server |
-| **Phone numbers, SMS, batch calls** | Yes, with transfers and memory across channels | Calls through Twilio, Vonage, Telnyx or Plivo, with the number bought from them. No SMS, transfer helper or batch calling |
+| **Phone numbers, SMS, batch calls** | Yes, with transfers and memory across channels | Calls in and out through Twilio, Vonage, Telnyx or Plivo, with the number bought from them, cold and warm transfers, keypad and voicemail detection. No SMS or batch calling |
+| **Testing and traces** | [Test scenarios](https://docs.bland.ai/tutorials/scenarios) with tester personas, node unit tests and Standards | `@micdrop/testing` with simulated callers, OpenTelemetry traces |
 | **Compliance** | SOC 2 Type II, HIPAA, PCI DSS, GDPR per its docs | Set by your hosting and your providers |
 | **Support** | Forward deployed engineers on Enterprise | GitHub issues, one maintainer |
 
@@ -233,13 +235,13 @@ Wiring it into a real application, with your authentication, your session and yo
 
 No import tool exists, so you rebuild the agent by hand. Most of what you wrote on Bland is prompt text and business logic, which carries over.
 
-A prompt-based agent moves into the `systemPrompt` of the agent class. A pathway takes more thought, since Micdrop has no node graph. Each node becomes either instructions in the prompt or a condition around the tools you expose. A long pathway often shrinks once its branches become plain `if` statements. Your Pathways regression tests become tests in your own suite, where `MockAgent` runs a conversation without calling a model.
+A prompt-based agent moves into the `systemPrompt` of the agent class. A pathway takes more thought, since Micdrop has no node graph. Each node becomes either instructions in the prompt or a condition around the tools you expose. A long pathway often shrinks once its branches become plain `if` statements. Your Pathways regression tests become tests in your own suite, where [`@micdrop/testing`](/docs/server/testing) drives the conversation with written turns or a simulated caller, and a scripted agent checks the wiring of your tools without calling a model. [Testing a voice agent with simulated callers](/blog/testing-voice-agent-simulated-callers) shows the three levels.
 
 Each custom tool becomes a function registered with `addTool`. The body you were serving behind a public endpoint moves into the function. The endpoint, its secrets and the variables you passed through the call go away. Webhook and code nodes follow the same path.
 
 Bland's voices and clones stay on Bland, so you pick a new voice from ElevenLabs, Cartesia or Gradium, or clone one with consent on ElevenLabs or locally with Pocket TTS. In the browser, `@micdrop/web` replaces `@blandsdk/client`. `Micdrop.start({ url })` points at your own server instead of a token minted for Bland.
 
-A phone agent can move too, through [`@micdrop/telephony`](/docs/transports/telephony) and a number you buy from Twilio, Vonage, Telnyx or Plivo. That holds when it relies on none of the Bland features Micdrop leaves to you, such as transfers, batch campaigns or SMS. A product that depends on them keeps Bland for the calls and moves the in-app conversation. Put the new version behind a feature flag, and keep the Bland agent live until the traffic has moved.
+A phone agent can move too, through [`@micdrop/telephony`](/docs/transports/telephony) and a number you buy from Twilio, Vonage, Telnyx or Plivo. Transfers come along with [`transferCallTool()`](/docs/transports/call-transfer). That holds when it relies on none of the Bland features Micdrop leaves to you, such as batch campaigns or SMS. A product that depends on them keeps Bland for the calls and moves the in-app conversation. Put the new version behind a feature flag, and keep the Bland agent live until the traffic has moved.
 
 ## Frequently asked questions
 
@@ -266,7 +268,7 @@ A phone agent can move too, through [`@micdrop/telephony`](/docs/transports/tele
     Decide by the channel. If the agent answers or makes phone calls, Bland's free plan lets you test a script with real callers in a day. Once you want your own models, move to an open source framework with telephony. If the agent lives in a web or mobile app, starting on a library such as Micdrop keeps the conversation in your own server from the first version, which saves a migration later.
   </FaqItem>
   <FaqItem question="Does Micdrop support phone calls?">
-    Yes. [`@micdrop/telephony`](/docs/transports/telephony) answers calls from Twilio, Vonage, Telnyx and Plivo inside your Node server, with the models and keys you choose. The provider streams the call audio to a WebSocket of your server, and Micdrop handles the audio format, interruptions, the hang up and the keys the caller presses. You buy the number from the provider, configure its webhook and pay its per-minute rate. Bland still brings what Micdrop leaves to you: number provisioning, transfers, batch campaigns, SMS, a dashboard and compliance certifications.
+    Yes. [`@micdrop/telephony`](/docs/transports/telephony) answers calls from Twilio, Vonage, Telnyx and Plivo inside your Node server, with the models and keys you choose. The provider streams the call audio to a WebSocket of your server, and Micdrop handles the audio format, interruptions, the hang up, the keys the caller presses, [cold and warm transfers](/docs/transports/call-transfer) and [outbound calls](/docs/transports/outbound-calls) that detect voicemail. You buy the number from the provider, configure its webhook and pay its per-minute rate. Bland still brings what Micdrop leaves to you: number provisioning, batch campaigns, SMS, a dashboard and compliance certifications.
   </FaqItem>
 </FaqList>
 

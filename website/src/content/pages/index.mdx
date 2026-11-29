@@ -271,7 +271,7 @@ new MicdropServer(socket, {
 />
 <CompareRow
   label="Phone calls and dashboard"
-  us="Calls through Twilio, Vonage, Telnyx or Plivo, on a number you rent from them. The dashboard is yours to build."
+  us="Calls through Twilio, Vonage, Telnyx or Plivo, with transfers to a person, keypad and voicemail detection. Traces go to your OpenTelemetry tools, and the dashboard is yours to build."
   platforms="Included, with compliance certifications and an SLA"
   frameworks="Telephony through SIP or Twilio"
 />
@@ -348,8 +348,25 @@ new MicdropServer(socket, {
 </CapabilityGroup>
 
 <CapabilityGroup
+  title="Ready for production"
+  description="See where each turn spends its time, test the agent before it takes a call, and deploy it on your Node servers or on Cloudflare Workers."
+  variant="accent"
+>
+  <CapabilityLink label="Latency and usage metrics" href="/docs/server/metrics" />
+  <CapabilityLink label="OpenTelemetry traces" href="/docs/server/opentelemetry" />
+  <CapabilityLink label="Logging" href="/docs/server/logging" />
+  <CapabilityLink label="Devtools panel" href="/docs/client/devtools" />
+  <CapabilityLink label="Reliability" href="/docs/server/reliability" />
+  <CapabilityLink label="Testing with simulated callers" href="/docs/server/testing" />
+  <CapabilityLink label="Call transfer" href="/docs/transports/call-transfer" />
+  <CapabilityLink label="Outbound calls" href="/docs/transports/outbound-calls" />
+  <CapabilityLink label="Noise suppression" href="/docs/server/audio-filters" />
+  <CapabilityLink label="Cloudflare Workers" href="/docs/server/cloudflare-workers" />
+</CapabilityGroup>
+
+<CapabilityGroup
   title="Any provider, with a fallback"
-  description="Micdrop ships integrations for OpenAI, Gemini, Mistral, Gladia, Deepgram, AssemblyAI, ElevenLabs, Cartesia, Gradium and local models. You can plug any other provider into the same interfaces. When a provider fails, a fallback takes over."
+  description="Micdrop ships integrations for OpenAI, Gemini, Mistral, Grok, Gladia, Deepgram, AssemblyAI, Speechmatics, ElevenLabs, Cartesia, Inworld, Gradium and local models. You can plug any other provider into the same interfaces. When a provider fails, a fallback takes over."
   variant="grid"
 >
   <CapabilityLink label="Provided integrations" href="/docs/providers" />

@@ -3,6 +3,7 @@ title: 'Build an AI Phone Agent in Node.js with Twilio'
 h1: 'Build an AI phone agent in Node.js with Twilio and TypeScript'
 summary: 'Answer a Twilio phone number with an AI voice agent running in your own Node.js server: TwiML, Media Streams, turn detection, tools and hang up, in one TypeScript file.'
 date: 2026-11-29
+update: 2026-11-29
 author: godefroy
 keywords:
   - 'ai phone agent'
@@ -13,6 +14,7 @@ keywords:
   - 'build ai phone agent'
   - 'twilio openai voice agent typescript'
 similarPosts:
+  - 'ai-phone-call-transfer-nodejs'
   - 'alternative-to-vapi'
   - 'alternative-to-retell-ai'
   - 'audio-sample-rate-voice-agent'
@@ -212,17 +214,43 @@ the timing of a tool call and what happens when the caller interrupts it.
 
 ## Read the keypad
 
-The keys the caller presses arrive as `Dtmf` events, which you can turn into
-messages for the agent:
+The keys the caller presses arrive as `Dtmf` events of the transport.
+`dtmfInput()` gathers them until `#`, a count or a pause, adds them to the
+conversation and lets the agent answer, so a caller can type a customer number
+while the agent follows:
 
 ```typescript
-transport.on('Dtmf', (digit) => {
-  if (digit === '0') server.addUserMessage('I want to talk to a human')
-})
+import { dtmfInput } from '@micdrop/server'
+
+dtmfInput(server, { maxDigits: 8 })
+// The conversation gets: "The user typed 12345678 on the keypad."
 ```
 
-`transport.call.callId` holds the Call SID, so the rest of the Twilio API is at
-hand for anything that acts on the call itself, such as recording it.
+The first key stops the assistant if it was speaking.
+[Keypad (DTMF)](/docs/transports/phone-keypad) covers the options, and how the
+agent presses keys itself in a phone menu.
+
+## Transfer the call to a person
+
+`transferCallTool()` lets the model hand the call to a person, at once or
+after briefing them with a summary, once it has told the caller. The
+transport then needs the credentials of your account:
+
+```typescript
+import { transferCallTool, TwilioTransport } from '@micdrop/telephony'
+
+const transport = new TwilioTransport(socket, {
+  accountSid: process.env.TWILIO_ACCOUNT_SID,
+  authToken: process.env.TWILIO_AUTH_TOKEN,
+})
+// ...
+tools: [endCallTool(), transferCallTool({ to: '+14155550100', mode: 'warm' })]
+```
+
+The [call transfer tutorial](/blog/ai-phone-call-transfer-nodejs) builds a
+receptionist that routes callers to sales or support, with a fallback when
+nobody picks up, and the [call transfer page](/docs/transports/call-transfer)
+documents every option.
 
 ## Hold the turn while the caller thinks
 
@@ -262,6 +290,9 @@ reaches the caller without a metallic hiss. A few choices help further:
   lists.
 - Expect 100 to 200 ms of extra latency from the phone network compared with
   a browser call, and choose fast providers for the rest.
+- Remove the noise around the caller with
+  [RNNoise on the server](/blog/rnnoise-noise-suppression-nodejs), one line in
+  `audioFilters`, so a street or a car opens no false turn.
 
 The [sample rate guide](/blog/audio-sample-rate-voice-agent) explains what 8
 kHz does to a voice agent and how to compensate.
@@ -269,22 +300,28 @@ kHz does to a voice agent and how to compensate.
 ## Secure the webhook
 
 Anyone who finds your webhook address could open calls on your server. Twilio
-signs each request with an `X-Twilio-Signature` header. Check it with the
-`validateRequest` function of the [Twilio SDK](https://www.npmjs.com/package/twilio)
-before answering, and check the signature of the WebSocket request the same
-way before accepting the stream:
+signs each request with an `X-Twilio-Signature` header, and
+`validateTwilioSignature()` from `@micdrop/telephony` checks it, with no other
+dependency. In the webhook, before answering:
 
 ```typescript
-import twilio from 'twilio'
+import { validateTwilioSignature } from '@micdrop/telephony'
 
-const valid = twilio.validateRequest(
-  process.env.TWILIO_AUTH_TOKEN || '',
-  request.headers['x-twilio-signature'] as string,
-  `https://${host}/twilio/voice`,
-  Object.fromEntries(form)
-)
-if (!valid) return response.writeHead(403).end()
+const signed = validateTwilioSignature({
+  authToken: process.env.TWILIO_AUTH_TOKEN || '',
+  signature: request.headers['x-twilio-signature'] as string | undefined,
+  // The address as configured at Twilio, behind any tunnel or proxy
+  url: `https://${host}${request.url}`,
+  params: form,
+})
+if (!signed) return response.writeHead(403).end()
 ```
+
+Twilio signs the opening of its Media Stream too, with the `wss://` address
+of the stream and no fields. The
+[call transfer tutorial](/blog/ai-phone-call-transfer-nodejs) checks both, and
+[securing the webhooks](/docs/transports/telephony#securing-the-webhooks)
+covers Vonage, Telnyx and Plivo.
 
 ## Go to production
 
@@ -292,6 +329,12 @@ The server above is already the production shape: one Node process answers
 many calls at once, each with its own `MicdropServer`, and the Silero model is
 loaded once and shared by every call of the process. Deploy it where your other
 Node services run, behind HTTPS, and point the number to its real address.
+
+Two helpers make the call behave well when the caller does not: `idleTimeout()`
+asks "Are you still there?" after a silence and hangs up once its prompts go
+unanswered ([idle timeout](/docs/server/idle-timeout)), and
+[outbound calls](/docs/transports/outbound-calls) place calls with voicemail
+detection.
 
 From there, the usual next steps live in your own code: save the conversation
 of each call in your database as it happens with

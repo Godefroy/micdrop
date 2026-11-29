@@ -3,6 +3,7 @@ title: 'Best Voice Agent Testing Tools in 2026'
 h1: 'The best voice agent testing tools in 2026'
 summary: 'Eight voice agent testing platforms ranked on what a web app agent needs: simulated callers without a phone number, regression tests in CI and call monitoring.'
 date: 2026-11-08
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -30,7 +31,7 @@ The best voice agent testing tool in 2026 for an agent that lives in a web app i
 
 Most of these platforms were built for phone agents. A voice agent inside a web app has no phone number to dial, so this ranking looks first at how each tool reaches the agent: a WebSocket, a LiveKit or Pipecat WebRTC room, or text only. It then compares the simulated callers, the metrics, the CI integration, the production monitoring and the price.
 
-Micdrop publishes this ranking. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI agents in web apps, mobile apps and phone calls. It tests no agent itself, so it has no place in the ranking. Its server package ships mock providers for unit tests and a recorder for calls, and we show how to use both, with code, in the section on testing a Micdrop agent. We read each tool's documentation, connection guides and pricing page on 8 November 2026. We ran no paid simulation on them. Prices and features change every few months in this category, so check them before you sign up.
+Micdrop publishes this ranking. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI agents in web apps, mobile apps and phone calls. It is no testing platform, so it has no place in the ranking. It ships a code level testing kit, `@micdrop/testing`, which plays simulated callers from your own test runner, and we show how it fits next to the platforms, with code, in the section on testing a Micdrop agent. We read each tool's documentation, connection guides and pricing page on 8 November 2026. We ran no paid simulation on them. Prices and features change every few months in this category, so check them before you sign up.
 
 ## How the tools were ranked
 
@@ -152,38 +153,31 @@ The main Future AGI platform is open source too, with about 2,200 GitHub stars, 
 
 Keep a layer of tests in your own repository, whichever platform you pick. A voice agent breaks in two places, the conversation logic and the audio around it. You can test the logic without paying for a single simulated minute.
 
-The `@micdrop/server` package ships three mock providers: [`MockSTT`](https://github.com/Godefroy/micdrop/blob/main/packages/server/src/stt/MockSTT.ts), [`MockAgent`](https://github.com/Godefroy/micdrop/blob/main/packages/server/src/agent/MockAgent.ts) and [`MockTTS`](https://github.com/Godefroy/micdrop/blob/main/packages/server/src/tts/MockTTS.ts). They run a whole call through your server route with no provider and no API key, so your CI can check authentication, saved messages and the end of the call on every commit. `MockTTS` plays the same recorded chunks of 16 kHz PCM for any answer.
+[`@micdrop/testing`](/docs/server/testing) runs your own `MicdropServer` config in node:test, vitest or jest, with fakes in place of the speech to text and the voice. Each `say()` is a turn of the user given as text, and the assertions check the answer, the tool calls, the handoffs and the end of the call. The only requests that leave the test are those of your agent to its model:
 
 ```typescript
-import { MicdropServer, MockAgent, MockSTT, MockTTS } from '@micdrop/server'
+import { it } from 'node:test'
+import {
+  expectAnswer,
+  expectNoToolCall,
+  expectToolCall,
+  TestCall,
+} from '@micdrop/testing'
+import { createCallConfig } from '../src/agent'
 
-new MicdropServer(socket, {
-  stt: new MockSTT(),
-  agent: new MockAgent(),
-  tts: new MockTTS(['./fixtures/hello.pcm']),
+it('looks an order up before answering', async () => {
+  const call = await TestCall.start(createCallConfig())
+  const turn = await call.say('Hi, where is my order number 42?')
+  expectToolCall(turn, 'lookup_order', { orderId: '42' })
+  expectAnswer(turn, /shipped/i)
+  expectNoToolCall(turn, 'refund_order')
+  await call.end()
 })
 ```
 
-The prompt and the tools get their own tests, at text level, with the real model. Every agent extends the same [`Agent` class](/docs/agents/custom), so a test adds a user message and reads the answer stream:
+The same package plays a simulated caller with `simulateConversation()`: a persona played by a model, or a script, talks to your agent until one of them hangs up, then judges grade the call. `ScriptedAgent` replaces the model when a test should run offline in a few milliseconds, and `AudioTestCall` plays WAV files in real time through your real speech to text, VAD and turn detector, to check turn taking and barge-in. The [testing tutorial](/blog/testing-voice-agent-simulated-callers) walks through the three levels.
 
-```typescript
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import { OpenaiAgent } from '@micdrop/openai'
-import { systemPrompt } from '../src/agent'
-
-test('asks for the date before booking', async () => {
-  const agent = new OpenaiAgent({
-    apiKey: process.env.OPENAI_API_KEY || '',
-    systemPrompt,
-  })
-  agent.addUserMessage('I would like a table for four.')
-
-  let answer = ''
-  for await (const chunk of agent.answer()) answer += chunk
-  assert.match(answer, /when|what day|date/i)
-})
-```
+The kit runs in your repository and your CI, with no dashboard, no production monitoring and no simulated phone network, which is why it sits outside the ranking. It covers the logic and the turn taking. The platforms below add accents, noise libraries, scores on live calls and reports for the rest of the team.
 
 The testing platforms help on the audio side. Connecting a Micdrop server to them takes little code. A Micdrop call already carries raw 16 kHz mono PCM in binary WebSocket frames, the format CHIRP uses, and the browser signals each turn with `StartSpeaking` and `StopSpeaking` text commands described in the [Micdrop protocol](/docs/server/protocol). A small wrapper turns the tester's speech events into those commands. You pass that wrapper to `MicdropServer` in place of the browser socket. This sketch, written from the Cekura and Bluejay documentation, is a starting point to adapt:
 
@@ -250,7 +244,7 @@ new WebSocketServer({ port: 8090 }).on('connection', (socket) => {
 
 The tester's voice then goes through your real speech to text, agent and voice, with the same [server configuration](/docs/server) as a browser call. The buffer of 15 chunks assumes the 20 ms frames both vendors recommend. Coval's message types are configurable, so check its WebSocket guide for the events it can send before you reuse this wrapper. The same bridge can also be written as a [custom transport](/docs/transports/custom), and a `turns.vad` in the server config lets it [find the turns itself](/docs/server/vad) in the tester's audio.
 
-For production, `MicdropServer` emits an `End` event with the whole conversation and its duration, and `MicdropRecorder` [records the audio of each message](/docs/server/recording-audio) on both sides. You can [save every message as it arrives](/docs/server/save-messages), or upload the recordings to a tool that scores real calls, such as Roark. Dashboards, call history and simulated callers come from the platforms of this ranking or from your own code.
+For production, every turn reports its [latency and usage](/docs/server/metrics), `MicdropServer` emits an `End` event with the whole conversation and the metrics of the call, and `MicdropRecorder` [records the audio of each message](/docs/server/recording-audio) on both sides. You can [save every message as it arrives](/docs/server/save-messages), or upload the recordings to a tool that scores real calls, such as Roark. Dashboards, call history and scores on live calls come from the platforms of this ranking or from your own code.
 
 ## Testing tools outside the ranking
 
@@ -260,7 +254,7 @@ Two open source frameworks ship testing for the agents built on them. [LiveKit A
 
 [Maxim AI](https://www.getmaxim.ai) simulates voice calls by dialing a phone number, through Twilio or Vapi. [Relyable](https://relyable.ai) tests custom agents through a phone number too, and was closed to new sign-ups in November 2026. Klearcom tests phone lines and IVRs across carriers. Fixa, an open source phone tester, has had no commit since January 2025, and Evalion moved from voice testing to clinical trials in 2026.
 
-Generic LLM evaluation tools cover the text half of a voice agent. [Langfuse](https://langfuse.com), open source, traces Pipecat and LiveKit agents over OpenTelemetry, with spans for transcription, the model and the voice. [Braintrust](https://www.braintrust.dev) and LangSmith accept audio attachments on traces and datasets, and Arize Phoenix scores captured audio with an audio-capable model. None of them plays a simulated caller, so they score conversations you already have. On a Micdrop server, which runs in Node, the Langfuse or Braintrust SDK can trace each agent call the same way it traces a chatbot.
+Generic LLM evaluation tools cover the text half of a voice agent. [Langfuse](https://langfuse.com), open source, traces Pipecat and LiveKit agents over OpenTelemetry, with spans for transcription, the model and the voice. [Braintrust](https://www.braintrust.dev) and LangSmith accept audio attachments on traces and datasets, and Arize Phoenix scores captured audio with an audio-capable model. None of them plays a simulated caller, so they score conversations you already have. On a Micdrop server, [`@micdrop/otel`](/blog/opentelemetry-voice-agent-nodejs) sends each call to Langfuse or any OTLP backend as a trace, with a span per turn and per step.
 
 ## How to choose between them
 
@@ -305,10 +299,11 @@ Keep the free tests running as well. Text-level tests of the prompt and the tool
 
 Pick Coval when you want the widest set of connections and production evals, Cekura or Bluejay when you want to start on your own with a WebSocket agent, and Hamming when red teaming comes first. Future AGI and Roark have the cheapest simulated minutes. DeepEval or Scenario keep the tests in your own repository.
 
-If you are still building the agent, Micdrop gives you the browser client and the Node server. A WebSocket tester connects to that server, whose package also ships mock providers for your unit tests:
+If you are still building the agent, Micdrop gives you the browser client and the Node server. A WebSocket tester connects to that server, and `@micdrop/testing` runs simulated calls in your own test runner:
 
 ```bash
 npm install @micdrop/server @micdrop/web @micdrop/openai
+npm install --save-dev @micdrop/testing
 ```
 
 You can [set up the voice pipeline on your server](/docs/server), then [run a first voice call in about five minutes](/docs/getting-started).

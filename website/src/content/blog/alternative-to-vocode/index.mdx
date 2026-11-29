@@ -28,7 +28,7 @@ takeaways:
   - 'Vocode is an MIT-licensed Python library for voice agents. Its last stable release dates from June 2024 and its last commit from November 2024, so adopting it today means maintaining it yourself.'
   - 'The best Vocode alternative depends on where the call happens and who hosts it. Pipecat, LiveKit Agents and Dograh replace Vocode for phone agents on servers you host. Vapi, Retell AI and Bland run the calls for you and bill by the minute. Micdrop fits a voice conversation inside a TypeScript web or mobile app, and answers phone calls from the same Node server.'
   - 'Micdrop runs the microphone, speech detection and playback in the browser, and the speech-to-text, model and voice in the Node server you already run.'
-  - 'Micdrop answers calls from Twilio, Vonage, Telnyx and Plivo in your Node server, as Vocode does for Twilio and Vonage. Zoom dial-in and call transfers stay outside its scope: a transfer goes through the provider''s API.'
+  - 'Micdrop answers and places calls on Twilio, Vonage, Telnyx and Plivo in your Node server, as Vocode does for Twilio and Vonage, and transfers a call to a person. Zoom dial-in stays outside its scope.'
   - 'Vocode and Micdrop are both free and run on your own provider keys. A Vocode project also costs the time you spend updating its provider code yourself.'
 ---
 
@@ -249,7 +249,7 @@ Products such as [Raconte](https://raconte.ai), which runs voice interviews led 
 
 ## Vocode vs Micdrop, side by side
 
-This comparison comes from each project's repository and documentation, as they stood on 10 October 2026.
+This comparison comes from each project's repository and documentation, as they stood on 10 October 2026. The Micdrop column was brought up to date on 29 November 2026.
 
 | Aspect | Vocode | Micdrop |
 |--------|--------|---------|
@@ -258,12 +258,14 @@ This comparison comes from each project's repository and documentation, as they 
 | **React** | `useConversation` hook | `@micdrop/react` hooks |
 | **Mobile** | None of its own | `@micdrop/react-native` |
 | **Transport** | WebSocket, or WebRTC through LiveKit | WebSocket, [WebRTC](/docs/transports/webrtc) or a custom transport |
-| **Telephony** | Twilio and Vonage, inbound and outbound | Twilio, Vonage, Telnyx and Plivo, outbound calls placed through the provider's API |
-| **Zoom dial-in, call transfer** | Yes | No, a transfer goes through the provider's API |
-| **Speech-to-text integrations** | 8, among them Deepgram, AssemblyAI and Azure | Gladia, OpenAI, Gemini, Mistral, Gradium, Whisper |
-| **Voice integrations** | 11, among them Azure, Play.ht and Rime | ElevenLabs, Cartesia, Gradium, OpenAI, Gemini, Kokoro, Piper, Pocket TTS, Qwen3-TTS |
-| **Models** | OpenAI, Anthropic, Groq, Vertex AI, LangChain | OpenAI, Gemini, Mistral, any Vercel AI SDK model |
-| **Speech-to-speech models** | None | OpenAI Realtime, Gemini Live |
+| **Telephony** | Twilio and Vonage, inbound and outbound | Twilio, Vonage, Telnyx and Plivo, inbound and outbound, with answering machine detection and keypad |
+| **Call transfer** | Yes | Yes, cold or warm, see [call transfer](/docs/transports/call-transfer) |
+| **Zoom dial-in** | Yes | No |
+| **Speech-to-text integrations** | 8, among them Deepgram, AssemblyAI and Azure | 10, among them Deepgram, AssemblyAI, Speechmatics, Gladia and a local Whisper |
+| **Voice integrations** | 11, among them Azure, Play.ht and Rime | 14, among them ElevenLabs, Cartesia, Deepgram, Inworld and local voices |
+| **Models** | OpenAI, Anthropic, Groq, Vertex AI, LangChain | OpenAI, Gemini, Mistral, Mastra, the OpenAI Agents SDK, any Vercel AI SDK model |
+| **Speech-to-speech models** | None | OpenAI Realtime, Gemini Live, Grok Voice |
+| **Observability and tests** | Yours to build | Per turn metrics, OpenTelemetry traces, `@micdrop/testing` |
 | **End of turn** | Silence, punctuation, Deepgram endpointing | Silence, Smart Turn, a check by the model |
 | **Tool calling** | `ChatGPTAgent` only | Every agent, with Zod schemas |
 | **Provider fallback** | Yours to write | `FallbackSTT`, `FallbackTTS`, `FallbackAgent` |
@@ -272,7 +274,7 @@ This comparison comes from each project's repository and documentation, as they 
 | **Last commit** | 15 November 2024 | Active |
 | **Maintained by** | Looking for community maintainers | One maintainer |
 
-Vocode has a wider catalogue of transcription and voice services: Micdrop integrates neither Deepgram nor Azure. You can add a provider missing from Micdrop's list by implementing the [speech-to-text](/docs/speech-to-text/custom) or [text-to-speech](/docs/text-to-speech/custom) interface.
+Both catalogues now cover Deepgram and AssemblyAI. Vocode keeps Azure, Play.ht and Rime, which Micdrop has no package for. You can add a provider missing from Micdrop's list by implementing the [speech-to-text](/docs/speech-to-text/custom) or [text-to-speech](/docs/text-to-speech/custom) interface.
 
 ## What Vocode and Micdrop cost
 
@@ -286,7 +288,7 @@ The difference is who does the maintenance. With Vocode, you do it: every provid
 
 **Stay on Vocode** when it already runs in production, its pinned providers still do what you need, and your team is comfortable owning a fork. The code is MIT and readable. A phone agent that works today will keep working until a provider retires the API version it calls.
 
-**Choose Pipecat or LiveKit Agents** when your back end is in Python, or when your phone setup needs SIP trunks or call transfer tooling. They are the maintained frameworks closest to Vocode. Pipecat ships telephony serializers for Twilio, Telnyx, Plivo and Vonage, while LiveKit has its own SIP gateway. Micdrop reaches phone lines only through the media streams of Twilio, Vonage, Telnyx and Plivo, so a call centre built on SIP fits them better.
+**Choose Pipecat or LiveKit Agents** when your back end is in Python, or when your phone setup needs SIP trunks. They are the maintained frameworks closest to Vocode. Pipecat ships telephony serializers for Twilio, Telnyx, Plivo and Vonage, while LiveKit has its own SIP gateway. Micdrop reaches phone lines only through the media streams of Twilio, Vonage, Telnyx and Plivo, so a call centre built on SIP fits them better.
 
 **Choose Vapi, Retell AI or Bland** when you want a vendor to host the voice service, the calls arrive over a phone line, and a per-minute bill fits your margins. They replace the hosted API Vocode used to sell, and include phone numbers, a dashboard and call logs. Dograh gives you the same kind of platform on your own servers.
 
@@ -330,9 +332,9 @@ The server changes language, so moving from Vocode means rewriting it by hand. T
 - The FastAPI application built on `ConversationRouter` goes away. The WebSocket route moves into your Node server.
 - In the browser, `@micdrop/web` replaces the `vocode` package. `useMicdropState` replaces the status returned by `useConversation`.
 
-Check your providers before you start. Both libraries support Gladia, ElevenLabs, Cartesia and OpenAI, and Micdrop reaches Anthropic through its AI SDK agent. With Deepgram or an Azure voice, you either change provider or write a custom integration.
+Check your providers before you start. Both libraries support Deepgram, AssemblyAI, Gladia, ElevenLabs, Cartesia and OpenAI, and Micdrop reaches Anthropic through its AI SDK agent. With an Azure voice, you either change provider or write a custom integration.
 
-The code that answers a phone number moves to a [telephony transport](/docs/transports/telephony): `TwilioTransport` or `VonageTransport` wraps the provider's stream, and the server [detects the turns itself](/docs/server/vad). Zoom dial-in has no Micdrop equivalent, and a call transfer becomes a call to the provider's API. A product with both a phone agent and an in-app conversation can move one at a time. Put the Micdrop version behind a feature flag and keep the Vocode service running until the traffic has moved.
+The code that answers a phone number moves to a [telephony transport](/docs/transports/telephony): `TwilioTransport` or `VonageTransport` wraps the provider's stream, and the server [detects the turns itself](/docs/server/vad). Zoom dial-in has no Micdrop equivalent, and a transfer becomes [`transferCallTool()`](/blog/ai-phone-call-transfer-nodejs), cold or warm. A product with both a phone agent and an in-app conversation can move one at a time. Put the Micdrop version behind a feature flag and keep the Vocode service running until the traffic has moved.
 
 ## Frequently asked questions
 
@@ -353,10 +355,10 @@ The code that answers a phone number moves to a [telephony transport](/docs/tran
     Vocode supports TypeScript on the client side only. Its npm package gives a React app a hook that connects to a Vocode back end, a Python FastAPI service you deploy beside your Node server. The npm package was last published in August 2023. Micdrop's browser client is in TypeScript, like its server, which runs in [the Node process you already run](/docs/server).
   </FaqItem>
   <FaqItem question="Should I start on Vocode or on Micdrop?">
-    Start on a maintained project. For a new voice feature inside a web or mobile app written in TypeScript, or a phone agent on a Node back end, start on Micdrop. For a Python back end, or a phone agent that needs SIP trunks or call transfer tooling, start on Pipecat or LiveKit Agents. For phone calls that a vendor runs for you, start on a hosted platform such as Vapi, Retell AI or Bland. Vocode remains a useful reference implementation. Keep it when it already runs in production and still meets your needs.
+    Start on a maintained project. For a new voice feature inside a web or mobile app written in TypeScript, or a phone agent on a Node back end, start on Micdrop. For a Python back end, or a phone agent that needs SIP trunks, start on Pipecat or LiveKit Agents. For phone calls that a vendor runs for you, start on a hosted platform such as Vapi, Retell AI or Bland. Vocode remains a useful reference implementation. Keep it when it already runs in production and still meets your needs.
   </FaqItem>
   <FaqItem question="Does Micdrop handle phone calls like Vocode?">
-    Yes, for Twilio and Vonage, the two providers Vocode supports, as well as Telnyx and Plivo. The provider streams the call to a WebSocket of your Node server, and Micdrop converts the audio, detects the turns, stops the voice when the caller interrupts and hangs up after the goodbye. You buy the number from the provider, and you place an outbound call through its API. Zoom dial-in has no equivalent, and a call transfer goes through the provider's API. The [telephony docs](/docs/transports/telephony) cover the setup.
+    Yes, for Twilio and Vonage, the two providers Vocode supports, as well as Telnyx and Plivo. The provider streams the call to a WebSocket of your Node server, and Micdrop converts the audio, detects the turns, stops the voice when the caller interrupts and hangs up after the goodbye. You buy the number from the provider. Micdrop places outbound calls with answering machine detection, and transfers a call to a person, cold or warm. Zoom dial-in has no equivalent. The [telephony docs](/docs/transports/telephony) cover the setup.
   </FaqItem>
 </FaqList>
 

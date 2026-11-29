@@ -24,12 +24,12 @@ takeaways:
   - 'Synthflow sells new customers only annual enterprise contracts, priced on quote. Micdrop is a free npm package, and you pay your speech and model providers directly.'
   - 'A Synthflow agent is built in a flow builder and calls your code over HTTP. A Micdrop agent is a TypeScript class whose tools query your database in the same process.'
   - 'In the browser, Synthflow gives you an embedded widget or a raw audio protocol to implement. Micdrop ships the browser side as a package with React hooks.'
-  - 'Synthflow includes phone numbers, contact centre integrations, a dashboard, SOC 2, HIPAA and an EU region, which a library leaves to you. Micdrop covers the voice conversation inside your own server, from a web app, a mobile app or a phone line through Twilio, Vonage, Telnyx or Plivo.'
+  - 'Synthflow includes phone numbers, contact centre integrations, a dashboard, SOC 2, HIPAA and an EU region, which a library leaves to you. Micdrop covers the voice conversation inside your own server, from a web app, a mobile app or a phone line through Twilio, Vonage, Telnyx or Plivo, transfers to a person included.'
 ---
 
 [Synthflow](https://synthflow.ai) used to be the voice agent platform you could try on a credit card. Today its pricing page offers only an annual enterprise agreement, with no published price, no free plan and no trial. Its older Pro, Growth and Agency plans are closed to new subscriptions. Teams that want voice inside a web application and want to start this week need an alternative they can install, such as an open source library.
 
-[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. `@micdrop/client` handles the browser and `@micdrop/server` handles Node, both under the MIT licence, and together they run the speech-to-text, model and text-to-speech loop inside a server you already deploy. If your product makes phone calls at contact centre scale, Synthflow is built for you. If voice is a feature of a web app, or a phone line answered by your own server, and your backend speaks TypeScript, start with Micdrop.
+[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. `@micdrop/web` handles the browser and `@micdrop/server` handles Node, both under the MIT licence, and together they run the speech-to-text, model and text-to-speech loop inside a server you already deploy. If your product makes phone calls at contact centre scale, Synthflow is built for you. If voice is a feature of a web app, or a phone line answered by your own server, and your backend speaks TypeScript, start with Micdrop.
 
 ![Screenshot of the Synthflow homepage, presenting enterprise-ready voice AI agents for automated phone calls](./synthflow.png)
 
@@ -110,7 +110,7 @@ graph TD
     C --> D[(Your database)]
   end
   subgraph Micdrop
-    E["@micdrop/client in your page"] -->|WebSocket| F[Your Node server: agent and tools]
+    E["@micdrop/web in your page"] -->|WebSocket| F[Your Node server: agent and tools]
     F --> G[(Your database)]
     F --> H[STT, model and TTS providers]
   end
@@ -118,15 +118,15 @@ graph TD
 
 ### The browser side ships as a package
 
-`@micdrop/client` captures the microphone, plays the assistant's audio, runs [voice activity detection in the browser](/docs/client/vad) and handles interruptions. With `@micdrop/react`, hooks such as `useMicdropState`, `useMicVolume` and `useSpeakerVolume` give your components the call state and live audio levels, so the voice mode uses your own design system. A React Native package covers mobile apps with the same server. That server can also answer phone calls from Twilio, Vonage, Telnyx or Plivo through [`@micdrop/telephony`](/docs/transports/telephony), and carry a call over [WebRTC](/docs/transports/webrtc) when a network calls for it. Both sides are TypeScript and share their types, so a change in the protocol breaks the build before it can reach a live call.
+`@micdrop/web` captures the microphone, plays the assistant's audio, runs [voice activity detection in the browser](/docs/client/vad) and handles interruptions. With `@micdrop/react`, hooks such as `useMicdropState`, `useMicVolume` and `useSpeakerVolume` give your components the call state and live audio levels, so the voice mode uses your own design system. A React Native package covers mobile apps with the same server. That server can also answer and place phone calls through Twilio, Vonage, Telnyx or Plivo with [`@micdrop/telephony`](/docs/transports/telephony), [transfer the caller to a person](/blog/ai-phone-call-transfer-nodejs), read the keypad and detect voicemail, and carry a call over [WebRTC](/docs/transports/webrtc) when a network calls for it. Both sides are TypeScript and share their types, so a change in the protocol breaks the build before it can reach a live call.
 
 ### You pick every provider, and a backup
 
-[Provider integrations](/docs/providers) ship for OpenAI, Google Gemini, Mistral, ElevenLabs, Cartesia, Gladia, Gradium and the Vercel AI SDK, plus local engines such as Whisper and Kokoro. Moving from one to another means changing a constructor. A call can also run on a speech-to-speech model, OpenAI Realtime or Gemini Live, with the same browser code. `FallbackTTS` and its speech-to-text and agent counterparts switch to a second provider when the first one fails mid-call. Combining Mistral, Gladia and Gradium keeps the whole conversation in Europe. The compliance of that deployment is then up to you and those providers.
+[Provider integrations](/docs/providers) ship as 23 packages: speech to text from Deepgram, AssemblyAI, Speechmatics, Gladia, OpenAI and others, voices from ElevenLabs, Cartesia, Inworld and others, models from OpenAI, Gemini, Mistral or any model of the Vercel AI SDK, agents built with Mastra or the OpenAI Agents SDK, plus local engines such as Whisper and Kokoro. Moving from one to another means changing a constructor. A call can also run on a speech-to-speech model, OpenAI Realtime, Gemini Live or Grok Voice, with the same browser code. `FallbackTTS` and its speech-to-text and agent counterparts switch to a second provider when the first one fails mid-call. Combining Mistral, Gladia and Gradium keeps the whole conversation in Europe. The compliance of that deployment is then up to you and those providers.
 
 ### Turn-taking is code you can read
 
-[Semantic turn detection](/docs/server/semantic-turn-detection) asks a model whether the user finished their sentence instead of counting milliseconds of silence. [Noise filtering](/docs/server/noise-filtering) drops the "uh" before it triggers a model call, and [conversation resume](/docs/server/resume-conversation) restores the agent after a dropped connection. When a turn goes wrong, you set a breakpoint in your own process and replay it.
+[Semantic turn detection](/docs/server/semantic-turn-detection) asks a model whether the user finished their sentence instead of counting milliseconds of silence. [Noise filtering](/docs/server/noise-filtering) drops the "uh" before it triggers a model call, and [conversation resume](/docs/server/resume-conversation) restores the agent after a dropped connection. When a turn goes wrong, its [metrics](/docs/server/metrics) say which step spent the time, [`@micdrop/otel`](/docs/server/opentelemetry) shows it as a trace in Langfuse or any OpenTelemetry backend, and you can set a breakpoint in your own process and replay it.
 
 Products already run on Micdrop. [Raconte.ai](https://raconte.ai), built by Micdrop's maintainer, conducts voice interviews. [Cibli](https://cibli.fr), a recruitment platform where candidates answer out loud, is built by a separate team.
 
@@ -141,11 +141,11 @@ Synthflow's terms below date from November 2026. Check its pricing page before y
 | **Entry price** | Annual enterprise contract, priced on quote | Free, plus your provider bills |
 | **Agent authoring** | Flow Designer or Prompt Builder | TypeScript in your repository |
 | **Custom logic** | HTTP custom actions and webhooks | Tool functions with Zod schemas |
-| **Browser integration** | Voice widget or raw WebSocket RTP protocol | `@micdrop/client`, React and React Native packages |
+| **Browser integration** | Voice widget or raw WebSocket RTP protocol | `@micdrop/web`, React and React Native packages |
 | **Models and voices** | OpenAI models, Synthflow LLM, Deepgram, ElevenLabs | Any supported provider, or your own class |
-| **Phone numbers, SIP, contact centres** | Yes, with its own telephony | Calls through Twilio, Vonage, Telnyx or Plivo, with the number bought from them. No SIP stack or contact centre integrations |
-| **Dashboard, call history, analytics** | Included | Events and hooks, you build the UI |
-| **Testing** | Test Center with simulated calls | Your test suite |
+| **Phone numbers, SIP, contact centres** | Yes, with its own telephony | Calls in and out through Twilio, Vonage, Telnyx or Plivo, with the number bought from them, cold and warm transfers, keypad and voicemail detection. No SIP stack or contact centre integrations |
+| **Dashboard, call history, analytics** | Included | Per turn metrics, OpenTelemetry traces and a devtools panel. You build the dashboard |
+| **Testing** | Test Center with simulated calls | `@micdrop/testing` in your test runner, with simulated callers and judges |
 | **Compliance** | SOC 2, HIPAA with BAA, GDPR, ISO 27001, PCI DSS | Depends on your hosting and providers |
 | **Support** | Managed launch support on contract | GitHub issues, one maintainer |
 
@@ -165,13 +165,13 @@ A large contact centre usually comes out ahead on the contract. At hundreds of t
 
 **Choose Micdrop** when voice is a screen inside a web or mobile app you already run. It fits best when your backend is Node, when the agent reads your database on every turn, when the voice mode has to match your design, or when you want to ship a first version before anyone signs a contract. A phone line fits the same server: Micdrop answers calls from Twilio, Vonage, Telnyx or Plivo in the process that serves your app.
 
-If you are evaluating and have not built anything yet, start with Micdrop when the conversation happens in your app, because it is free to try and keeps your prompt and tools in your repository from day one. Start with a hosted platform when it happens on a phone line that needs transfers, campaigns or contact centre integrations. Among those, [Vapi adds a published platform fee to the providers you pay with your own keys](/blog/alternative-to-vapi) and [Retell AI bills per minute with self-serve credits](/blog/alternative-to-retell-ai), so both let you test before a contract. If your backend is Python and you need telephony, look at Pipecat and LiveKit Agents among the [other open source voice agent frameworks](/blog/open-source-voice-agent-frameworks).
+If you are evaluating and have not built anything yet, start with Micdrop when the conversation happens in your app, because it is free to try and keeps your prompt and tools in your repository from day one. Start with a hosted platform when it happens on a phone line that needs campaigns or contact centre integrations. Among those, [Vapi adds a published platform fee to the providers you pay with your own keys](/blog/alternative-to-vapi) and [Retell AI bills per minute with self-serve credits](/blog/alternative-to-retell-ai), so both let you test before a contract. If your backend is Python and you need telephony, look at Pipecat and LiveKit Agents among the [other open source voice agent frameworks](/blog/open-source-voice-agent-frameworks).
 
 ## What adopting Micdrop involves
 
 ### Starting fresh
 
-Install `@micdrop/client` and `@micdrop/server`, give `MicdropServer` an agent, a speech-to-text provider and a voice, and open a WebSocket from the page. Wiring that into an existing application with your authentication and your UI takes hours rather than days.
+Install `@micdrop/web` and `@micdrop/server`, give `MicdropServer` an agent, a speech-to-text provider and a voice, and open a WebSocket from the page. Wiring that into an existing application with your authentication and your UI takes hours rather than days.
 
 Most of the extra time goes into what Synthflow included and you now write yourself: storing transcripts, a call history for whoever reviews conversations, and a dashboard with the metrics you care about. Micdrop emits an event for each message, so [saving messages to your database](/docs/server/save-messages) takes a listener and a table.
 
@@ -183,10 +183,11 @@ You rebuild the agent by hand, though most of it carries over as text and logic.
 - A Flow Designer graph becomes code. Each Conversation node turns into prompt instructions, each Branch node into a condition, and the result is usually shorter than the graph.
 - Each custom action becomes a tool function. The HTTP call to your own API disappears, because the function can query your database directly.
 - The post-call webhook becomes a listener on Micdrop's message events.
-- The voice widget becomes your own component on top of `@micdrop/client`.
+- The voice widget becomes your own component on top of `@micdrop/web`.
+- The Test Center scenarios become tests with [`@micdrop/testing`](/docs/server/testing), as [testing a voice agent with simulated callers](/blog/testing-voice-agent-simulated-callers) shows.
 - Your ElevenLabs voice and your OpenAI prompts transfer as they are, with your own keys.
 
-A phone agent can move too, through [`@micdrop/telephony`](/docs/transports/telephony) and a number you buy from Twilio, Vonage, Telnyx or Plivo. That holds when it relies on none of the Synthflow features Micdrop leaves to you, such as transfers, campaigns or contact centre integrations. A product that depends on them can keep a telephony platform for calls and move the in-app voice mode. Run the Synthflow widget and your Micdrop voice mode side by side behind a feature flag until the traffic has moved.
+A phone agent can move too, through [`@micdrop/telephony`](/docs/transports/telephony) and a number you buy from Twilio, Vonage, Telnyx or Plivo. Transfers come along with [`transferCallTool()`](/docs/transports/call-transfer). That holds when it relies on none of the Synthflow features Micdrop leaves to you, such as campaigns or contact centre integrations. A product that depends on them can keep a telephony platform for calls and move the in-app voice mode. Run the Synthflow widget and your Micdrop voice mode side by side behind a feature flag until the traffic has moved.
 
 {/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A clean migration checklist titled \"Moving from Synthflow to Micdrop\" in a modern clean bold sans-serif. Six rows, each a pair of rounded cards joined by an emerald arrow pointing right: the left card is muted slate, the right card has an emerald outline. Rows, left card then right card: \"Prompt Builder agent\" to \"systemPrompt in your agent class\"; \"Flow Designer graph\" to \"Prompt instructions and if statements\"; \"Custom actions over HTTP\" to \"Tool functions with Zod schemas\"; \"Post-call webhook\" to \"Message events saved to your database\"; \"Voice widget\" to \"Your UI on @micdrop/client\"; \"Phone numbers\" to \"Rent from Twilio or Vonage, answer with @micdrop/telephony\". The last right card uses a sky blue outline instead of emerald. Generous spacing, flat vector style, no icons with text inside." Last data sync: 2026-11-29. */}
 ![Migration checklist from Synthflow to Micdrop: Prompt Builder agents move to systemPrompt, Flow Designer graphs to prompt instructions and if statements, custom actions to tool functions, the post-call webhook to message events, the voice widget to your UI on @micdrop/client, and phone numbers are rented from Twilio or Vonage and answered with @micdrop/telephony](./synthflow-to-micdrop-migration.jpg)
@@ -213,7 +214,7 @@ A phone agent can move too, through [`@micdrop/telephony`](/docs/transports/tele
     Start on Synthflow when the conversation happens on a phone line and you have budget for an annual contract, since it gives you telephony, a dashboard and compliance on day one. Start on an open source library when the conversation is a voice mode inside your web app, or a phone line with no need for transfers or contact centre integrations. You can try it this week for the price of your provider minutes, and the prompt and tools stay in your repository if the feature grows.
   </FaqItem>
   <FaqItem question="Does Micdrop support phone calls?">
-    Yes. [`@micdrop/telephony`](/docs/transports/telephony) answers calls from Twilio, Vonage, Telnyx and Plivo inside your Node server. The provider streams the call audio to a WebSocket of your server, and Micdrop handles the audio format, interruptions, the hang up and the keys the caller presses. You buy the number from the provider, configure its webhook and pay its per-minute rate. Synthflow still brings what Micdrop leaves to you: number provisioning, SIP, transfers, campaigns, contact centre integrations, a dashboard, analytics and compliance certifications.
+    Yes. [`@micdrop/telephony`](/docs/transports/telephony) answers calls from Twilio, Vonage, Telnyx and Plivo inside your Node server. The provider streams the call audio to a WebSocket of your server, and Micdrop handles the audio format, interruptions, the hang up, the keys the caller presses, [cold and warm transfers](/docs/transports/call-transfer) and [outbound calls](/docs/transports/outbound-calls) that detect voicemail. You buy the number from the provider, configure its webhook and pay its per-minute rate. Synthflow still brings what Micdrop leaves to you: number provisioning, SIP, campaigns, contact centre integrations, a dashboard, analytics and compliance certifications.
   </FaqItem>
 </FaqList>
 

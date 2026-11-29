@@ -3,6 +3,7 @@ title: 'Vapi Pricing in 2026: What a Minute Really Costs'
 h1: 'Vapi pricing in 2026, what a minute of voice agent really costs'
 summary: 'Vapi charges $0.05 a minute, then each provider bills on top. We add up a typical minute, the plans and concurrency, then price the same stack on your server.'
 date: 2026-10-19
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -144,7 +145,7 @@ The provider fees come to about $44, $440 and $4,400 a month at 1,000, 10,000 an
     Infographic only: regenerate if Vapi, OpenAI or ElevenLabs change the prices used in the worked example. Last data sync: 2026-10-19. */}
 ![Monthly bill for a web voice agent: $103, $1,030 and $10,519 on Vapi at 1,000, 10,000 and 100,000 minutes, against $44, $440 and $4,400 in provider fees on your own server, hosting and engineering not included](./monthly-bill.jpg)
 
-You then run on your own server what Vapi ran for you: the hosting, turn-taking and interruptions, transcripts, the call history and a dashboard for whoever reviews calls, plus phone numbers if you need them. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. It takes care of the turn-taking and the interruptions. `@micdrop/client` handles the microphone, voice activity detection and playback in the browser, while `@micdrop/server` runs the conversation in your Node server with the providers you choose. For phone calls, [`@micdrop/telephony`](/docs/transports/telephony) answers a Twilio, Vonage, Telnyx or Plivo number in the same server, and you pay that provider's per-minute rate directly. Micdrop is MIT licensed, so the library itself is free. This server runs the stack of the worked example:
+You then run on your own server what Vapi ran for you: the hosting, turn-taking and interruptions, transcripts, the call history and a dashboard for whoever reviews calls, plus phone numbers if you need them. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. It takes care of the turn-taking and the interruptions. `@micdrop/web` handles the microphone, voice activity detection and playback in the browser, while `@micdrop/server` runs the conversation in your Node server with the providers you choose. For phone calls, [`@micdrop/telephony`](/docs/transports/telephony) answers a Twilio, Vonage, Telnyx or Plivo number in the same server, and you pay that provider's per-minute rate directly. Micdrop is MIT licensed, so the library itself is free. This server runs the stack of the worked example:
 
 ```typescript
 import { MicdropServer } from '@micdrop/server'

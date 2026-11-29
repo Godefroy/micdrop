@@ -3,6 +3,7 @@ title: 'Vapi vs Retell AI: Which Voice Agent Platform Fits?'
 h1: 'Vapi vs Retell AI: a developer’s comparison'
 summary: 'Vapi gives developers more provider choice. Retell AI brings phone workflows and call-center tools. Compare pricing, APIs, data controls and when to self-host.'
 date: 2026-10-30
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -114,9 +115,9 @@ A vendor’s regional infrastructure does not by itself establish compliance. Th
 
 A hosted service is compelling when your team wants call routing, phone numbers, a dashboard, call records and vendor support without building those systems. Both Vapi and Retell can make sense there. The trade is that the call loop runs on a vendor’s infrastructure and your bill includes the managed service.
 
-For a browser-based voice feature inside a TypeScript product, a self-hosted library is another route. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. Its browser client connects to a Node server where your application runs the agent, and it supports separate STT, model and TTS providers as well as speech-to-speech integrations. That can keep the conversation next to the application’s own authentication and data.
+For a browser-based voice feature inside a TypeScript product, a self-hosted library is another route. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. Its browser client connects to a Node server where your application runs the agent, and it supports separate STT, model and TTS providers as well as speech-to-speech integrations. The same server can [answer phone calls](/docs/transports/telephony) through Twilio, Vonage, Telnyx or Plivo, with [transfers to a person](/blog/ai-phone-call-transfer-nodejs), the keypad and voicemail detection. That can keep the conversation next to the application’s own authentication and data.
 
-With a library, your team runs the server and builds the operational tools it needs, such as phone numbers, a customer dashboard and call history. It also owns the service commitment. Micdrop is a fit for an in-app voice mode, rather than a replacement for a call-center platform. The [open source framework comparison](/blog/open-source-voice-agent-frameworks) also covers Dograh, a self-hostable platform with telephony, and broader frameworks such as LiveKit and Pipecat.
+With a library, your team runs the server and builds the operational tools it needs, such as number provisioning, a customer dashboard and call history, on top of the per turn metrics and [OpenTelemetry traces](/blog/opentelemetry-voice-agent-nodejs) Micdrop emits. It also owns the service commitment. Micdrop is a fit for an in-app voice mode, rather than a replacement for a call-center platform. The [open source framework comparison](/blog/open-source-voice-agent-frameworks) also covers Dograh, a self-hostable platform with telephony, and broader frameworks such as LiveKit and Pipecat.
 
 ## How to choose
 

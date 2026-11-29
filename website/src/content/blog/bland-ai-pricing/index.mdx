@@ -3,6 +3,7 @@ title: 'Bland AI Pricing in 2026: Plans, Fees and Cost per Minute'
 h1: 'Bland AI pricing in 2026 by plan, compared with running your own stack'
 summary: 'Bland AI bills $0.11 to $0.14 a minute by plan, models and voice included. We price each plan and fee, then the same call on providers you pay directly.'
 date: 2026-10-23
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -149,7 +150,7 @@ To change the model or the voice, you change one constructor, while the browser 
 
 You build the rest yourself:
 
-- The phone setup, if your agent answers calls. [`@micdrop/telephony`](/docs/transports/telephony) answers calls from Twilio, Vonage, Telnyx or Plivo in the same Node server. You buy the number from the provider, configure its webhook and pay its per-minute rate directly. Transfers, batch campaigns and SMS go through the provider's own API, with code you write.
+- The phone setup, if your agent answers calls. [`@micdrop/telephony`](/docs/transports/telephony) answers calls from Twilio, Vonage, Telnyx or Plivo in the same Node server. You buy the number from the provider, configure its webhook and pay its per-minute rate directly. [Transfers to a person](/docs/transports/call-transfer), the keypad and voicemail detection come with the package. Batch campaigns and SMS go through the provider's own API, with code you write.
 - Transcripts and the call history, which you [save as messages](/docs/server/save-messages) in your own tables when Micdrop emits them.
 - A dashboard for whoever reviews calls, and the alerts when a provider degrades.
 - Hosting for the Node process, with the capacity your peak needs.

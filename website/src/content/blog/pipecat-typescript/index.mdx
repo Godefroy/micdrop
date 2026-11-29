@@ -3,6 +3,7 @@ title: 'Pipecat for TypeScript Developers: Options and Concept Map'
 h1: 'Pipecat for TypeScript developers: your options, and how the concepts map'
 summary: 'Pipecat runs its server in Python. Here are the three ways a TypeScript team can work with it or around it, and a map from Pipecat concepts to their TypeScript equivalents.'
 date: 2026-11-29
+update: 2026-11-29
 author: godefroy
 keywords:
   - 'pipecat typescript'
@@ -79,7 +80,10 @@ participant, so you run a LiveKit server or use LiveKit Cloud. The Node side
 has fewer plugins than the Python side, and some features reach Node later:
 in May 2026 a LiveKit community answer stated that
 [EndCallTool, WarmTransferTask and the MCP server integration were Python only](https://community.livekit.io/t/agent-node-sdk-features-eta-endcalltool-warmtransfertask-mcp-server/1290),
-and the Node README has since listed MCP support. We compare the two
+and the Node README has since listed MCP support. Micdrop has each of the
+three in TypeScript: [`endCallTool()`](/docs/server/auto-end-call), a
+[warm transfer](/blog/ai-phone-call-transfer-nodejs) of a phone call to a
+person, and [`@micdrop/mcp`](/docs/agents/mcp). We compare the two
 frameworks in [Pipecat vs LiveKit Agents](/blog/pipecat-vs-livekit-agents).
 
 ### 3. Use a TypeScript library inside your Node server
@@ -121,15 +125,19 @@ over. This table maps each Pipecat concept to its counterpart in Micdrop.
 | Pipeline of frame processors | The `stt`, `agent` and `tts` options | The order is fixed: transcription, answer, voice |
 | Custom frame processor | A custom [agent](/docs/agents/custom), [STT](/docs/speech-to-text/custom) or [TTS](/docs/text-to-speech/custom) class, or an [answer transform](/docs/server/extract) | Each one is a class with a small interface |
 | Transport (Daily, small WebRTC, WebSocket) | [Transport](/docs/transports): WebSocket by default, WebRTC, telephony | The WebRTC transport is answered by your Node server |
-| Telephony serializers | [`@micdrop/telephony`](/docs/transports/telephony) | Twilio, Vonage, Telnyx, Plivo media streams |
+| Telephony serializers | [`@micdrop/telephony`](/docs/transports/telephony) | Twilio, Vonage, Telnyx, Plivo media streams, with transfers, keypad and outbound calls |
 | Silero VAD analyzer | [Silero VAD](/docs/client/vad) in the client, or [on the server](/docs/server/vad) | Runs in the browser by default, so silences never leave the device |
 | Smart Turn analyzer | [`@micdrop/smart-turn`](/docs/client/turn-detection) | The same model, ported to TypeScript, in the browser or in Node |
 | LLM context and aggregators | The conversation of the [agent](/docs/agents) | Saved and restored with [your own storage](/docs/server/save-messages) |
 | Function calling | [Tools](/docs/server/tools) with zod schemas | Typed parameters, run in your server |
 | Interruptions | On by default, with echo handling in the client | `disableInterruption` turns them off |
-| Speech to speech services | The [`realtime` option](/docs/realtime) | OpenAI Realtime and Gemini Live |
+| Speech to speech services | The [`realtime` option](/docs/realtime) | OpenAI Realtime, Gemini Live and Grok Voice |
+| MCP client | [`@micdrop/mcp`](/docs/agents/mcp) | The tools of an MCP server, with a spoken confirmation before risky ones |
+| Whisker debugger | [Devtools panel](/docs/client/devtools) | A timeline of each turn in the page, with a latency waterfall |
+| OpenTelemetry tracing | [`@micdrop/otel`](/docs/server/opentelemetry) | A span per call, turn and step, on the GenAI conventions |
+| Pipecat Evals | [`@micdrop/testing`](/docs/server/testing) | Text, simulated callers and audio, in any Node test runner |
 | RTVI client SDKs | [`@micdrop/web`](/docs/client), [`@micdrop/react`](/docs/client/react-hooks), [`@micdrop/react-native`](/docs/react-native) | The client also runs VAD and turn detection |
-| Pipecat Cloud | Your existing Node hosting | No managed offer |
+| Pipecat Cloud | Your existing Node hosting, or [Cloudflare Workers](/docs/server/cloudflare-workers) | No managed offer. On Workers, each call runs in a Durable Object |
 
 The frame pipeline has no counterpart, and that is a design choice rather
 than a gap. Pipecat lets you reorder and insert processors anywhere in the
@@ -147,12 +155,21 @@ a commenter listed the three questions that take time when debugging a
 pipeline: where latency creeps in, what context actually reached the model,
 and whether each processor got data in the format it expected.
 
-In Micdrop the call runs in your Node process, so the usual tools apply: a
+Micdrop answers the same three questions with its own tools. Every turn
+reports its [metrics](/docs/server/metrics): the milliseconds of transcription,
+model and voice in the silence the user heard, and the tokens and characters
+it consumed. [`@micdrop/otel`](/blog/opentelemetry-voice-agent-nodejs) sends
+each call to Langfuse, Jaeger or any OTLP backend as a trace, and with
+`recordContent` the answer span holds the messages the model read. The
+[devtools panel](/docs/client/devtools) draws the turns as a timeline in the
+page while you develop.
+
+The call also runs in your Node process, so the usual tools apply: a
 breakpoint in a tool or an agent, the debugger of your editor, the WebSocket
 frames in the browser's DevTools, and [logs](/docs/server/logging) tagged with
-the call and the piece of the server that wrote them.
-Neither approach removes the work of tracing a slow turn, they put it in
-different places.
+the call and the piece of the server that wrote them. To catch a regression
+before it reaches a call, [`@micdrop/testing`](/blog/testing-voice-agent-simulated-callers)
+plays a role close to Pipecat Evals.
 
 ## What Pipecat does better
 
