@@ -184,7 +184,55 @@ export default function enrichMd(): AstroIntegration {
         console.log(
           `Generated ${generated} .md files and _headers with ${sections.length} rules`
         )
+
+        const included = writeLlmsFull(distDir, siteUrl)
+        if (included) {
+          console.log(
+            `Generated llms-full.txt with ${included} documentation pages`
+          )
+        }
       },
     },
   }
+}
+
+/**
+ * Writes /llms-full.txt: every documentation page in one markdown file, in the
+ * order /llms.txt lists them, so an LLM can take in the whole documentation
+ * with a single request. Built from the `.md` twins, with their frontmatter
+ * turned into a heading and a source line.
+ */
+function writeLlmsFull(distDir: string, siteUrl: string): number {
+  let index: string
+  try {
+    index = readFileSync(join(distDir, 'llms.txt'), 'utf-8')
+  } catch {
+    return 0
+  }
+
+  const header = index.split('\n## ')[0].trim()
+  const docsSection = index.split('\n## Documentation\n')[1]?.split('\n## ')[0]
+  if (!docsSection) return 0
+
+  const parts: string[] = []
+  for (const match of docsSection.matchAll(/^- \[[^\]]*\]\(([^)]+)\)/gm)) {
+    const path = match[1].replace(siteUrl, '').replace(/\/$/, '')
+    let md: string
+    try {
+      md = readFileSync(join(distDir, `${path}.md`), 'utf-8')
+    } catch {
+      continue
+    }
+    const frontmatter = md.match(/^---\n([\s\S]*?)\n---\n/)
+    const title = frontmatter?.[1].match(/^title: (.*)$/m)?.[1]
+    const body = frontmatter ? md.slice(frontmatter[0].length).trim() : md
+    const heading = title ? JSON.parse(title) : path
+    parts.push(`# ${heading}\n\nSource: ${match[1]}\n\n${body}`)
+  }
+
+  writeFileSync(
+    join(distDir, 'llms-full.txt'),
+    `${header}\n\n${parts.join('\n\n---\n\n')}\n`
+  )
+  return parts.length
 }

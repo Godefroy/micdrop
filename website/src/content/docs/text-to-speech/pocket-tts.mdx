@@ -1,11 +1,11 @@
 ---
-title: 'Kyutai Pocket TTS in Node.js, with Voice Cloning'
+title: 'Pocket TTS in Node.js and TypeScript, with Voice Cloning'
 sidebarLabel: 'Pocket TTS'
-description: 'Run Kyutai Pocket TTS in Node, inside your voice agent server, and clone a voice from a few seconds of audio on the CPU.'
+description: 'Run Kyutai Pocket TTS in Node.js with TypeScript, no Python needed, clone a voice from a few seconds of audio on the CPU and stream it to the browser in about 300 ms.'
 order: 47.75
 ---
 
-# Kyutai Pocket TTS in Node.js, with Voice Cloning
+# Pocket TTS in Node.js and TypeScript, with Voice Cloning
 
 Pocket TTS is a 100 million parameter text to speech model from
 [Kyutai](https://kyutai.org/pocket-tts), a nonprofit AI lab in Paris. It runs
@@ -25,6 +25,18 @@ takes about 390 ms and Kokoro 900 to 1300 ms, all three
 [Phonon](./phonon), which Gradium built on Pocket TTS, starts within 100 ms and
 speaks five languages, and Pocket TTS keeps the cloning of a voice from a wav
 file.
+
+## When to use Pocket TTS
+
+- You want a custom voice, cloned from a recording you have the rights to, with
+  no training step and no API.
+- The first word has to come quickly on a plain CPU, in English.
+- Your server runs Node and you would rather not run a Python service next to
+  it for the voice.
+
+Pick [Kokoro](./kokoro) for the most natural English among the bundled voices,
+[Phonon](./phonon) for French, German, Spanish or Portuguese, and
+[Piper](./piper) for the other languages.
 
 ## Installation
 
@@ -129,6 +141,60 @@ tts.on('Failed', (texts) => console.error('Failed:', texts))
 tts.speak(Readable.from(['Hello! ', 'What can I do for you?']))
 ```
 
+## A complete voice agent with a cloned voice
+
+This server answers a browser call in the voice of `my-voice.wav`. Whisper
+transcribes the user and a model served by [Ollama](../local-models/agent)
+writes the answer, so the whole call stays on your machine. Pull the model
+first with `ollama pull qwen3:4b-instruct`.
+
+```bash
+npm install @micdrop/server @micdrop/pocket-tts @micdrop/whisper @micdrop/ai-sdk @ai-sdk/openai ws
+```
+
+```typescript title="server.ts"
+import { createOpenAI } from '@ai-sdk/openai'
+import { AiSdkAgent } from '@micdrop/ai-sdk'
+import { PocketTTS } from '@micdrop/pocket-tts'
+import { MicdropServer } from '@micdrop/server'
+import { WhisperSTT } from '@micdrop/whisper'
+import { WebSocketServer } from 'ws'
+
+// Ollama serves the OpenAI protocol on /v1
+const ollama = createOpenAI({
+  baseURL: 'http://localhost:11434/v1',
+  apiKey: 'ollama',
+})
+
+const wss = new WebSocketServer({ port: 8081 })
+
+wss.on('connection', (socket) => {
+  new MicdropServer(socket, {
+    firstMessage: 'Hi! What can I do for you?',
+    agent: new AiSdkAgent({
+      model: ollama.chat('qwen3:4b-instruct'),
+      systemPrompt: 'You are a voice assistant. Answer in one or two sentences.',
+      providerOptions: { openai: { reasoningEffort: 'none' } },
+    }),
+    stt: new WhisperSTT({ model: 'base', language: 'en' }),
+    tts: new PocketTTS({
+      modelDir: './sherpa-onnx-pocket-tts-int8-2026-01-26',
+      voice: './voices/my-voice.wav',
+    }),
+  })
+})
+```
+
+Run it with `npx tsx server.ts`, then start the call from any web page:
+
+```typescript title="client.ts"
+import { Micdrop } from '@micdrop/web'
+
+await Micdrop.start({ url: 'ws://localhost:8081' })
+```
+
+Replace the wav path with `'bria'` to try a bundled voice first.
+
 ## Events
 
 | Event    | Payload    | Description                                                                                                   |
@@ -192,6 +258,38 @@ The model takes about 350 MB once loaded and around 600 MB while generating.
 That is more than [Kokoro](./kokoro) at 80 MB, and it stays small next to the
 language model running beside it. Micdrop loads one instance per configuration
 and shares it across every call, so a second conversation costs nothing more.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Can I run Pocket TTS without Python?">
+    Yes. Kyutai publishes Pocket TTS as a Python package, and
+    `@micdrop/pocket-tts` runs the same model from Node.js through the
+    sherpa-onnx addon, which ships prebuilt binaries for macOS, Linux and
+    Windows. `npm install` and a 98 MB download are all it takes.
+  </FaqItem>
+  <FaqItem question="How much audio does Pocket TTS need to clone a voice?">
+    A few seconds of clean speech is enough, with no transcript and no
+    training. The model reads the first 12 seconds of the reference by
+    default, set by `referenceLength`. The quality of the recording matters
+    more than its length.
+  </FaqItem>
+  <FaqItem question="Does Pocket TTS need a GPU?">
+    No. It was designed for the CPU. On a MacBook Pro M2 its first audio
+    arrives 250 to 430 ms after a sentence, and it generates about five times
+    faster than real time.
+  </FaqItem>
+  <FaqItem question="Can Pocket TTS run in the browser?">
+    Micdrop runs it on the server and streams the audio to the page, so the
+    browser downloads no model. [Phonon](./phonon), built on Pocket TTS, ships
+    a WebAssembly runtime as well.
+  </FaqItem>
+  <FaqItem question="Which languages does Pocket TTS speak?">
+    English in Node, since sherpa-onnx converts only the English checkpoint.
+    Kyutai's Python package adds French, German, Spanish, Italian, Portuguese
+    and Dutch.
+  </FaqItem>
+</FaqList>
 
 ## Documentation
 
