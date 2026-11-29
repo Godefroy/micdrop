@@ -1,4 +1,5 @@
-import { envLevel, Logger, type LoggerOptions, toOutput } from './Logger'
+import { deprecate } from './deprecate'
+import { envLevel, Logger, type LoggerOptions } from './Logger'
 import {
   type ExternalLogger,
   isLogThreshold,
@@ -115,6 +116,12 @@ export class ComponentLogger {
    * attached. `undefined` removes it.
    */
   set(input: MicdropLoggerInput | undefined) {
+    if (input !== undefined) {
+      deprecate(
+        'component.logger =',
+        'pass `logger` to MicdropServer or MicdropClient, which give every component its own, or call attachLogger()'
+      )
+    }
     this.explicit =
       input === undefined ? undefined : toLogger(input).child(this.scope())
   }

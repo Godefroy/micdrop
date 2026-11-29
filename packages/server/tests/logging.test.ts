@@ -8,6 +8,7 @@ import {
   type LogEntry,
   Logger,
   MicdropServer,
+  resetDeprecations,
   setDefaultLogger,
   STT,
   TTS,
@@ -327,5 +328,44 @@ describe('Logging as it was before levels', () => {
     agent.legacyLog('Connected')
     agent.logger.warn('Slow', { ms: 900 })
     assert.deepEqual(lines, [['Connected'], ['Slow', { ms: 900 }]])
+  })
+})
+
+describe('Deprecation warnings', () => {
+  afterEach(() => {
+    setDefaultLogger(undefined)
+    resetDeprecations()
+  })
+
+  it('warns once per process for a deprecated form of the config', () => {
+    const { logger, entries } = collect()
+    setDefaultLogger(logger)
+    for (let i = 0; i < 2; i++) {
+      new MicdropServer(new FakeTransport(), {
+        stt: new TestSTT(),
+        turnMaxWait: 1000,
+        logger: false,
+      }).close()
+    }
+    const warnings = entries.filter(
+      (entry) => entry.fields.deprecation === 'config.turnMaxWait'
+    )
+    assert.equal(warnings.length, 1)
+    assert.match(warnings[0].message, /turns\.maxWait/)
+  })
+
+  it('warns for the socket getter and the logger setter of the server', () => {
+    const { logger, entries } = collect()
+    setDefaultLogger(logger)
+    const server = new MicdropServer(new FakeTransport(), {
+      stt: new TestSTT(),
+      logger: false,
+    })
+    server.socket
+    server.logger = false
+    const keys = entries.map((entry) => entry.fields.deprecation)
+    assert.ok(keys.includes('server.socket'))
+    assert.ok(keys.includes('server.logger ='))
+    server.close()
   })
 })

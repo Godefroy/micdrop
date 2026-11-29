@@ -1,7 +1,7 @@
 import { EventEmitter } from 'eventemitter3'
 import WebSocket, { ClientOptions, RawData } from 'ws'
 import { FetchWebSocket, isCloudflareWorkers } from './FetchWebSocket'
-import { getDefaultLogger, Logger } from '../Logger'
+import { deprecate, getDefaultLogger, Logger } from '../Logger'
 
 /**
  * Where a {@link ReconnectingSocket} stands.
@@ -422,6 +422,7 @@ export class ReconnectingSocket extends EventEmitter<ReconnectingSocketEvents> {
     if (typeof logger === 'function') return logger()
     if (logger) return logger
     if (log) {
+      deprecate('ReconnectingSocket log option', 'pass `logger`')
       this.legacyLogger ??= new Logger({ level: 'debug', output: { log } })
       return this.legacyLogger
     }

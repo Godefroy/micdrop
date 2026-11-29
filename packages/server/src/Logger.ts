@@ -2,6 +2,8 @@
 export {
   ComponentLogger,
   consoleOutput,
+  deprecate,
+  resetDeprecations,
   envLevel,
   formatLine,
   getDefaultLogger,

@@ -1,7 +1,12 @@
 import { EventEmitter } from 'eventemitter3'
 import { PassThrough, Readable, Writable } from 'stream'
 import type { z } from 'zod'
-import { ComponentLogger, Logger, type MicdropLoggerInput } from '../Logger'
+import {
+  ComponentLogger,
+  deprecate,
+  Logger,
+  type MicdropLoggerInput,
+} from '../Logger'
 import type { MicdropServer } from '../MicdropServer'
 import {
   MicdropAnswerMetadata,
@@ -416,6 +421,15 @@ export abstract class Agent<
   /** The tools of the deprecated `auto*` options */
   protected getDefaultTools() {
     const { autoEndCall, autoSemanticTurn, autoIgnoreUserNoise } = this.options
+    if (autoEndCall !== undefined) {
+      deprecate('autoEndCall', 'add endCallTool() to `tools`')
+    }
+    if (autoSemanticTurn !== undefined) {
+      deprecate('autoSemanticTurn', 'add semanticTurnTool() to `tools`')
+    }
+    if (autoIgnoreUserNoise !== undefined) {
+      deprecate('autoIgnoreUserNoise', 'add ignoreNoiseTool() to `tools`')
+    }
     const description = (option: boolean | string) =>
       typeof option === 'string' ? option : undefined
     const tools: Tool[] = []

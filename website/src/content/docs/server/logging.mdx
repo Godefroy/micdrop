@@ -176,4 +176,4 @@ Before levels, a `Logger` was set on each component by hand. That still works, a
 | `this.log('Connected', details)` in a custom component | `this.logger.debug('Connected', { details })` |
 | `{ log: (...message) => request.log.debug(message) }` | `logger: request.log` |
 
-`new Logger(name)` keeps every line from `debug` up, as it printed everything before, the audio chunks aside. `this.log()` writes at `debug` level, a first string becoming the message and the objects after it the fields.
+Each of these older forms writes one warning per process, through the default logger, saying what replaces it. `new Logger(name)` keeps every line from `debug` up, as it printed everything before, the audio chunks aside. `this.log()` writes at `debug` level, a first string becoming the message and the objects after it the fields.

@@ -2,12 +2,14 @@ import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import {
   ComponentLogger,
+  deprecate,
   envLevel,
   formatLine,
   fromArgs,
   getDefaultLogger,
   type LogEntry,
   Logger,
+  resetDeprecations,
   setDefaultLogger,
   toLogger,
 } from '../src/log'
@@ -402,5 +404,39 @@ describe('formatLine', () => {
     })
     assert.match(line, /chunk=<640 bytes>/)
     assert.match(line, /a{300}…/)
+  })
+})
+
+describe('deprecate', () => {
+  afterEach(() => {
+    setDefaultLogger(undefined)
+    resetDeprecations()
+  })
+
+  it('warns once per key, through the default logger', () => {
+    const { logger, entries } = collect()
+    setDefaultLogger(logger)
+    deprecate('old()', 'use new()')
+    deprecate('old()', 'use new()')
+    deprecate('older()', 'use newer()')
+    assert.deepEqual(
+      entries.map((entry) => [entry.level, entry.message]),
+      [
+        ['warn', 'old() is deprecated: use new()'],
+        ['warn', 'older() is deprecated: use newer()'],
+      ]
+    )
+    assert.equal(entries[0].fields.deprecation, 'old()')
+  })
+
+  it('warns when a logger is built from a name or set by hand', () => {
+    const { logger, entries } = collect()
+    setDefaultLogger(logger)
+    new Logger('Old')
+    new ComponentLogger('stt', () => 'FakeSTT').set(collect().logger)
+    assert.deepEqual(
+      entries.map((entry) => entry.fields.deprecation),
+      ['new Logger(name)', 'component.logger =']
+    )
   })
 })

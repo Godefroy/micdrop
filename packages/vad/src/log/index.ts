@@ -9,3 +9,4 @@ export {
 } from './Logger'
 export * from './resolve'
 export * from './types'
+export * from './deprecate'

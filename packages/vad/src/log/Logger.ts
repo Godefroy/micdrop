@@ -1,4 +1,5 @@
 import { consoleOutput, readEnv } from './consoleOutput'
+import { deprecate } from './deprecate'
 import {
   type ExternalLogger,
   isLogThreshold,
@@ -60,6 +61,10 @@ export class Logger {
   constructor(name: string)
   constructor(options: LoggerOptions | string = {}) {
     if (typeof options === 'string') {
+      deprecate(
+        'new Logger(name)',
+        'pass `logger` to MicdropServer or MicdropClient, or set MICDROP_LOG'
+      )
       this.name = options
       options = { level: envLevel() ?? 'debug', fields: { name: options } }
     }
@@ -143,6 +148,10 @@ export class Logger {
    * @deprecated Use `debug()`, `info()`, `warn()` or `error()`
    */
   log(...message: any[]) {
+    deprecate(
+      'log()',
+      'use logger.debug(), info(), warn() or error(), with the data in fields'
+    )
     if (!this.isEnabled('debug')) return
     const [text, fields] = fromArgs(message)
     this.write('debug', text, fields)

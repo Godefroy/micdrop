@@ -7,6 +7,7 @@ import type { Agent } from './agent'
 import { float32ToPcm16, Pcm16Aligner, pcm16ToFloat32 } from './audio'
 import { serverLimits } from './limits'
 import {
+  deprecate,
   getDefaultLogger,
   Logger,
   type MicdropLoggerInput,
@@ -197,6 +198,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
    * @deprecated Use `transport`, which carries the call whatever it is
    */
   get socket(): WebSocket | null {
+    deprecate('server.socket', 'use server.transport')
     if (!(this.transport instanceof WebSocketTransport)) return null
     const { socket } = this.transport
     return isStandardWebSocket(socket) ? null : (socket as WebSocket)
@@ -216,6 +218,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
    * @deprecated Pass `logger` in the config
    */
   set logger(input: MicdropLoggerInput | undefined) {
+    deprecate('server.logger =', 'pass `logger` in the config of the call')
     this.callLogger = createCallLogger(input, this.callId)
     this.serverLogger = this.callLogger.child({ component: 'server' })
     this.attachLoggers()

@@ -1,7 +1,7 @@
 import type { AudioFilter, VADConfig } from '@micdrop/vad'
 import type { Agent } from './agent'
 import type { Classifier } from './classifier'
-import type { MicdropLoggerInput } from './Logger'
+import { deprecate, type MicdropLoggerInput } from './Logger'
 import type { MicdropClassifierOptions } from './pipeline'
 import type { Realtime } from './realtime'
 import type { STT } from './stt'
@@ -189,6 +189,7 @@ export interface ResolvedMicdropConfig {
 }
 
 export function resolveConfig(config: MicdropConfig): ResolvedMicdropConfig {
+  warnDeprecatedConfig(config)
   const { firstMessage, turns, classification } = config
   const { classifier, ...classifierOptions } = classification ?? {
     classifier: config.classifier,
@@ -207,5 +208,21 @@ export function resolveConfig(config: MicdropConfig): ResolvedMicdropConfig {
     classifier,
     classifierOptions,
     audioFilters: config.audioFilters ?? [],
+  }
+}
+
+/** The deprecated forms of the config, and what replaces each */
+const DEPRECATED_CONFIG: Array<[keyof MicdropConfig, string]> = [
+  ['generateFirstMessage', 'use `firstMessage: { generate: true }`'],
+  ['vad', 'use `turns.vad`'],
+  ['turnDetector', 'use `turns.detector`'],
+  ['turnMaxWait', 'use `turns.maxWait`'],
+  ['classifier', 'use `classification.classifier`'],
+  ['classifierOptions', 'use the options of `classification`'],
+]
+
+function warnDeprecatedConfig(config: MicdropConfig) {
+  for (const [key, replacement] of DEPRECATED_CONFIG) {
+    if (config[key] !== undefined) deprecate(`config.${key}`, replacement)
   }
 }
