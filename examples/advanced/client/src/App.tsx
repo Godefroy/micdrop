@@ -1,5 +1,5 @@
+import { MicdropDevtools } from '@micdrop/devtools/react'
 import { Micdrop } from '@micdrop/web'
-import { lazy, Suspense } from 'react'
 import { PiCloudBold, PiDesktopBold } from 'react-icons/pi'
 import CallDock from './components/CallDock'
 import DetectionPanels from './components/DetectionPanels'
@@ -8,20 +8,6 @@ import RailHeading from './components/RailHeading'
 import ServerPanel from './components/ServerPanel'
 import TopBar from './components/TopBar'
 import Transcript from './components/Transcript'
-
-/**
- * The devtools panel, a timeline of the turns with their latency, loaded
- * only when the page is opened with `?devtools`, so the demo itself stays
- * free of it. https://micdrop.dev/docs/client/devtools
- */
-const showDevtools = new URLSearchParams(location.search).has('devtools')
-const MicdropDevtools = showDevtools
-  ? lazy(() =>
-      import('@micdrop/devtools/react').then((module) => ({
-        default: module.MicdropDevtools,
-      }))
-    )
-  : undefined
 
 /**
  * The workspace: settings on the left, the call on the right. On a wide
@@ -79,11 +65,9 @@ export default function App() {
         </section>
       </main>
 
-      {MicdropDevtools && (
-        <Suspense>
-          <MicdropDevtools client={Micdrop} />
-        </Suspense>
-      )}
+      {/* A timeline of the turns with their latency and usage, in a panel
+          that opens from its button. https://micdrop.dev/docs/client/devtools */}
+      <MicdropDevtools client={Micdrop} />
     </div>
   )
 }

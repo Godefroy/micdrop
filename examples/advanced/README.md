@@ -44,8 +44,7 @@ pnpm typecheck     # Typecheck both sides
 
 ## Devtools
 
-Open the client with `?devtools` (http://localhost:8080/?devtools) for a panel
-that shows each turn of the call as it happens: the transcript, the tools, the
+The client opens a panel from its corner button that shows each turn of the call as it happens: the transcript, the tools, the
 answer, a waterfall of where the latency went and what the turn consumed. The
 server forwards its metrics with `forwardMetrics()`, and the panel copies or
 exports the call as JSON for a bug report. See
