@@ -1,4 +1,4 @@
-import { MicDriver, MicdropDevice } from '@micdrop/client'
+import { Mic, MicDriver, MicdropDevice } from '@micdrop/client'
 import {
   AudioManager,
   AudioRecorder,
@@ -194,7 +194,7 @@ async function releaseGraph(
     await recorder?.stop()
     recorder?.disconnect()
   } catch (error) {
-    console.error('[Micdrop] Error stopping the recorder', error)
+    Mic.logger.error('Stopping the recorder failed', { error })
   }
   adapter?.disconnect()
 }
@@ -207,6 +207,6 @@ async function releaseSession() {
   try {
     await AudioManager.setAudioSessionActivity(false)
   } catch (error) {
-    console.error('[Micdrop] Error releasing the audio session', error)
+    Mic.logger.error('Releasing the audio session failed', { error })
   }
 }

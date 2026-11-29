@@ -1,4 +1,9 @@
-import { MicdropDevice, Pcm16AudioStream, SpeakerDriver } from '@micdrop/client'
+import {
+  MicdropDevice,
+  Pcm16AudioStream,
+  Speaker,
+  SpeakerDriver,
+} from '@micdrop/client'
 import { audioContext } from './audioContext'
 import { listDevices } from './WebMic'
 import { WebAudioSink } from './WebAudioSink'
@@ -95,10 +100,9 @@ export class WebSpeaker extends SpeakerDriver {
       try {
         await this.route(deviceId)
       } catch (error) {
-        console.error(
-          '[Micdrop] Playing through the chosen output failed',
-          error
-        )
+        Speaker.logger.warn('Playing through the chosen output failed', {
+          error,
+        })
         // Forgotten, so the caller sees the system output in use
         if (this._deviceId === deviceId) this._deviceId = undefined
       }
@@ -141,7 +145,7 @@ export class WebSpeaker extends SpeakerDriver {
       // Through the device chosen, rather than the system one
       if (this._deviceId) await output.element.setSinkId?.(this._deviceId)
     } catch (error) {
-      console.error('[Micdrop] Playing through an element failed', error)
+      Speaker.logger.warn('Playing through an element failed', { error })
       closeOutput(output)
       return false
     }
@@ -170,10 +174,9 @@ export class WebSpeaker extends SpeakerDriver {
     const deviceId = this._deviceId
     if (deviceId) {
       this.route(deviceId).catch((error) =>
-        console.error(
-          '[Micdrop] Playing through the chosen output failed',
-          error
-        )
+        Speaker.logger.warn('Playing through the chosen output failed', {
+          error,
+        })
       )
     }
   }
