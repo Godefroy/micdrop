@@ -71,3 +71,10 @@ after the stream.
 Plivo signs the WebSocket request with the `X-Plivo-Signature-V3` and
 `X-Plivo-Signature-V3-Nonce` headers. Check them with the Plivo SDK before
 accepting the stream.
+
+## Transfers, keys and outbound calls
+
+With `authId` and `authToken`, and a `transferUrl` that answers with
+`plivoTransferXml()`, the transport transfers calls. Keys go over the stream.
+See [call transfer](./call-transfer), [keypad](./phone-keypad) and
+[outbound calls](./outbound-calls).

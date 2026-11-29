@@ -94,3 +94,11 @@ America and Japan, set it on both sides:
 telnyxStreamOptions({ url, codec: 'PCMA' })
 new TelnyxTransport(socket, { codec: 'PCMA', apiKey })
 ```
+
+## Transfers, keys and outbound calls
+
+With `apiKey`, the transport also transfers calls and sends keys through Call
+Control. A warm transfer needs `connectionId`, the application that dials the
+person, and its webhooks routed to `TelephonyCalls.telnyxWebhook()`. See
+[call transfer](./call-transfer), [keypad](./phone-keypad) and
+[outbound calls](./outbound-calls).

@@ -97,3 +97,18 @@ stream, so only Twilio can open a call on your server.
 SignalWire speaks the same protocol in its cXML `<Connect><Stream>`, so
 `TwilioTransport` and `twilioStreamTwiml` work with it, on its default `PCMU`
 codec.
+
+## Transfers, keys and outbound calls
+
+Give the transport the credentials of the account to transfer calls and
+place them:
+
+```typescript
+new TwilioTransport(socket, {
+  accountSid: process.env.TWILIO_ACCOUNT_SID,
+  authToken: process.env.TWILIO_AUTH_TOKEN, // or an API key secret, with apiKey
+})
+```
+
+See [call transfer](./call-transfer), [keypad](./phone-keypad) and
+[outbound calls](./outbound-calls). Keys go as tones in the audio.

@@ -54,6 +54,18 @@ app.get('/twilio/stream', { websocket: true }, async (socket) => {
 - Hangs up once the goodbye has played when the agent ends the call, confirmed by the marks of the provider
 - Hands the parameters of the call to `waitForParams`, and the call identifiers to `transport.call`
 - Emits the keys of the keypad as `Dtmf` events
+- Ends the call with a clear error when the stream comes in another format than it reads
+
+## Production features
+
+Each one is optional, added when you need it:
+
+- `transferCallTool()`: the agent transfers the call, cold or warm (the person hears a summary first)
+- `sendDtmfTool()` and `transport.sendDtmf()`: press keys in a phone menu
+- `twilioCall()`, `vonageCall()`, `telnyxCall()`, `plivoCall()`: place outbound calls
+- `answeringMachine()`, `voicemailTool()`: detect a voicemail, leave a message and hang up
+- `TelephonyCalls`: routes the webhooks of the providers (machine detection, Telnyx transfers) to their calls
+- From `@micdrop/server`: `dtmfInput()` adds the keys of the caller to the conversation, `idleTimeout()` checks in when the caller stays silent
 
 ## License
 

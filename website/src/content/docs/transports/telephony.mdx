@@ -95,21 +95,42 @@ API: transfer it, record it, or hang it up from elsewhere.
 
 ## Keypad
 
-The keys the caller presses arrive as `Dtmf` events of the transport:
+The keys the caller presses arrive as `Dtmf` events of the transport, and
+`dtmfInput()` adds them to the conversation. The agent can press keys too, to
+find its way through a phone menu. See [keypad](./phone-keypad).
 
-```typescript
-transport.on('Dtmf', (digit) => {
-  if (digit === '0') server.addUserMessage('I want to talk to a human')
-})
-```
+## Production features
+
+| Feature | Page |
+| --- | --- |
+| Transfer the call to a person, at once or after briefing them | [Call transfer](./call-transfer) |
+| Read the keypad of the caller, press keys in a menu | [Keypad](./phone-keypad) |
+| Place calls, detect voicemails and leave a message | [Outbound calls](./outbound-calls) |
+| Check in when the caller stays silent, then hang up | [Idle timeout](../server/idle-timeout) |
+
+Each one is a function or a tool you add when you need it. A call that uses
+none of them runs as before.
 
 ## Audio quality
 
-A phone line carries 8 kHz, the band of a classic phone call. The transport
-brings it to the 16 kHz the speech to text expects, and brings the assistant
-voice down to the line with a low pass filter, so a voice synthesized at 24 kHz
-reaches the caller without a metallic hiss. Vonage streams at 16 kHz, twice the
-band of the others, which gives the speech to text clearer consonants.
+A phone line carries 8 kHz in G.711, the band of a classic phone call, up to
+3.4 kHz. The transport decodes it and brings it to the 16 kHz the speech to
+text expects with a band limited interpolation, which keeps the consonants of
+the whole band and adds nothing above it. The assistant voice goes down to the
+line through a low pass filter, so a voice synthesized at 24 kHz reaches the
+caller without a metallic hiss. Vonage streams at 16 kHz, twice the band of
+the others, which gives the speech to text clearer consonants.
+
+The voice goes to the provider as fast as it is synthesized, and the provider
+plays it at the pace of the line from its own buffer. A provider that wants
+frames of a fixed size gets them, and a frame left incomplete waits for the
+rest of the answer until the buffer of the provider is about to run dry, so no
+silence lands in the middle of a sentence.
+
+A stream in another format than the transport reads, a codec or a rate set
+differently in the console of the provider, ends the call at once with an
+error that names the format and the setting to change. Garbled audio would
+otherwise reach the speech to text without a word.
 
 A phone line also carries the noise around the caller, which a browser would
 have removed: a street, a car, an open space. Add
@@ -133,6 +154,22 @@ Prefer a speech to text model trained on phone audio when the provider offers
 one. The latency of a phone call adds that of the network of the provider,
 about 100 to 200 ms on top of a browser call.
 
+## Turn detection on a phone line
+
+Silero hears a voice on a phone line as well as at 16 kHz, with less
+certainty: its probability for speech drops on the line, often under 0.5
+while the caller is still talking. The default thresholds of `SileroVAD`
+(0.18 to start a turn, 0.11 to end it) sit under that drop, and the test suite
+checks they find the same turns on a G.711 line as at 16 kHz. Keep them: a
+threshold of 0.5 cuts a phone caller off in the middle of a sentence.
+
+| Setting | Recommendation on a phone line |
+| --- | --- |
+| `turns.vad` | `'silero'`, which tells a voice from street or car noise. `'volume'` can take the noise of the line for speech |
+| Silero thresholds | The defaults. Raise them only on a very noisy line, and test with real calls |
+| `turns.detector` | `SmartTurn` from `@micdrop/smart-turn`, which waits for the end of a sentence. It reads 16 kHz, which the transport provides |
+| `turns.maxWait` | The default 4000 ms. A caller pauses longer than in a browser, never that long |
+
 ## Testing on your machine
 
 The provider needs to reach your webhook and your WebSocket from the internet.
@@ -148,4 +185,6 @@ and `wss` address to set in the console of the provider.
 | Telnyx | The hang up command of Call Control, sent when the transport has an `apiKey` |
 | Plivo | Closing the WebSocket with `keepCallAlive`, or the Hangup API when the transport has credentials |
 
-`server.close()` hangs up from your code, as the agent does.
+`server.close()` hangs up from your code, and `server.endCall()` once the
+answer under way has been played, as the agent does. A transferred call goes
+on without the assistant: the transport closes its stream without hanging up.

@@ -58,11 +58,7 @@ Every agent, and every realtime model (`OpenaiRealtime`, `GeminiLive`), takes a 
 ```typescript
 import { z } from 'zod'
 import { OpenaiAgent } from '@micdrop/openai'
-import {
-  endCallTool,
-  ignoreNoiseTool,
-  semanticTurnTool,
-} from '@micdrop/server'
+import { endCallTool, ignoreNoiseTool, semanticTurnTool } from '@micdrop/server'
 
 const agent = new OpenaiAgent({
   apiKey: process.env.OPENAI_API_KEY || '',
@@ -86,11 +82,11 @@ const agent = new OpenaiAgent({
 
 Micdrop exports three factories for the tools most voice agents need:
 
-| Factory              | Tool name           | What it does                                                                       |
-| -------------------- | ------------------- | ---------------------------------------------------------------------------------- |
-| `endCallTool()`      | `end_call`          | [Ends the call](./auto-end-call) when the user wants to hang up                    |
+| Factory              | Tool name           | What it does                                                                           |
+| -------------------- | ------------------- | -------------------------------------------------------------------------------------- |
+| `endCallTool()`      | `end_call`          | [Ends the call](./auto-end-call) when the user wants to hang up                        |
 | `semanticTurnTool()` | `semantic_turn`     | [Waits for the rest](./semantic-turn-detection) of a sentence the user left unfinished |
-| `ignoreNoiseTool()`  | `ignore_user_noise` | [Drops a turn](./noise-filtering) that carries no meaning, such as "hmm"           |
+| `ignoreNoiseTool()`  | `ignore_user_noise` | [Drops a turn](./noise-filtering) that carries no meaning, such as "hmm"               |
 
 Each factory takes an optional `{ description }` that tells the model when to call the tool in place of the default wording. The wording decides how readily the model calls it.
 
@@ -173,15 +169,15 @@ function addTools(server: MicdropServer, agent: OpenaiAgent) {
 
 ## Tool Options
 
-| Option        | Type                             | Default  | Description                             |
-| ------------- | -------------------------------- | -------- | --------------------------------------- |
-| `name`        | `string`                         | Required | Unique name for the tool                |
-| `description` | `string`                         | Required | Description of what the tool does       |
-| `inputSchema` | `z.ZodObject`                    | Optional | Zod schema for parameter validation     |
-| `execute`     | `(input, agent) => any \| Promise<any>` | Optional | Function to execute when tool is called |
-| `skipAnswer`  | `boolean`                        | `false`  | Skip assistant response after tool call |
-| `emitOutput`  | `boolean`                        | `false`  | Emit ToolCall events for monitoring     |
-| `timeout`     | `number`                         | No limit | How long the tool may run, in ms, before the model gets an error as its result |
+| Option        | Type                                    | Default  | Description                                                                    |
+| ------------- | --------------------------------------- | -------- | ------------------------------------------------------------------------------ |
+| `name`        | `string`                                | Required | Unique name for the tool                                                       |
+| `description` | `string`                                | Required | Description of what the tool does                                              |
+| `inputSchema` | `z.ZodObject`                           | Optional | Zod schema for parameter validation                                            |
+| `execute`     | `(input, agent) => any \| Promise<any>` | Optional | Function to execute when tool is called                                        |
+| `skipAnswer`  | `boolean`                               | `false`  | Skip assistant response after tool call                                        |
+| `emitOutput`  | `boolean`                               | `false`  | Emit ToolCall events for monitoring                                            |
+| `timeout`     | `number`                                | No limit | How long the tool may run, in ms, before the model gets an error as its result |
 
 :::tip
 
@@ -205,27 +201,38 @@ The first `input` argument is always present. The `agent` argument is optional, 
 
 ## Controlling the call from a tool
 
-Three public methods of the agent act on the call:
+Four public methods of the agent act on the call:
 
-| Method                    | Effect                                                                             |
-| ------------------------- | ---------------------------------------------------------------------------------- |
-| `endCall()`               | Emits `EndCall`, so the call ends once the goodbye has been played                 |
-| `skipAnswer()`            | Hands the turn back to the user without answering                                  |
-| `cancelLastUserMessage()` | Removes the last user message from the conversation, on the server and the client |
+| Method                    | Effect                                                                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `endCall()`               | Emits `EndCall`, so the call ends once the goodbye has been played                                   |
+| `skipAnswer()`            | Hands the turn back to the user without answering                                                    |
+| `cancelLastUserMessage()` | Removes the last user message from the conversation, on the server and the client                    |
 | `handoff(agent)`          | Hands the call over to another agent once the answer is over, see [Agent handoff](../agents/handoff) |
+| `afterAnswer(action)`     | Runs `action(server)` once the answer under way has been written, spoken and played                  |
 
-A custom tool calls them through its `agent` argument. This one transfers the call to a human, then hangs up:
+`afterAnswer` lets a tool act after the words that announce it. The action gets
+the `MicdropServer` of the call, with its transport. This tool sends a text
+message once the assistant has said it would:
 
 ```typescript
 agent.addTool({
-  name: 'transfer_to_human',
-  description: 'Transfer the call when the user asks to talk to a person',
-  execute: async (_input, agent) => {
-    await transferCall()
-    agent.endCall()
+  name: 'send_link',
+  description: 'Text the user a link to the booking page',
+  execute: (_input, agent) => {
+    agent.afterAnswer(async (server) => {
+      await sendSms(server.transport?.params.phone, bookingUrl)
+      server.say('The link is on its way.')
+    })
+    return { status: 'sending' }
   },
 })
 ```
+
+On a phone line, `transferCallTool()`, `sendDtmfTool()` and `voicemailTool()`
+from `@micdrop/telephony` are written this way: see
+[call transfer](../transports/call-transfer) and the
+[keypad](../transports/phone-keypad).
 
 The [built-in tools](#built-in-tools) are written the same way. `endCallTool()` calls `agent.endCall()`. `semanticTurnTool()` is declared with `skipAnswer` and calls `agent.skipAnswer()`. `ignoreNoiseTool()` is declared with `skipAnswer` and calls `agent.cancelLastUserMessage()`. Your application can call these methods outside any tool too, for instance `agent.endCall()` when a timer runs out.
 
