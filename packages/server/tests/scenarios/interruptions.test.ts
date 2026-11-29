@@ -56,7 +56,7 @@ describe('Scenario: the user interrupts the assistant', () => {
     assert.equal(call.assistantMessages[1], 'Answer 1')
   })
 
-  it('drops a tool call cut short, and still answers the next turn', async () => {
+  it('keeps the result of a tool cut short in its place, and answers the next turn', async () => {
     const lookup = scriptedTool('lookup', () =>
       sleep(300).then(() => ({ weather: 'sunny' }))
     )
@@ -76,15 +76,19 @@ describe('Scenario: the user interrupts the assistant', () => {
     await call.waitForVoice(0, 'the answer to the new turn')
     await call.waitUntilSettled()
 
-    // The tool returns after the interruption: its result is not recorded
-    await sleep(350)
+    // Every tool call has a result right after it, which most models require
     assert.deepEqual(call.conversation, [
       'user: What is the weather?',
       'tool_call: lookup',
-      'tool_result: {"error":"The answer was interrupted before the tool returned"}',
+      'tool_result: {"error":"The answer was interrupted before the tool returned, its result is not known yet"}',
       'user: Actually, never mind',
       'assistant: Answer 1',
     ])
+
+    // The tool returns after the interruption: its result takes the place of
+    // the error, for the next turn
+    await sleep(350)
+    assert.equal(call.conversation[2], 'tool_result: {"weather":"sunny"}')
     assertEveryToolCallAnswered(call)
     await call.expectAnswersNextTurn()
   })

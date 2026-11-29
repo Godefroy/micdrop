@@ -62,16 +62,39 @@ describe('Scenario: a tool fails', () => {
     assert.deepEqual(call.conversation, [
       'user: Search the news',
       'tool_call: search',
-      'tool_result: {"error":"The tool took longer than 100 ms"}',
+      'tool_result: {"error":"The tool took longer than 100 ms, its result is not known yet"}',
       'assistant: The search is taking too long.',
     ])
     assertEveryToolCallAnswered(call)
   })
 
+  it('records the result of a tool that returns after its timeout, for the next turn', async () => {
+    const search = scriptedTool(
+      'search',
+      () => sleep(250).then(() => ({ headlines: 3 })),
+      { timeout: 100 }
+    )
+    const call = await Call.start({
+      stt: new ScriptedSTT(),
+      agent: new ScriptedAgent(
+        [[{ tool: 'search' }, { say: 'Still searching.' }]],
+        { tools: [search] }
+      ),
+      tts: new ScriptedTTS(),
+    })
+    call.say('Search the news')
+    await call.waitUntilSettled()
+    await sleep(250)
+    assert.equal(call.conversation[2], 'tool_result: {"headlines":3}')
+  })
+
   it('reports invalid parameters as the result of the call', async () => {
     const call = await Call.start({
       stt: new ScriptedSTT(),
-      agent: new BrokenJsonAgent({ tools: [scriptedTool('lookup', () => 1)] }),
+      agent: new BrokenJsonAgent({
+        systemPrompt: '',
+        tools: [scriptedTool('lookup', () => 1)],
+      }),
       tts: new ScriptedTTS(),
     })
     call.say('Look it up')

@@ -379,24 +379,25 @@ export abstract class Agent<
    * Runs a tool the model called, and records the call and its result in the
    * conversation.
    *
-   * The call always gets a result, which the next request of most models
-   * requires: an error when the tool throws, when it outlasts its `timeout`,
-   * or when the answer is cancelled before it returns. In that last case the
-   * result the tool may still return is dropped.
+   * The call always gets a result right after it, which the next request of
+   * most models requires: an error when the tool throws or gets invalid
+   * parameters, and when it outlasts its `timeout` or the answer is cancelled
+   * before it returns. A tool still running in those last two cases goes on,
+   * and what it returns then replaces the error, so the model knows the
+   * outcome on the next turn.
    */
   protected async executeTool(toolCall: MicdropConversationToolCall) {
     // The answer under way, whose cancel stops waiting for the tool
     const signal = this.answerController?.signal
-    let recorded = false
     const recordResult = (output: unknown) => {
-      if (recorded) return
-      recorded = true
-      this.addToolMessage({
+      const result: MicdropConversationToolResult = {
         role: 'tool_result',
         toolCallId: toolCall.toolCallId,
         toolName: toolCall.toolName,
         output: JSON.stringify(output ?? null),
-      })
+      }
+      this.addToolMessage(result)
+      return result
     }
 
     const tool = this.getTool(toolCall.toolName)
@@ -420,34 +421,47 @@ export abstract class Agent<
       return { output }
     }
 
+    const execution = Promise.resolve().then(
+      () => tool.execute?.(parameters, this) ?? {}
+    )
+    const emitOutput = (output: unknown) => {
+      if (!tool.emitOutput) return
+      this.emitAgentEvent('ToolCall', {
+        name: toolCall.toolName,
+        parameters,
+        output,
+      })
+    }
+
     try {
-      const output = await raceTool(
-        Promise.resolve().then(() => tool.execute?.(parameters, this) ?? {}),
-        tool,
-        signal
-      )
-
-      // Save tool result in conversation
+      const output = await raceTool(execution, tool, signal)
       recordResult(output)
-
-      // Emit output
-      if (tool.emitOutput) {
-        this.emitAgentEvent('ToolCall', {
-          name: toolCall.toolName,
-          parameters,
-          output,
-        })
-      }
-
+      emitOutput(output)
       return {
         output,
         skipAnswer: tool.skipAnswer,
       }
     } catch (error: any) {
-      if (error instanceof ToolInterruptedError) this.log(error.message)
+      const isLate = error instanceof ToolLateError
+      if (isLate) this.log(error.message)
       else console.error(`[${this.constructor.name}] Tool failed:`, error)
       const output = { error: error?.message ?? String(error) }
-      recordResult(output)
+      const result = recordResult(output)
+      if (isLate) {
+        // The result it returns later takes the place of the error
+        execution.then(
+          (lateOutput) => {
+            this.log(`Tool "${toolCall.toolName}" returned late`)
+            result.output = JSON.stringify(lateOutput ?? null)
+            emitOutput(lateOutput)
+          },
+          (lateError) => {
+            result.output = JSON.stringify({
+              error: lateError?.message ?? String(lateError),
+            })
+          }
+        )
+      }
       return { output }
     }
   }
@@ -528,12 +542,11 @@ export abstract class Agent<
   }
 }
 
-/** The answer that called the tool was cancelled before it returned */
-class ToolInterruptedError extends Error {
-  constructor() {
-    super('The answer was interrupted before the tool returned')
-  }
-}
+/**
+ * The tool has not returned yet, and the answer stopped waiting for it: past
+ * its timeout, or because the answer was cancelled
+ */
+class ToolLateError extends Error {}
 
 /**
  * Waits for a tool, no longer than its timeout nor past the cancel of the
@@ -547,7 +560,14 @@ function raceTool<T>(
   if (!tool.timeout && !signal) return execution
   return new Promise<T>((resolve, reject) => {
     let timer: ReturnType<typeof setTimeout> | undefined
-    const onAbort = () => settle(() => reject(new ToolInterruptedError()))
+    const onAbort = () =>
+      settle(() =>
+        reject(
+          new ToolLateError(
+            'The answer was interrupted before the tool returned, its result is not known yet'
+          )
+        )
+      )
     const settle = (finish: () => void) => {
       clearTimeout(timer)
       signal?.removeEventListener('abort', onAbort)
@@ -559,7 +579,11 @@ function raceTool<T>(
       timer = setTimeout(
         () =>
           settle(() =>
-            reject(new Error(`The tool took longer than ${tool.timeout} ms`))
+            reject(
+              new ToolLateError(
+                `The tool took longer than ${tool.timeout} ms, its result is not known yet`
+              )
+            )
           ),
         tool.timeout
       )
