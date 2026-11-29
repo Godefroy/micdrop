@@ -26,7 +26,11 @@ The kit starts a server with the config your app gives it. Build that config in 
 ```typescript
 // src/agent.ts
 import { AiSdkAgent } from '@micdrop/ai-sdk'
-import { endCallTool, handoffTool, MicdropPipelineConfig } from '@micdrop/server'
+import {
+  endCallTool,
+  handoffTool,
+  MicdropPipelineConfig,
+} from '@micdrop/server'
 import { openai } from '@ai-sdk/openai'
 
 export function createCallConfig(): MicdropPipelineConfig {
@@ -35,7 +39,12 @@ export function createCallConfig(): MicdropPipelineConfig {
       model: openai('gpt-5.2'),
       providerOptions: { openai: { reasoningEffort: 'none' } },
       systemPrompt: 'You are the phone support of a small shop.',
-      tools: [lookupOrder, refundOrder, handoffTool({ name: 'billing', to: createBillingAgent }), endCallTool()],
+      tools: [
+        lookupOrder,
+        refundOrder,
+        handoffTool({ name: 'billing', to: createBillingAgent }),
+        endCallTool(),
+      ],
     }),
     firstMessage: 'Hello, this is the shop support. How can I help?',
   }
@@ -92,19 +101,19 @@ The same file runs in vitest or jest by importing `describe` and `it` from there
 
 Each `say()` returns a `TurnRecord`:
 
-| Field | What it holds |
-| ----- | ------------- |
-| `index` | Rank of the turn, from 1. `call.opening` is turn 0, before the user first spoke |
-| `user` | What the test said |
-| `answer` | The answers of the turn joined, undefined when the agent said nothing |
-| `messages` | Every item the turn added to the conversation: user and assistant messages, tool calls and their results |
-| `toolCalls` | Each tool call with its `name`, its parsed `parameters` and its `output` |
-| `handoffs` | Each handoff, with the agents `from` and `to`, and the `tool` that asked for it |
-| `endedCall` | Whether the agent ended the call |
-| `skipped` | Whether the agent said nothing back, after `ignoreNoiseTool()` or `semanticTurnTool()` for instance |
-| `cancelled` | Whether the agent dropped the user message as a noise |
-| `interrupted` | Whether the user spoke again before the answer was over |
-| `metrics` | Latency and usage of the turn, see [Measure the latency](#measure-the-latency) |
+| Field         | What it holds                                                                                            |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| `index`       | Rank of the turn, from 1. `call.opening` is turn 0, before the user first spoke                          |
+| `user`        | What the test said                                                                                       |
+| `answer`      | The answers of the turn joined, undefined when the agent said nothing                                    |
+| `messages`    | Every item the turn added to the conversation: user and assistant messages, tool calls and their results |
+| `toolCalls`   | Each tool call with its `name`, its parsed `parameters` and its `output`                                 |
+| `handoffs`    | Each handoff, with the agents `from` and `to`, and the `tool` that asked for it                          |
+| `endedCall`   | Whether the agent ended the call                                                                         |
+| `skipped`     | Whether the agent said nothing back, after `ignoreNoiseTool()` or `semanticTurnTool()` for instance      |
+| `cancelled`   | Whether the agent dropped the user message as a noise                                                    |
+| `interrupted` | Whether the user spoke again before the answer was over                                                  |
+| `metrics`     | Latency and usage of the turn, see [Measure the latency](#measure-the-latency)                           |
 
 The call itself holds `turns`, `toolCalls`, `handoffs`, `assistantMessages`, `endedCall`, the whole `conversation`, the current `agent` and the `server`.
 
@@ -112,18 +121,18 @@ The call itself holds `turns`, `toolCalls`, `handoffs`, `assistantMessages`, `en
 
 Every assertion takes a turn, a call or the result of a simulated conversation, and shows the conversation when it fails.
 
-| Assertion | Passes when |
-| --------- | ----------- |
-| `expectToolCall(record, name, parameters?)` | The tool was called, with parameters that match. Returns the call |
-| `expectNoToolCall(record, name?)` | The tool was not called, or no tool at all |
-| `expectToolCallOrder(record, names)` | The tools were called in this order, other calls allowed in between |
-| `expectHandoff(record, to?)` | The call was handed over, to this agent or to the name given to `handoffTool()` |
-| `expectNoHandoff(record)` | The call stayed with its agent |
-| `expectEndCall(record)` and `expectNoEndCall(record)` | The agent ended the call, or kept it open |
-| `expectAnswer(record, matcher, { any? })` | The last answer matches, or any of them with `any: true` |
-| `expectNoAnswer(record, matcher?)` | No answer matches, or the agent said nothing |
-| `expectSkipped(turn)` | The agent said nothing back during the turn |
-| `expectLatency(metrics, limits)` | The turn or the call answered within the limits |
+| Assertion                                             | Passes when                                                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `expectToolCall(record, name, parameters?)`           | The tool was called, with parameters that match. Returns the call               |
+| `expectNoToolCall(record, name?)`                     | The tool was not called, or no tool at all                                      |
+| `expectToolCallOrder(record, names)`                  | The tools were called in this order, other calls allowed in between             |
+| `expectHandoff(record, to?)`                          | The call was handed over, to this agent or to the name given to `handoffTool()` |
+| `expectNoHandoff(record)`                             | The call stayed with its agent                                                  |
+| `expectEndCall(record)` and `expectNoEndCall(record)` | The agent ended the call, or kept it open                                       |
+| `expectAnswer(record, matcher, { any? })`             | The last answer matches, or any of them with `any: true`                        |
+| `expectNoAnswer(record, matcher?)`                    | No answer matches, or the agent said nothing                                    |
+| `expectSkipped(turn)`                                 | The agent said nothing back during the turn                                     |
+| `expectLatency(metrics, limits)`                      | The turn or the call answered within the limits                                 |
 
 A text matcher is a part of the answer (case aside), a `RegExp` or a predicate. Parameters match key by key: each key given must match, whatever else the parameters hold, and a value can be a `RegExp` or a predicate.
 
@@ -157,14 +166,14 @@ The fake voice plays each word for 1 ms. A longer one, `{ tts: new TextTTS({ wor
 
 ### Options
 
-| Option | Default | What it does |
-| ------ | ------- | ------------ |
-| `tts` | A `TextTTS` | The voice of the answers. `false` keeps the call textual, without voice metrics |
-| `stt` | A `TextSTT` | The speech to text, whose `delay` simulates the time a transcript takes |
-| `timeout` | 30000 | How long a turn may take to settle, in ms |
-| `endOnEndCall` | true | Ends the call once the agent hangs up |
-| `hangsUp` | false | Behaves like a phone line, whose transport hangs up by itself |
-| `logger` | none | Logs what the server does, with `true` or a `Logger` |
+| Option         | Default     | What it does                                                                    |
+| -------------- | ----------- | ------------------------------------------------------------------------------- |
+| `tts`          | A `TextTTS` | The voice of the answers. `false` keeps the call textual, without voice metrics |
+| `stt`          | A `TextSTT` | The speech to text, whose `delay` simulates the time a transcript takes         |
+| `timeout`      | 30000       | How long a turn may take to settle, in ms                                       |
+| `endOnEndCall` | true        | Ends the call once the agent hangs up                                           |
+| `hangsUp`      | false       | Behaves like a phone line, whose transport hangs up by itself                   |
+| `logger`       | none        | Logs what the server does, with `true` or a `Logger`                            |
 
 ## Measure the latency
 
@@ -190,7 +199,11 @@ The model playing the caller and the one judging stay your choice. `@micdrop/tes
 
 ```typescript
 import { openai } from '@ai-sdk/openai'
-import { expectPassed, expectToolCall, simulateConversation } from '@micdrop/testing'
+import {
+  expectPassed,
+  expectToolCall,
+  simulateConversation,
+} from '@micdrop/testing'
 import { aiSdkCaller, aiSdkJudge } from '@micdrop/testing/ai-sdk'
 
 it('refunds a lost order for an impatient customer', async () => {
@@ -249,7 +262,9 @@ judge: ({ transcript, call }) => ({
 `stopWhen: (call, turn) => boolean` stops the conversation after any turn.
 
 <Callout type="tip">
-A model answers differently from one run to the next. Run the conversations that matter several times, and treat them as a measure of how often your agent succeeds rather than as a single pass or fail.
+  A model answers differently from one run to the next. Run the conversations
+  that matter several times, and treat them as a measure of how often your agent
+  succeeds rather than as a single pass or fail.
 </Callout>
 
 ## Test the wiring offline
@@ -265,7 +280,10 @@ import { expectEndCall, ScriptedAgent, TestCall } from '@micdrop/testing'
 const call = await TestCall.start({
   agent: new ScriptedAgent(
     [
-      [{ tool: 'lookup_order', args: { orderId: '42' } }, { say: 'It has shipped.' }],
+      [
+        { tool: 'lookup_order', args: { orderId: '42' } },
+        { say: 'It has shipped.' },
+      ],
       [{ say: 'Goodbye!' }, { tool: 'end_call' }],
     ],
     { tools: [lookupOrder, endCallTool()] }
@@ -302,11 +320,11 @@ it('hears a question spoken with a pause', async () => {
 
 ### Who finds the turns
 
-| `turns` | Default when | What the far end does |
-| ------- | ------------ | --------------------- |
-| `server` | The config has `turns.vad` | Streams everything, silence included, as a phone line does. The server finds the turns |
+| `turns`  | Default when                  | What the far end does                                                                                                                                    |
+| -------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server` | The config has `turns.vad`    | Streams everything, silence included, as a phone line does. The server finds the turns                                                                   |
 | `client` | The config has no `turns.vad` | Runs its own VAD, `clientVad` (`'volume'` by default) with `clientTurnDetector`, as the Micdrop clients do, and sends `StartSpeaking` and `StopSpeaking` |
-| `manual` | Never | Sends each `play()` as one turn |
+| `manual` | Never                         | Sends each `play()` as one turn                                                                                                                          |
 
 ### Timing and barge-in
 
@@ -324,14 +342,19 @@ const stop = await call.say(readWav('fixtures/stop.wav'), { at: bargeIn })
 assert.ok((await question).interrupted)
 const [speech] = call.assistantSpeech
 assert.ok(speech.interrupted)
-assert.ok(speech.end - bargeIn < 800, 'the voice stopped soon after the user spoke')
+assert.ok(
+  speech.end - bargeIn < 800,
+  'the voice stopped soon after the user spoke'
+)
 console.log(call.formatTimeline())
 ```
 
 `assistantSpeech` lists the stretches of assistant voice as the far end played them, cut where the server dropped the voice for a turn of the user. `timeline` records the audio played, the turns the server or the client found, the messages, the tool calls and the moments the voice was dropped, with their time.
 
 <Callout type="warning">
-An audio simulation runs your real speech to text and, when it answers, your real agent: each run calls their APIs. Keep these tests for the behaviors only audio shows, and run them on demand rather than on every change.
+  An audio simulation runs your real speech to text and, when it answers, your
+  real agent: each run calls their APIs. Keep these tests for the behaviors only
+  audio shows, and run them on demand rather than on every change.
 </Callout>
 
 ## Testing the server itself
