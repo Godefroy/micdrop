@@ -4,8 +4,10 @@ import { Readable } from 'node:stream'
 import { after, afterEach, before, describe, it } from 'node:test'
 import { WebSocketServer } from 'ws'
 import {
+  forwardMetrics,
   MicdropServer,
   MicdropServerMessage as ServerMessage,
+  MicdropTurnMetrics,
   MicdropTransport,
   MockAgent,
   SentenceTTS,
@@ -66,6 +68,7 @@ describe('a call where the server detects the turns', () => {
   let client: MicdropClient
   let stt: CountingSTT
   let audioBytes = 0
+  const metrics: MicdropTurnMetrics[] = []
 
   before(async () => {
     wss = new WebSocketServer({ port: 0 })
@@ -76,13 +79,14 @@ describe('a call where the server detects the turns', () => {
         if (isBinary) audioBytes += (data as Buffer).byteLength
       })
       stt = new CountingSTT()
-      new MicdropServer(socket, {
+      const server = new MicdropServer(socket, {
         firstMessage: 'Hello there, how can I help you today?',
         agent: new MockAgent(),
         stt,
         tts: new ToneTTS(),
         vad: new VolumeVAD(),
       })
+      forwardMetrics(server)
     })
 
     mic = new FakeMicDriver()
@@ -90,6 +94,7 @@ describe('a call where the server detects the turns', () => {
     Mic.setDriver(mic)
     Speaker.setDriver(speaker)
     client = new MicdropClient()
+    client.on('Metrics', (turn) => metrics.push(turn))
   })
 
   after(async () => {
@@ -138,6 +143,14 @@ describe('a call where the server detects the turns', () => {
       ['assistant', 'user', 'assistant']
     )
     assert.ok(stt.bytes[0] >= 32000, `${stt.bytes[0]} bytes of speech`)
+  })
+
+  it('receives the metrics of the greeting the user spoke over', async () => {
+    await waitFor(() => metrics.length >= 1, 'the metrics of the greeting')
+    assert.equal(metrics[0].trigger, 'assistant')
+    assert.equal(metrics[0].interrupted, true)
+    assert.ok(metrics[0].usage.outputAudioSeconds > 0)
+    assert.ok(client.isServerTurns, 'still in server turns')
   })
 
   it('streams nothing while muted', async () => {

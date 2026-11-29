@@ -1,6 +1,7 @@
 export { useMicdropClassification } from './useMicdropClassification'
 export { useMicdropEndCall } from './useMicdropEndCall'
 export { useMicdropError } from './useMicdropError'
+export { useMicdropMetrics } from './useMicdropMetrics'
 export { useMicdropState } from './useMicdropState'
 export { useMicdropToolCall } from './useMicdropToolCall'
 export { useMicVolume } from './useMicVolume'

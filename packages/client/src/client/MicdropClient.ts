@@ -21,6 +21,7 @@ import {
   MicdropConversation,
   MicdropConversationItem,
   MicdropToolCall,
+  MicdropTurnMetrics,
   TurnDetector,
 } from '../types'
 import {
@@ -42,6 +43,11 @@ export interface MicdropEvents {
   PartialAssistantMessage: [string]
   /** What the classifier of the server made of what the user says */
   Classification: [MicdropClassification]
+  /**
+   * Latency and usage of a turn, once it is over. Only from a server that
+   * calls `forwardMetrics()`.
+   */
+  Metrics: [MicdropTurnMetrics]
 }
 
 export interface MicdropReconnectOptions {
@@ -757,7 +763,8 @@ export class MicdropClient
     if (
       this.expectsServerTurns &&
       message.type !== 'ServerTurns' &&
-      message.type !== 'SampleRate'
+      message.type !== 'SampleRate' &&
+      message.type !== 'Metrics'
     ) {
       this.log('The server leaves the turns to the client')
       this.expectsServerTurns = false
@@ -799,6 +806,9 @@ export class MicdropClient
         break
       case 'Classification':
         this.emit('Classification', message.classification)
+        break
+      case 'Metrics':
+        this.emit('Metrics', message.metrics)
         break
       case 'ServerTurns':
         this.log('The server detects the turns')
