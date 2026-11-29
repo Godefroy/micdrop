@@ -24,8 +24,12 @@ const LOCAL_EVENTS = new Set<TimelineEvent['type']>([
   'error',
 ])
 
-/** Events that only open a call or report on it, which make no turn alone */
+/**
+ * Events that make no turn alone: those of the call, and the wait the client
+ * starts as soon as it calls the server
+ */
 const CALL_EVENTS = new Set<TimelineEvent['type']>([
+  'processing',
   'callStart',
   'callConnected',
   'reconnecting',

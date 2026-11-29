@@ -98,6 +98,22 @@ describe('buildTurns', () => {
     assert.equal(second.status, 'live')
   })
 
+  it('makes no turn of the wait that opens a call', () => {
+    const turns = buildTurns(
+      events(
+        { type: 'callStart' },
+        { type: 'processing' },
+        { type: 'callConnected' },
+        { type: 'userStart' },
+        { type: 'userStop' },
+        { type: 'metrics', metrics: metrics(1) }
+      )
+    )
+    assert.equal(turns.length, 1)
+    assert.equal(turns[0].index, 1)
+    assert.equal(turns[0].trigger, 'user')
+  })
+
   it('marks every turn done once the call stops', () => {
     const turns = buildTurns(
       events(
