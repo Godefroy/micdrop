@@ -14,8 +14,7 @@ export default async (app: FastifyInstance) => {
 
       const server = new MicdropServer(socket, {
         stt: new OpenaiSTT({ apiKey: process.env.OPENAI_API_KEY || '' }),
-        classifier,
-        classifierOptions: { sendToClient: true },
+        classification: { classifier, sendToClient: true },
       })
 
       if (process.env.DEBUG) {

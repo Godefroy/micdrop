@@ -55,9 +55,9 @@ export default async (app: FastifyInstance) => {
         agent,
         stt: new OpenaiSTT({ apiKey }),
         tts: new OpenaiTTS({ apiKey }),
-        classifier,
-        // The panel shows what Jev read
-        classifierOptions: {
+        classification: {
+          classifier,
+          // The panel shows what Jev read
           sendToClient: true,
           // The answer waits for the classification of its turn
           waitBeforeAnswer: true,

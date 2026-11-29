@@ -39,7 +39,7 @@ const realtime = new OpenaiRealtime({
 
 new MicdropServer(socket, {
   realtime,
-  generateFirstMessage: true,
+  firstMessage: { generate: true },
 })
 ```
 

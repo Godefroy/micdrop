@@ -34,7 +34,7 @@ export default async (app: FastifyInstance) => {
       const server = new MicdropServer(socket, {
         firstMessage: opening(mode),
         stt: new OpenaiSTT({ apiKey: process.env.OPENAI_API_KEY || '' }),
-        classifier,
+        classification: { classifier },
       })
 
       // Without an agent, the game writes the answers itself. They go into

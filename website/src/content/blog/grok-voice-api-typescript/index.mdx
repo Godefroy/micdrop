@@ -505,7 +505,7 @@ wss.on('connection', (socket) => {
     inputSchema: z.object({ day: z.string() }),
     execute: async ({ day }) => findSlot(day),
   })
-  new MicdropServer(socket, { generateFirstMessage: true, realtime })
+  new MicdropServer(socket, { firstMessage: { generate: true }, realtime })
 })
 ```
 

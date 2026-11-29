@@ -236,7 +236,7 @@ const realtime =
         tools: [endCallTool()],
       })
 
-new MicdropServer(socket, { realtime, generateFirstMessage: true })
+new MicdropServer(socket, { realtime, firstMessage: { generate: true } })
 ```
 
 Micdrop's client decides when each turn ends for both models. [Tools](/docs/server/tools) run on your server whichever model you pass. Another API from this ranking needs a class of your own that extends the `Realtime` base class. Micdrop is a library you host yourself, so you store the conversations and build any dashboard on your side.

@@ -46,7 +46,7 @@ See [Save Messages](./save-messages) for the matching save-side pattern.
 
 ## Skip the First Message on Resumption
 
-When resuming, you usually don't want the assistant to greet the user again. Omit both `firstMessage` and `generateFirstMessage`, and instead inject a short system instruction telling the model to pick up the thread:
+When resuming, you usually don't want the assistant to greet the user again. Omit `firstMessage`, and instead inject a short system instruction telling the model to pick up the thread:
 
 ```typescript
 const isResuming = history.length > 0
@@ -67,7 +67,7 @@ new MicdropServer(socket, {
   stt,
   tts,
   // Only generate a greeting when there is no history
-  ...(isResuming ? {} : { generateFirstMessage: true }),
+  ...(isResuming ? {} : { firstMessage: { generate: true } }),
 })
 ```
 

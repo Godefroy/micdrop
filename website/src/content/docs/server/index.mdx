@@ -61,7 +61,7 @@ import { TwilioTransport } from '@micdrop/telephony'
 import '@micdrop/vad/node'
 
 new MicdropServer(new TwilioTransport(socket), {
-  vad: 'silero', // A phone line needs the server to find the turns
+  turns: { vad: 'silero' }, // A phone line needs the server to find the turns
   agent,
   stt,
   tts,

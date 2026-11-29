@@ -99,7 +99,7 @@ wss.on('connection', async (socket) => {
       systemPrompt:
         'You are a friendly assistant on a phone. Keep your answers short.',
     }),
-    generateFirstMessage: true,
+    firstMessage: { generate: true },
   })
 })
 ```

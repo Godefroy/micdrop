@@ -11,7 +11,7 @@ import {
   RtpPacket,
 } from 'werift'
 import { Mic, MicdropClient, Speaker } from '@micdrop/client'
-import { MicdropConfig, MicdropServer, MockAgent } from '@micdrop/server'
+import { MicdropPipelineConfig, MicdropServer, MockAgent } from '@micdrop/server'
 import { floatToPcm16, resample, VolumeVAD } from '@micdrop/vad'
 import { WebRtcClientTransport, WebRtcPlatform, WebRtcSpeaker } from '../src'
 import { WebRtcTransport } from '../src/server'
@@ -110,7 +110,7 @@ describe('a call over WebRTC', () => {
   let serverTransport: WebRtcTransport | undefined
   let stt: CountingSTT
   let serverAudioBytes = 0
-  let config: Partial<MicdropConfig> = {}
+  let config: Partial<MicdropPipelineConfig> = {}
   let refuse: number | undefined
 
   const platform: WebRtcPlatform = {
@@ -256,7 +256,7 @@ describe('a call over WebRTC', () => {
   })
 
   it('leaves the turns to a server with a VAD', async () => {
-    config = { vad: new VolumeVAD() }
+    config = { turns: { vad: new VolumeVAD() } }
     await call()
     await waitFor(() => client.isServerTurns, 'ServerTurns')
     await waitForGreeting()

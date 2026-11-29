@@ -6,7 +6,7 @@ order: 42
 
 # Semantic Turn Detection
 
-A voice agent has to tell four events apart: the user starts speaking, the user stops speaking, the user has finished the thought, and the user speaks over the assistant. In Micdrop, [voice activity detection in the client](/docs/client/vad), or [on the server](/docs/server/vad) for a phone call, detects the first two and closes the turn after a stretch of silence. Semantic turn detection tells whether the thought is finished, in the [browser](/docs/client/turn-detection) or on the server with `turnDetector` and `semanticTurnTool()`. The client and the server handle the interruption together.
+A voice agent has to tell four events apart: the user starts speaking, the user stops speaking, the user has finished the thought, and the user speaks over the assistant. In Micdrop, [voice activity detection in the client](/docs/client/vad), or [on the server](/docs/server/vad) for a phone call, detects the first two and closes the turn after a stretch of silence. Semantic turn detection tells whether the thought is finished, in the [browser](/docs/client/turn-detection) or on the server with `turns.detector` and `semanticTurnTool()`. The client and the server handle the interruption together.
 
 A user who pauses in the middle of a sentence has not finished speaking. Voice activity detection cannot tell the difference, so the server answers a half question. Semantic turn detection waits for the thought to land.
 
@@ -22,7 +22,7 @@ The server offers two ways of doing it, and Micdrop also offers a third that run
 
 ## Reading the sound of the sentence
 
-`turnDetector` hands the audio of each stretch of speech to a small model, which answers in a few tens of milliseconds without spending a token.
+`turns.detector` hands the audio of each stretch of speech to a small model, which answers in a few tens of milliseconds without spending a token.
 
 ```typescript
 import { MicdropServer } from '@micdrop/server'
@@ -36,14 +36,13 @@ new MicdropServer(socket, {
   agent,
   stt,
   tts,
-  turnDetector: new SmartTurn(),
-  turnMaxWait: 4000,
+  turns: { detector: new SmartTurn(), maxWait: 4000 },
 })
 ```
 
 When the sentence sounds unfinished the server sends `SkipAnswer` and keeps the turn open. The rest of the sentence goes on in the same speech to text stream and joins the same user message, so the agent answers the whole question once.
 
-A model can hear an unfinished sentence where there is none, so the wait has a deadline. `turnMaxWait` says how long it lasts, four seconds by default, and the agent answers on its own once it runs out. The clock stops as soon as the speaker starts again, so a long answer full of hesitations never runs out of time.
+A model can hear an unfinished sentence where there is none, so the wait has a deadline. `turns.maxWait` says how long it lasts, four seconds by default, and the agent answers on its own once it runs out. The clock stops as soon as the speaker starts again, so a long answer full of hesitations never runs out of time.
 
 ### What it costs
 
@@ -105,4 +104,4 @@ Detecting speech during playback is only the start of [handling barge-in in a vo
 
 ## With a realtime model
 
-The OpenAI Realtime API and Gemini Live can detect turns on their own, with `server_vad` and `semantic_vad` on OpenAI's side. Micdrop turns that detection off, sending `turn_detection: null` to OpenAI and disabling the automatic activity detection of Gemini, so the client VAD opens and closes every turn. `turnDetector` holds back the answer of a realtime model the same way it holds back the agent's.
+The OpenAI Realtime API and Gemini Live can detect turns on their own, with `server_vad` and `semantic_vad` on OpenAI's side. Micdrop turns that detection off, sending `turn_detection: null` to OpenAI and disabling the automatic activity detection of Gemini, so the client VAD opens and closes every turn. `turns.detector` holds back the answer of a realtime model the same way it holds back the agent's.

@@ -70,7 +70,10 @@ describe('the Micdrop protocol', () => {
       { type: 'Mute' },
     ]
     for (const command of commands) {
-      assert.deepEqual(decodeClientMessage(encodeClientMessage(command)), command)
+      assert.deepEqual(
+        decodeClientMessage(encodeClientMessage(command)),
+        command
+      )
     }
     assert.equal(decodeClientMessage('{"lang":"fr"}'), undefined)
   })
@@ -128,7 +131,10 @@ describe('WebSocketTransport, over a real socket', () => {
 
   it('hands the parameters of the call to waitForParams', async () => {
     const { client, transport } = await connect()
-    const params = waitForParams(transport, (value) => value as { lang: string })
+    const params = waitForParams(
+      transport,
+      (value) => value as { lang: string }
+    )
     client.send(JSON.stringify({ lang: 'fr' }))
     assert.deepEqual(await params, { lang: 'fr' })
     // Asked again, they are already there
@@ -156,7 +162,8 @@ describe('WebSocketTransport, over a real socket', () => {
   it('reports the close code and reason of the client', async () => {
     const { client, transport } = await connect()
     const closed = new Promise<[number | undefined, string | undefined]>(
-      (resolve) => transport.once('Close', (code, reason) => resolve([code, reason]))
+      (resolve) =>
+        transport.once('Close', (code, reason) => resolve([code, reason]))
     )
     client.close(4000, 'Bye')
     assert.deepEqual(await closed, [4000, 'Bye'])
@@ -171,9 +178,13 @@ describe('WebSocketTransport, over a real socket', () => {
       stt,
       tts: new ToneTTS(),
     })
-    const texts = () => received.filter((d): d is string => typeof d === 'string')
+    const texts = () =>
+      received.filter((d): d is string => typeof d === 'string')
 
-    await waitFor(() => texts().some((t) => t.startsWith('Message')), 'the greeting')
+    await waitFor(
+      () => texts().some((t) => t.startsWith('Message')),
+      'the greeting'
+    )
     client.send('StartSpeaking')
     client.send(Buffer.alloc(3200))
     client.send(Buffer.alloc(3200))
@@ -190,7 +201,10 @@ describe('WebSocketTransport, over a real socket', () => {
         .map((t) => JSON.parse(t.substring(8)).content),
       ['Hello', '6400 bytes of speech', 'Assistant Message 0']
     )
-    assert.ok(received.some((d) => Buffer.isBuffer(d)), 'the voice arrived')
+    assert.ok(
+      received.some((d) => Buffer.isBuffer(d)),
+      'the voice arrived'
+    )
 
     const ended = new Promise((resolve) => server.once('End', resolve))
     client.close()

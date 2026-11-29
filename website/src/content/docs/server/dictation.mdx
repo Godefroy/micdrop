@@ -129,8 +129,8 @@ The `Message` event fires for every message added on either side, so you can
 
 ## What still needs an agent
 
-`generateFirstMessage` asks the agent for its opening line, so it does nothing
-without one. A static `firstMessage` works either way, and is spoken when a text
+`firstMessage: { generate: true }` asks the agent for its opening line, so it
+does nothing without one. A static `firstMessage` works either way, and is spoken when a text
 to speech is configured.
 
 Tools, [automatic call ending](./auto-end-call),
@@ -149,7 +149,7 @@ are agent features, and are out of reach in a call that has no agent.
   <FaqItem question="Do I need an AI agent to transcribe speech?">
     A speech to text is all the server requires. With `stt` alone, the server
     transcribes and stays quiet. An agent becomes necessary for tools,
-    `generateFirstMessage`, extraction, automatic call ending and semantic turn
+    a generated first message, extraction, automatic call ending and semantic turn
     detection.
   </FaqItem>
   <FaqItem question="How much does real-time transcription cost?">

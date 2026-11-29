@@ -62,7 +62,7 @@ app.get('/telnyx/stream', { websocket: true }, async (socket) => {
   const { lang } = await waitForParams(transport, (params) => params)
 
   new MicdropServer(transport, {
-    vad: 'silero',
+    turns: { vad: 'silero' },
     firstMessage: 'Hello, thanks for calling. How can I help?',
     agent,
     stt,

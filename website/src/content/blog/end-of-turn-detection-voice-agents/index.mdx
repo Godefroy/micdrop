@@ -150,7 +150,12 @@ The browser runtime picks WebGPU when the browser offers it, and falls back to W
 On WebGPU the time barely changes from one device to the next, since the graphics card does the work. Chrome, Edge, Safari on iOS 26 and Samsung Internet all offer it. On a phone without WebGPU, the WebAssembly path takes between a quarter of a second and more than a second. Two options work better there. A React Native app runs the model on the [native ONNX runtime of the phone](/docs/react-native/turn-detection). A web app can run the same `SmartTurn` object on its server instead:
 
 ```typescript
-new MicdropServer(socket, { agent, stt, tts, turnDetector: new SmartTurn() })
+new MicdropServer(socket, {
+  agent,
+  stt,
+  tts,
+  turns: { detector: new SmartTurn() },
+})
 ```
 
 The server only hears the pause after the browser has already closed its turn, so it can only decide to wait longer. Prefer the [client side detector](/docs/client/turn-detection) wherever the browser offers WebGPU.

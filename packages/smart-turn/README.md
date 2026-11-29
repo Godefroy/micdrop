@@ -103,7 +103,12 @@ The voice detector keeps cutting the silences out of what reaches the server, an
 The server takes the same object, for the browsers where the model has nowhere to run:
 
 ```ts
-new MicdropServer(socket, { agent, stt, tts, turnDetector: new SmartTurn() })
+new MicdropServer(socket, {
+  agent,
+  stt,
+  tts,
+  turns: { detector: new SmartTurn() },
+})
 ```
 
 That one only ever decides to wait longer, since the client has already closed its turn by then, so prefer the client whenever you can.

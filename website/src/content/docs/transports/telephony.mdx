@@ -48,7 +48,7 @@ app.get('/phone', { websocket: true }, async (socket) => {
   const params = await waitForParams(transport, (value) => value)
 
   new MicdropServer(transport, {
-    vad: 'silero',
+    turns: { vad: 'silero' },
     firstMessage: 'Hello, thanks for calling. How can I help?',
     agent,
     stt,
@@ -60,7 +60,7 @@ app.get('/phone', { websocket: true }, async (socket) => {
 ## Turns are found on the server
 
 A phone streams the caller continuously, with nobody on the line to say when
-a sentence ends, so a telephony transport needs `vad` in the config. The
+a sentence ends, so a telephony transport needs `turns.vad` in the config. The
 server [detects the turns](../server/vad) with the same recorder the browser
 client runs, and a [turn detector](../server/semantic-turn-detection) can wait
 for the end of a sentence. Silero tells a voice from the noise of a street or

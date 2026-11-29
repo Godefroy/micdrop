@@ -112,7 +112,7 @@ import { GeminiLive } from '@micdrop/gemini'
 import { MicdropServer } from '@micdrop/server'
 
 new MicdropServer(socket, {
-  generateFirstMessage: true,
+  firstMessage: { generate: true },
   realtime: new GeminiLive({
     apiKey: process.env.GEMINI_API_KEY || '',
     systemPrompt: 'You are a warm and patient assistant',

@@ -34,7 +34,7 @@ async function runCall(transport: TelephonyTransport) {
   const server = new MicdropServer(transport, {
     // A phone line has no client to find the turns, the server does it
     // https://micdrop.dev/docs/server/vad
-    vad: 'silero',
+    turns: { vad: 'silero' },
     firstMessage: 'Hello, thanks for calling. How can I help you?',
     agent: new OpenaiAgent({
       apiKey,

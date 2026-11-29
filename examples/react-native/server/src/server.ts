@@ -60,7 +60,7 @@ const http = createServer(async (request, response) => {
       // react-native-webrtc sends the microphone without handing its samples
       // to the app, so the server finds the turns
       // https://micdrop.dev/docs/server/vad
-      vad: 'silero',
+      turns: { vad: 'silero' },
     })
     response.writeHead(200, { 'Content-Type': 'application/json' })
     response.end(JSON.stringify(transport.answer))

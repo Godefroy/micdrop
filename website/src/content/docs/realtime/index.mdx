@@ -26,7 +26,7 @@ import { GeminiLive } from '@micdrop/gemini'
 import { endCallTool, MicdropServer } from '@micdrop/server'
 
 new MicdropServer(socket, {
-  generateFirstMessage: true,
+  firstMessage: { generate: true },
   realtime: new GeminiLive({
     apiKey: process.env.GEMINI_API_KEY || '',
     systemPrompt: 'You are a helpful assistant',
@@ -41,7 +41,7 @@ new MicdropServer(socket, {
 import { OpenaiRealtime } from '@micdrop/openai'
 
 new MicdropServer(socket, {
-  generateFirstMessage: true,
+  firstMessage: { generate: true },
   realtime: new OpenaiRealtime({
     apiKey: process.env.OPENAI_API_KEY || '',
     systemPrompt: 'You are a helpful assistant',
@@ -118,9 +118,9 @@ realtime.addTool({
 
 ## Steering the call
 
-The model can open the call. With `generateFirstMessage`, it greets the user as
-its instructions say, and a fixed [`firstMessage`](../server/first-message) is read out
-in its voice.
+The model can open the call. With `firstMessage: { generate: true }`, it greets
+the user as its instructions say, and a fixed
+[`firstMessage`](../server/first-message) is read out in its voice.
 
 `server.speak(text)` has the model read a text word for word, for an
 announcement decided by your application.

@@ -57,8 +57,8 @@ new MicdropServer(socket, {
   stt,
   agent,
   tts,
-  classifier,
-  classifierOptions: {
+  classification: {
+    classifier,
     // The client receives each classification
     sendToClient: true,
     // The answer waits for the classification of its turn, up to 1 s
@@ -210,7 +210,7 @@ reads as "closer to angry than to frustrated".
 
 When to wait for the result, whether to send it to the client and how much
 history to include are options of the server, in
-[`classifierOptions`](.#options).
+[`classification`](.#options).
 
 ## Events
 

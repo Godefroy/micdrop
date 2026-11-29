@@ -261,8 +261,7 @@ new MicdropServer(socket, {
   agent,
   stt: new OpenaiSTT({ apiKey }),
   tts: new OpenaiTTS({ apiKey }),
-  classifier,
-  classifierOptions: { waitBeforeAnswer: true },
+  classification: { classifier, waitBeforeAnswer: true },
 })
 ```
 
@@ -386,7 +385,7 @@ The Decisions API has one direct equivalent, [Jev, the System One model of TypeS
     The Decisions API reads text, JSON and images only. To classify what a caller says, transcribe the audio with a speech to text first, then send the transcript as the input. Gemini Decision 1, the decision model of Google, reads audio directly.
   </FaqItem>
   <FaqItem question="Can I switch from the OpenAI Decisions API to Gemini Decisions?">
-    Yes. In Micdrop, replace `OpenaiClassifier` from `@micdrop/openai` with `GeminiClassifier` from `@micdrop/gemini` and keep the rest of the `MicdropServer` setup, `classifierOptions` and the `onBeforeAnswer` hook included. Rename the `predicate()` questions to `noul()` and read `answers.wantsHuman.noul` instead of `probability`. Gemini answers every question, and an input its safety filters block leaves the turn without a classification, so the LLM answers it. The [Gemini Decisions classifier page](/docs/classifiers/gemini-decisions) lists its options.
+    Yes. In Micdrop, replace `OpenaiClassifier` from `@micdrop/openai` with `GeminiClassifier` from `@micdrop/gemini` and keep the rest of the `MicdropServer` setup, `classification` and the `onBeforeAnswer` hook included. Rename the `predicate()` questions to `noul()` and read `answers.wantsHuman.noul` instead of `probability`. Gemini answers every question, and an input its safety filters block leaves the turn without a classification, so the LLM answers it. The [Gemini Decisions classifier page](/docs/classifiers/gemini-decisions) lists its options.
   </FaqItem>
 </FaqList>
 

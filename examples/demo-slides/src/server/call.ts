@@ -82,8 +82,8 @@ export default async (app: FastifyInstance) => {
         agent,
         // No voice: the answers are written on screen
         stt: new OpenaiSTT({ apiKey }),
-        classifier,
-        classifierOptions: {
+        classification: {
+          classifier,
           // The interface lays out the placeholders from what Jev read
           sendToClient: true,
           // The answer waits for the classification of its turn

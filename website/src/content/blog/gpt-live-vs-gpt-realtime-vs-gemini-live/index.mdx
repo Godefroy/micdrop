@@ -151,7 +151,7 @@ const realtime =
         systemPrompt,
       })
 
-new MicdropServer(socket, { realtime, generateFirstMessage: true })
+new MicdropServer(socket, { realtime, firstMessage: { generate: true } })
 ```
 
 The comparison stays fair because the client decides when the user starts and stops speaking, for both models. Micdrop turns off the voice detection of each provider, so both models answer the same turns. The [tools](/docs/server/tools) you add with `realtime.addTool()` run on your server with either model. Micdrop returns the conversation in the same message format, whichever provider wrote the transcripts.

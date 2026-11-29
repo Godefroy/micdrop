@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { VolumeVAD } from '@micdrop/vad'
-import { MicdropConfig, MicdropServer, MockAgent } from '../src/index'
+import { MicdropPipelineConfig, MicdropServer, MockAgent } from '../src/index'
 import { FakeTurnDetector } from '../../vad/tests/fakes'
 import { CountingSTT, FakeTransport, ToneTTS, waitFor } from './helpers'
 
 function startCall(
-  config: Partial<MicdropConfig> = {},
+  config: Partial<MicdropPipelineConfig> = {},
   transport = new FakeTransport(false)
 ) {
   const stt = new CountingSTT()
@@ -14,7 +14,7 @@ function startCall(
     agent: new MockAgent(),
     stt,
     tts: new ToneTTS(),
-    vad: new VolumeVAD(),
+    turns: { vad: new VolumeVAD() },
     ...config,
   })
   return { server, stt, transport }
@@ -77,8 +77,7 @@ describe('MicdropServer detecting the turns', () => {
   it('leaves the end of the turn to its turn detector', async () => {
     const detector = new FakeTurnDetector([false, true])
     const { transport, stt } = startCall({
-      turnDetector: detector,
-      turnMaxWait: 5000,
+      turns: { vad: new VolumeVAD(), detector, maxWait: 5000 },
     })
 
     // A pause in the middle of a sentence, which the detector hears
@@ -140,7 +139,7 @@ describe('MicdropServer on a transport that hangs up', () => {
 
   it('leaves the hang up to the client on other transports', async () => {
     const transport = new FakeTransport(true, false)
-    const { server } = startCall({ vad: undefined }, transport)
+    const { server } = startCall({ turns: {} }, transport)
     server.config!.agent!.emit('EndCall')
     await new Promise((resolve) => setTimeout(resolve, 1500))
     assert.equal(transport.closed, undefined)

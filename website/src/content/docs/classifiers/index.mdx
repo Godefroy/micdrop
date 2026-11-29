@@ -23,8 +23,8 @@ Three things come out of it that an LLM gives slowly or at a high price:
 
 ## Usage
 
-Pass a classifier to the server as `classifier`, next to the speech to text,
-the agent and the voice:
+Pass a classifier to the server in `classification`, next to the speech to
+text, the agent and the voice:
 
 ```typescript
 import { MicdropServer } from '@micdrop/server'
@@ -46,8 +46,7 @@ new MicdropServer(socket, {
   stt,
   agent,
   tts,
-  classifier,
-  classifierOptions: { sendToClient: true, waitBeforeAnswer: true },
+  classification: { classifier, sendToClient: true, waitBeforeAnswer: true },
 })
 ```
 
@@ -102,7 +101,9 @@ command for the page.
 
 ## Options
 
-`classifierOptions` sets how the server uses the classifier:
+`classification` takes the classifier, as `classifier`, and sets how the server
+uses it. It replaces the deprecated `classifier` and `classifierOptions`
+options:
 
 | Option             | Type      | Default | Description                                                                                         |
 | ------------------ | --------- | ------- | --------------------------------------------------------------------------------------------------- |
@@ -188,8 +189,7 @@ new MicdropServer(socket, {
   stt,
   agent,
   tts,
-  classifier,
-  classifierOptions: { waitBeforeAnswer: true },
+  classification: { classifier, waitBeforeAnswer: true },
 })
 ```
 

@@ -9,9 +9,9 @@ order: 41.9
 
 By default, the client finds the turns: its
 [voice activity detection](../client/vad) hears the user start and stop
-speaking, and the server answers when it is told. Give the server a `vad` and
-it finds them itself, in the audio it receives, with the same code the client
-runs on its microphone.
+speaking, and the server answers when it is told. Give the server a
+`turns.vad` and it finds them itself, in the audio it receives, with the same
+code the client runs on its microphone.
 
 ```bash
 npm install @micdrop/vad onnxruntime-node
@@ -22,7 +22,7 @@ import { MicdropServer } from '@micdrop/server'
 import '@micdrop/vad/node'
 
 new MicdropServer(socket, {
-  vad: 'silero',
+  turns: { vad: 'silero' },
   agent,
   stt,
   tts,
@@ -44,8 +44,8 @@ can close a turn sooner, since the client is what closes it.
 
 ## The client follows
 
-A server with `vad` first tells the client `ServerTurns`. A Micdrop client from
-version 3.8 then streams its whole microphone and follows the server: its
+A server with `turns.vad` first tells the client `ServerTurns`. A Micdrop
+client from version 3.8 then streams its whole microphone and follows the server: its
 state shows the user speaking when the server says so, and it stops the
 assistant when the server hears the user over it. Nothing changes in the code
 of the page. The [protocol page](./protocol#when-the-server-detects-the-turns)
@@ -70,7 +70,8 @@ assistant for the user.
 
 ## Choosing the VAD
 
-`vad` takes the same values as on the client:
+`turns.vad` takes the same values as the `vad` option of the client. It
+replaces the deprecated flat `vad` option of the server.
 
 | Value | What it hears |
 | --- | --- |
@@ -94,18 +95,17 @@ await preloadSilero()
 
 ## With a turn detector
 
-With `vad` set, the [turn detector](./semantic-turn-detection) of the server
-decides when each turn it detects is over. A pause in the middle of a sentence
-leaves the turn open, the audio keeps flowing into the same transcript, and
-the turn closes when the sentence lands or after `turnMaxWait`:
+With `turns.vad` set, the [turn detector](./semantic-turn-detection) of the
+server, `turns.detector`, decides when each turn it detects is over. A pause in
+the middle of a sentence leaves the turn open, the audio keeps flowing into the same transcript, and
+the turn closes when the sentence lands or after `turns.maxWait`:
 
 ```typescript
 import { SmartTurn } from '@micdrop/smart-turn'
 import '@micdrop/smart-turn/node'
 
 new MicdropServer(transport, {
-  vad: 'silero',
-  turnDetector: new SmartTurn(),
+  turns: { vad: 'silero', detector: new SmartTurn() },
   agent,
   stt,
   tts,

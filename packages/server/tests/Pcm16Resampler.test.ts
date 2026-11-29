@@ -40,22 +40,30 @@ describe('Pcm16Resampler', () => {
   it('changes the length by the ratio of the rates', () => {
     const input = tone(440, 16000, 1)
     assert.ok(
-      Math.abs(new Pcm16Resampler(16000, 24000).process(input).length / 2 - 24000) <= 2
+      Math.abs(
+        new Pcm16Resampler(16000, 24000).process(input).length / 2 - 24000
+      ) <= 2
     )
     assert.ok(
-      Math.abs(new Pcm16Resampler(16000, 8000).process(input).length / 2 - 8000) <= 2
+      Math.abs(
+        new Pcm16Resampler(16000, 8000).process(input).length / 2 - 8000
+      ) <= 2
     )
   })
 
   it('keeps a voice band tone when bringing 24 kHz down to a phone line', () => {
-    const output = new Pcm16Resampler(24000, 8000).process(tone(1000, 24000, 0.5))
+    const output = new Pcm16Resampler(24000, 8000).process(
+      tone(1000, 24000, 0.5)
+    )
     const ratio = rms(output) / (16000 / Math.SQRT2)
     assert.ok(ratio > 0.9 && ratio < 1.1, `kept ${ratio}`)
   })
 
   it('removes what 8 kHz cannot hold instead of folding it back', () => {
     // A 6 kHz sibilant would come back as a 2 kHz whistle without the filter
-    const output = new Pcm16Resampler(24000, 8000).process(tone(6000, 24000, 0.5))
+    const output = new Pcm16Resampler(24000, 8000).process(
+      tone(6000, 24000, 0.5)
+    )
     const ratio = rms(output) / (16000 / Math.SQRT2)
     assert.ok(ratio < 0.05, `left ${ratio}`)
   })

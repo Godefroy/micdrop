@@ -24,11 +24,11 @@ new MicdropServer(socket, {
 
 ## Dynamic First Message Generation
 
-Use `generateFirstMessage: true` to let the AI agent create personalized greetings with `systemPrompt`:
+Use `firstMessage: { generate: true }` to let the AI agent create personalized greetings with `systemPrompt`. It replaces the deprecated `firstMessage: { generate: true }`.
 
 ```typescript
 new MicdropServer(socket, {
-  generateFirstMessage: true, // Agent will generate the first message
+  firstMessage: { generate: true }, // Agent will generate the first message
   agent: new OpenaiAgent({
     apiKey: process.env.OPENAI_API_KEY,
     systemPrompt:

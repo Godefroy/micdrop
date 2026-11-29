@@ -108,7 +108,7 @@ for (const testCase of cases) {
           // its package: the same classes to the runtime, not to the compiler
           stt: stt as any,
           tts: new ToneTTS(24000) as any,
-          vad: new VolumeVAD(),
+          turns: { vad: new VolumeVAD() },
         })
       })
 

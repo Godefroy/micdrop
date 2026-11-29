@@ -104,15 +104,17 @@ async function runCall(transport: WebSocket | MicdropTransport) {
     // Start call
     const server = new MicdropServer(transport, {
       // firstMessage: 'Hello!',
-      generateFirstMessage: true,
+      firstMessage: { generate: true },
       // A realtime model hears and speaks itself, in place of the three parts
       ...(realtime ? { realtime } : { agent, stt, tts }),
       // The server finds the turns in the audio the client streams whole,
       // when the client asked for it, and Smart Turn ends them
       // https://micdrop.dev/docs/server/vad
-      vad: vads?.length === 1 ? vads[0] : vads,
-      turnDetector,
-      turnMaxWait: detection?.maxWait,
+      turns: {
+        vad: vads?.length === 1 ? vads[0] : vads,
+        detector: turnDetector,
+        maxWait: detection?.maxWait,
+      },
       // The transcript shows the answer as the agent writes it, ahead of the
       // voice that reads it out
       partialMessages: true,

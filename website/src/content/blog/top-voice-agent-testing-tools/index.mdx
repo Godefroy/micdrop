@@ -248,7 +248,7 @@ new WebSocketServer({ port: 8090 }).on('connection', (socket) => {
 })
 ```
 
-The tester's voice then goes through your real speech to text, agent and voice, with the same [server configuration](/docs/server) as a browser call. The buffer of 15 chunks assumes the 20 ms frames both vendors recommend. Coval's message types are configurable, so check its WebSocket guide for the events it can send before you reuse this wrapper. The same bridge can also be written as a [custom transport](/docs/transports/custom), and a `vad` in the server config lets it [find the turns itself](/docs/server/vad) in the tester's audio.
+The tester's voice then goes through your real speech to text, agent and voice, with the same [server configuration](/docs/server) as a browser call. The buffer of 15 chunks assumes the 20 ms frames both vendors recommend. Coval's message types are configurable, so check its WebSocket guide for the events it can send before you reuse this wrapper. The same bridge can also be written as a [custom transport](/docs/transports/custom), and a `turns.vad` in the server config lets it [find the turns itself](/docs/server/vad) in the tester's audio.
 
 For production, `MicdropServer` emits an `End` event with the whole conversation and its duration, and `MicdropRecorder` [records the audio of each message](/docs/server/recording-audio) on both sides. You can [save every message as it arrives](/docs/server/save-messages), or upload the recordings to a tool that scores real calls, such as Roark. Dashboards, call history and simulated callers come from the platforms of this ranking or from your own code.
 

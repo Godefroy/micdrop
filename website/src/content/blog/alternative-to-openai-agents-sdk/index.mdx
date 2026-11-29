@@ -114,7 +114,7 @@ realtime.addTool({
   emitOutput: true, // The browser receives the call and its result
 })
 
-new MicdropServer(socket, { realtime, generateFirstMessage: true })
+new MicdropServer(socket, { realtime, firstMessage: { generate: true } })
 ```
 
 The browser side is one call:

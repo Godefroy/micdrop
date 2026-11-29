@@ -92,7 +92,7 @@ set headers on a WebSocket, which is why
 [a token travels in the params](./auth-and-parameters).
 
 Once the `MicdropServer` exists, the server speaks first when you give it a
-`firstMessage` or `generateFirstMessage`. It sends that message as a `Message`
+`firstMessage`, a string or `{ generate: true }`. It sends that message as a `Message`
 command, followed by its audio.
 
 ## A turn, frame by frame
@@ -136,7 +136,7 @@ while the assistant speaks.
 
 ## When the server detects the turns
 
-A server configured with [`vad`](./vad) finds the turns in the audio itself.
+A server configured with [`turns.vad`](./vad) finds the turns in the audio itself.
 Its first frame is `ServerTurns`, before the first message. From then on the
 client streams its whole microphone, silences included, in chunks of 100 ms,
 and sends no more `StartSpeaking` nor `StopSpeaking`. The server tells it what
@@ -159,7 +159,7 @@ it hears instead:
 drops the audio still on its way, as for an interruption it detected itself.
 `Mute` keeps its meaning, and a paused or muted client streams nothing.
 A client older than 3.8 ignores `ServerTurns` and keeps sending its turns,
-which the server then ignores, so upgrade the client before turning `vad` on.
+which the server then ignores, so upgrade the client before turning `turns.vad` on.
 
 ## When the server sends SkipAnswer
 
@@ -223,7 +223,7 @@ the server receives no more turns.
 | `EndCall` | None | The agent ends the call. The client emits `EndCall`, and your page decides when to stop. |
 | `ToolCall` | An object with `name`, `parameters` and `output`, as JSON | A tool the agent called, with its result, sent for the tools declared with `emitOutput`, so the client can [handle the tool call](../client/handling-tool-calls). |
 | `SampleRate` | A number of Hz | The rate of the audio chunks that follow, sent when it changes, as in `SampleRate 24000`. |
-| `Classification` | The classification as JSON | What the [classifier](../classifiers) made of the user turn. Sent when the server has a classifier and `classifierOptions.sendToClient` is on. |
+| `Classification` | The classification as JSON | What the [classifier](../classifiers) made of the user turn. Sent when the server has a classifier and `classification.sendToClient` is on. |
 | `ServerTurns` | None | The server detects the turns. The client streams its whole microphone from now on. |
 | `UserStartSpeaking` | None | The server heard the user start speaking. The client stops the assistant and shows the user speaking. |
 | `UserStopSpeaking` | None | The server closed the turn of the user and prepares the answer. |

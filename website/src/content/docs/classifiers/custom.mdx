@@ -7,8 +7,8 @@ order: 50.8
 
 # Write a Custom Classifier
 
-The `Classifier` class is the abstraction behind the [`classifier`](.)
-option of the server. It reads an input and returns a typed result: an intent, a
+The `Classifier` class is the abstraction behind the
+[`classification`](.) option of the server. It reads an input and returns a typed result: an intent, a
 score, a yes or no.
 
 In a call, the server classifies each turn of the user when it ends. The class
@@ -62,7 +62,7 @@ the user spoke again and the turn will be classified whole at its next end, or
 the call ended. Pass it to your HTTP client so the request stops too.
 
 The constructor takes no options. A provider declares its own, and the server
-reads its settings from [`classifierOptions`](.#options).
+reads its settings from [`classification`](.#options).
 
 ## The input in a call
 
@@ -164,8 +164,11 @@ new MicdropServer(socket, {
   stt,
   agent,
   tts,
-  classifier: new LlmClassifier(),
-  classifierOptions: { waitBeforeAnswer: true, maxWait: 1500 },
+  classification: {
+    classifier: new LlmClassifier(),
+    waitBeforeAnswer: true,
+    maxWait: 1500,
+  },
 })
 ```
 

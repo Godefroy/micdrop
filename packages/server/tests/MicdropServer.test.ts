@@ -10,7 +10,7 @@ import {
   getTurnClassification,
   MicdropCallSummary,
   MicdropClientCommands,
-  MicdropConfig,
+  MicdropPipelineConfig,
   MicdropServer,
   MicdropServerCommands,
   MicdropTurnInput,
@@ -163,7 +163,7 @@ async function waitFor(
   }
 }
 
-function startCall(config: Partial<MicdropConfig> & { stt: STT }) {
+function startCall(config: Partial<MicdropPipelineConfig> & { stt: STT }) {
   const socket = new FakeSocket()
   const server = new MicdropServer(socket.asWebSocket(), config)
   return { socket, server }
@@ -219,7 +219,7 @@ describe('MicdropServer with an agent and a voice', () => {
     const stt = new TestSTT()
     const agent = new TestAgent()
     const tts = new TestTTS()
-    startCall({ stt, agent, tts, generateFirstMessage: true })
+    startCall({ stt, agent, tts, firstMessage: { generate: true } })
 
     await waitFor(() => tts.spoken.length === 1, 'the generated first message')
     assert.deepEqual(tts.spoken, ['Hello there'])
@@ -344,7 +344,7 @@ describe('MicdropServer without an agent', () => {
 
   it('asks nothing of a first message it cannot generate', async () => {
     const stt = new TestSTT()
-    const { socket } = startCall({ stt, generateFirstMessage: true })
+    const { socket } = startCall({ stt, firstMessage: { generate: true } })
 
     await waitFor(
       () => socket.countCommand(MicdropServerCommands.SkipAnswer) === 1,
@@ -476,7 +476,11 @@ describe('MicdropServer turn handling', () => {
           release = (complete) => resolve({ complete, probability: 1 })
         }),
     }
-    const { socket } = startCall({ stt, agent, turnDetector })
+    const { socket } = startCall({
+      stt,
+      agent,
+      turns: { detector: turnDetector },
+    })
     await new Promise((resolve) => setTimeout(resolve, 10))
 
     socket.startSpeaking()
@@ -499,7 +503,11 @@ describe('MicdropServer turn handling', () => {
       reset() {},
       predict: async () => ({ complete: false, probability: 0 }),
     }
-    const { socket } = startCall({ stt, agent, turnDetector, turnMaxWait: 30 })
+    const { socket } = startCall({
+      stt,
+      agent,
+      turns: { detector: turnDetector, maxWait: 30 },
+    })
     await new Promise((resolve) => setTimeout(resolve, 10))
 
     socket.startSpeaking()
@@ -522,7 +530,11 @@ describe('MicdropServer turn handling', () => {
       reset() {},
       predict: async () => ({ complete: verdicts.shift()!, probability: 1 }),
     }
-    const { socket } = startCall({ stt, agent, turnDetector })
+    const { socket } = startCall({
+      stt,
+      agent,
+      turns: { detector: turnDetector },
+    })
     await new Promise((resolve) => setTimeout(resolve, 10))
 
     socket.startSpeaking()
@@ -549,7 +561,11 @@ describe('MicdropServer turn handling', () => {
       reset() {},
       predict: async () => ({ complete: false, probability: 0 }),
     }
-    const { socket } = startCall({ stt, agent, turnDetector })
+    const { socket } = startCall({
+      stt,
+      agent,
+      turns: { detector: turnDetector },
+    })
     await new Promise((resolve) => setTimeout(resolve, 10))
 
     socket.startSpeaking()
@@ -642,9 +658,8 @@ describe('MicdropServer with a classifier', () => {
     const { socket } = startCall({
       stt,
       agent,
-      classifier,
+      classification: { classifier, sendToClient: true },
       firstMessage: 'How can I help?',
-      classifierOptions: { sendToClient: true },
     })
     // The first message is said once the call has started
     await new Promise((resolve) => setTimeout(resolve, 0))
@@ -665,7 +680,7 @@ describe('MicdropServer with a classifier', () => {
     const stt = new TestSTT()
     const agent = new TestAgent()
     const classifier = new TestClassifier()
-    const { socket } = startCall({ stt, agent, classifier })
+    const { socket } = startCall({ stt, agent, classification: { classifier } })
 
     await speakInPieces(socket, stt, ['I have a problem', 'with my bill'])
     await waitFor(() => agent.answers === 1, 'the answer')
@@ -680,7 +695,7 @@ describe('MicdropServer with a classifier', () => {
     const stt = new TestSTT()
     const agent = new TestAgent(['Got it'])
     const classifier = new TestClassifier()
-    const { socket } = startCall({ stt, agent, classifier })
+    const { socket } = startCall({ stt, agent, classification: { classifier } })
 
     await speakTo(socket, stt, 'Take the ball')
     await speakTo(socket, stt, 'Now bring it to the cat')
@@ -702,8 +717,7 @@ describe('MicdropServer with a classifier', () => {
     const { socket } = startCall({
       stt,
       agent,
-      classifier,
-      classifierOptions: { history: 2 },
+      classification: { classifier, history: 2 },
     })
 
     await speakTo(socket, stt, 'Take the ball')
@@ -728,8 +742,7 @@ describe('MicdropServer with a classifier', () => {
     const { socket } = startCall({
       stt,
       agent,
-      classifier,
-      classifierOptions: { waitBeforeAnswer: true },
+      classification: { classifier, waitBeforeAnswer: true },
     })
 
     await speakInPieces(socket, stt, ['Hello'])
@@ -749,8 +762,7 @@ describe('MicdropServer with a classifier', () => {
     const { socket } = startCall({
       stt,
       agent,
-      classifier,
-      classifierOptions: { waitBeforeAnswer: true },
+      classification: { classifier, waitBeforeAnswer: true },
     })
 
     await speakInPieces(socket, stt, ['I have a problem', 'with my bill'])
@@ -768,8 +780,7 @@ describe('MicdropServer with a classifier', () => {
     const { socket } = startCall({
       stt,
       agent,
-      classifier,
-      classifierOptions: { waitBeforeAnswer: true, maxWait: 20 },
+      classification: { classifier, waitBeforeAnswer: true, maxWait: 20 },
     })
 
     await speakInPieces(socket, stt, ['Hello'])
@@ -785,8 +796,7 @@ describe('MicdropServer with a classifier', () => {
     const { socket } = startCall({
       stt,
       agent,
-      classifier,
-      classifierOptions: { waitBeforeAnswer: true },
+      classification: { classifier, waitBeforeAnswer: true },
     })
 
     await speakInPieces(socket, stt, ['I have a problem'])
@@ -802,7 +812,7 @@ describe('MicdropServer with a classifier', () => {
   it('keeps turns apart without an agent to answer them', async () => {
     const stt = new TestSTT()
     const classifier = new TestClassifier()
-    const { socket } = startCall({ stt, classifier })
+    const { socket } = startCall({ stt, classification: { classifier } })
 
     for (const transcript of ['Take the ball', 'Bring it to the cat']) {
       await speakInPieces(socket, stt, [transcript])
@@ -820,7 +830,11 @@ describe('MicdropServer with a classifier', () => {
     const classifier = new TestClassifier()
     const results: string[] = []
     classifier.on('Classification', ({ result }) => results.push(result))
-    const { socket } = startCall({ stt, agent: new TestAgent(), classifier })
+    const { socket } = startCall({
+      stt,
+      agent: new TestAgent(),
+      classification: { classifier },
+    })
 
     await speakTo(socket, stt, 'Secret')
 
@@ -833,7 +847,10 @@ describe('MicdropServer with a classifier', () => {
 
   it('destroys the classifier when the call ends', () => {
     const classifier = new TestClassifier()
-    const { socket } = startCall({ stt: new TestSTT(), classifier })
+    const { socket } = startCall({
+      stt: new TestSTT(),
+      classification: { classifier },
+    })
 
     socket.close()
 

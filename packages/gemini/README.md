@@ -62,7 +62,7 @@ const realtime = new GeminiLive({
 
 new MicdropServer(socket, {
   realtime,
-  generateFirstMessage: true,
+  firstMessage: { generate: true },
 })
 ```
 
@@ -107,8 +107,7 @@ new MicdropServer(socket, {
   stt,
   agent,
   tts,
-  classifier,
-  classifierOptions: { waitBeforeAnswer: true },
+  classification: { classifier, waitBeforeAnswer: true },
 })
 ```
 

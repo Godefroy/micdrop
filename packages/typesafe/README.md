@@ -40,8 +40,8 @@ const classifier = new TypesafeClassifier({
 })
 
 new MicdropServer(socket, {
-  classifier,
-  classifierOptions: {
+  classification: {
+    classifier,
     // The client receives each classification
     sendToClient: true,
     // The answer waits for the classification of its turn, up to 1 s
@@ -102,7 +102,7 @@ The input is sent to Jev as its state, as is. In a call, it is the `MicdropTurnI
 | `state`     | `(input) => EntryType`              | The input          | Builds what Jev reads from the input                                                |
 | `timeout`   | `number`                            | `3000`             | Timeout of each request in ms                                                       |
 
-The server options (`sendToClient`, `waitBeforeAnswer`, `maxWait`, `history`) go in `classifierOptions` of `MicdropServer`.
+The server options (`sendToClient`, `waitBeforeAnswer`, `maxWait`, `history`) go in `classification` of `MicdropServer`, next to `classifier`.
 
 ## Events
 

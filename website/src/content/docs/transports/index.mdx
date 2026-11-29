@@ -63,7 +63,7 @@ Over a WebSocket or WebRTC, the client runs its
 the user starts and stops speaking. It sends audio only while the user speaks,
 and a turn detector in the browser can close the turn sooner.
 
-The server can take that role, with `vad` in its config. It then finds the
+The server can take that role, with `turns.vad` in its config. It then finds the
 turns in the audio it receives, the client streams its whole microphone and
 follows. That is the only choice on a phone line, and an option elsewhere for
 a client that cannot run a VAD, or to keep every decision on the server.
@@ -74,7 +74,7 @@ import '@micdrop/vad/node'
 
 new MicdropServer(transport, {
   ...config,
-  vad: 'silero',
+  turns: { vad: 'silero' },
 })
 ```
 

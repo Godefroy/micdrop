@@ -237,8 +237,7 @@ new MicdropServer(socket, {
   agent,
   stt: new OpenaiSTT({ apiKey }),
   tts: new OpenaiTTS({ apiKey }),
-  classifier,
-  classifierOptions: { sendToClient: true, waitBeforeAnswer: true },
+  classification: { classifier, sendToClient: true, waitBeforeAnswer: true },
 })
 ```
 
@@ -338,8 +337,10 @@ In the robot demo, Bip, a small robot on a 3D island, does what you tell it. The
 ```typescript
 new MicdropServer(socket, {
   stt: new OpenaiSTT({ apiKey: process.env.OPENAI_API_KEY || '' }),
-  classifier: new TypesafeClassifier({ questions: QUESTIONS }),
-  classifierOptions: { sendToClient: true },
+  classification: {
+    classifier: new TypesafeClassifier({ questions: QUESTIONS }),
+    sendToClient: true,
+  },
 })
 ```
 

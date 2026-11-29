@@ -54,7 +54,7 @@ app.get('/twilio/stream', { websocket: true }, async (socket) => {
   const { caller } = await waitForParams(transport, (params) => params)
 
   new MicdropServer(transport, {
-    vad: 'silero',
+    turns: { vad: 'silero' },
     firstMessage: 'Hello, thanks for calling. How can I help?',
     agent,
     stt,

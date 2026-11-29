@@ -1,18 +1,9 @@
-import type { VADConfig } from '@micdrop/vad'
 import { EventEmitter } from 'eventemitter3'
 import { PassThrough, Readable } from 'stream'
 import type { WebSocket } from 'ws'
-import type { Agent } from './agent'
-import type { Classifier } from './classifier'
+import { MicdropConfig, ResolvedMicdropConfig, resolveConfig } from './config'
 import { Logger } from './Logger'
-import {
-  CascadePipeline,
-  type MicdropClassifierOptions,
-  Pipeline,
-  RealtimePipeline,
-} from './pipeline'
-import type { Realtime } from './realtime'
-import type { STT } from './stt'
+import { CascadePipeline, Pipeline, RealtimePipeline } from './pipeline'
 import {
   isMicdropTransport,
   MicdropClientMessage,
@@ -20,25 +11,22 @@ import {
   MicdropTransport,
   WebSocketTransport,
 } from './transport'
-import type { TTS } from './tts'
 import { ClientTurns, ServerTurns, Turns } from './turns'
 import {
   MicdropAnswerMetadata,
   MicdropCallSummary,
   MicdropConversation,
   MicdropConversationItem,
-  TurnDetector,
 } from './types'
 
 export type { MicdropClassifierOptions } from './pipeline'
-
-/**
- * How long an answer waits once the detector asked for the rest of a sentence.
- *
- * The way out of a wrong verdict: a speaker who never comes back still gets an
- * answer instead of a call that goes quiet.
- */
-const DEFAULT_TURN_MAX_WAIT = 4000 // ms
+export type {
+  MicdropClassificationConfig,
+  MicdropConfig,
+  MicdropPipelineConfig,
+  MicdropRealtimeConfig,
+  MicdropTurnsConfig,
+} from './config'
 
 /**
  * How long the assistant voice has to stay quiet before an answer counts as
@@ -60,108 +48,6 @@ export interface MicdropServerEvents {
   AssistantAudio: [Buffer, number]
 }
 
-export interface MicdropConfig {
-  /**
-   * Opening line, spoken before the user has said anything.
-   *
-   * It goes into the conversation like any other assistant message. Leaving it
-   * out, along with `generateFirstMessage`, hands the first turn to the user.
-   */
-  firstMessage?: string
-
-  /**
-   * Asks the agent for its opening line instead of fixing one, so the greeting
-   * can lean on the system prompt and on whatever the call was given.
-   *
-   * Ignored when `firstMessage` is set, and out of reach without an agent.
-   */
-  generateFirstMessage?: boolean
-
-  /**
-   * Generates the answers.
-   *
-   * Leaving it out turns the call into a one-way one: what the user says is
-   * transcribed and sent to the client, and the assistant stays quiet unless
-   * the application calls `speak()` itself.
-   */
-  agent?: Agent
-
-  /**
-   * Turns what the user says into text, the one component a call cannot do
-   * without, unless a realtime model hears the user itself.
-   *
-   * It is fed the audio of each turn as it arrives, and the transcripts it
-   * returns drive everything that follows.
-   */
-  stt?: STT
-
-  /**
-   * Gives the answers a voice.
-   *
-   * Leaving it out keeps the call textual: the answer reaches the client as a
-   * message and nothing is synthesized.
-   */
-  tts?: TTS
-
-  /**
-   * Sends the answer to the client while it is still being written, on top of
-   * the complete message that follows.
-   *
-   * Works with any agent, since the text is read from the stream it writes to.
-   * Off by default, since a client that only displays finished messages has
-   * nothing to do with it.
-   */
-  partialMessages?: boolean
-
-  /**
-   * Detects the turns of the user on the server, from the audio it receives,
-   * instead of leaving them to the client.
-   *
-   * A phone line needs it, since its audio comes in one continuous stream. A
-   * client over a WebSocket or WebRTC follows on its own: told `ServerTurns`,
-   * it streams its whole microphone and stops running its own VAD.
-   * `'silero'` needs the model, which `import '@micdrop/vad/node'` loads.
-   */
-  vad?: VADConfig
-
-  /**
-   * Waits for the rest of the sentence when the speaker paused in the middle
-   * of one, instead of answering an unfinished question.
-   *
-   * With `vad`, it decides when each turn the server detects is over. Without
-   * it, the client detects the turns, and running the detector in the client
-   * reaches the same decision without the round trip and can then close its
-   * turns sooner. The server one is for the browsers where the model has
-   * nowhere to run.
-   */
-  turnDetector?: TurnDetector
-
-  /** How long to wait for the rest of a sentence, 4000 ms by default */
-  turnMaxWait?: number
-
-  /**
-   * Hears the user and answers with its own voice, in place of `stt`, `agent`
-   * and `tts`, which are then ignored.
-   *
-   * The client does not change: it still detects when the user speaks, and the
-   * turn it sends goes to the model as audio.
-   */
-  realtime?: Realtime
-
-  /**
-   * Classifies each turn of the user when it ends, with a `MicdropTurnInput`:
-   * the turn, and the turn before with its answer.
-   *
-   * It works next to the agent and leaves the answer to it. A classification
-   * of the turn goes in the metadata of its last user message, under
-   * `classification`, where `getTurnClassification()` reads it.
-   */
-  classifier?: Classifier<any, any>
-
-  /** How the server uses the classifier */
-  classifierOptions?: MicdropClassifierOptions
-}
-
 export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   /** What carries the call, until it closes */
   public transport: MicdropTransport | null = null
@@ -172,7 +58,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   // What hears, answers and speaks, kept once the call is over so its
   // conversation stays readable
   private pipeline: Pipeline
-  private options: MicdropConfig
+  private options: ResolvedMicdropConfig
   private isClosed = false
 
   private startTime = Date.now()
@@ -199,16 +85,17 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
       ? transport
       : new WebSocketTransport(transport)
     this.config = config
-    this.options = config
+    const options = resolveConfig(config)
+    this.options = options
     this.log(`Call started`)
 
-    if (!config.vad && !this.transport.clientTurns) {
+    if (!options.vad && !this.transport.clientTurns) {
       throw new Error(
         `${this.transport.constructor.name} carries no turns: set \`vad\` in the config so the server detects them`
       )
     }
 
-    this.pipeline = createPipeline(config)
+    this.pipeline = createPipeline(config, options)
     this.pipeline.on('Audio', this.onAssistantAudio)
     this.pipeline.on('PartialMessage', this.sendPartialAnswer)
     this.pipeline.on('Transcript', this.onTranscript)
@@ -227,14 +114,14 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     )
 
     // Setup classifier
-    if (config.classifierOptions?.sendToClient) {
-      config.classifier?.on('Classification', (classification) =>
+    if (options.classifierOptions.sendToClient) {
+      options.classifier?.on('Classification', (classification) =>
         this.send({ type: 'Classification', classification })
       )
     }
 
     // Detect the turns here, and tell the client before anything else
-    this.turns = createTurns(config)
+    this.turns = createTurns(options)
     this.turns.on('Start', this.onTurnStart)
     this.turns.on('Audio', this.onUserAudio)
     this.turns.on('Hold', () => this.send({ type: 'SkipAnswer' }))
@@ -496,19 +383,22 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
 }
 
 /** Detects the turns on the server when given a VAD, leaves them to the client otherwise */
-function createTurns(config: MicdropConfig): Turns {
-  const maxWait = config.turnMaxWait ?? DEFAULT_TURN_MAX_WAIT
-  return config.vad
-    ? new ServerTurns(config.vad, config.turnDetector, maxWait)
-    : new ClientTurns(config.turnDetector, maxWait)
+function createTurns(options: ResolvedMicdropConfig): Turns {
+  const { vad, turnDetector, turnMaxWait } = options
+  return vad
+    ? new ServerTurns(vad, turnDetector, turnMaxWait)
+    : new ClientTurns(turnDetector, turnMaxWait)
 }
 
 /** Chains the components of the config, or hands everything to a realtime model */
-function createPipeline(config: MicdropConfig): Pipeline {
-  const { realtime, classifier, classifierOptions, partialMessages } = config
-  if (realtime) {
+function createPipeline(
+  config: MicdropConfig,
+  options: ResolvedMicdropConfig
+): Pipeline {
+  const { classifier, classifierOptions, partialMessages } = options
+  if (config.realtime) {
     return new RealtimePipeline({
-      realtime,
+      realtime: config.realtime,
       classifier,
       classifierOptions,
       partialMessages,
