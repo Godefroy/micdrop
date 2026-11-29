@@ -149,7 +149,8 @@ and whether each processor got data in the format it expected.
 
 In Micdrop the call runs in your Node process, so the usual tools apply: a
 breakpoint in a tool or an agent, the debugger of your editor, the WebSocket
-frames in the browser's DevTools, and a `Logger` on each piece of the server.
+frames in the browser's DevTools, and [logs](/docs/server/logging) tagged with
+the call and the piece of the server that wrote them.
 Neither approach removes the work of tracing a slow turn, they put it in
 different places.
 

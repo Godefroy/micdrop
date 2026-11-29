@@ -63,4 +63,4 @@ const server = new MicdropServer(socket, {
    - Moves to the next provider (wraps around to first if at end)
    - Hands every utterance still waiting for its transcript to the new provider, each as its own stream, so each still gets its own transcript
    - An utterance still being spoken goes on with the new provider, so its end is heard too
-4. **Logging**: Inherits logger configuration and applies it to child providers
+4. **Logging**: Each provider logs under the call, with its own name in the `provider` field

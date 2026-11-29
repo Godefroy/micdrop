@@ -161,8 +161,8 @@ create a turbo monorepo in current folder with a client and a server in a new /a
 
 ### Turn on the logs first
 
-Both sides stay quiet by default. On the client, `debugLog` prints each step of
-the call: microphone, WebSocket, reconnections.
+Both sides only write warnings and errors by default. On the client, `debugLog`
+prints each step of the call: microphone, WebSocket, reconnections.
 
 ```typescript
 Micdrop.start({ url: 'ws://localhost:8081', debugLog: true })
@@ -172,19 +172,22 @@ Micdrop.on('Error', (error) => {
 })
 ```
 
-On the server, every piece takes a `Logger`. Errors from the providers (a
-rejected API key, a wrong model name, a quota reached) only show up there, so
-give one to each piece while you set things up:
+On the server, errors from the providers (a rejected API key, a wrong model
+name, a quota reached) show up in the logs, which write warnings and errors to
+the console by default. Ask for every step of the call while you set things
+up, with `MICDROP_LOG=debug` or the `logger` option:
 
 ```typescript
-import { Logger, MicdropServer } from '@micdrop/server'
-
-const server = new MicdropServer(socket, { agent, stt, tts })
-server.logger = new Logger('Server')
-agent.logger = new Logger('Agent')
-stt.logger = new Logger('STT')
-tts.logger = new Logger('TTS')
+const server = new MicdropServer(socket, {
+  agent,
+  stt,
+  tts,
+  logger: 'debug',
+})
 ```
+
+Each line carries the id of the call and the piece that wrote it. See
+[Logging](./server/logging) to send them to your own logger.
 
 The error code the client receives tells you where to look next.
 

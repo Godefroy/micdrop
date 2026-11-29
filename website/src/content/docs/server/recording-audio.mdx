@@ -11,13 +11,12 @@ The `MicdropRecorder` class enables recording of audio messages during voice cal
 ## Basic Usage
 
 ```typescript
-import { MicdropServer, MicdropRecorder, Logger } from '@micdrop/server'
+import { MicdropServer, MicdropRecorder } from '@micdrop/server'
 
 const server = new MicdropServer(socket, { agent, stt, tts })
 
-// Create recorder
+// Create recorder, which logs under the call
 const recorder = new MicdropRecorder(server)
-recorder.logger = new Logger('MicdropRecorder')
 
 // Listen for audio messages
 recorder.on('AudioMessage', (audioMessage) => {

@@ -30,16 +30,14 @@ The `TTS` class is an abstract base class that manages:
 
 ```typescript
 export abstract class TTS extends EventEmitter<TTSEvents> {
-  public logger?: Logger
+  // Scoped with the call and the component once the server runs the TTS
+  readonly logger: Logger
 
   // Convert text stream to audio (emits Audio event)
   abstract speak(textStream: Readable): void
 
   // Cancel current speech generation
   abstract cancel(): void
-
-  // Protected logging method
-  protected log(...message: any[]): void
 
   // Cleanup
   destroy(): void
@@ -174,12 +172,14 @@ Cleans up the TTS instance:
 
 ## Debug Logging
 
-Enable detailed logging for development:
+The TTS logs under the call it runs in, through `this.logger`. Turn the logs of the call on with `logger: 'debug'` in the config of `MicdropServer`, or with `MICDROP_LOG=debug`, as [Logging](../server/logging) explains. A custom TTS writes its own lines the same way:
 
 ```typescript
-// Enable debug logging
-tts.logger = new Logger('CustomTTS')
+this.logger.debug('Synthesizing', { text })
+this.logger.warn('Provider error', { error })
 ```
+
+`this.log(...message)`, the method of the providers written before levels, still works and writes at `debug` level.
 
 ## Custom TTS Implementation
 
@@ -221,7 +221,7 @@ export class CustomStreamingTTS extends TTS {
             })
           ),
       },
-      log: (...message) => this.log(...message),
+      logger: () => this.logger,
     })
     this.socket.on('Open', this.onOpen)
     this.socket.on('Message', (data) =>
@@ -283,7 +283,7 @@ export class CustomStreamingTTS extends TTS {
     } else if (message.type === 'audio_end') {
       this.textSent = ''
     } else if (message.type === 'error') {
-      this.log('TTS error:', message.error)
+      this.logger.error('TTS error', { error: message.error })
     }
   }
 
@@ -302,9 +302,6 @@ const tts = new CustomStreamingTTS({
   voiceId: process.env.CUSTOM_VOICE_ID || '',
   language: 'en',
 })
-
-// Add logging
-tts.logger = new Logger('CustomTTS')
 
 // Create server with custom TTS
 const server = new MicdropServer(socket, {
@@ -347,11 +344,11 @@ export class CustomFetchTTS extends TTS {
   private async generateSpeech(textStream: Readable, request: AbortController) {
     try {
       // Collect all text first
-      this.log('Collecting text content...')
+      this.logger.debug('Collecting the text')
       const textContent = await text(textStream)
       if (!textContent.trim() || request.signal.aborted) return
 
-      this.log(`Generating speech for: "${textContent}"`)
+      this.logger.debug('Generating speech', { text: textContent })
 
       // Make API request
       const response = await fetch('https://api.example.com/v1/tts/generate', {
@@ -386,7 +383,7 @@ export class CustomFetchTTS extends TTS {
     } catch (error) {
       // A cancelled request throws, which is no failure
       if (!request.signal.aborted) {
-        this.log('TTS generation failed:', error)
+        this.logger.error('Speech generation failed', { error })
       }
     } finally {
       if (this.currentRequest === request) this.currentRequest = undefined
@@ -409,9 +406,6 @@ const tts = new CustomFetchTTS({
   voiceId: process.env.CUSTOM_VOICE_ID || '',
   language: 'en',
 })
-
-// Add logging
-tts.logger = new Logger('CustomTTS')
 
 // Create server with custom TTS
 const server = new MicdropServer(socket, {
@@ -440,7 +434,7 @@ export class EchoTTS extends TTS {
 
   speak(textStream: Readable) {
     textStream.once('data', () => {
-      this.log('Echoing sample audio for any text input')
+      this.logger.debug('Echoing the sample audio')
       this.emit('Audio', this.sampleAudio)
     })
   }
@@ -455,7 +449,6 @@ export class EchoTTS extends TTS {
 
 ```typescript
 const echoTTS = new EchoTTS('/path/to/sample-audio.pcm')
-echoTTS.logger = new Logger('EchoTTS')
 
 echoTTS.on('Audio', (chunk) => {
   console.log(`Audio chunk received: ${chunk.length} bytes`)
@@ -531,7 +524,7 @@ Robust TTS implementations should handle:
 ```typescript
 // A broken text stream ends the utterance with what was received
 textStream.on('error', (error) => {
-  this.log('Text stream error:', error)
+  this.logger.warn('Text stream failed', { error })
 })
 
 // API errors

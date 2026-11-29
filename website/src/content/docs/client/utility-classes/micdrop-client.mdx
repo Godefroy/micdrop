@@ -71,7 +71,8 @@ You can pass options to `MicdropClient` constructor or to the `start` method:
 - `params`: Parameters (optional) to check auth or provide other data
 - `vad`: VAD configuration (see [VAD](../vad) section)
 - `disableInterruption`: If true, the microphone stops listening while the assistant speaks, so the user cannot interrupt it (default: false). It is forced on when the browser reports that echo cancellation is off, and `isInterruptionDisabled` tells whether it applies. A call can also turn it on by itself, see [Echo and interruptions](../vad#echo-and-interruptions)
-- `debugLog`: Boolean flag to enable/disable debug logging
+- `logger`: Where the logs of the client go, a level such as `'info'`, your own logger or a function. Warnings and errors go to the console by default, see [Logging](../../server/logging#on-the-client)
+- `debugLog`: Logs each step of the call to the console, as `logger: 'debug'` does
 - `reconnect`: Automatic reconnection configuration
   - `maxAttempts`: Maximum number of reconnection attempts (default: Infinity)
   - `delayMs`: Delay between reconnection attempts in milliseconds (default: 1000)
