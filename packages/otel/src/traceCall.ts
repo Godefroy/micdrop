@@ -36,6 +36,13 @@ export interface TraceCallOptions {
   attributes?: Attributes
 
   /**
+   * Adds the ids of the call span to every log line of the call, as
+   * `trace_id`, `span_id` and `trace_flags`, so a log backend links each line
+   * to its trace. On by default.
+   */
+  correlateLogs?: boolean
+
+  /**
    * Records what was said: the messages sent to the model and its answer, on
    * each answer span. Off by default, since transcripts are personal data
    * that a tracing backend is seldom cleared to hold.
@@ -81,6 +88,8 @@ export function traceCall(
     callSpan
   )
 
+  if (options.correlateLogs !== false) correlateLogs(server, callSpan)
+
   const onMetrics = (turn: MicdropTurnMetrics) => {
     traceTurn(tracer, callContext, turn, {
       isRealtime,
@@ -121,6 +130,23 @@ export function traceCall(
   server.on('Metrics', onMetrics)
   server.on('End', onEnd)
   return callSpan
+}
+
+/**
+ * Ties the log lines of the call to its span. The components log through
+ * children of the call logger, which pick up the fields added to it.
+ */
+function correlateLogs(server: MicdropServer, span: Span) {
+  const logger = server.logger as
+    { addFields?: (fields: Record<string, unknown>) => void } | undefined
+  // A server older than the call loggers has nothing to add them to
+  if (typeof logger?.addFields !== 'function') return
+  const { traceId, spanId, traceFlags } = span.spanContext()
+  logger.addFields({
+    trace_id: traceId,
+    span_id: spanId,
+    trace_flags: `0${traceFlags.toString(16)}`.slice(-2),
+  })
 }
 
 interface TurnTraceOptions {

@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import { PassThrough, Readable } from 'node:stream'
 import { describe, it } from 'node:test'
-import { Agent, MicdropServer, STT, TTS } from '@micdrop/server'
+import {
+  Agent,
+  type LogEntry,
+  Logger,
+  MicdropServer,
+  STT,
+  TTS,
+} from '@micdrop/server'
 import {
   BasicTracerProvider,
   InMemorySpanExporter,
@@ -47,7 +54,7 @@ class SlowTTS extends TTS {
   cancel() {}
 }
 
-function setup() {
+function setup(logger?: Logger) {
   const exporter = new InMemorySpanExporter()
   const provider = new BasicTracerProvider({
     spanProcessors: [new SimpleSpanProcessor(exporter)],
@@ -58,6 +65,7 @@ function setup() {
     stt: new SlowSTT(),
     agent: new SlowAgent(),
     tts: new SlowTTS(),
+    logger,
   })
   const spans = () => exporter.getFinishedSpans()
   const named = (name: string) => spans().filter((span) => span.name === name)
@@ -143,5 +151,29 @@ describe('traceCall', () => {
     const { tracer, transport, server } = setup()
     transport.close()
     assert.throws(() => traceCall(server, { tracer }), /already over/)
+  })
+
+  it('adds the ids of the call span to the log lines of the call', () => {
+    const entries: LogEntry[] = []
+    const logger = new Logger({
+      level: 'trace',
+      output: (entry) => entries.push(entry),
+    })
+    const { tracer, server } = setup(logger)
+    const span = traceCall(server, { tracer })
+    server.agent.logger.info('Inside the call')
+    const entry = entries.at(-1)!
+    assert.equal(entry.fields.component, 'agent')
+    assert.equal(entry.fields.trace_id, span.spanContext().traceId)
+    assert.equal(entry.fields.span_id, span.spanContext().spanId)
+    assert.equal(entry.fields.trace_flags, '01')
+    server.close()
+  })
+
+  it('leaves the log lines alone when told to', () => {
+    const { tracer, server } = setup()
+    traceCall(server, { tracer, correlateLogs: false })
+    assert.equal(server.logger.fields.trace_id, undefined)
+    server.close()
   })
 })
