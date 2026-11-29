@@ -1,7 +1,7 @@
 ---
 title: 'WebSocket vs WebRTC for a Browser Voice Agent'
 h1: 'WebSocket or WebRTC for a Voice Agent in the Browser'
-summary: 'WebRTC suits weak networks, group calls and phone lines. For one browser talking to your own server, a WebSocket carries the call with far less to run.'
+summary: 'WebRTC suits weak networks, group calls and video. For one browser talking to your own server, a WebSocket carries the call with far less to run.'
 date: 2026-10-09
 author: godefroy
 image: ./thumbnail.jpg
@@ -22,11 +22,11 @@ takeaways:
   - 'A voice agent in a web app is one browser talking to one server, so a WebSocket is enough to carry its audio.'
   - 'WebRTC brings a signaling server, STUN and TURN servers and often a media server, which you run or rent for the life of the product.'
   - 'On a healthy connection, network transport is a small share of the delay before an agent answers. Waiting for silence, transcription, the model and the voice take most of it.'
-  - 'WebRTC is worth its cost for group calls, video, phone lines and users on weak mobile networks.'
+  - 'WebRTC is worth its cost for group calls, video and users on weak mobile networks. Phone calls go through a telephony provider, which can bridge them to WebRTC or stream them to a WebSocket.'
   - 'Raw audio over a WebSocket takes several times the bandwidth of the Opus codec WebRTC uses, so detect speech in the browser and send microphone audio only while the user talks.'
 ---
 
-A voice agent inside a web app needs the user's microphone audio streamed to your server and the agent's voice streamed back, over either WebRTC or a WebSocket. WebRTC is the protocol browsers ship for live audio, the one frameworks like Pipecat and LiveKit Agents run on. A WebSocket is the plain two-way connection you may already use for chat or notifications. For one browser talking to one server you control, a WebSocket carries the conversation well and leaves you with no media infrastructure to operate. WebRTC earns its cost when the call has several participants, reaches a phone line, or has to hold up on a weak mobile network. This post goes through what each one costs to run, where the delay before an answer really comes from, and the cases where WebRTC is the right call.
+A voice agent inside a web app needs the user's microphone audio streamed to your server and the agent's voice streamed back, over either WebRTC or a WebSocket. WebRTC is the protocol browsers ship for live audio, the one frameworks like Pipecat and LiveKit Agents run on. A WebSocket is the plain two-way connection you may already use for chat or notifications. For one browser talking to one server you control, a WebSocket carries the conversation well and leaves you with no media infrastructure to operate. WebRTC earns its cost when the call has several participants, carries video, or has to hold up on a weak mobile network. A phone line is a case apart, since a telephony provider sits in the middle either way. This post goes through what each one costs to run, where the delay before an answer really comes from, and the cases where WebRTC is the right call.
 
 ## What WebRTC buys you and what it costs to operate
 
@@ -38,7 +38,7 @@ The rest of the bill comes from the infrastructure WebRTC needs:
 
 - STUN servers tell a browser its public address. They cost little, since Google runs free ones and your own are cheap to host.
 - TURN servers relay the audio when no direct path exists. Fora Soft, a studio that builds WebRTC products, puts the share of relayed sessions at [15 to 25%](https://www.forasoft.com/learn/video-streaming/articles-streaming/turn-bandwidth-calculator) in consumer apps. For some AI voice agent products, it warns, every session goes through the relay. Relayed audio goes into the relay and out again, so you pay for both legs as bandwidth. You either host [coturn](https://github.com/coturn/coturn) in several regions or pay a provider per gigabyte.
-- A media server sits between the browser and the agent in most voice frameworks. LiveKit Agents joins a room on a LiveKit SFU, a server that forwards each participant's media to the others. Pipecat's production transports go through Daily or a self-hosted WebRTC endpoint.
+- A media server sits between the browser and the agent in most voice frameworks. LiveKit Agents joins a room on a LiveKit SFU, a server that forwards each participant's media to the others. Pipecat's production transports go through Daily or a self-hosted WebRTC endpoint. For a one-to-one call, a WebRTC stack running inside your own server can answer the browser directly and skip the media server.
 - UDP ports have to stay open on your servers, which fits poorly with containers and load balancers built for HTTP.
 
 OpenAI described the UDP port problem in May 2026, in an engineering post on how it serves voice to ChatGPT. Opening one UDP port per session would have meant tens of thousands of public ports per service, which its engineers found hard to manage safely on Kubernetes. They split the stack into a thin relay that forwards packets and a transceiver that holds all the WebRTC state. They also skipped the SFU, because their traffic is mostly one user talking to one model, and an SFU is built for group calls. OpenAI could afford a custom media layer for hundreds of millions of users. A team adding a voice mode to its product usually rents its media servers instead.
@@ -84,10 +84,10 @@ The transport starts to matter on a bad network. Packet loss turns into retransm
 
 ## When you need WebRTC
 
-WebRTC is the right tool in four situations:
+Four situations call for more than a plain WebSocket between a browser and your server:
 
 - Calls with more than two participants need a media server to mix or forward the streams, for example when a person, an agent and a colleague all hear each other. LiveKit is an SFU built for that job.
-- Calls from the phone network arrive over SIP and RTP, which media servers like LiveKit and providers like Daily or Twilio bridge to WebRTC. A WebSocket server can receive phone audio through a provider's media stream, but the telephony layer still runs at that provider.
+- Calls from the phone network arrive over SIP and RTP, which media servers like LiveKit and providers like Daily or Twilio bridge to WebRTC. Providers like Twilio, Vonage, Telnyx and Plivo can also stream the call audio to a WebSocket on your server. Either way, the telephony layer runs at that provider.
 - A video agent sends far more data than a voice agent. Viewers barely notice a skipped frame and see a frozen picture at once, so skipping late packets, as WebRTC does over UDP, suits video.
 - Users on weak mobile networks, such as field workers, drivers or people calling from trains, lose packets often. For them, a skipped 20 ms of sound is less noticeable than the stutter TCP causes while it resends.
 
@@ -98,15 +98,15 @@ graph TD
   A[Voice feature in your product] --> B{More than two participants, or video?}
   B -->|Yes| W[WebRTC with a media server]
   B -->|No| C{Calls come from phone lines?}
-  C -->|Yes| T[Telephony provider, often bridged to WebRTC]
+  C -->|Yes| T[Telephony provider, bridged to WebRTC or streamed to a WebSocket]
   C -->|No| D{Most users on weak mobile networks?}
-  D -->|Yes| W
+  D -->|Yes| R[WebRTC to your own server or a media server]
   D -->|No| S[WebSocket to your own server]
 ```
 
 ## How Micdrop streams audio over WebSocket
 
-[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI agents. It streams each call over a WebSocket. A browser package handles the microphone, the speaker and voice detection. A Node package runs the call on your server, with the speech to text, agent and text to speech providers you pick.
+[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI agents. It streams each call over a WebSocket by default, the transport this section describes. A browser package handles the microphone, the speaker and voice detection. A Node package runs the call on your server, with the speech to text, agent and text to speech providers you pick.
 
 The server is a `MicdropServer` attached to each incoming socket:
 
@@ -158,7 +158,9 @@ On that connection, the [Micdrop protocol](/docs/server/protocol) works like thi
 
 The same `MicdropServer` handles calls from the [browser client](/docs/client) and the React Native client, and runs inside the [Node server](/docs/server) you already deploy. Products like [Raconte](https://raconte.ai), built by the maintainer of Micdrop, and [Cibli](https://cibli.fr) run their voice calls this way in production.
 
-Micdrop covers calls between one browser and your server, and leaves group calls, video and phone numbers to WebRTC frameworks. If your users call from trains or your agent joins a phone line, [LiveKit Agents](/blog/alternative-to-livekit-agents) or [Pipecat](/blog/alternative-to-pipecat) are the better fit.
+For users on weak networks, [`@micdrop/webrtc`](/docs/transports/webrtc) carries the same call over WebRTC, in the browser and on React Native. The audio travels as Opus tracks, and the protocol on a data channel. The client posts its offer to an HTTP route of your server, which takes the place of a signaling server, and your Node server answers it with werift, a WebRTC stack written in TypeScript. The call still runs in that one server, with no media server or SFU. The server needs open UDP ports, and users behind strict networks need a TURN server you provide.
+
+Phone calls reach the same server through [`@micdrop/telephony`](/docs/transports/telephony). Twilio, Vonage, Telnyx or Plivo stream the call audio to a WebSocket, and the server [detects the turns itself](/docs/server/vad), since no browser runs a voice detector on a phone line. The number, the SIP side and any call transfer stay with the provider. Group calls and video remain the ground of WebRTC frameworks such as [LiveKit Agents](/blog/alternative-to-livekit-agents) or [Pipecat](/blog/alternative-to-pipecat).
 
 <FaqList>
   <FaqItem question="Is WebSocket fast enough for a voice agent?">
@@ -177,4 +179,4 @@ Micdrop covers calls between one browser and your server, and leaves group calls
 
 ## Pick the transport your call actually needs
 
-For a voice mode inside a web app, the call has two ends and one of them is yours, so a WebSocket to the server you already deploy carries it. Keep WebRTC for group calls, video, phone lines and users on weak mobile networks, where it pays for its infrastructure. If you go with a WebSocket, you can read [every message Micdrop sends on the wire](/docs/server/protocol) and [run a first voice call in five minutes](/docs/getting-started).
+For a voice mode inside a web app, the call has two ends and one of them is yours, so a WebSocket to the server you already deploy carries it. Keep WebRTC for group calls, video and users on weak mobile networks, where it pays for its infrastructure. If you go with a WebSocket, you can read [every message Micdrop sends on the wire](/docs/server/protocol) and [run a first voice call in five minutes](/docs/getting-started). If your users need WebRTC later, Micdrop's [transports](/docs/transports) switch the call to it on the same server and the same agent.

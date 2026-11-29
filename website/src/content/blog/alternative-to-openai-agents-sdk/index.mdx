@@ -27,7 +27,7 @@ takeaways:
   - 'The SDK handles the microphone and the speaker only in the browser over WebRTC. On a Node server or in React Native, the audio capture and playback are code you write. OpenAI''s React Native example spends 740 lines on the transport alone.'
   - 'Micdrop runs GPT-Realtime from your Node server, with the tools on that server and one client for both the browser and React Native.'
   - 'To move a Micdrop call from OpenAI Realtime to Gemini Live or to a pipeline of separate speech-to-text, model and voice providers, you change one class on the server.'
-  - 'Keep the OpenAI Agents SDK for handoffs between agents, guardrails, tracing, SIP or Twilio phone calls, Azure OpenAI, or the shortest path from a browser to OpenAI.'
+  - 'Keep the OpenAI Agents SDK for handoffs between agents, guardrails, tracing, SIP phone calls, Azure OpenAI, or the shortest path from a browser to OpenAI.'
 ---
 
 TypeScript teams look for an alternative to the OpenAI Agents SDK when they want to keep the choice of models and providers for a voice agent, or need it in a React Native app without writing the audio transport. The [OpenAI Agents SDK](https://openai.github.io/openai-agents-js/) for TypeScript runs voice agents through its `RealtimeAgent` and `RealtimeSession` classes, on OpenAI's speech-to-speech models only. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. It runs the same OpenAI Realtime model from your own Node server, can move the call to Gemini Live or to a pipeline of separate providers, and ships the same client for the web and for React Native. LiveKit Agents, Mastra and Pipecat are the other options a TypeScript team usually weighs.
@@ -87,7 +87,7 @@ Our ranking of [voice AI SDKs for JavaScript](/blog/top-voice-ai-sdks-javascript
 
 ## How Micdrop approaches a voice agent differently
 
-Micdrop is a set of MIT-licensed TypeScript packages. The client runs in the browser or in a React Native app, captures the microphone, detects speech, plays the answer and stops it when the user interrupts. The server package, `@micdrop/server`, accepts the WebSocket connection on the Node server you already run and orchestrates the conversation there.
+Micdrop is a set of MIT-licensed TypeScript packages. The client runs in the browser or in a React Native app, captures the microphone, detects speech, plays the answer and stops it when the user interrupts. The server package, `@micdrop/server`, accepts the connection on the Node server you already run, over a WebSocket by default or over [WebRTC](/docs/transports/webrtc), and orchestrates the conversation there.
 
 ![The Micdrop homepage, presenting real-time voice conversations with AI for web and React Native apps in TypeScript](../../../assets/screenshots/micdrop-homepage.png)
 
@@ -158,21 +158,21 @@ The client [detects speech in the browser](/docs/client/vad) and sends audio onl
 
 ## OpenAI Agents SDK vs Micdrop, feature by feature
 
-We checked both projects on 27 November 2026, with the OpenAI Agents SDK at version 0.22.0 and `@micdrop/server` at 2.11.0.
+We checked both projects on 27 November 2026, with the OpenAI Agents SDK at version 0.22.0 and `@micdrop/server` at version 2.12.0.
 
 | | OpenAI Agents SDK | Micdrop |
 |---|---|---|
 | **Speech-to-speech models** | OpenAI Realtime, or an endpoint speaking its protocol such as Azure OpenAI | OpenAI Realtime and Gemini Live |
 | **Pipeline of separate providers** | Python SDK only | Yes, with OpenAI, Gemini, Mistral, ElevenLabs, Cartesia, Gladia, Gradium, the Vercel AI SDK and local engines |
 | **Fallback to a second provider** | No | Yes, for the agent, the speech-to-text and the text-to-speech |
-| **Browser audio** | Built in, over WebRTC to OpenAI | Built in, over a WebSocket to your server |
+| **Browser audio** | Built in, over WebRTC to OpenAI | Built in, over a WebSocket or WebRTC to your server |
 | **Node server audio** | Raw PCM16 you capture and play | Handled by the client |
 | **React Native** | Transport written by the app | `@micdrop/react-native`, version 0.2 |
 | **React hooks** | No | `@micdrop/react` |
 | **Tools** | Zod, approvals, hosted MCP | Zod, run on your server |
 | **Handoffs and guardrails** | Yes | No |
 | **Tracing** | Yes, in the OpenAI dashboard | No |
-| **Telephony** | SIP, Twilio | No |
+| **Telephony** | SIP, Twilio | [Twilio, Vonage, Telnyx and Plivo](/docs/transports/telephony), no SIP |
 | **Licence and community** | MIT, about 4,000 stars, maintained by OpenAI | MIT, 100 stars, one maintainer |
 
 ## What the OpenAI Agents SDK and Micdrop cost
@@ -197,7 +197,7 @@ Choose the OpenAI Agents SDK when:
 
 - the product is a web app that talks to OpenAI's models and nothing else, with tools that can run in the browser or call your API
 - you need handoffs between several specialised agents, or guardrails on what the agent says
-- the agent answers phone calls over SIP or Twilio
+- the agent answers phone calls over SIP
 - your company buys OpenAI through Azure
 - you want traces of each voice session in the OpenAI dashboard
 - the lowest latency matters most, since the browser talks straight to OpenAI over WebRTC, without a hop through your server
@@ -207,8 +207,9 @@ Choose Micdrop when:
 - you want GPT-Realtime today and the option to move to Gemini Live, or to a pipeline with your own voice and model, without rewriting the client
 - the tools and the API keys must stay on your Node server
 - the same voice agent ships in a web app and a React Native app
+- the agent also answers a phone number from Twilio, Vonage, Telnyx or Plivo
 - an outage at one provider should hand over to another
-- you accept a young project with one maintainer, no telephony and no hosted dashboard
+- you accept a young project with one maintainer, no SIP and no hosted dashboard
 
 If you are starting a new voice feature in a TypeScript web or React Native app and expect to compare models, start on Micdrop with `OpenaiRealtime`, then try Gemini Live or a pipeline once the product works. If OpenAI is a settled choice and the agent lives in the browser, start on the OpenAI Agents SDK. Its quickstart gets you talking to the model in a few minutes.
 
@@ -258,7 +259,7 @@ The cutover happens one route at a time. Point a test page at the new WebSocket 
     Yes, since version 0.15 in August 2026, with a transport the app provides. The built-in WebRTC transport only works in a browser, so OpenAI's Expo example writes its own on `react-native-webrtc`, plus the microphone permission and the audio routing. Micdrop's React Native package runs the same client as its browser package and connects to your Node server with no transport to write.
   </FaqItem>
   <FaqItem question="Should I start on the OpenAI Agents SDK or on Micdrop?">
-    Start on the OpenAI Agents SDK if OpenAI is a settled choice, the agent lives in a browser, or you need handoffs, guardrails or phone calls. Start on Micdrop if you want to keep the choice between OpenAI, Gemini and a pipeline of providers, run the tools on your Node server, or ship the same agent in a React Native app.
+    Start on the OpenAI Agents SDK if OpenAI is a settled choice, the agent lives in a browser, or you need handoffs, guardrails or SIP calls. Start on Micdrop if you want to keep the choice between OpenAI, Gemini and a pipeline of providers, run the tools on your Node server, or ship the same agent in a React Native app.
   </FaqItem>
 </FaqList>
 
@@ -270,4 +271,4 @@ npm install @micdrop/web @micdrop/server @micdrop/openai
 
 You can [run a first voice call in about five minutes](/docs/getting-started), then pass `OpenaiRealtime` as [the `realtime` option](/docs/realtime) to keep the model you use today.
 
-The OpenAI Agents SDK is the most direct way to put OpenAI's voice models in a browser, and the right pick for handoffs, guardrails and phone calls on OpenAI. Micdrop suits a TypeScript team that wants the same model running from its own server, a React Native app on the same backend, and the freedom to move the call to Gemini Live or to a pipeline when a lower price or another voice matters.
+The OpenAI Agents SDK is the most direct way to put OpenAI's voice models in a browser, and the right pick for handoffs, guardrails and SIP calls on OpenAI. Micdrop suits a TypeScript team that wants the same model running from its own server, a React Native app on the same backend, and the freedom to move the call to Gemini Live or to a pipeline when a lower price or another voice matters.

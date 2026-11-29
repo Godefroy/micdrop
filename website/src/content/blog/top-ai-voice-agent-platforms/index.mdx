@@ -3,7 +3,7 @@ title: 'Best AI Voice Agent Platforms in 2026, Compared'
 h1: 'The best AI voice agent platforms in 2026'
 summary: 'This ranking compares ten AI voice agent platforms on price per minute, telephony, provider choice and EU hosting. Micdrop publishes it and sits fourth.'
 date: 2026-09-13
-update: 2026-11-04
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -26,7 +26,7 @@ takeaways:
   - 'Most hosted voice agent platforms bill by the minute. Vapi charges a $0.05 platform fee on top of your providers, Telnyx $0.05 with speech included, Twilio ConversationRelay $0.07, Retell AI $0.07 to $0.31 and Bland $0.14 with every model included, while Synthflow sells only annual enterprise contracts with no published price.'
   - 'With open source voice agent software, you pay for the servers you run instead of a per-minute platform fee. LiveKit and Pipecat also sell managed clouds from $0.01 an agent minute. Dograh packages a whole phone platform as a Docker stack you host yourself.'
   - 'Bland, Synthflow and Telnyx offer European hosting, as do the managed clouds of LiveKit and Pipecat. Twilio runs its default speech-to-text in the US only, Retell AI operates no services in the EU, and Vapi keeps its EU region for its top Premier package, sold through its sales team.'
-  - 'Micdrop sits fourth in a ranking it publishes. It is a TypeScript library written by one maintainer, with no phone numbers, dashboard or managed hosting. Products such as Cibli and Raconte run it in production, though the same maintainer builds Raconte.'
+  - 'Micdrop sits fourth in a ranking it publishes. It is a TypeScript library written by one maintainer. It answers phone calls from Twilio, Vonage, Telnyx and Plivo in your own Node server, and leaves the dashboard and the hosting to you. Products such as Cibli and Raconte run it in production, though the same maintainer builds Raconte.'
   - 'Speech and model vendors now sell agent products of their own, such as ElevenAgents from ElevenLabs and the OpenAI Realtime API. Each one ties the voice, or the whole model, to that vendor.'
 ---
 
@@ -62,7 +62,7 @@ A ranking by call volume or funding would look very different. Retell AI and Bla
 | **LiveKit** | Framework and managed cloud | Media server and worker, or nothing on Cloud | SIP | Any provider | Free, $50 or $500 a month, then $0.01/min | Region pinning on Scale |
 | **Pipecat Cloud** | Framework and managed cloud | Python service, or nothing on Cloud | Twilio, Telnyx, Plivo, Exotel | Any provider | $0.01 to $0.03/min plus transport | Frankfurt region |
 | **Dograh** | Self-hosted platform and cloud | Docker stack, or nothing on cloud | Seven telephony integrations | Any provider | Free self-hosted, $0.01/min cloud | Wherever you deploy |
-| **Micdrop** | Library in your Node server | Your existing server | None | Any provider | Free, MIT | Wherever you deploy |
+| **Micdrop** | Library in your Node server | Your existing server | Twilio, Vonage, Telnyx, Plivo | Any provider | Free, MIT | Wherever you deploy |
 | **Vapi** | Hosted API | Nothing | Yes | Every provider, own keys | $0.05/min plus providers | Premier package only |
 | **Twilio ConversationRelay** | Hosted speech relay | Your model server | Twilio | Your own model, speech from a list | $0.07/min plus call minutes and model | Deepgram in the US only |
 | **Retell AI** | Hosted platform | Nothing | Seven SIP integrations | Model from a list, or your own | $0.07 to $0.31/min | None |
@@ -108,13 +108,13 @@ The backend is Python and builds on Pipecat, so the stack you operate includes a
 
 ![Screenshot of the Micdrop homepage, presenting real-time voice conversations with AI for web and React Native apps in TypeScript](../../../assets/screenshots/micdrop-homepage.png)
 
-[Micdrop](https://micdrop.dev) is a set of MIT-licensed TypeScript packages that run a voice agent inside a web application and the Node server behind it. The browser package handles the microphone, voice activity detection and playback. The server package talks to the browser over a WebSocket and runs either a chain of speech-to-text, model and text-to-speech, or a single [speech-to-speech model](/docs/realtime) from OpenAI Realtime or Gemini Live. A React Native package brings the same client to iOS and Android. The code runs on your own servers with your own provider keys, so you pay for those servers and for what OpenAI, Google, Mistral, ElevenLabs, Cartesia, Gladia or Gradium bill you. Kokoro, Piper, Pocket TTS, Phonon, Qwen TTS and Whisper run on your own hardware instead, with no provider bill. On 21 October 2026 Micdrop added Mistral text-to-speech and [Phonon](/docs/text-to-speech/phonon), the local voice from Gradium.
+[Micdrop](https://micdrop.dev) is a set of MIT-licensed TypeScript packages that run a voice agent inside your own Node server. The client handles the microphone, voice activity detection and playback in web and React Native apps, and the same server [answers phone calls](/docs/transports/telephony) from Twilio, Vonage, Telnyx and Plivo. The server runs a pipeline of speech-to-text, model and text-to-speech, or a single [speech-to-speech model](/docs/realtime) from OpenAI Realtime or Gemini Live.
 
-Micdrop also offers [provider fallback](/docs/text-to-speech/fallback), which switches to a second vendor when the first one fails, and semantic turn detection, which asks the model whether the user has finished speaking. A [fully European stack](/docs/providers/sovereign-voice-ai) runs on Mistral, Gladia and Gradium with the same orchestration code.
+You pay for your servers and for what OpenAI, Google, Mistral, ElevenLabs, Cartesia, Gladia or Gradium bill you, with no platform fee. Local engines such as Kokoro, Piper and Whisper run on your own hardware with no provider bill at all. [Provider fallback](/docs/text-to-speech/fallback) switches vendor when one fails, semantic turn detection waits for the user to finish their thought, and a [fully European stack](/docs/providers/sovereign-voice-ai) runs on Mistral, Gladia and Gradium.
 
-The browser and server packages run in production in products such as [Cibli](https://cibli.fr), a recruitment platform where candidates answer out loud, and [Raconte](https://raconte.ai), which runs voice interviews led by an AI. Cibli comes from an independent team, while Micdrop's maintainer also builds Raconte. Neither product publishes usage figures.
+[Cibli](https://cibli.fr), a recruitment platform where candidates answer out loud, and [Raconte](https://raconte.ai), which runs voice interviews led by an AI, use it in production. Cibli comes from an independent team, while Micdrop's maintainer also builds Raconte.
 
-Micdrop comes without phone numbers, SIP, a dashboard, call analytics or managed hosting. One maintainer writes it, the first public release dates from 2025, the repository has 97 stars in November 2026, and the React Native package is still at 0.1. Micdrop holds no compliance certification, so compliance depends on where you host it and which providers you pick.
+One maintainer writes Micdrop. It comes without a dashboard, call analytics, managed hosting or compliance certification, so you build the screens you need and compliance follows your hosting and providers. You rent the phone number from your carrier.
 
 ## Hosted platforms you rent
 
@@ -194,7 +194,7 @@ If the product is phone calls, the hosted group is the shorter path. Vapi suits 
 
 If you want a phone agent platform without renting one, Dograh gives you the builder, the dashboard and the telephony integrations as a Docker stack you run yourself, for the price of operating a Python service.
 
-If voice is a feature inside your own application, the open source group fits better. LiveKit and Pipecat cover almost any project, phone, video and mobile included. Both also sell a managed cloud for teams that would rather not run the servers themselves. LiveKit brings its own WebRTC infrastructure and the larger production record. Pipecat runs as a Python service under a more permissive licence, which also covers its turn-detection model. Micdrop is the narrower option, for a TypeScript web or React Native app whose team wants the conversation to run inside its existing Node server. It has no telephony and a much smaller community, two trade-offs compared in detail [against Vapi](/blog/alternative-to-vapi) and [against Retell AI](/blog/alternative-to-retell-ai). To choose the library that runs in the app itself, compare the [voice AI SDKs for JavaScript](/blog/top-voice-ai-sdks-javascript) on TypeScript coverage, React Native support and provider choice.
+If voice is a feature inside your own application, the open source group fits better. LiveKit and Pipecat cover almost any project, phone, video and mobile included. Both also sell a managed cloud for teams that would rather not run the servers themselves. LiveKit brings its own WebRTC infrastructure and the larger production record. Pipecat runs as a Python service under a more permissive licence, which also covers its turn-detection model. Micdrop is the narrower option, for a TypeScript web or React Native app whose team wants the conversation to run inside its existing Node server. Its telephony is new and its community much smaller, trade-offs compared in detail [against Vapi](/blog/alternative-to-vapi) and [against Retell AI](/blog/alternative-to-retell-ai). To choose the library that runs in the app itself, compare the [voice AI SDKs for JavaScript](/blog/top-voice-ai-sdks-javascript) on TypeScript coverage, React Native support and provider choice.
 
 Many teams narrow their shortlist by where the data lives. Retell AI operates no EU services, Vapi keeps its EU region for its Premier package, and Twilio runs its default speech-to-text in the US only. Bland, Synthflow and Telnyx host in Europe. Every open source option runs wherever you deploy it.
 
@@ -204,7 +204,7 @@ Before you sign, run a pilot on real calls. Put the agent in front of callers wh
 
 <FaqList>
   <FaqItem question="What is the best AI voice agent platform?">
-    It depends on what the agent is for. For phone agents built by developers, Vapi is the most flexible hosted option, with a $0.05 platform fee and your own provider keys. Retell AI has the deepest contact centre integrations. Bland and Synthflow suit enterprises with strict compliance needs. Among open source options, LiveKit and Pipecat are the broadest, Dograh is a complete phone platform you host yourself, and Micdrop is a smaller TypeScript library for web and React Native apps, maintained by one person.
+    It depends on what the agent is for. For phone agents built by developers, Vapi is the most flexible hosted option, with a $0.05 platform fee and your own provider keys. Retell AI has the deepest contact centre integrations. Bland and Synthflow suit enterprises with strict compliance needs. Among open source options, LiveKit and Pipecat are the broadest, Dograh is a complete phone platform you host yourself, and Micdrop is a smaller TypeScript library for web and React Native apps, maintained by one person, which added phone calls in November 2026.
   </FaqItem>
   <FaqItem question="How much do AI voice agents cost per minute?">
     On hosted platforms, Vapi charges a $0.05 platform fee plus your providers, for a total that third-party estimates put at $0.23 to $0.33 a minute. Telnyx charges $0.05 with speech included plus the model, Twilio ConversationRelay $0.07 plus call minutes and the model, Retell AI $0.07 to $0.31 depending on the model and telephony, and Bland $0.14 with every model included, or $0.12 on a $299 monthly plan. Synthflow sells annual contracts with no published price. Managed clouds for open source frameworks start at $0.01 an agent minute, and self-hosted options cost your speech and model bills plus the servers.

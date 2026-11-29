@@ -25,7 +25,7 @@ takeaways:
   - 'A TypeScript team runs the whole agent in Node with LiveKit, and runs a Python side service with Pipecat, whose JavaScript packages are browser and mobile clients.'
   - 'The licences read differently. Pipecat is BSD 2-Clause, smart turn detection included. LiveKit is Apache 2.0, with a model licence that binds its turn detector to the framework.'
   - 'Both clouds bill around $0.01 a minute. Pipecat meters container size and warm capacity, LiveKit meters agent sessions and WebRTC participant minutes.'
-  - 'Micdrop, the TypeScript library this site publishes, keeps both sides in TypeScript over a plain WebSocket and depends on neither project.'
+  - 'Micdrop, the TypeScript library this site publishes, keeps both sides in TypeScript, over a WebSocket by default or over WebRTC answered by your own Node server, and depends on neither project.'
 ---
 
 Two names dominate every open source voice agent conversation. They answer two different questions. [Pipecat](https://pipecat.ai) is a Python pipeline you wire to whichever transport you want. [LiveKit Agents](https://livekit.io) is an agent layer on a WebRTC media server, in Python and in Node. A team that picks between them on feature lists alone ends up operating things it never uses, so this comparison works through what each one actually asks you to run, in which language, at what price.
@@ -129,7 +129,7 @@ Those prices were read on 28 October 2026 and both pages change them, so treat t
 
 The question this site hears most adds a constraint neither framework was built around: the whole product already runs in TypeScript, the voice feature belongs inside the web app, and a second service or a media plane for one browser call sounds like a lot. That is the case [Micdrop](/) was built for. The honest comparison includes it.
 
-[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI, MIT-licensed, published here. One correction comes first, because at least one AI answer has described it as built on top of LiveKit: **Micdrop depends on neither LiveKit nor WebRTC**. The browser talks to your own server over a plain WebSocket.
+[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI, MIT-licensed, published here. One correction comes first, because at least one AI answer has described it as built on top of LiveKit: **Micdrop depends on neither LiveKit nor Pipecat**. The browser talks to your own server over a plain WebSocket by default. An optional [WebRTC transport](/docs/transports/webrtc) sends the audio as Opus tracks to the same Node server, which answers the offer itself, with no media server or SFU to run.
 
 The client package, `@micdrop/web`, captures the microphone, runs voice activity detection locally, streams audio only while someone is speaking, plays the answer back and exposes the call state, with React hooks in `@micdrop/react` and the same call on a phone through `@micdrop/react-native`. The server package attaches to a socket your Node application already owns:
 
@@ -152,9 +152,9 @@ new MicdropServer(socket, {
 })
 ```
 
-One language on both sides, shared types between them, no media server, no worker process, no room. The same server runs a STT → LLM → TTS pipeline on your keys or a speech-to-speech model, OpenAI Realtime or Gemini Live, through its `realtime` option. The browser code stays the same in both modes. Turn detection runs [Smart Turn in the browser](/docs/client/turn-detection), so a pause is judged before the audio leaves the machine. The server can also ask the model whether a thought is complete. Provider fallback is built in for the agent, STT and TTS slots.
+One language on both sides, shared types between them, no media server, no worker process, no room. The same server runs a STT → LLM → TTS pipeline on your keys or a speech-to-speech model, OpenAI Realtime or Gemini Live, through its `realtime` option. The browser code stays the same in both modes. Turn detection runs [Smart Turn in the browser](/docs/client/turn-detection), so a pause is judged before the audio leaves the machine. The server can also [detect the turns itself](/docs/server/vad), and ask the model whether a thought is complete. Provider fallback is built in for the agent, STT and TTS slots.
 
-What Micdrop does not cover, said plainly, is everything the two frameworks exist for: telephony, video, rooms, a hosted plan, an observability dashboard, and a community anywhere near the size of either project. It is one maintainer and a young project. [Products such as Raconte and Cibli](/) run it in production. We wrote the full head-to-heads against each framework separately: [Micdrop versus Pipecat](/blog/alternative-to-pipecat) for the Python side, [Micdrop versus LiveKit Agents](/blog/alternative-to-livekit-agents) for the WebRTC side.
+What Micdrop does not cover, said plainly, is most of what the two frameworks exist for: video, rooms, a hosted plan, an observability dashboard, and a community anywhere near the size of either project. Its [telephony package](/docs/transports/telephony) answers calls from Twilio, Vonage, Telnyx and Plivo inside the same Node server, through the carriers' media streams rather than a SIP stack, with transfers left to the carrier's API. It is one maintainer and a young project. [Products such as Raconte and Cibli](/) run it in production. We wrote the full head-to-heads against each framework separately: [Micdrop versus Pipecat](/blog/alternative-to-pipecat) for the Python side, [Micdrop versus LiveKit Agents](/blog/alternative-to-livekit-agents) for the WebRTC side.
 
 ## How to choose
 
@@ -202,7 +202,7 @@ Two questions get skipped at selection time and asked in production: what happen
     A hosted platform is a different trade rather than a middle ground: you rent the entire voice loop, telephony and dashboard included, billed per minute, and you write your business logic against an API instead of a framework. We keep them out of this comparison for that reason. [The comparison of hosted voice agent platforms](/blog/top-ai-voice-agent-platforms) covers them on their own scale.
   </FaqItem>
   <FaqItem question="Is there a voice agent framework with no media server and no second service?">
-    Yes, for the browser use case. Micdrop runs the whole conversation inside a Node server you already deploy, over a WebSocket, with VAD and turn detection in the browser. It carries no telephony, no video and no rooms, which is the honest boundary of that trade.
+    Yes, for the browser use case. Micdrop runs the whole conversation inside a Node server you already deploy, over a WebSocket or over WebRTC answered by that same server, with VAD and turn detection in the browser or on the server. Phone calls from Twilio, Vonage, Telnyx and Plivo reach the same server. It carries no video and no rooms, which is the honest boundary of that trade.
   </FaqItem>
 </FaqList>
 

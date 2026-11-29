@@ -7,7 +7,7 @@ order: 28
 
 # Install the Micdrop Server on Node.js
 
-The Micdrop server is a Node.js package, `@micdrop/server`, that takes one WebSocket per call and runs speech to text, the LLM and text to speech on it. You install it with the `ws` library that opens those sockets, plus one package per AI provider. The steps below go from an empty folder to a server the browser can reach in production. For the browser side, see how to [start a first call in five minutes](../getting-started).
+The Micdrop server is a Node.js package, `@micdrop/server`, that takes one WebSocket per call and runs speech to text, the LLM and text to speech on it. It also carries calls over WebRTC or a phone line through a [transport](../transports), and this page sets up the WebSocket, the default. You install it with the `ws` library that opens those sockets, plus one package per AI provider. The steps below go from an empty folder to a server the browser can reach in production. For the browser side, see how to [start a first call in five minutes](../getting-started).
 
 ## Install the packages
 

@@ -3,6 +3,7 @@ title: 'OpenAI Realtime API in React Native, without WebRTC'
 h1: 'Running the OpenAI Realtime API in React Native, without WebRTC on the phone'
 summary: 'The Realtime SDK needs a WebRTC transport, an audio session and an ephemeral key on the phone. Hold the session on your server and the app only streams PCM.'
 date: 2026-09-22
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -62,7 +63,7 @@ graph TD
 
 You handle the session, the resampling and the interruptions on the server instead, where they are ordinary Node code. You keep the system prompt and the tools next to your database. Authentication is whatever your API already uses, a session cookie or a JWT sent with the first message. You also get one implementation for every client: a browser and a phone connect to the same endpoint.
 
-Going through your server adds a network hop, since the audio reaches your server before OpenAI. Host the server close to OpenAI's region to keep that hop short. OpenAI also recommends WebRTC to mobile clients because it handles packet loss better than a WebSocket over a weak cellular link. For most apps, both costs are small next to calls that work the same way on iOS, Android and the web.
+Going through your server adds a network hop, since the audio reaches your server before OpenAI. Host the server close to OpenAI's region to keep that hop short. OpenAI also recommends WebRTC to mobile clients because it handles packet loss better than a WebSocket over a weak cellular link. Micdrop can carry the call between the app and your server over [WebRTC](/docs/transports/webrtc) too, with the session still held on the server. For most apps, both costs are small next to calls that work the same way on iOS, Android and the web.
 
 ## The server can run the Realtime model or a pipeline
 

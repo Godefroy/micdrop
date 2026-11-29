@@ -30,7 +30,7 @@ The best voice agent testing tool in 2026 for an agent that lives in a web app i
 
 Most of these platforms were built for phone agents. A voice agent inside a web app has no phone number to dial, so this ranking looks first at how each tool reaches the agent: a WebSocket, a LiveKit or Pipecat WebRTC room, or text only. It then compares the simulated callers, the metrics, the CI integration, the production monitoring and the price.
 
-Micdrop publishes this ranking. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI agents in a web app. It tests no agent itself, so it has no place in the ranking. Its server package ships mock providers for unit tests and a recorder for calls, and we show how to use both, with code, in the section on testing a Micdrop agent. We read each tool's documentation, connection guides and pricing page on 8 November 2026. We ran no paid simulation on them. Prices and features change every few months in this category, so check them before you sign up.
+Micdrop publishes this ranking. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI agents in web apps, mobile apps and phone calls. It tests no agent itself, so it has no place in the ranking. Its server package ships mock providers for unit tests and a recorder for calls, and we show how to use both, with code, in the section on testing a Micdrop agent. We read each tool's documentation, connection guides and pricing page on 8 November 2026. We ran no paid simulation on them. Prices and features change every few months in this category, so check them before you sign up.
 
 ## How the tools were ranked
 
@@ -248,7 +248,7 @@ new WebSocketServer({ port: 8090 }).on('connection', (socket) => {
 })
 ```
 
-The tester's voice then goes through your real speech to text, agent and voice, with the same [server configuration](/docs/server) as a browser call. The buffer of 15 chunks assumes the 20 ms frames both vendors recommend. Coval's message types are configurable, so check its WebSocket guide for the events it can send before you reuse this wrapper.
+The tester's voice then goes through your real speech to text, agent and voice, with the same [server configuration](/docs/server) as a browser call. The buffer of 15 chunks assumes the 20 ms frames both vendors recommend. Coval's message types are configurable, so check its WebSocket guide for the events it can send before you reuse this wrapper. The same bridge can also be written as a [custom transport](/docs/transports/custom), and a `vad` in the server config lets it [find the turns itself](/docs/server/vad) in the tester's audio.
 
 For production, `MicdropServer` emits an `End` event with the whole conversation and its duration, and `MicdropRecorder` [records the audio of each message](/docs/server/recording-audio) on both sides. You can [save every message as it arrives](/docs/server/save-messages), or upload the recordings to a tool that scores real calls, such as Roark. Dashboards, call history and simulated callers come from the platforms of this ranking or from your own code.
 

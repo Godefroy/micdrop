@@ -3,7 +3,7 @@ title: 'Acoustic Echo Cancellation in the Browser'
 h1: 'Acoustic Echo Cancellation for Browser Voice Agents'
 summary: 'Browser echo cancellation reduces speaker audio in microphone input. Learn how getUserMedia requests it, check settings and handle remaining echo.'
 date: 2026-10-31
-update: 2026-11-24
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -153,6 +153,8 @@ A browser requests echo cancellation through `getUserMedia()`. A native mobile a
 ## How Micdrop handles browser audio processing
 
 [Micdrop](/), an open source TypeScript library for real-time voice conversations, requests `echoCancellation: true` and `noiseSuppression: true` when its browser client opens the microphone. It does not request `autoGainControl` or ship a separate echo canceller or noise filter. The browser and device decide how to satisfy the requests. Micdrop reads `echoCancellation` from the microphone track’s `getSettings()` result and disables interruptions when the browser explicitly reports `false`. When interruptions are disabled, its client pauses VAD during assistant playback and for 300 ms afterward, so the assistant’s voice cannot open a new user turn during that window.
+
+Over the [WebRTC transport](/docs/transports/webrtc), the assistant voice arrives as a WebRTC track and plays through an audio element, and the browser cancels the echo of that track better than that of audio a page plays itself. More laptops then let the user interrupt the assistant.
 
 The browser’s capture stack processes microphone audio before Micdrop passes it into the VAD and conversation pipeline. To allow interruptions when the browser reports cancellation, set the option explicitly or leave its default:
 

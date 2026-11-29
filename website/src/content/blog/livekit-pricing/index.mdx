@@ -149,9 +149,9 @@ Self-hosting pays off when you already run media servers, when your data must st
 
 ## Running the voice loop without a media server
 
-A browser talking to your own server is a one-to-one call. A WebSocket carries the call's audio through the same load balancers and proxies as your HTTPS traffic, so you skip the room, the UDP ports and the TURN relay. WebRTC still handles lost packets better on poor networks, as we explained when choosing between [WebSocket and WebRTC for a voice agent](/blog/websocket-or-webrtc-voice-agent).
+A browser talking to your own server is a one-to-one call. A WebSocket carries the call's audio through the same load balancers and proxies as your HTTPS traffic, so you skip the room, the UDP ports and the TURN relay. WebRTC still handles lost packets better on poor networks, as we explained when choosing between [WebSocket and WebRTC for a voice agent](/blog/websocket-or-webrtc-voice-agent). A one-to-one WebRTC call also works without a media server, when your own server answers the browser's offer.
 
-[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. `@micdrop/client` handles the microphone, voice activity detection and playback in the browser, while `@micdrop/server` runs the conversation, turn-taking and interruptions inside your existing Node server, on the [providers you choose](/docs/providers) with your own keys. Micdrop is free and MIT licensed. This server runs the stack of the worked example:
+[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. `@micdrop/client` handles the microphone, voice activity detection and playback in the browser, while `@micdrop/server` runs the conversation, turn-taking and interruptions inside your existing Node server, on the [providers you choose](/docs/providers) with your own keys. Micdrop is free and MIT licensed. It carries the call over a WebSocket by default, or over [WebRTC](/docs/transports/webrtc) answered by the same Node server, with open UDP ports and a TURN server you provide for strict networks. This server runs the stack of the worked example:
 
 ```typescript
 import { MicdropServer } from '@micdrop/server'
@@ -182,7 +182,7 @@ wss.on('connection', (socket) => {
 })
 ```
 
-The bill is then the providers alone, about $0.044 a minute, so $44, $440 and $4,400 a month at 1,000, 10,000 and 100,000 minutes, on top of the Node server you already run. LiveKit's $0.011 a minute disappears, along with the second process to deploy. In exchange, Micdrop gives you no hosting, dashboard, call history, telephony, video or multi-party rooms. You build transcript storage and the call history yourself. Micdrop also has a single maintainer and no support contract.
+The bill is then the providers alone, about $0.044 a minute, so $44, $440 and $4,400 a month at 1,000, 10,000 and 100,000 minutes, on top of the Node server you already run. LiveKit's $0.011 a minute disappears, along with the second process to deploy. In exchange, Micdrop gives you no hosting, dashboard, call history, video or multi-party rooms. You build transcript storage and the call history yourself. For phone agents, its [telephony package](/docs/transports/telephony) answers calls from Twilio, Vonage, Telnyx or Plivo in the same server, with the number and the phone minutes billed by that provider, and no SIP of its own. Micdrop also has a single maintainer and no support contract.
 
 {/* TODO ANECDOTE: compare this computed example with the provider bill per minute Raconte pays in production, if the owner allows it to be published (question 03d8f118). Add one first-person sentence on why Micdrop was written rather than built on LiveKit Agents once question 440eaf17 is answered. */}
 
@@ -196,7 +196,7 @@ You can run a first call in about five minutes, while wiring Micdrop into an exi
 
 - The call involves more than one browser and one server. The room model handles video, screen sharing, several human participants, or a phone caller bridged into the same room as a web user. Rebuilding any of them over a WebSocket would cost more than LiveKit's $0.01 a minute for a long time.
 - You run phone agents. LiveKit gives you a US number at $1 a month, inbound minutes at $0.01 and SIP trunks from any carrier, where Vapi charges $0.05 a minute before telephony.
-- Your users call over weak networks. WebRTC sends audio over UDP and skips a lost packet, where TCP holds back every packet behind it until the resend arrives. On a train or in a basement, that difference is audible.
+- Your users call over weak networks. WebRTC sends audio over UDP and skips a lost packet, where TCP holds back every packet behind it until the resend arrives. On a train or in a basement, that difference is audible. Micdrop's WebRTC transport covers that case on your own server too, as long as you run the UDP ports and the TURN server that LiveKit Cloud runs for you.
 - You want LiveKit without running servers. LiveKit Cloud costs $0.011 a minute, less than a quarter of Vapi's $0.05 hosting fee, with observability and recordings included and no media server to operate.
 
 If you are also weighing Pipecat, the other open source framework, we compared [Pipecat and LiveKit Agents](/blog/pipecat-vs-livekit-agents).
@@ -220,7 +220,7 @@ If you are also weighing Pipecat, the other open source framework, we compared [
     Yes, LiveKit is cheaper with the same providers. A web call on GPT-5.6 Terra, ElevenLabs Flash and gpt-4o-transcribe costs about $0.055 a minute on LiveKit Cloud, $0.103 on [Vapi](/blog/vapi-pricing) and $0.159 on [Retell AI](/blog/retell-ai-pricing) before add-ons. Vapi and Retell AI include more of the product, though: a call dashboard, call history and phone routing that you configure rather than code.
   </FaqItem>
   <FaqItem question="What are some alternatives to LiveKit?">
-    Pipecat is the other main open source framework, in Python, with a managed cloud at $0.01 a minute. Vapi and Retell AI are hosted platforms billed per minute. Dograh is a self-hostable platform with telephony and a visual builder. Micdrop runs the voice loop inside your Node server over a WebSocket, for voice inside a web app. The [open source voice agent frameworks](/blog/open-source-voice-agent-frameworks) differ mostly on language, transport and licence.
+    Pipecat is the other main open source framework, in Python, with a managed cloud at $0.01 a minute. Vapi and Retell AI are hosted platforms billed per minute. Dograh is a self-hostable platform with telephony and a visual builder. Micdrop runs the voice loop inside your Node server over a WebSocket or WebRTC, for voice inside a web or mobile app, and answers phone calls through Twilio, Vonage, Telnyx or Plivo. The [open source voice agent frameworks](/blog/open-source-voice-agent-frameworks) differ mostly on language, transport and licence.
   </FaqItem>
 </FaqList>
 

@@ -1,13 +1,13 @@
 ---
 title: 'Micdrop: TypeScript voice AI SDK for web and React Native'
 titleBrand: false
-description: 'Add a real-time voice mode to your web or React Native app with a few lines of TypeScript. It runs on your own servers, with hosted or local providers.'
+description: 'Add a real-time voice mode to your web or React Native app, or answer phone calls, with a few lines of TypeScript. It runs on your own servers, with hosted or local providers.'
 fullWidth: true
 ---
 
 <HomeHeader
   title="Let your users talk to your app"
-  description="Micdrop streams your users’ speech to your Node server and plays the answer from the AI models you choose. One voice call runs in a web app, an iOS app or an Android app against the same server."
+  description="Micdrop streams your users’ speech to your Node server and plays the answer from the AI models you choose. Write the agent once, then reach it from a web app, an iOS or Android app, or a phone call through Twilio, Vonage, Telnyx or Plivo."
   primaryLabel="Start building"
   primaryHref="/docs/getting-started"
   secondaryLabel="View on GitHub"
@@ -270,8 +270,8 @@ new MicdropServer(socket, {
   frameworks="Free and open source. You pay for the servers that carry the audio, or for a cloud plan."
 />
 <CompareRow
-  label="Phone numbers and dashboard"
-  us="You add them yourself. Micdrop covers calls in web and mobile apps."
+  label="Phone calls and dashboard"
+  us="Calls through Twilio, Vonage, Telnyx or Plivo, on a number you rent from them. The dashboard is yours to build."
   platforms="Included, with compliance certifications and an SLA"
   frameworks="Telephony through SIP or Twilio"
 />
@@ -329,6 +329,22 @@ new MicdropServer(socket, {
   <CapabilityLink label="Noise filtering" href="/docs/server/noise-filtering" />
   <CapabilityLink label="Audio recording" href="/docs/server/recording-audio" />
   <CapabilityLink label="Resumed conversations" href="/docs/server/resume-conversation" />
+</CapabilityGroup>
+
+<CapabilityGroup
+  title="Over any connection"
+  description="A WebSocket by default, WebRTC for networks that lose packets, and the media streams of phone providers. The server can detect the turns itself when no browser does."
+  variant="plain"
+>
+  <CapabilityLink label="Transports" href="/docs/transports" />
+  <CapabilityLink label="WebRTC" href="/docs/transports/webrtc" />
+  <CapabilityLink label="Phone calls" href="/docs/transports/telephony" />
+  <CapabilityLink label="Twilio" href="/docs/transports/twilio" />
+  <CapabilityLink label="Vonage" href="/docs/transports/vonage" />
+  <CapabilityLink label="Telnyx" href="/docs/transports/telnyx" />
+  <CapabilityLink label="Plivo" href="/docs/transports/plivo" />
+  <CapabilityLink label="Turn detection on the server" href="/docs/server/vad" />
+  <CapabilityLink label="Custom transport" href="/docs/transports/custom" />
 </CapabilityGroup>
 
 <CapabilityGroup

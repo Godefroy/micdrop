@@ -3,7 +3,7 @@ title: 'OpenAI Realtime API vs an STT-LLM-TTS Pipeline'
 h1: 'OpenAI Realtime API or a swappable STT → LLM → TTS pipeline?'
 summary: 'The Realtime API gives you speech to speech in one connection. A pipeline gives you provider choice, voices and cost control. Here is how to pick between them.'
 date: 2026-08-19
-update: 2026-11-06
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -131,7 +131,7 @@ The second alternative is the pipeline, which you can run yourself or rent:
 
 - [LiveKit Agents](https://docs.livekit.io/agents) runs in Python or Node under the Apache 2.0 licence, with a hosted LiveKit Cloud that charges $0.01 per agent minute.
 - [Pipecat](https://docs.pipecat.ai) runs in Python under the BSD 2-Clause licence. The speech-to-text provider Deepgram announced on 29 October 2026 that it is acquiring Daily, the company behind Pipecat. Pipecat stays open source.
-- Micdrop runs the pipeline in TypeScript, inside the Node server you already ship.
+- Micdrop runs the pipeline in TypeScript, inside the Node server you already ship, for browser and React Native clients and for [phone calls](/docs/transports/telephony) through Twilio, Vonage, Telnyx or Plivo.
 - [Vapi](https://vapi.ai) and [Retell AI](https://www.retellai.com) host the whole conversation, with phone numbers and a dashboard. Vapi charges $0.05 a minute on top of the providers' bills, while Retell charges between $0.07 and $0.31 a minute depending on the voice and the model.
 
 LiveKit Agents, Pipecat and Micdrop also run the Realtime API and Gemini Live. Vapi and Retell offer OpenAI's realtime models too, so you can pick any of the five and still switch architecture later. The five differ more in licence, language and telephony than in price. You can [compare the open source voice agent frameworks](/blog/open-source-voice-agent-frameworks) on each of these points, or weigh [Vapi against a library you host](/blog/alternative-to-vapi).
@@ -152,7 +152,7 @@ new MicdropServer(socket, {
 })
 ```
 
-It runs `gpt-realtime-2.1` with the `marin` voice by default, and its `model` option takes `gpt-realtime-2.1-mini` for a cheaper call. The browser talks to your Node server over Micdrop's socket, and only the server holds your API key and talks to OpenAI.
+It runs `gpt-realtime-2.1` with the `marin` voice by default, and its `model` option takes `gpt-realtime-2.1-mini` for a cheaper call. The browser talks to your Node server over a WebSocket by default, or [over WebRTC](/docs/transports/webrtc), and only the server holds your API key and talks to OpenAI.
 
 The same OpenAI models also run as a pipeline, with three arguments:
 
@@ -175,7 +175,7 @@ new MicdropServer(socket, {
 
 `OpenaiSTT` streams the browser's audio to the Realtime endpoint in transcription mode, so the pipeline keeps OpenAI's realtime transcription and lets you change the agent or the voice one at a time. Here `OpenaiTTS` reads each sentence with `gpt-realtime-2.1-mini`, the model OpenAI recommends in place of its text-to-speech endpoint, which shuts down on 6 January 2027. Each of the four OpenAI classes takes [its own options, from the model to the voice](/docs/providers).
 
-Most of the call works the same way in both modes. The client decides when the user starts and stops speaking, since Micdrop turns off the provider's own voice detection. When the user speaks over the answer, the model stops, and `OpenaiRealtime` also truncates the answer in the session history at the point the user most likely stopped hearing it. [Tools](/docs/server/tools) added with `addTool()` run on your server. Your code receives the conversation as the same messages in both modes, ready to save.
+Most of the call works the same way in both modes. Micdrop decides when the user starts and stops speaking, in the client by default or [on the server](/docs/server/vad), and turns off the provider's own voice detection. When the user speaks over the answer, the model stops, and `OpenaiRealtime` also truncates the answer in the session history at the point the user most likely stopped hearing it. [Tools](/docs/server/tools) added with `addTool()` run on your server. Your code receives the conversation as the same messages in both modes, ready to save.
 
 Three things change in realtime mode. The voice is one of OpenAI's, and the system prompt is the only place to shape its tone and pace. The transcript of the answer comes from OpenAI alongside the audio and can differ slightly from the words the user heard. A Realtime session lasts sixty minutes at most, after which `OpenaiRealtime` opens a new one and sends it the conversation so far. You can follow [each step of a turn on a realtime model](/docs/realtime), from the first chunk of audio to the transcripts.
 

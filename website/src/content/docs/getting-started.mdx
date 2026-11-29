@@ -24,7 +24,7 @@ Interruptions need echo cancellation. Without it, the microphone picks up the as
 
 A realtime speech to speech model, such as the OpenAI Realtime API or Gemini Live, can replace speech to text, the LLM and text to speech on its own. It answers sooner and hears the tone of the voice. With three separate providers, you choose each one and often pay less per minute. Micdrop lets you [switch a call to a realtime model](./realtime) on the server and keep the same client code.
 
-The OpenAI Realtime API and LiveKit connect the browser over WebRTC. Micdrop connects it over a WebSocket to your own backend instead, so you deploy only the server you already run. WebRTC is [worth choosing over a WebSocket](/blog/websocket-or-webrtc-voice-agent) for group calls, video, phone lines and weak mobile networks.
+The OpenAI Realtime API and LiveKit connect the browser over WebRTC. Micdrop connects it over a WebSocket to your own backend by default, so you deploy only the server you already run. The same call can also run over [WebRTC](./transports/webrtc), which holds up better on weak mobile networks, or answer phone calls through a [telephony transport](./transports/telephony), with the server [detecting the turns itself](./server/vad). [Transports](./transports) compares them, and [WebSocket or WebRTC](/blog/websocket-or-webrtc-voice-agent) weighs the two for group calls, video and phone lines.
 
 Micdrop is MIT licensed and runs on your infrastructure with your own provider keys. You build yourself what a hosted platform includes: transcript storage, call history and a dashboard.
 

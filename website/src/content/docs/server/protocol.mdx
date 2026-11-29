@@ -8,7 +8,7 @@ order: 44
 
 # Micdrop WebSocket Protocol Between Client and Server
 
-A Micdrop call runs over a single WebSocket between `@micdrop/client` and
+By default, a Micdrop call runs over a single WebSocket between `@micdrop/client` and
 `@micdrop/server`. This page describes every frame of that connection, so you
 can read a call in the network tab of your browser or write a client in
 another language.
@@ -50,7 +50,7 @@ sequenceDiagram
 
 ## Why WebSocket?
 
-Micdrop talks to its server over a WebSocket because a browser calling your own backend needs just the server you already deploy. The browser [detects speech](../client/vad) and sends audio only while someone speaks, which keeps bandwidth low. [WebRTC is worth its extra servers](/blog/websocket-or-webrtc-voice-agent) for group calls, video, phone lines and users on weak mobile networks.
+Micdrop talks to its server over a WebSocket by default because a browser calling your own backend needs just the server you already deploy. The browser [detects speech](../client/vad) and sends audio only while someone speaks, which keeps bandwidth low. For users on weak mobile networks, the same call runs over [WebRTC](../transports/webrtc), and phone lines reach the server through a [telephony transport](../transports/telephony), as described in [Other transports](#other-transports). [WebSocket or WebRTC](/blog/websocket-or-webrtc-voice-agent) weighs the trade-offs.
 
 A text answer that only travels from the server to the browser can stream over a plain HTTP response, while a voice call also sends microphone audio upstream. [SSE and WebSocket have different trade-offs](/blog/sse-vs-websocket-ai-streaming) that follow from this direction of travel.
 

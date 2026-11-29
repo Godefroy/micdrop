@@ -3,7 +3,7 @@ title: 'GPT-Live vs GPT-Realtime-2 vs Gemini Live in 2026'
 h1: 'GPT-Live, GPT-Realtime-2 or Gemini Live: picking a speech-to-speech model'
 summary: 'GPT-Live-1 listens while it speaks, GPT-Realtime-2.1 reasons and calls tools in one session, and Gemini 3.8 Live costs about a quarter of GPT-Realtime-2.1.'
 date: 2026-09-18
-update: 2026-11-06
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -160,7 +160,7 @@ The comparison stays fair because the client decides when the user starts and st
 
 The [`Realtime` base class](/docs/realtime#writing-your-own) holds what every provider shares: the turn boundaries, the interruptions and the order of the transcripts. To run a model Micdrop does not ship, such as Amazon Nova Sonic or Grok Voice, extend it with the calls to that provider's API.
 
-Micdrop does not run GPT-Live-1. The model needs its own endpoint and events, while `OpenaiRealtime` connects to the Realtime endpoint. GPT-Live-1 also decides when each turn ends, a decision Micdrop leaves to its client.
+Micdrop does not run GPT-Live-1. The model needs its own endpoint and events, while `OpenaiRealtime` connects to the Realtime endpoint. GPT-Live-1 also decides when each turn ends, a decision Micdrop leaves to its own voice activity detection, in the client or [on the server](/docs/server/vad).
 
 When you need more choice than a realtime model gives, the same server runs a pipeline where transcription, the agent and the voice each come from a provider you choose. Weigh the [Realtime API against a pipeline](/blog/openai-realtime-api-vs-pipeline) before you pick one.
 

@@ -21,7 +21,7 @@ takeaways:
   - 'On top of the minute rate, Bland charges $0.015 for every outbound attempt on its telephony, answered or not, and $0.03 to $0.05 a minute for a transfer to a human on a Bland number.'
   - 'On price alone, Start is the cheapest Bland plan below about 15,000 minutes a month, Build between 15,000 and 20,000, and Scale above.'
   - 'On Bland, you choose a plan for its call caps as often as for its price: Start rejects calls past 100 a day or 10 at once.'
-  - 'A comparable conversation on providers you pay directly costs about $0.044 a minute in provider fees, but you then build the hosting, the call history and any telephony yourself.'
+  - 'A comparable conversation on providers you pay directly costs about $0.044 a minute in provider fees, but you then run the hosting and build the call history yourself. A phone call adds your telephony provider''s per-minute rate.'
 ---
 
 [Bland AI](https://www.bland.ai) charges $0.14 a minute of connected call on its free Start plan, $0.12 on Build at $299 a month and $0.11 on Scale at $499 a month, according to its [pricing page](https://www.bland.ai/pricing) and [billing documentation](https://docs.bland.ai/platform/billing) on October 23, 2026. That rate covers speech to text, the language model and the voice, with no token charges. Outbound calls add $0.015 per attempt, transfers $0.03 to $0.05 a minute and SMS $0.02 a message. At 10,000 minutes of web calls a month, Bland's Start plan comes to about $1,400, while the same volume on GPT-5.6 Terra, ElevenLabs Flash and gpt-4o-transcribe billed directly costs about $440 in provider fees.
@@ -106,7 +106,7 @@ The other way to pay for a voice agent is to call speech to text, the model and 
 
 ElevenLabs bills [the voice per character](/blog/elevenlabs-api-pricing-voice-agent), so the voice costs nothing while the user speaks or the line is silent. The model costs more as the prompt and the number of turns grow, though prompt caching lowers it. The models differ from Bland's, so treat the comparison as a price for a comparable conversation rather than for an identical one.
 
-At 1,000, 10,000 and 100,000 minutes, the provider fees come to about $44, $440 and $4,400 a month, against $140 and $1,400 on Start and $11,499 on Scale. Bland costs about $96, $960 and $7,100 more a month. At 10,000 minutes, the gap grows to about $1,060 if you need Build for the busy days. The provider figures leave out the server, the engineering time and telephony.
+At 1,000, 10,000 and 100,000 minutes, the provider fees come to about $44, $440 and $4,400 a month, against $140 and $1,400 on Start and $11,499 on Scale. Bland costs about $96, $960 and $7,100 more a month. At 10,000 minutes, the gap grows to about $1,060 if you need Build for the busy days. The provider figures leave out the server, the engineering time and, for a phone call, the per-minute rate of your telephony provider.
 
 {/* TODO ANECDOTE: compare this computed example with the provider bill per minute Raconte pays in production, if the owner allows it to be published (question 03d8f118). */}
 
@@ -149,12 +149,12 @@ To change the model or the voice, you change one constructor, while the browser 
 
 You build the rest yourself:
 
-- Telephony, since Micdrop connects a browser or a React Native app to your server over a WebSocket and has no SIP layer. Answering a phone number takes a telephony provider and the code that bridges its audio to your server, or a platform that already does it.
+- The phone setup, if your agent answers calls. [`@micdrop/telephony`](/docs/transports/telephony) answers calls from Twilio, Vonage, Telnyx or Plivo in the same Node server. You buy the number from the provider, configure its webhook and pay its per-minute rate directly. Transfers, batch campaigns and SMS go through the provider's own API, with code you write.
 - Transcripts and the call history, which you [save as messages](/docs/server/save-messages) in your own tables when Micdrop emits them.
 - A dashboard for whoever reviews calls, and the alerts when a provider degrades.
 - Hosting for the Node process, with the capacity your peak needs.
 
-You can run a first call in about five minutes. Wiring Micdrop into an existing application takes hours rather than days, while the dashboard, the call history and telephony take longer. Micdrop has a single maintainer and no support contract. Products like [Raconte.ai](https://raconte.ai), built by Micdrop's maintainer, and [Cibli](https://cibli.fr) run on it in production. To weigh the move on more than price, see what it takes to [move a web agent off Bland](/blog/alternative-to-bland-ai), Pathways and tools included.
+You can run a first call in about five minutes. Wiring Micdrop into an existing application takes hours rather than days, while the dashboard and the call history take longer. Micdrop has a single maintainer and no support contract. Products like [Raconte.ai](https://raconte.ai), built by Micdrop's maintainer, and [Cibli](https://cibli.fr) run on it in production. To weigh the move on more than price, see what it takes to [move a web agent off Bland](/blog/alternative-to-bland-ai), Pathways and tools included.
 
 ## When Bland is worth the price
 
@@ -173,7 +173,7 @@ graph TD
   B -->|Yes| D[Bland, Enterprise]
   B -->|No| E[Under 15,000 minutes a month?]
   E -->|Yes| F[Bland Start, watch the 100 calls a day cap]
-  E -->|No| G[Bland Build or Scale, or a platform that takes your own keys]
+  E -->|No| G[Bland Build or Scale, a platform that takes your own keys, or your own server with a telephony provider]
   C -->|Yes| H[Your own server with your provider keys]
   C -->|No| I[Compare hosted platforms on price and caps]
 ```
@@ -194,7 +194,7 @@ graph TD
     It depends on the models you want. For a web agent on GPT-5.6 Terra and ElevenLabs Flash, [Vapi comes to about $0.103 a minute](/blog/vapi-pricing) and [Retell AI to $0.159 before add-ons](/blog/retell-ai-pricing). Bland charges $0.11 to $0.14 by plan, but with its own models, so the same stack is not available there. Bland's pricing page argues that most production stacks on Vapi cost $0.13 to $0.30 a minute once the providers are added. A cheaper model or voice lowers the Vapi and Retell bills, while Bland's rate stays the same whatever the call needs.
   </FaqItem>
   <FaqItem question="Which AI calling agent is the best?">
-    The best choice depends on the channel and on who runs the code. For phone agents, Vapi suits developers who want their own provider keys, Retell AI has the deepest contact center integrations, and Bland suits regulated enterprises that want one vendor for every layer. For a voice feature inside a web app, an open source library on your own server lets you pick each provider. You can [compare every voice agent platform on price, hosting and data location](/blog/top-ai-voice-agent-platforms).
+    The best choice depends on the channel and on who runs the code. For phone agents, Vapi suits developers who want their own provider keys, Retell AI has the deepest contact center integrations, and Bland suits regulated enterprises that want one vendor for every layer. For a voice feature inside a web app, an open source library on your own server lets you pick each provider, and Micdrop also answers phone calls through Twilio, Vonage, Telnyx or Plivo. You can [compare every voice agent platform on price, hosting and data location](/blog/top-ai-voice-agent-platforms).
   </FaqItem>
   <FaqItem question="Does Bland AI charge for failed calls?">
     Yes, on its own telephony. Each outbound call attempt costs $0.015, including attempts that nobody answers or that fail to connect. A call rejected because your plan reached its daily, hourly or concurrent cap is not charged.

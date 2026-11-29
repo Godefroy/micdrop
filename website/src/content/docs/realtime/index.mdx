@@ -67,9 +67,10 @@ Every realtime model accepts these options, next to the ones of its provider
 
 ## How a turn runs
 
-The client listens to the microphone and tells the server when the user starts
-and stops speaking. The provider's own voice detection stays off, so the call
-behaves the same whatever the model.
+By default, the client listens to the microphone and tells the server when the
+user starts and stops speaking. A server given a [VAD](../server/vad) finds the
+turns itself, as a phone call needs. The provider's own voice detection stays
+off, so the call behaves the same whatever the model.
 
 1. The user starts speaking. The server opens a turn and streams the audio to
    the model as it arrives.

@@ -3,7 +3,7 @@ title: 'Audio Sampling Rate in a Voice Agent: 16, 24 or 48 kHz'
 h1: 'Audio sampling rate in a voice pipeline, from the microphone to the speech model and back'
 summary: 'Browsers record at 44.1 or 48 kHz, speech models read 16 kHz and many voices speak at 24 kHz. Learn the rate each stage expects and what resampling costs.'
 date: 2026-10-14
-update: 2026-11-07
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -77,7 +77,7 @@ The page then converts those frames to the rate the server expects, once, before
 
 ## The sample rate each speech model and voice expects
 
-Each provider documents its own rate, which rarely matches the next one's. [Micdrop](/), an open source TypeScript library for real-time voice conversations with AI, integrates most of these engines, so we read their rates straight from its code. AssemblyAI, Deepgram and Twilio appear as well, since you will meet them in other stacks.
+Each provider documents its own rate, which rarely matches the next one's. [Micdrop](/), an open source TypeScript library for real-time voice conversations with AI, integrates most of these engines, so we read their rates straight from its code. AssemblyAI and Deepgram appear as well, since you will meet them in other stacks, and so does Twilio, whose calls Micdrop answers through its [telephony transport](/docs/transports/telephony).
 
 Speech to text models read audio at these rates:
 
@@ -200,7 +200,7 @@ Compressed formats trade bytes for quality. Opus keeps a voice clear at a few te
 
 ## How Micdrop handles sample rates
 
-Micdrop picks one format for the whole conversation: 16 bit mono PCM at 16 kHz, from the browser to the server and back. Every integration converts to and from it, so changing provider never changes what the browser sends.
+Micdrop picks one format for the whole conversation: 16 bit mono PCM at 16 kHz, from the browser to the server and back. Every integration converts to and from it, so changing provider never changes what the browser sends. A phone call usually arrives at 8 kHz, and the [telephony transport](/docs/transports/telephony) converts it to that same format on the way in and back on the way out.
 
 On the browser side, `@micdrop/client` reads the rate the device actually delivers, converts each 100 ms of speech to 16 bit PCM at 16 kHz and sends it over the WebSocket. It adapts when the rate changes during a call, for instance when a Bluetooth headset connects. For playback, it converts the 16 kHz audio it receives to the rate of the speaker. All of that happens inside the [Micdrop browser client](/docs/client), which also manages the microphone and the speaker.
 

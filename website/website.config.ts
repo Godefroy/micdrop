@@ -14,7 +14,7 @@ export default {
 
   // One-liner printed in the hero and used as the default meta description.
   tagline:
-    'Real-time voice conversations with AI, in the browser and on mobile',
+    'Real-time voice conversations with AI, in the browser, on mobile and over the phone',
 
   description:
     'Integrate a powerful voice mode in your web or React Native app with a few lines of code using Micdrop. One server, the same call on every platform. Use provided AI integrations (agents, STT, TTS) or build your own.',

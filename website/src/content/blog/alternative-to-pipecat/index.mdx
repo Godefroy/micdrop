@@ -3,7 +3,7 @@ title: 'Pipecat Alternative for TypeScript and Node.js Web Apps'
 h1: 'Micdrop: A TypeScript Alternative to Pipecat for Voice AI in Web Apps'
 summary: 'Micdrop runs the whole voice AI pipeline in TypeScript, browser and Node.js side, with provider fallback and semantic turn detection built in.'
 date: 2026-03-03
-update: 2026-09-30
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -112,16 +112,18 @@ await Micdrop.start({ url: 'wss://your-server.com/call' })
 
 There are no frames to assemble and no transport to configure.
 
-### WebSocket by design
+### WebSocket by default
 
-Micdrop uses WebSocket for transport, and the choice holds up for the web use case.
+Micdrop uses WebSocket for transport by default, and the choice holds up for the web use case.
 
 - Voice activity detection runs in the browser, so audio leaves the machine only while the user speaks and the bandwidth stays low.
 - WebSocket travels behind standard load balancers, reverse proxies and CDNs, with no TURN or STUN servers and no ICE negotiation to set up.
 - WebSocket messages are inspectable in browser DevTools, where WebRTC debugging asks for specialised tools.
 - Browsers, firewalls and corporate networks all let it through.
 
-WebSocket is simpler to deploy and gets through more networks when a browser talks to a server instead of to another browser. A voice agent [needs WebRTC rather than a WebSocket](/blog/websocket-or-webrtc-voice-agent) for group calls, video, phone lines and users on weak mobile networks.
+WebSocket is simpler to deploy and gets through more networks when a browser talks to a server instead of to another browser. A voice agent [needs WebRTC rather than a WebSocket](/blog/websocket-or-webrtc-voice-agent) for group calls, video and users on weak mobile networks.
+
+For those weak networks, [`@micdrop/webrtc`](/docs/transports/webrtc) carries the same call over WebRTC, with Opus audio tracks and the protocol on a data channel. Your Node server answers the WebRTC offer itself, in pure TypeScript, so there is still no media server to run. Users behind strict firewalls need a TURN server you provide.
 
 ## Features that matter in production
 
@@ -199,17 +201,17 @@ function VoiceUI() {
 
 ## Pipecat and Micdrop in a React Native app
 
-Both projects run a voice agent in a React Native app, Pipecat over WebRTC and Micdrop over a WebSocket. Pipecat's React Native support is a transport for its JavaScript client, `@pipecat-ai/react-native-daily-transport` or `@pipecat-ai/react-native-small-webrtc-transport`, built on Daily's fork of react-native-webrtc. The app joins the same Python pipeline a browser would. Pipecat also publishes native SDKs in Swift for iOS and Kotlin for Android, for apps written outside React Native.
+Both projects run a voice agent in a React Native app, Pipecat over WebRTC and Micdrop over a WebSocket or WebRTC. Pipecat's React Native support is a transport for its JavaScript client, `@pipecat-ai/react-native-daily-transport` or `@pipecat-ai/react-native-small-webrtc-transport`, built on Daily's fork of react-native-webrtc. The app joins the same Python pipeline a browser would. Pipecat also publishes native SDKs in Swift for iOS and Kotlin for Android, for apps written outside React Native.
 
 Micdrop's [React Native client](/docs/react-native) records the microphone, runs voice activity detection on the device and streams audio to the same `MicdropServer` your web app talks to. The call code is the browser code with a different import, and the server stays in TypeScript beside the rest of your backend. Pipecat's React Native transports and Micdrop's client both include native audio code, so both run from an Expo development build rather than from Expo Go.
 
-The two React Native clients also differ in what they send to your server. A Pipecat app publishes its microphone track for the whole call, because the pipeline detects speech on the server with Silero and Smart Turn. Micdrop detects speech on the device and only sends audio while the user is talking.
+The two React Native clients also differ in what they send to your server. A Pipecat app publishes its microphone track for the whole call, because the pipeline detects speech on the server with Silero and Smart Turn. Micdrop detects speech on the device by default and only sends audio while the user is talking. Its server can also [detect the turns itself](/docs/server/vad) when the app streams continuously.
 
-Pipecat holds up better on a weak cellular link, because WebRTC sends audio over UDP and a lost packet is simply skipped. A WebSocket runs over TCP, so a lost packet holds back everything after it until it is resent, which the user hears as a stutter. That advantage comes with STUN and TURN servers to run, or with Daily's hosted transport.
+On a weak cellular link, WebRTC holds up better, because it sends audio over UDP and a lost packet is simply skipped. A WebSocket runs over TCP, so a lost packet holds back everything after it until it is resent, which the user hears as a stutter. Both projects now offer WebRTC on React Native: Pipecat through Daily or its small WebRTC transport, Micdrop through `@micdrop/webrtc` on react-native-webrtc, answered by your Node server. Either way, users behind strict networks need a TURN server.
 
 ## Head-to-head comparison
 
-This comparison was checked in August 2026, and both projects keep moving fast.
+This comparison was checked in August 2026. Both projects keep moving fast.
 
 | Aspect | Pipecat | Micdrop |
 |--------|---------|---------|
@@ -217,11 +219,11 @@ This comparison was checked in August 2026, and both projects keep moving fast.
 | **Client library** | JS SDK (transport only) | Full browser SDK (VAD, mic, speaker, state) |
 | **Architecture** | Frame pipeline | Agent, STT and TTS, or one [realtime model](/docs/realtime) |
 | **Speech-to-speech models** | OpenAI Realtime, Gemini Live and others, as LLM services | OpenAI Realtime and Gemini Live, through the `realtime` option |
-| **Transport** | WebRTC (production) / WebSocket (dev) | WebSocket (production-ready) |
-| **Infrastructure** | Daily.co, another provider or your own WebRTC | Standard Node.js hosting |
+| **Transport** | WebRTC (production) / WebSocket (dev) | WebSocket by default, WebRTC through `@micdrop/webrtc` |
+| **Infrastructure** | Daily.co, another provider or your own WebRTC | Standard Node.js hosting, with no media server even over WebRTC |
 | **Managed option** | Pipecat Cloud, from $0.01 per agent minute | None |
 | **React support** | React SDK | React hooks (state, volume, errors) |
-| **Mobile** | React Native transports on WebRTC, Swift and Kotlin SDKs | `@micdrop/react-native`, on WebSocket |
+| **Mobile** | React Native transports on WebRTC, Swift and Kotlin SDKs | `@micdrop/react-native`, on WebSocket or WebRTC |
 | **Semantic turn detection** | Built-in, bundled ONNX classifier | Smart Turn in the browser or Node, plus an optional LLM check |
 | **Noise filtering** | Audio filters, most needing a vendor key | Built-in at the transcript level |
 | **Provider fallback** | Built-in (ServiceSwitcher) | Built-in (FallbackSTT, FallbackTTS, FallbackAgent) |
@@ -230,14 +232,14 @@ This comparison was checked in August 2026, and both projects keep moving fast.
 | **EU data sovereignty** | European providers, no EU hosting of its own | Native French/EU provider integrations |
 | **AI services** | 100+ in the catalogue | Any via Vercel AI SDK + native adapters |
 | **Video support** | Yes | No (voice-focused) |
-| **Telephony (SIP/PSTN)** | Yes | No (web-focused) |
+| **Telephony** | SIP and PSTN | Media streams of Twilio, Vonage, Telnyx and Plivo, no SIP |
 | **License** | BSD-2-Clause | MIT |
 
 ## When Pipecat is the better choice
 
 Pipecat covers ground Micdrop leaves alone.
 
-- SIP and PSTN integration is native, which puts call centres and phone agents in reach.
+- SIP and PSTN integration is native, which suits call centres built on SIP trunks. Micdrop answers phone calls only through the media streams of Twilio, Vonage, Telnyx and Plivo.
 - Video processing and multimodal pipelines, vision alongside voice, are part of the framework.
 - Native SDKs exist for iOS and Android apps, and for ESP32 and other embedded devices.
 - A backend already written in Python, on Django or FastAPI, gains a voice service in its own language.
@@ -246,21 +248,22 @@ Pipecat covers ground Micdrop leaves alone.
 
 ## When Micdrop is the better choice
 
-Micdrop is built for one use case, and a common one: **adding real-time voice AI to a web application**.
+Micdrop is built first for one use case, and a common one: **adding real-time voice AI to a web application**.
 
 - The stack stays TypeScript and Node.js, with no Python service to deploy and maintain alongside it.
-- Any Node.js hosting works, with the TURN, STUN and ICE layer gone from the deployment.
+- Any Node.js hosting works. The default WebSocket keeps the TURN, STUN and ICE layer out of the deployment, and WebRTC stays an option when your users need it.
 - Fallback between providers is configured on the agent, the speech-to-text and the voice themselves, and noise filtering is a single option rather than one of the audio filters, most of which need a vendor key.
 - You bring your own provider keys, so the provider bills stay your only per-minute cost, under an MIT licence.
 - Native integrations with [Mistral](/docs/providers) (LLM and STT), [Gladia](/docs/speech-to-text/gladia) (STT) and [Gradium](/docs/providers) (STT and TTS) make a fully French stack possible.
 - React hooks, TypeScript types and a ten-line setup carry the developer experience.
 - A React Native app talks to the same Node server as the web app, with the same call code.
+- The same agent can [answer phone calls](/docs/transports/telephony) from Twilio, Vonage, Telnyx or Plivo, with turns detected on the server.
 
 ## Frequently asked questions
 
 <FaqList>
   <FaqItem question="What are some alternatives to Pipecat?">
-    LiveKit Agents is the closest alternative to Pipecat: an Apache 2.0 framework in Python and Node that runs over a WebRTC media server and handles telephony and video as well. Dograh suits a team that wants a self-hosted platform with a visual workflow builder rather than a library. Micdrop adds a voice conversation to a TypeScript web app, over a WebSocket to your own Node server. Pipecat, LiveKit Agents, Dograh and Micdrop are four of the nine [open source voice agent frameworks](/blog/open-source-voice-agent-frameworks) we compared on language, transport, telephony and licence. Vapi, Retell AI and Bland are hosted platforms billed per minute.
+    LiveKit Agents is the closest alternative to Pipecat: an Apache 2.0 framework in Python and Node that runs over a WebRTC media server and handles telephony and video as well. Dograh suits a team that wants a self-hosted platform with a visual workflow builder rather than a library. Micdrop adds a voice conversation to a TypeScript web or React Native app, over a WebSocket or WebRTC to your own Node server, and answers phone calls through Twilio, Vonage, Telnyx or Plivo. Pipecat, LiveKit Agents, Dograh and Micdrop are four of the nine [open source voice agent frameworks](/blog/open-source-voice-agent-frameworks) we compared on language, transport, telephony and licence. Vapi, Retell AI and Bland are hosted platforms billed per minute.
   </FaqItem>
   <FaqItem question="Is Pipecat free?">
     Pipecat and its Smart Turn detection model are free, both under the BSD 2-Clause licence. Run the framework on your own servers and a call costs what your speech-to-text, model and text-to-speech providers charge, with nothing added by Pipecat. Daily, the company behind Pipecat, bills only for Pipecat Cloud, its managed hosting. Micdrop is free too, under the MIT licence, so you pay only [the providers you pick](/docs/providers).
@@ -288,4 +291,4 @@ If LiveKit Agents is the other framework on your shortlist, we ran the same comp
 
 ---
 
-Pipecat is the answer when the project needs telephony, video, embedded devices or a native Swift or Kotlin app. For a web application whose team already writes TypeScript, Micdrop gets a call running with fewer moving parts, and what a production call needs is already wired in.
+Pipecat is the answer when the project needs SIP telephony, video, embedded devices or a native Swift or Kotlin app. For a web application whose team already writes TypeScript, Micdrop gets a call running with fewer moving parts, and what a production call needs is already wired in.

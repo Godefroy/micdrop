@@ -3,7 +3,7 @@ title: 'Vapi Alternative: Own the Voice Loop in TypeScript'
 h1: 'Micdrop, an open source Vapi alternative for TypeScript web apps'
 summary: 'Vapi runs your voice agent on its servers for $0.05 a minute. Micdrop runs the same loop inside the Node server you already ship, with no platform fee.'
 date: 2026-08-16
-update: 2026-11-15
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -24,13 +24,13 @@ similarPosts:
 takeaways:
   - 'Vapi runs the conversation on its own infrastructure and charges $0.05 a minute for it, before any speech or model bill. Micdrop runs the same loop inside your Node process and charges nothing.'
   - 'On Vapi, custom logic means exposing an OpenAI-shaped endpoint that the platform calls back. On Micdrop, the agent is a class in your own codebase, which you can read, subclass and debug.'
-  - 'Vapi keeps the things a library cannot give you: phone numbers, a dashboard, SOC 2 and PCI DSS, a 99.9% SLA. Micdrop replaces none of that.'
-  - 'Micdrop is the right pick when voice is a feature of a web application you already deploy, and the wrong one when your product is phone calls.'
+  - 'Vapi keeps the things a library cannot give you: phone numbers it provisions, a dashboard, SOC 2 and PCI DSS, a 99.9% SLA. Micdrop replaces none of that.'
+  - 'Micdrop is the right pick when voice is a feature of an application you already deploy, phone calls through Twilio, Vonage, Telnyx or Plivo included. Vapi is the better pick when your product is a phone operation that needs transfers, campaigns and a dashboard.'
 ---
 
 [Vapi](https://vapi.ai) is a hosted platform for building voice AI agents. You configure an assistant, pick a speech-to-text provider, a model and a voice, and Vapi runs the conversation on its own infrastructure, charging $0.05 a minute on top of what those providers bill you. In exchange you get phone numbers, a dashboard, compliance certifications and an SLA. For plenty of products that trade is obviously worth it.
 
-[Micdrop](/) is a library you install instead. `@micdrop/client` handles the browser and `@micdrop/server` handles Node, both MIT licensed and written in TypeScript, and together they run the same speech-to-text, model and text-to-speech loop inside a server you already deploy. No platform sits in the middle, so there is no per-minute fee, and equally no dashboard, no phone numbers and nobody to call at 3am.
+[Micdrop](/) is a library you install instead. `@micdrop/client` handles the browser and `@micdrop/server` handles Node, both MIT licensed and written in TypeScript, and together they run the same speech-to-text, model and text-to-speech loop inside a server you already deploy. With `@micdrop/telephony`, the same server also answers phone calls through Twilio, Vonage, Telnyx or Plivo. No platform sits in the middle, so there is no per-minute fee, and equally no dashboard, no phone number provisioning and nobody to call at 3am.
 
 Whether the conversation runs on Vapi's servers or in yours drives everything else: what you can debug, what you pay per minute, where the audio is stored, and whether you get a dashboard or build one. Neither answer suits every product, and each difference comes with the case it favours.
 
@@ -155,7 +155,7 @@ Running Mistral for the model, Gladia for the transcription and Gradium for the 
 
 ### The real-time plumbing is already written
 
-Micdrop comes with the details that separate a voice demo from a feature you can ship. [Voice activity detection](/docs/client/vad) runs in the browser, so audio travels only while someone is speaking, which is what makes a WebSocket enough for a one-to-one call. [Semantic turn detection](/docs/server/semantic-turn-detection) asks the model whether the sentence is finished instead of counting milliseconds of silence, so the assistant stops interrupting people mid-thought. Noise filtering drops the "uh" and the throat clearing before they trigger a model call. [Conversation resume](/docs/server/resume-conversation) rehydrates the agent after a dropped socket, and `MicdropRecorder` hands you raw PCM buffers tied to each message when you want to keep the audio.
+Micdrop comes with the details that separate a voice demo from a feature you can ship. [Voice activity detection](/docs/client/vad) runs in the browser, so audio travels only while someone is speaking, which is what makes a WebSocket enough for a one-to-one call. [Semantic turn detection](/docs/server/semantic-turn-detection) asks the model whether the sentence is finished instead of counting milliseconds of silence, so the assistant stops interrupting people mid-thought. Noise filtering drops the "uh" and the throat clearing before they trigger a model call. When a network calls for it, [`@micdrop/webrtc`](/docs/transports/webrtc) carries the same call over WebRTC, and your Node server answers the offer itself, with no media server to run. On a phone call, the server finds the turns on its own with [server-side voice activity detection](/docs/server/vad). [Conversation resume](/docs/server/resume-conversation) rehydrates the agent after a dropped socket, and `MicdropRecorder` hands you raw PCM buffers tied to each message when you want to keep the audio.
 
 Products already run on this. [Raconte.ai](https://raconte.ai) conducts voice interviews and is built by Micdrop's maintainer, which is worth saying out loud when it is cited as proof. [Cibli](https://cibli.fr), a recruitment platform where candidates answer out loud, is built by a separate team. Both ship the browser and server packages together.
 
@@ -178,13 +178,13 @@ These are Vapi's prices on November 15, 2026. Voice AI pricing moves fast, so ch
 | **Where the conversation runs** | Vapi's infrastructure | Your Node process |
 | **How you get it** | Hosted platform, closed orchestration engine | MIT library on npm |
 | **Server language** | Any, through HTTP webhooks | TypeScript / Node.js |
-| **Browser transport** | WebRTC through Daily | WebSocket, with VAD in the browser |
-| **React Native** | `@vapi-ai/react-native`, WebRTC through Daily | `@micdrop/react-native`, WebSocket with VAD on the device |
+| **Browser transport** | WebRTC through Daily | WebSocket with VAD in the browser, or WebRTC answered by your Node server |
+| **React Native** | `@vapi-ai/react-native`, WebRTC through Daily | `@micdrop/react-native`, WebSocket with VAD on the device, or WebRTC |
 | **Custom logic** | An OpenAI-shaped endpoint Vapi calls back | Functions and Zod schemas in your process |
 | **Extending the built-ins** | Assistant configuration, then a webhook | Swap the VAD, subclass any class, fork the code |
 | **Platform fee** | $0.05 / min hosting fee, plus a Success Package from $29 / mo for support and concurrency | None |
 | **Provider fallback** | Voice, transcriber and model fallback plans | `FallbackTTS`, `FallbackSTT`, agent fallback |
-| **Phone numbers, SIP / PSTN** | Yes, US and Canada mainly | Not covered |
+| **Phone numbers, SIP / PSTN** | Yes, US and Canada mainly | Calls through Twilio, Vonage, Telnyx or Plivo, with the number bought from them. No SIP stack of its own |
 | **Dashboard, transcripts, logs** | Included | Events and hooks, you build the UI |
 | **Compliance** | SOC 2, GDPR, PCI DSS, HIPAA at $2,000 / mo | Determined by your hosting and providers |
 | **SLA and status page** | 99% on Pro, 99.9% on Premier | You operate it |
@@ -197,15 +197,15 @@ The community gap deserves as much weight as the price gap. Vapi has a Discord f
 
 Vapi charges a $0.05 hosting fee for every minute of call, and bills the transcriber, the model and the voice at each provider's list price, or leaves them to your own keys. New accounts get 4 concurrent calls without a package, and the Success Packages start at $29 a month with 10. A web agent on GPT-5.6 Terra, ElevenLabs Flash and gpt-4o-transcribe [comes to about $0.103 a minute on Vapi](/blog/vapi-pricing).
 
-Micdrop costs nothing to install. You pay speech-to-text, the model and text-to-speech at list price, directly to each provider, plus whatever your server already costs to run. A free tier and an enterprise tier both need a company behind them, and Micdrop is a package.
+Micdrop costs nothing to install. You pay speech-to-text, the model and text-to-speech at list price, directly to each provider, plus whatever your server already costs to run. A phone call adds the per-minute rate of your telephony provider, which you pay to Twilio, Vonage, Telnyx or Plivo directly. A free tier and an enterprise tier both need a company behind them, and Micdrop is a package.
 
 Which one is cheaper depends on volume and on what you count. At low volume the platform fee is noise, and Vapi's free credits cost less than the engineering time a self-hosted pipeline would take. At 30,000 minutes a month, a modest in-app voice feature, the platform fee alone reaches $1,500 before a single second of speech, for orchestration your own server could run. At high volume with phone numbers, compliance requirements and a support contract, the alternative to Vapi's Pro and Premier packages is hiring people to do that work, and the platform is usually the better fit.
 
 ## Who should choose which
 
-**Choose Vapi** when your product is phone calls. Inbound and outbound routing, SIP integration into a contact centre, call transfer, voicemail detection and a carrier relationship are the whole platform, and rebuilding them is a company's worth of work. Choose it when you need SOC 2 or PCI DSS today rather than in two quarters, when an SLA has to appear in a customer contract, when non-engineers need a dashboard to change a prompt, or when the team that will operate the voice feature does not run Node in production.
+**Choose Vapi** when your product is a phone operation. Number provisioning, outbound campaigns, SIP integration into a contact centre, call transfer, voicemail detection and a carrier relationship are the whole platform, and rebuilding them is a company's worth of work. Choose it when you need SOC 2 or PCI DSS today rather than in two quarters, when an SLA has to appear in a customer contract, when non-engineers need a dashboard to change a prompt, or when the team that will operate the voice feature does not run Node in production.
 
-**Choose Micdrop** when voice is a feature of a web application you already deploy. The signals are clearest when your backend is TypeScript, when the agent needs your database and your session context on every turn, when per-minute fees scale badly against your unit economics, when your data map cannot easily absorb a US orchestration hop, or when you want to read the code that decides when the user stopped talking.
+**Choose Micdrop** when voice is a feature of a web application you already deploy. The signals are clearest when your backend is TypeScript, when the agent needs your database and your session context on every turn, when per-minute fees scale badly against your unit economics, when your data map cannot easily absorb a US orchestration hop, or when you want to read the code that decides when the user stopped talking. A phone line fits the same server: Micdrop answers calls from Twilio, Vonage, Telnyx or Plivo in the process that serves your web app.
 
 If you have not built the feature yet, build the first version on Vapi. A weekend on its free credits tells you more about your prompt, your voice choice and how people actually talk to your product than any architecture decision will. The choice between the two only starts to matter once enough people use the feature for the per-minute fee to show up in your budget. If you already suspect you will move at that point, keep your prompt and your tool logic in your own repository rather than in Vapi's dashboard, and the move costs you an afternoon instead of a rewrite.
 
@@ -239,7 +239,7 @@ Rebuilding the pipeline itself takes hours. Rebuilding the dashboard and the cal
     Pipecat (BSD 2-Clause, Python), LiveKit Agents (Apache 2.0, Python and Node), Dograh (BSD 2-Clause, with a visual workflow builder) and Micdrop (MIT, TypeScript) are all free to install and self-host, with no per-minute platform fee. Free applies to the software rather than the calls: you still pay speech-to-text, the model and text-to-speech at each provider's list price, and you pay for the server that runs the pipeline. The saving against a hosted platform is the orchestration fee and the vendor margin, which is real money at volume and irrelevant at ten minutes a day.
   </FaqItem>
   <FaqItem question="Is there an open source alternative to Vapi?">
-    Yes, several, split between self-hostable platforms and code-first frameworks. Dograh is the closest match to Vapi itself: BSD 2-Clause, self-hostable with one Docker command, with a visual workflow builder and telephony integrations, so it replaces the product rather than only its engine. Pipecat, LiveKit Agents and Micdrop are code-first frameworks that replace the orchestration and leave the dashboard, the phone layer and the deployment to you. You install them on your own servers, and the managed clouds Pipecat's and LiveKit's maintainers sell put you back on a per-minute meter. Whichever you pick, you now operate what Vapi was operating for you.
+    Yes, several, split between self-hostable platforms and code-first frameworks. Dograh is the closest match to Vapi itself: BSD 2-Clause, self-hostable with one Docker command, with a visual workflow builder and telephony integrations, so it replaces the product rather than only its engine. Pipecat, LiveKit Agents and Micdrop are code-first frameworks that replace the orchestration and leave the dashboard, the phone numbers and the deployment to you. You install them on your own servers, and the managed clouds Pipecat's and LiveKit's maintainers sell put you back on a per-minute meter. Whichever you pick, you now operate what Vapi was operating for you.
   </FaqItem>
   <FaqItem question="Is Retell AI better than Vapi?">
     Neither is better across the board. Vapi suits a team that wants to pick its own providers and see each bill, while Retell suits a team whose product is the phone call. Both run the conversation on their own infrastructure, the part a self-hosted library takes back, and the [Retell article](/blog/alternative-to-retell-ai) makes that case from Retell's side. Compare [Vapi and Retell AI on pricing and developer controls](/blog/vapi-vs-retell-ai).
@@ -251,7 +251,7 @@ Rebuilding the pipeline itself takes hours. Rebuilding the dashboard and the cal
     It depends on which unknown is bigger. If you are still unsure the voice feature will hold up with real users, Vapi's free credits answer that in a weekend, before you commit to any architecture. If the feature is a screen inside a web application and your backend already runs Node, starting on a library saves you a migration you can already see coming. Either way you can change your mind later. Rebuilding the pipeline takes hours, and what you throw away is the dashboard or the logging you built on top of it.
   </FaqItem>
   <FaqItem question="Does Micdrop support phone calls?">
-    No. Micdrop connects a browser or a React Native app to your Node server over a WebSocket, and it has no SIP, PSTN or telephony layer. If your agent has to answer a phone number, a hosted platform like Vapi or a telephony-capable framework like Pipecat, LiveKit Agents or Jambonz is the right tool. Micdrop covers a user talking to your application, in a browser tab or in your mobile app.
+    Yes. [`@micdrop/telephony`](/docs/transports/telephony) answers calls from Twilio, Vonage, Telnyx and Plivo inside your Node server. The provider streams the call audio to a WebSocket of your server, and Micdrop handles the audio format, interruptions, the hang up and the keys the caller presses. You buy the number from the provider, configure its webhook and pay its per-minute rate. Vapi still brings what Micdrop leaves to you: number provisioning, SIP, call transfer, campaigns, a dashboard, analytics and compliance certifications.
   </FaqItem>
   <FaqItem question="How long does it take to migrate from Vapi to Micdrop?">
     Rebuilding the pipeline takes a few hours. The system prompt and the provider configuration transfer almost unchanged, and the tools need rewriting as typed functions in your server, which usually makes them shorter. The work that actually takes time is replacing what the platform included: call logging, transcript storage and any dashboard your team relied on. Run both behind a feature flag before cutting over.
@@ -260,6 +260,6 @@ Rebuilding the pipeline itself takes hours. Rebuilding the dashboard and the cal
 
 ---
 
-The two are good at different jobs. Vapi runs the conversation for you, answers phone numbers, carries SOC 2 and PCI DSS and gives you a dashboard on day one. If your product is phone calls, or you need those certifications this quarter, pay the five cents a minute and stop reading comparisons.
+The two are good at different jobs. Vapi runs the conversation for you, answers phone numbers, carries SOC 2 and PCI DSS and gives you a dashboard on day one. If your product is a phone operation with transfers and campaigns, or you need those certifications this quarter, pay the five cents a minute and stop reading comparisons.
 
-[Micdrop](/) fits the other case, a voice mode inside a product you already run. The conversation runs in your own Node server, so you can read it, extend it and debug it like the rest of your code, and you pay your providers directly with nothing added on top. The first working call takes about five minutes with the [Getting Started guide](/docs/getting-started).
+[Micdrop](/) fits the other case, a voice mode inside a product you already run, in the browser, in a mobile app or on a phone line. The conversation runs in your own Node server, so you can read it, extend it and debug it like the rest of your code, and you pay your providers directly with nothing added on top. The first working call takes about five minutes with the [Getting Started guide](/docs/getting-started).

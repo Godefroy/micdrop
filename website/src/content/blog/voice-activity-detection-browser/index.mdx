@@ -2,7 +2,7 @@
 title: 'Voice Activity Detection in the Browser: Silero vs WebRTC'
 summary: 'A browser voice agent needs voice activity detection to tell when the user speaks. Compare volume thresholds, WebRTC VAD and Silero, then tune your choice.'
 date: 2026-08-13
-update: 2026-11-17
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -223,7 +223,7 @@ Both detectors are small enough to run on any visitor's device, which is rarely 
     The ONNX file of Silero VAD version 5 weighs about 2 MB, for around 309K parameters. In a browser, the ONNX Runtime Web files come on top and weigh more than the model. Both download once and then load from the browser cache. Micdrop only adds the runtime to your bundle when you import `@micdrop/web/silero`.
   </FaqItem>
   <FaqItem question="Should voice activity detection run in the browser or on the server?">
-    For a voice agent, run it in the browser. The browser holds the microphone, so it keeps the audio on the device until someone speaks and stops the assistant the moment the user talks. A server-side VAD fits recordings processed after the fact. In a live call, it adds a network round trip to every interruption. Micdrop runs its VAD on the device, in the browser and [in a React Native app](/docs/react-native/vad).
+    For a voice agent, run it in the browser. The browser holds the microphone, so it keeps the audio on the device until someone speaks and stops the assistant the moment the user talks. A server-side VAD fits phone calls, where no code of yours runs next to the microphone, and recordings processed after the fact. In a live call from a browser or an app, it adds a network round trip to every interruption. Micdrop runs its VAD on the device by default, in the browser and [in a React Native app](/docs/react-native/vad), and the Micdrop server [detects the turns itself](/docs/server/vad) for phone calls.
   </FaqItem>
   <FaqItem question="What is the difference between VAD and turn detection?">
     A VAD works on the audio signal and answers "is someone speaking right now". Turn detection answers "has this person finished their thought", by listening to the sound of the sentence or by reading its transcript. A VAD closes an utterance after a fixed amount of silence, so it cuts off a user who pauses mid-sentence. Voice agents run both, with the VAD spotting each pause and the turn detector deciding whether it ends the turn.

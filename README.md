@@ -16,7 +16,7 @@ in the browser and in React Native, running on your own Node server.
 
 </div>
 
-Micdrop streams your users' speech to your Node server and plays back the answer from the AI models you choose. It handles the microphone, voice activity detection, turn taking, interruptions, echo, audio streaming and reconnections, so you write the agent and nothing else. One call runs in a web app, an iOS app or an Android app against the same server.
+Micdrop streams your users' speech to your Node server and plays back the answer from the AI models you choose. It handles the microphone, voice activity detection, turn taking, interruptions, echo, audio streaming and reconnections, so you write the agent and nothing else. Write the agent once, then reach it from a web app, an iOS or Android app, or a phone call through Twilio, Vonage, Telnyx or Plivo.
 
 ## 🎬 See it in action
 
@@ -130,7 +130,7 @@ flowchart LR
   subgraph Server["Your Node server"]
     STT["Speech to text"] --> Agent["Agent (LLM + your tools)"] --> TTS["Text to speech"]
   end
-  Mic -- "audio over WebSocket" --> STT
+  Mic -- "audio over WebSocket or WebRTC" --> STT
   TTS -- "audio stream" --> Speaker
 ```
 
@@ -151,7 +151,7 @@ You can also replace the three stages with a single speech to speech model, [Gem
 | Where the call runs | In your own Node server                            | On the vendor's servers                          | In an agent service next to your app, often behind a WebRTC server |
 | Languages           | TypeScript everywhere                              | Any, through a REST API and webhooks             | Python first, LiveKit Agents also has a Node SDK                   |
 | Cost                | Free, you pay each provider                        | A fee per minute on top of the providers         | Free, plus the servers that carry the audio                        |
-| Phone numbers       | Bring your own, Micdrop covers web and mobile apps | Included                                         | Through SIP or Twilio                                              |
+| Phone calls         | Through Twilio, Vonage, Telnyx or Plivo            | Included, with the number                        | Through SIP or Twilio                                              |
 
 Detailed comparisons with [Vapi](https://micdrop.dev/blog/alternative-to-vapi), [Retell AI](https://micdrop.dev/blog/alternative-to-retell-ai), [Pipecat](https://micdrop.dev/blog/alternative-to-pipecat) and [LiveKit Agents](https://micdrop.dev/blog/alternative-to-livekit-agents).
 
@@ -204,6 +204,13 @@ Any other provider plugs into the same interfaces: write a [custom agent](https:
 - [Dictation](https://micdrop.dev/docs/server/dictation) mode, with ears only
 - Works with plain `ws`, [Fastify](https://micdrop.dev/docs/server/with-fastify) or [NestJS](https://micdrop.dev/docs/server/with-nestjs)
 
+**Over any connection**
+
+- A WebSocket by default, or [WebRTC](https://micdrop.dev/docs/transports/webrtc) in the browser and on React Native, answered by the Node server itself
+- [Phone calls](https://micdrop.dev/docs/transports/telephony) through [Twilio](https://micdrop.dev/docs/transports/twilio), [Vonage](https://micdrop.dev/docs/transports/vonage), [Telnyx](https://micdrop.dev/docs/transports/telnyx) or [Plivo](https://micdrop.dev/docs/transports/plivo), with interruptions, key presses and hang up
+- [Turn detection on the server](https://micdrop.dev/docs/server/vad), with Silero and Smart Turn, for calls that stream continuously
+- [Custom transports](https://micdrop.dev/docs/transports/custom) for any other way to carry the audio
+
 ## 📦 Packages
 
 | Package                                            | Description                                                                           |
@@ -212,7 +219,10 @@ Any other provider plugs into the same interfaces: write a [custom agent](https:
 | [`@micdrop/react-native`](./packages/react-native) | The same client on iOS and Android                                                    |
 | [`@micdrop/react`](./packages/react)               | React hooks, for the browser and React Native                                         |
 | [`@micdrop/server`](./packages/server)             | Server orchestrating speech to text, agent and text to speech                         |
-| [`@micdrop/client`](./packages/client)             | Protocol, call state and VAD shared by both clients, installed for you                |
+| [`@micdrop/client`](./packages/client)             | Protocol, call state and transports shared by both clients, installed for you         |
+| [`@micdrop/vad`](./packages/vad)                   | Voice activity detection and turn taking, shared by the clients and the server        |
+| [`@micdrop/webrtc`](./packages/webrtc)             | Calls over WebRTC, in the browser, on React Native and on the Node server             |
+| [`@micdrop/telephony`](./packages/telephony)       | Phone calls through Twilio, Vonage, Telnyx and Plivo                                  |
 | [`@micdrop/smart-turn`](./packages/smart-turn)     | Semantic end of turn detection, usable on its own in any voice app                    |
 | [`@micdrop/typesafe`](./packages/typesafe)         | Jev, TypeSafe's System One model, classifying each turn in a few hundred milliseconds |
 
@@ -226,6 +236,8 @@ Clone the repository, run `pnpm install`, copy the example's `.env.example` to `
 | [Dictation](./examples/dictation)                    | `pnpm dev:dictation`        | Speech to text into a text area, with no agent and no voice        |
 | [Advanced](./examples/advanced)                      | `pnpm dev:advanced`         | React and Fastify, with every provider selectable from the browser |
 | [React Native](./examples/react-native)              | `pnpm dev:react-native`     | A voice call in an Expo app on iOS and Android                     |
+| [WebRTC](./examples/webrtc)                          | `pnpm dev:webrtc`           | The basic call, carried over WebRTC                                |
+| [Phone](./examples/phone)                            | `pnpm dev:phone`            | A phone number answered on Twilio, Vonage, Telnyx or Plivo         |
 | [World](./examples/demo-world)                       | `pnpm dev:world`            | A 3D planet that talks and reshapes itself during the conversation |
 | [Storyteller](./examples/demo-storyteller)           | `pnpm dev:storyteller`      | A campfire story, with audio tags performed by ElevenLabs          |
 | [Support](./examples/demo-support)                   | `pnpm dev:support`          | A support line routing each turn from Jev's classification         |

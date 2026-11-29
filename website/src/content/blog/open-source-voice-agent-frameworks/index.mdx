@@ -3,7 +3,7 @@ title: 'Best Open Source Voice AI Agent Frameworks in 2026'
 h1: 'The best open source voice AI agent frameworks in 2026'
 summary: 'Thirteen voice agent frameworks and hosted platforms compared on language, transport, licence and cost. Micdrop publishes this ranking and sits third in it.'
 date: 2026-08-13
-update: 2026-10-27
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -25,7 +25,7 @@ takeaways:
   - 'Server-side orchestration in Node is rarer than the marketing suggests. LiveKit Agents, Micdrop and the OpenAI Agents SDK run the voice loop natively in TypeScript, and every hosted platform gives you a REST surface rather than a framework.'
   - 'Read the licence before the star count. TEN carries conditions that forbid deployment on end-user devices, and LiveKit ships its turn-detection models under a licence that binds them to LiveKit.'
   - 'Hosted platforms charge a per-minute fee on top of your model bills, from a $0.05 platform fee with Vapi to $0.11 or more all-inclusive with Bland, with realistic all-in figures landing between $0.11 and $0.33. Self-hosted frameworks move that money to the infrastructure you already run.'
-  - 'Micdrop places third in a ranking it publishes itself. It is also the smallest and youngest project here, with one maintainer and no telephony, and products such as Raconte and Cibli run it in production.'
+  - 'Micdrop places third in a ranking it publishes itself. It is also the smallest project here, with one maintainer, and it covers web apps, mobile apps and phone calls from a single Node server. Products such as Raconte and Cibli run it in production.'
   - 'Wanting the hosted-platform experience without renting it points at one project. Dograh is BSD 2-Clause, self-hosts with one Docker command, and ships the dashboard, the workflow builder and six carrier integrations that a platform would charge per minute for.'
 ---
 
@@ -61,7 +61,7 @@ Some well-known names are deliberately absent. General TypeScript agent framewor
 |---|---|---|---|---|---|---|
 | **LiveKit Agents** | Python, Node | WebRTC (SFU) | Media server, worker | Yes, SIP | Apache 2.0 + model licence | LiveKit Cloud |
 | **Pipecat** | Python | WebRTC, WebSocket | Python service | Yes, 6 carriers | BSD 2-Clause | Pipecat Cloud |
-| **Micdrop** | TypeScript | WebSocket | Your existing Node server | No | MIT | None |
+| **Micdrop** | TypeScript | WebSocket, WebRTC | Your existing Node server | Twilio, Vonage, Telnyx, Plivo | MIT | None |
 | **OpenAI Agents SDK** | Node, Python | WebSocket, WebRTC | Your existing server | Yes, SIP | MIT | OpenAI Realtime API |
 | **Dograh** | Python | WebRTC, WebSocket | Docker stack | Yes, 6 carriers | BSD 2-Clause | Dograh Cloud, private VPC |
 | **TEN Framework** | Python, Go, C++, Node | RTC (Agora), WebSocket | Graph runtime | Yes, SIP | Apache 2.0 with conditions | Agora engine |
@@ -101,13 +101,13 @@ The framework is Python only, and its own README says so in the first line. Ever
 
 ![Screenshot of the Micdrop homepage, presenting real-time voice conversations with AI for web and React Native apps in TypeScript](../../../assets/screenshots/micdrop-homepage.png)
 
-[Micdrop](https://micdrop.dev) is here because of a gap that almost every other project leaves open. Adding a voice mode to a web application normally costs at least one of three things: a second service to deploy, a media plane to operate, or a per-minute fee stacked on your provider bills. Micdrop asks for none of the three. The browser calls `Micdrop.start({ url })`, the server hands its existing socket to `new MicdropServer(socket, options)`, and the conversation runs inside the application you already ship, on the providers you already pay.
+[Micdrop](https://micdrop.dev) fills a gap almost every other project leaves open. Adding voice to an application normally costs a second service to deploy, a media plane to operate, or a per-minute fee on top of your provider bills. Micdrop asks for none of them. The browser calls `Micdrop.start()`, your server hands the call to `MicdropServer`, and the conversation runs inside the application you already ship, on the providers you already pay.
 
-The MIT-licensed TypeScript packages carry the microphone, [voice activity detection](/docs/client/vad) and playback in the browser. On the server they run either speech-to-text, the model and text-to-speech, or a single [speech-to-speech model](/docs/realtime), OpenAI Realtime or Gemini Live. The browser code stays the same in both cases. Behaviours that usually cost a sprint are options here. [Provider fallback](/docs/text-to-speech/fallback) replays buffered text on a second vendor when the first one fails, [semantic turn detection](/docs/server/semantic-turn-detection) asks the model whether the user actually finished, and a [fully European stack](/docs/providers/sovereign-voice-ai) runs on Mistral, Gladia and Gradium without touching orchestration code. Ten packages have shipped continuously since 2025, past their 2.0.
+The MIT-licensed TypeScript packages handle the microphone, [voice activity detection](/docs/client/vad) and playback, then run a pipeline of speech-to-text, model and text-to-speech, or a single [speech-to-speech model](/docs/realtime). [Provider fallback](/docs/text-to-speech/fallback), [semantic turn detection](/docs/server/semantic-turn-detection) and a [fully European stack](/docs/providers/sovereign-voice-ai) are options rather than projects. Write the agent once, and reach it from web apps, React Native apps or [phone calls](/docs/transports/telephony) through Twilio, Vonage, Telnyx or Plivo, over a WebSocket or [WebRTC](/docs/transports/webrtc).
 
-One other project avoids the same three costs. With the OpenAI Agents SDK, either the browser talks straight to OpenAI and your server drops out of the conversation, or you keep the server in the loop and write the audio capture and playback yourself. Either way the model, the transport and the bill come from one vendor. Micdrop can run that same OpenAI model behind its own client. Moving the call to Gemini Live or to a pipeline then changes only the server code.
+Compared with the OpenAI Agents SDK, which also avoids those costs, Micdrop keeps your server in the conversation and lets you switch from OpenAI to Gemini Live or to a pipeline by changing server code only.
 
-Products such as [Raconte](https://raconte.ai), for voice interviews led by an AI, and [Cibli](https://cibli.fr), for recruitment where candidates answer out loud, run Micdrop in production, though Raconte is built by Micdrop's own maintainer and neither publishes a case study. Telephony, video, managed hosting and a customer page are all absent, the community is the smallest in this ranking by a wide margin, and Pipecat and LiveKit beat it on every criterion that involves reach, adoption or the size of the team behind the code.
+[Raconte](https://raconte.ai) and [Cibli](https://cibli.fr) run Micdrop in production, though Raconte is built by Micdrop's own maintainer. Video and managed hosting are absent, the community is the smallest in this ranking, and Pipecat and LiveKit lead it on reach, adoption and team size.
 
 ### 4. OpenAI Agents SDK
 
@@ -203,7 +203,7 @@ Start from what you refuse to operate, because that eliminates most of the list 
 
 If voice is your product and it involves phone numbers, video or a dozen client platforms, **LiveKit Agents or Pipecat** are the two serious answers, and the choice between them comes down to language and licence. Python teams take Pipecat and get the cleaner licence with no model carve-out. Teams that want a managed media plane with observability take LiveKit and pay per minute for it.
 
-If your backend is Node and the voice feature lives inside a web application you already ship, three projects qualify: **LiveKit Agents, the OpenAI Agents SDK and Micdrop**. Separate them on two questions. Does a WebRTC media plane earn its keep for a one-to-one call between a browser and your own server, and are you willing to buy the model, the transport and the bill from one vendor? LiveKit brings a much larger community, telephony and a managed option, at the cost of an SFU and a worker process. The OpenAI Agents SDK is the least code of the three and the shortest path if you have already committed to OpenAI. Swapping any part of the pipeline means writing a transport layer yourself. Micdrop brings a WebSocket into the server you already run, with three swappable provider slots or one realtime model, at the cost of telephony, a media plane and a large community. We wrote the long version separately, [against LiveKit Agents](/blog/alternative-to-livekit-agents) and [against Pipecat](/blog/alternative-to-pipecat).
+If your backend is Node and the voice feature lives inside a web application you already ship, three projects qualify: **LiveKit Agents, the OpenAI Agents SDK and Micdrop**. Separate them on two questions. Does a WebRTC media plane earn its keep for a one-to-one call between a browser and your own server, and are you willing to buy the model, the transport and the bill from one vendor? LiveKit brings a much larger community, telephony and a managed option, at the cost of an SFU and a worker process. The OpenAI Agents SDK is the least code of the three and the shortest path if you have already committed to OpenAI. Swapping any part of the pipeline means writing a transport layer yourself. Micdrop brings a WebSocket, or WebRTC answered by the same process, into the server you already run, with three swappable provider slots or one realtime model. It gives up a mature telephony stack, video and a large community in exchange. We wrote the long version separately, [against LiveKit Agents](/blog/alternative-to-livekit-agents) and [against Pipecat](/blog/alternative-to-pipecat).
 
 To choose the client that runs in the browser or in a mobile app, compare the [voice AI SDKs for web and React Native apps](/blog/top-voice-ai-sdks-javascript) on TypeScript coverage, React Native support and provider choice.
 
