@@ -41,7 +41,7 @@ new MicdropServer(socket, {
 })
 ```
 
-When the sentence sounds unfinished the server sends `SkipAnswer` and waits for the rest, which arrives as a second user message. The agent then answers with both in front of it.
+When the sentence sounds unfinished the server sends `SkipAnswer` and keeps the turn open. The rest of the sentence goes on in the same speech to text stream and joins the same user message, so the agent answers the whole question once.
 
 A model can hear an unfinished sentence where there is none, so the wait has a deadline. `turnMaxWait` says how long it lasts, four seconds by default, and the agent answers on its own once it runs out. The clock stops as soon as the speaker starts again, so a long answer full of hesitations never runs out of time.
 
@@ -79,7 +79,7 @@ Without any of this, the agent answers the fragment and talks over the rest of t
 
 With detection in the client, nothing is sent, the turn stays open, and "book a flight" joins the same message. The agent sees one question and answers it once.
 
-With detection on the server, the fragment reaches the agent and the answer is held back. "book a flight" arrives as a second message, and the agent answers with both.
+With detection on the server, the client has already closed its turn and waits, but the server keeps the turn open. "book a flight" joins the same message, and the agent answers it once.
 
 ## Combining them
 

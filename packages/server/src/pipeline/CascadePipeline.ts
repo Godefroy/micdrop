@@ -1,0 +1,224 @@
+import { PassThrough, Readable, Transform } from 'stream'
+import type { Agent } from '../agent'
+import type { STT } from '../stt'
+import type { TTS } from '../tts'
+import { DEFAULT_SAMPLE_RATE, MicdropConversationItem } from '../types'
+import { PassiveAgent } from './PassiveAgent'
+import { Pipeline, PipelineOptions } from './Pipeline'
+import { drain, hasContent } from './streams'
+
+export interface CascadePipelineOptions extends PipelineOptions {
+  stt: STT
+  agent?: Agent
+  tts?: TTS
+}
+
+/** Transcribes the user with an STT, answers with an agent, speaks with a TTS */
+export class CascadePipeline extends Pipeline {
+  readonly agent: Agent
+  readonly answers: boolean
+
+  private stt: STT
+  private tts?: TTS
+  private partialMessages: boolean
+
+  private lastMessageSpeeched?: MicdropConversationItem
+  // Bumped by every cancel, so an answer cancelled before its first word can
+  // tell, and leave its message to the answer that replaces it
+  private cancelRound = 0
+  // Counts the assistant messages added, so the partial answer of one already
+  // settled is not sent after it
+  private assistantMessages = 0
+  // Answers whose text is still being written
+  private openAnswers = new Set<Readable>()
+
+  constructor(options: CascadePipelineOptions) {
+    super(options)
+    this.stt = options.stt
+    this.tts = options.tts
+    this.agent = options.agent ?? new PassiveAgent()
+    this.answers = !!options.agent
+    this.partialMessages = !!options.partialMessages
+
+    this.stt.on('Transcript', this.onTranscript)
+    this.tts?.on('Audio', this.onAudio)
+    this.agent.on('Message', (message) => {
+      if (message.role === 'assistant') this.assistantMessages++
+    })
+  }
+
+  get sampleRate(): number {
+    return this.tts?.sampleRate ?? DEFAULT_SAMPLE_RATE
+  }
+
+  /** Whether the transcript of the turn has come, and is still unanswered */
+  get isTurnReady(): boolean {
+    const conversation = this.agent.conversation
+    const lastMessage = conversation[conversation.length - 1]
+    return (
+      lastMessage?.role === 'user' && this.lastMessageSpeeched !== lastMessage
+    )
+  }
+
+  startTurn(stream: Readable) {
+    this.stt.transcribe(stream)
+  }
+
+  endTurn() {
+    // The turn is over, with or without an agent to answer it
+    this.classification.classify()
+    this.answer()
+  }
+
+  cancel() {
+    this.cancelRound++
+    super.cancel()
+    // An answer cut short may never finish its text
+    this.openAnswers.clear()
+  }
+
+  get isBusy(): boolean {
+    return super.isBusy || this.openAnswers.size > 0
+  }
+
+  protected stopSpeaking() {
+    this.tts?.cancel()
+  }
+
+  protected destroyComponents() {
+    this.stt.destroy()
+    this.tts?.destroy()
+  }
+
+  private onTranscript = (transcript: string) => {
+    if (this.isDestroyed) return
+    if (transcript === '') {
+      this.emit('SkipAnswer')
+      return
+    }
+    this.log(`User transcript: "${transcript}"`)
+    this.agent.addUserMessage(transcript)
+    this.emit('Transcript', transcript)
+  }
+
+  private onAudio = (audio: Buffer) => {
+    this.emit('Audio', audio)
+  }
+
+  protected async generateAnswer() {
+    // Nothing generates an answer, hand the turn back to the user
+    if (!this.answers) {
+      this.log('No agent, skipping answer')
+      this.emit('SkipAnswer')
+      return
+    }
+
+    // Prevent answering twice
+    const conversation = this.agent.conversation
+    const lastMessage = conversation[conversation.length - 1]
+    if (this.lastMessageSpeeched === lastMessage) {
+      this.log('Already answered, skipping')
+      return
+    }
+    this.lastMessageSpeeched = lastMessage
+    const round = this.cancelRound
+
+    try {
+      // LLM: Generate answer
+      const sentBefore = this.assistantMessages
+      const stream = this.agent.answer()
+
+      // TTS: Generate answer audio, unless there is nothing to say.
+      //
+      // An answer can be skipped after the fact: a tool with skipAnswer, or an
+      // onBeforeAnswer hook returning true, ends the stream without a word in
+      // it. Handing that empty stream to the TTS opens a synthesis request for
+      // nothing, and a provider that stamps each request (Gradium multiplexes
+      // this way) then drops the audio of the sentence still playing, so a
+      // skipped answer cuts the assistant off mid-word.
+      if (await hasContent(stream)) {
+        await this.say(
+          this.partialMessages
+            ? this.forwardPartialAnswer(stream, sentBefore)
+            : stream
+        )
+      } else if (round !== this.cancelRound) {
+        // Cancelled before a word, so the message is still unanswered: the
+        // answer that cancelled this one is free to answer it
+        if (this.lastMessageSpeeched === lastMessage) {
+          this.lastMessageSpeeched = undefined
+        }
+      } else {
+        this.emit('SkipAnswer')
+      }
+    } catch (error) {
+      this.emit('SkipAnswer')
+      throw error
+    }
+  }
+
+  protected async say(message: string | Readable) {
+    if (this.isDestroyed) return
+
+    // Convert message to stream if needed
+    let textStream: Readable
+    if (typeof message === 'string') {
+      // Without an agent, nothing else records what the assistant says
+      if (!this.answers) this.agent.addAssistantMessage(message)
+      const stream = new PassThrough()
+      stream.write(message)
+      stream.end()
+      textStream = stream
+    } else {
+      textStream = message
+    }
+
+    // Run TTS
+    if (this.tts) {
+      this.trackAnswer(textStream)
+      this.tts.speak(textStream)
+      return
+    }
+
+    // No voice to synthesize: read the answer to the end, then hand the turn
+    // back, since it is the first audio chunk that normally tells the client
+    // it can stop waiting.
+    await drain(textStream)
+    this.emit('SkipAnswer')
+  }
+
+  /**
+   * Sends the answer to the client as it is written, ahead of the voice.
+   *
+   * The stream reaches here a moment after the agent wrote it, so the agent
+   * can record the complete message first, which the client then shows. A
+   * partial answer arriving after it would show the answer twice, so the
+   * forwarding stops once the message is sent.
+   */
+  private forwardPartialAnswer(stream: Readable, sentBefore: number): Readable {
+    let content = ''
+    const send = (text: string) => {
+      if (this.assistantMessages === sentBefore) {
+        this.emit('PartialMessage', text)
+      }
+    }
+    const forward = new Transform({
+      transform(chunk, _encoding, callback) {
+        content += chunk.toString()
+        send(content)
+        callback(null, chunk)
+      },
+    })
+    return stream.pipe(forward)
+  }
+
+  /** Counts the answer as under way until its text is fully written */
+  private trackAnswer(stream: Readable) {
+    if (stream.readableEnded || stream.destroyed) return
+    this.openAnswers.add(stream)
+    const settle = () => this.openAnswers.delete(stream)
+    stream.once('end', settle)
+    stream.once('close', settle)
+    stream.once('error', settle)
+  }
+}

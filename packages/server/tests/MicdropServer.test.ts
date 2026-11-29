@@ -513,6 +513,56 @@ describe('MicdropServer turn handling', () => {
     assert.equal(agent.answers, 0)
   })
 
+  it('keeps a held turn in one stream and answers it once', async () => {
+    const stt = new TestSTT()
+    const agent = new TestAgent()
+    const verdicts = [false, true]
+    const turnDetector = {
+      push() {},
+      reset() {},
+      predict: async () => ({ complete: verdicts.shift()!, probability: 1 }),
+    }
+    const { socket } = startCall({ stt, agent, turnDetector })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    socket.startSpeaking()
+    socket.sendAudio()
+    socket.stopSpeaking()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    assert.equal(socket.countCommand(MicdropServerCommands.SkipAnswer), 2)
+
+    // The speaker picks the sentence back up, in the same turn
+    socket.startSpeaking()
+    socket.sendAudio()
+    socket.stopSpeaking()
+    stt.hear('I would like a coffee')
+    await waitFor(() => agent.answers === 1, 'the answer')
+
+    assert.equal(stt.streams, 1)
+  })
+
+  it('leaves a turn muted while held unanswered, late transcript included', async () => {
+    const stt = new TestSTT()
+    const agent = new TestAgent()
+    const turnDetector = {
+      push() {},
+      reset() {},
+      predict: async () => ({ complete: false, probability: 0 }),
+    }
+    const { socket } = startCall({ stt, agent, turnDetector })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    socket.startSpeaking()
+    socket.sendAudio()
+    socket.stopSpeaking()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    socket.emit('message', Buffer.from(MicdropClientCommands.Mute))
+    stt.hear('I would like')
+    await new Promise((resolve) => setTimeout(resolve, 30))
+
+    assert.equal(agent.answers, 0)
+  })
+
   it('destroys what it was given when the call ends', async () => {
     const stt = new TestSTT()
     const agent = new TestAgent()
