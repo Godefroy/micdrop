@@ -175,6 +175,15 @@ export class MistralAgent extends Agent<MistralAgentOptions> {
       // Handle response events
       for await (const event of result) {
         if (signal.aborted) return outcome
+        // The last chunk carries what the request consumed
+        const usage = event.data.usage
+        if (usage) {
+          this.reportUsage({
+            model: event.data.model,
+            inputTokens: usage.promptTokens,
+            outputTokens: usage.completionTokens,
+          })
+        }
         const delta = event.data.choices[0]?.delta
 
         // Text chunk. A delta can carry an empty content next to its tool

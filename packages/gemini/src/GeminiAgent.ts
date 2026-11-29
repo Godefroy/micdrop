@@ -236,6 +236,24 @@ export class GeminiAgent extends Agent<GeminiAgentOptions> {
           break
         }
 
+        case 'interaction.completed': {
+          const usage = event.interaction?.usage
+          if (usage) {
+            this.reportUsage({
+              model: this.options.model || DEFAULT_MODEL,
+              inputTokens: usage.total_input_tokens,
+              // Thoughts are billed as output
+              outputTokens:
+                usage.total_output_tokens === undefined
+                  ? undefined
+                  : usage.total_output_tokens +
+                    (usage.total_thought_tokens ?? 0),
+              cachedInputTokens: usage.total_cached_tokens,
+            })
+          }
+          break
+        }
+
         case 'error':
           throw new Error(event.error?.message || 'Generation failed')
 

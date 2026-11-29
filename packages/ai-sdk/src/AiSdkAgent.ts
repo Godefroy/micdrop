@@ -48,6 +48,13 @@ export class AiSdkAgent extends Agent<AiSdkAgentOptions> {
         providerOptions: this.options.providerOptions,
         stopWhen: stepCountIs(5),
         onStepFinish: (step) => {
+          // Each step is one request to the model
+          this.reportUsage({
+            model: step.model.modelId,
+            inputTokens: step.usage.inputTokens,
+            outputTokens: step.usage.outputTokens,
+            cachedInputTokens: step.usage.inputTokenDetails?.cacheReadTokens,
+          })
           const tools = step.toolCalls.map((toolCall) =>
             this.getTool(toolCall.toolName)
           )

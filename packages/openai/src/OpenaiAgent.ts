@@ -185,6 +185,19 @@ export class OpenaiAgent extends Agent<OpenaiAgentOptions> {
             break
           }
 
+          case 'response.completed': {
+            const usage = event.response.usage
+            if (usage) {
+              this.reportUsage({
+                model: event.response.model,
+                inputTokens: usage.input_tokens,
+                outputTokens: usage.output_tokens,
+                cachedInputTokens: usage.input_tokens_details?.cached_tokens,
+              })
+            }
+            break
+          }
+
           case 'response.output_item.done':
             if (event.item.type === 'function_call') {
               const toolCall = event.item

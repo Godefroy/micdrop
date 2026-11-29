@@ -410,9 +410,19 @@ export class OpenaiRealtime extends Realtime<OpenaiRealtimeOptions> {
         this.commitUserTranscript()
         break
 
-      case 'response.done':
+      case 'response.done': {
+        const usage = message.response?.usage
+        if (usage) {
+          this.reportUsage({
+            model: this.options.model || DEFAULT_MODEL,
+            inputTokens: usage.input_tokens,
+            outputTokens: usage.output_tokens,
+            cachedInputTokens: usage.input_token_details?.cached_tokens,
+          })
+        }
         this.onResponseDone(message.response)
         break
+      }
 
       case 'error': {
         // Cancelling a response that just ended is expected

@@ -331,6 +331,16 @@ export class GeminiLive extends Realtime<GeminiLiveOptions> {
   }
 
   private onMessage = (message: any) => {
+    const usage = message.usageMetadata
+    if (usage) {
+      this.reportUsage({
+        model: this.options.model || DEFAULT_MODEL,
+        inputTokens: usage.promptTokenCount,
+        outputTokens: usage.responseTokenCount,
+        cachedInputTokens: usage.cachedContentTokenCount,
+      })
+    }
+
     if (message.serverContent) {
       this.onServerContent(message.serverContent)
     }
