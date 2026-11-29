@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { endCallTool, handoffTool, ignoreNoiseTool, STT } from '@micdrop/server'
+import {
+  endCallTool,
+  getDefaultLogger,
+  handoffTool,
+  ignoreNoiseTool,
+  type LogEntry,
+  Logger,
+  resetDeprecations,
+  setDefaultLogger,
+  STT,
+} from '@micdrop/server'
 import { z } from 'zod'
 import {
   expectAnswer,
@@ -319,5 +329,38 @@ describe('TestCall', () => {
       'User: One\nAssistant: First.\nUser: Two\nAssistant: Second.'
     )
     await call.end()
+  })
+})
+
+describe('Logs of a test call', () => {
+  it('logs the whole call through the logger given, without deprecations', async () => {
+    const entries: LogEntry[] = []
+    const warnings: LogEntry[] = []
+    const previous = getDefaultLogger()
+    setDefaultLogger(new Logger({ output: (entry) => warnings.push(entry) }))
+    resetDeprecations()
+    try {
+      const call = await TestCall.start(
+        {
+          agent: new ScriptedAgent(['Nine.']),
+          firstMessage: 'Hello',
+        },
+        {
+          logger: new Logger({
+            level: 'debug',
+            output: (entry) => entries.push(entry),
+          }),
+        }
+      )
+      await call.say('When do you open?')
+      await call.end()
+    } finally {
+      setDefaultLogger(previous)
+    }
+    assert.ok(entries.some((entry) => entry.message === 'Call started'))
+    assert.deepEqual(
+      warnings.filter((entry) => entry.fields?.deprecation),
+      []
+    )
   })
 })

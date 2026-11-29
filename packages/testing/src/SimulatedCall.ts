@@ -93,10 +93,16 @@ export class SimulatedCall implements ConversationRecord {
       clear: () => (this.playbackEndsAt = 0),
     })
 
-    this.server = new MicdropServer(transport, config)
-    if (options.logger) {
-      this.server.logger =
-        options.logger === true ? new Logger('MicdropServer') : options.logger
+    // Given with the config, so the call logs through it from its first line
+    const logger = options.logger === true ? 'debug' : options.logger
+    this.server = new MicdropServer(
+      transport,
+      logger && config.logger === undefined ? { ...config, logger } : config
+    )
+    // A server older than the call loggers reads it once created
+    if (logger && !('callId' in this.server)) {
+      ;(this.server as any).logger =
+        logger === 'debug' ? new Logger('MicdropServer') : logger
     }
     this.server.on('Message', this.onMessage)
     this.server.on('Metrics', this.onMetrics)
