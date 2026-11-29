@@ -1,10 +1,12 @@
 import {
   DEFAULT_SAMPLE_RATE,
+  listenToWebSocket,
   MicdropServerMessage,
   MicdropTransport,
   Pcm16Resampler,
+  StandardWebSocket,
 } from '@micdrop/server'
-import type { RawData, WebSocket } from 'ws'
+import type { WebSocket } from 'ws'
 
 /** What the provider says about the call, once its stream has started */
 export interface TelephonyCall {
@@ -70,12 +72,16 @@ export abstract class TelephonyTransport extends MicdropTransport {
   private closed = false
 
   /**
-   * @param socket - The socket the provider opened, as the `ws` server hands it
+   * @param socket - The socket the provider opened, as the `ws` server hands
+   *   it, or a standard WebSocket, the server half of a Cloudflare
+   *   `WebSocketPair` for instance
    */
-  constructor(public readonly socket: WebSocket) {
+  constructor(public readonly socket: WebSocket | StandardWebSocket) {
     super()
-    socket.on('message', this.onSocketMessage)
-    socket.on('close', this.onSocketClose)
+    listenToWebSocket(socket, {
+      message: this.onSocketMessage,
+      close: this.onSocketClose,
+    })
   }
 
   /** Rate of the audio on the line, in Hz */
@@ -267,26 +273,22 @@ export abstract class TelephonyTransport extends MicdropTransport {
     for (const done of [...this.playbackWaiters.values()]) done()
   }
 
-  private onSocketMessage = (data: RawData, isBinary: boolean) => {
-    const buffer = Buffer.isBuffer(data)
-      ? data
-      : Array.isArray(data)
-        ? Buffer.concat(data)
-        : Buffer.from(data)
+  private onSocketMessage = (buffer: Buffer, isBinary: boolean | undefined) => {
     try {
-      this.onProviderMessage(buffer, isBinary)
+      this.onProviderMessage(buffer, isBinary ?? false)
     } catch (error) {
       this.log('Unreadable message from the provider:', error)
     }
   }
 
-  private onSocketClose = (code?: number, reason?: Buffer) => {
+  private onSocketClose = (
+    code: number | undefined,
+    reason: string | undefined
+  ) => {
     this.closed = true
     this.cancelFrameFlush()
     this.resolvePlayback()
-    this.socket.off('message', this.onSocketMessage)
-    this.socket.off('close', this.onSocketClose)
-    this.emit('Close', code, reason?.toString() || undefined)
+    this.emit('Close', code, reason)
   }
 }
 
