@@ -36,6 +36,28 @@ importers:
         specifier: ^3.9.10
         version: 3.9.10
 
+  benchmarks:
+    dependencies:
+      '@micdrop/server':
+        specifier: workspace:*
+        version: link:../packages/server
+      ws:
+        specifier: ^8.19.0
+        version: 8.22.0
+    devDependencies:
+      '@types/node':
+        specifier: ^22.19.13
+        version: 22.20.5
+      '@types/ws':
+        specifier: ^8.18.1
+        version: 8.18.2
+      tsx:
+        specifier: ^4.20.6
+        version: 4.23.15
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
   e2e:
     dependencies:
       '@ai-sdk/openai':
