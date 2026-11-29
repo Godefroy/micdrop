@@ -45,6 +45,10 @@ export class FallbackAgent extends Agent {
     ) {
       const agent = this.agent
       if (!agent || signal.aborted) return
+      // A handoff to this agent replaces its conversation, which the child
+      // answers from
+      agent.conversation = this.conversation
+      agent.tools = this.tools
 
       let failed = false
       const onFailed = () => {

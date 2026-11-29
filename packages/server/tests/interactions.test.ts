@@ -134,3 +134,25 @@ describe('Handoff and its history', () => {
     assert.deepEqual(tts.spoken, ['Billing here.'])
   })
 })
+
+describe('Handoff to a FallbackAgent', () => {
+  it('gives the conversation to the agent answering', async () => {
+    const child = new ScriptedAgent('Billing', 'Billing here.')
+    const billing = new FallbackAgent({ factories: [() => child] })
+    const triage = new ScriptedAgent('Route', '', [
+      handoffTool({ name: 'billing', to: billing }),
+    ])
+    const { transport, stt, tts, server } = startCall(triage)
+
+    triage.callTool = 'transfer_to_billing'
+    await speak(transport, stt, 'About my invoice')
+    await waitFor(() => tts.spoken.length === 1, 'the answer of billing')
+
+    assert.equal(server.agent, billing)
+    assert.equal(child.conversation, billing.conversation)
+    assert.deepEqual(
+      server.conversation.map((item) => item.role),
+      ['system', 'user', 'tool_call', 'tool_result', 'assistant']
+    )
+  })
+})
