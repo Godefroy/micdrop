@@ -230,6 +230,11 @@ so it never acts on the next one. A connection that closes before it proved
 usable, with a handshake, a first message or by staying open, counts as a
 failed attempt.
 
+In Node the connection is a `ws` client. On
+[Cloudflare Workers](../server/cloudflare-workers) it opens with a fetch and an
+`Upgrade` header, which carries the headers of `clientOptions` along, so the
+same integration runs there unchanged.
+
 | Option              | Type                                        | Default | Description                                              |
 | ------------------- | ------------------------------------------- | ------- | -------------------------------------------------------- |
 | `url`               | `string \| () => string \| Promise<string>` |         | Address, or a function giving it for each attempt        |
