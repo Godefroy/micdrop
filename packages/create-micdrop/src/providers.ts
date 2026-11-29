@@ -53,6 +53,21 @@ const MISTRAL_KEY: EnvVar = {
   comment: 'https://console.mistral.ai/api-keys',
   required: true,
 }
+const DEEPGRAM_KEY: EnvVar = {
+  name: 'DEEPGRAM_API_KEY',
+  comment: 'https://console.deepgram.com',
+  required: true,
+}
+const XAI_KEY: EnvVar = {
+  name: 'XAI_API_KEY',
+  comment: 'https://console.x.ai',
+  required: true,
+}
+const GRADIUM_KEY: EnvVar = {
+  name: 'GRADIUM_API_KEY',
+  comment: 'https://gradium.ai',
+  required: true,
+}
 
 export const PROVIDERS: Provider[] = [
   // Speech to text
@@ -102,6 +117,84 @@ export const PROVIDERS: Provider[] = [
     env: [GEMINI_KEY],
     code: `new GeminiSTT({ apiKey: env('GEMINI_API_KEY'), language: 'en' })`,
     docs: 'https://micdrop.dev/docs/speech-to-text/gemini',
+  },
+  {
+    id: 'deepgram',
+    kind: 'stt',
+    label: 'Deepgram',
+    hint: 'Nova-3',
+    dependencies: { '@micdrop/deepgram': '*' },
+    imports: { '@micdrop/deepgram': ['DeepgramSTT'] },
+    env: [DEEPGRAM_KEY],
+    code: `new DeepgramSTT({
+    apiKey: env('DEEPGRAM_API_KEY'),
+    model: 'nova-3',
+    language: 'en',
+  })`,
+    docs: 'https://micdrop.dev/docs/speech-to-text/deepgram',
+  },
+  {
+    id: 'deepgram-flux',
+    kind: 'stt',
+    label: 'Deepgram Flux',
+    hint: 'conversational model',
+    dependencies: { '@micdrop/deepgram': '*' },
+    imports: { '@micdrop/deepgram': ['DeepgramFluxSTT'] },
+    env: [DEEPGRAM_KEY],
+    code: `new DeepgramFluxSTT({
+    apiKey: env('DEEPGRAM_API_KEY'),
+    // English, or flux-general-multi for nine more languages
+    model: 'flux-general-en',
+  })`,
+    docs: 'https://micdrop.dev/docs/speech-to-text/deepgram',
+  },
+  {
+    id: 'assemblyai',
+    kind: 'stt',
+    label: 'AssemblyAI',
+    hint: 'Universal-Streaming',
+    dependencies: { '@micdrop/assemblyai': '*' },
+    imports: { '@micdrop/assemblyai': ['AssemblyAISTT'] },
+    env: [
+      {
+        name: 'ASSEMBLYAI_API_KEY',
+        comment: 'https://www.assemblyai.com/dashboard',
+        required: true,
+      },
+    ],
+    code: `new AssemblyAISTT({ apiKey: env('ASSEMBLYAI_API_KEY') })`,
+    docs: 'https://micdrop.dev/docs/speech-to-text/assemblyai',
+  },
+  {
+    id: 'speechmatics',
+    kind: 'stt',
+    label: 'Speechmatics',
+    dependencies: { '@micdrop/speechmatics': '*' },
+    imports: { '@micdrop/speechmatics': ['SpeechmaticsSTT'] },
+    env: [
+      {
+        name: 'SPEECHMATICS_API_KEY',
+        comment: 'https://portal.speechmatics.com',
+        required: true,
+      },
+    ],
+    code: `new SpeechmaticsSTT({
+    apiKey: env('SPEECHMATICS_API_KEY'),
+    language: 'en',
+    region: 'eu',
+  })`,
+    docs: 'https://micdrop.dev/docs/speech-to-text/speechmatics',
+  },
+  {
+    id: 'grok',
+    kind: 'stt',
+    label: 'Grok',
+    hint: 'xAI',
+    dependencies: { '@micdrop/grok': '*', '@micdrop/openai': '*' },
+    imports: { '@micdrop/grok': ['GrokSTT'] },
+    env: [XAI_KEY],
+    code: `new GrokSTT({ apiKey: env('XAI_API_KEY'), language: 'en' })`,
+    docs: 'https://micdrop.dev/docs/speech-to-text/grok',
   },
   {
     id: 'whisper',
@@ -166,6 +259,64 @@ export const PROVIDERS: Provider[] = [
     tools,
   })`,
     docs: 'https://micdrop.dev/docs/agents/gemini',
+  },
+  {
+    id: 'mastra',
+    kind: 'agent',
+    label: 'Mastra',
+    hint: 'agent framework, on OpenAI',
+    dependencies: { '@micdrop/mastra': '*', '@mastra/core': '^1.86.0' },
+    imports: {
+      '@mastra/core/agent': ['Agent'],
+      '@micdrop/mastra': ['MastraAgent'],
+    },
+    env: [OPENAI_KEY],
+    setup: `// Give it the tools, workflows and memory of your Mastra project
+// https://mastra.ai/docs/agents/overview
+const assistant = new Agent({
+  id: 'assistant',
+  name: 'Assistant',
+  instructions: 'Answer in short spoken sentences.',
+  // Reads OPENAI_API_KEY
+  model: 'openai/gpt-5.2',
+})`,
+    code: `new MastraAgent({
+    agent: assistant,
+    // Answers sooner without reasoning first
+    streamOptions: {
+      providerOptions: { openai: { reasoningEffort: 'none' } },
+    },
+    systemPrompt,
+    tools,
+  })`,
+    docs: 'https://micdrop.dev/docs/agents/mastra',
+  },
+  {
+    id: 'openai-agents',
+    kind: 'agent',
+    label: 'OpenAI Agents SDK',
+    hint: 'handoffs and guardrails',
+    dependencies: {
+      '@micdrop/openai-agents': '*',
+      '@openai/agents': '^0.22.0',
+    },
+    imports: {
+      '@micdrop/openai-agents': ['OpenaiAgentsAgent'],
+      '@openai/agents': ['Agent'],
+    },
+    env: [OPENAI_KEY],
+    setup: `// Give it the tools, handoffs and guardrails of the Agents SDK
+// https://openai.github.io/openai-agents-js/
+const assistant = new Agent({
+  name: 'Assistant',
+  instructions: 'Answer in short spoken sentences.',
+  // Reads OPENAI_API_KEY
+  model: 'gpt-5.2',
+  // Answers sooner without reasoning first
+  modelSettings: { reasoning: { effort: 'none' } },
+})`,
+    code: `new OpenaiAgentsAgent({ agent: assistant, systemPrompt, tools })`,
+    docs: 'https://micdrop.dev/docs/agents/openai-agents',
   },
   {
     id: 'ollama',
@@ -292,6 +443,77 @@ export const PROVIDERS: Provider[] = [
     docs: 'https://micdrop.dev/docs/text-to-speech/gemini',
   },
   {
+    id: 'deepgram',
+    kind: 'tts',
+    label: 'Deepgram',
+    hint: 'Aura-2',
+    dependencies: { '@micdrop/deepgram': '*' },
+    imports: { '@micdrop/deepgram': ['DeepgramTTS'] },
+    env: [DEEPGRAM_KEY],
+    code: `new DeepgramTTS({
+    apiKey: env('DEEPGRAM_API_KEY'),
+    voice: 'aura-2-thalia-en',
+  })`,
+    docs: 'https://micdrop.dev/docs/text-to-speech/deepgram',
+  },
+  {
+    id: 'inworld',
+    kind: 'tts',
+    label: 'Inworld',
+    dependencies: { '@micdrop/inworld': '*' },
+    imports: { '@micdrop/inworld': ['InworldTTS'] },
+    env: [
+      {
+        name: 'INWORLD_API_KEY',
+        comment:
+          'The base64 key of the Inworld portal, https://platform.inworld.ai',
+        required: true,
+      },
+    ],
+    code: `new InworldTTS({
+    apiKey: env('INWORLD_API_KEY'),
+    voiceId: 'Dennis',
+    modelId: 'inworld-tts-2',
+  })`,
+    docs: 'https://micdrop.dev/docs/text-to-speech/inworld',
+  },
+  {
+    id: 'gradium',
+    kind: 'tts',
+    label: 'Gradium',
+    dependencies: { '@micdrop/gradium': '*' },
+    imports: { '@micdrop/gradium': ['GradiumTTS'] },
+    env: [
+      GRADIUM_KEY,
+      {
+        name: 'GRADIUM_VOICE_ID',
+        comment: 'Any voice of your Gradium account or catalog',
+        example: 'Bla6SbVMczYnOhfK',
+      },
+    ],
+    code: `new GradiumTTS({
+    apiKey: env('GRADIUM_API_KEY'),
+    voiceId: process.env.GRADIUM_VOICE_ID || 'Bla6SbVMczYnOhfK',
+    region: 'eu',
+  })`,
+    docs: 'https://micdrop.dev/docs/text-to-speech/gradium',
+  },
+  {
+    id: 'grok',
+    kind: 'tts',
+    label: 'Grok',
+    hint: 'xAI',
+    dependencies: { '@micdrop/grok': '*', '@micdrop/openai': '*' },
+    imports: { '@micdrop/grok': ['GrokTTS'] },
+    env: [XAI_KEY],
+    code: `new GrokTTS({
+    apiKey: env('XAI_API_KEY'),
+    voice: 'eve',
+    language: 'en',
+  })`,
+    docs: 'https://micdrop.dev/docs/text-to-speech/grok',
+  },
+  {
     id: 'kokoro',
     kind: 'tts',
     label: 'Kokoro',
@@ -337,6 +559,25 @@ export const PROVIDERS: Provider[] = [
     tools,
   })`,
     docs: 'https://micdrop.dev/docs/realtime/gemini-live',
+  },
+  {
+    id: 'grok',
+    kind: 'realtime',
+    label: 'Grok Voice',
+    hint: 'xAI',
+    dependencies: { '@micdrop/grok': '*', '@micdrop/openai': '*' },
+    imports: { '@micdrop/grok': ['GrokVoice'] },
+    env: [XAI_KEY],
+    code: `new GrokVoice({
+    apiKey: env('XAI_API_KEY'),
+    voice: 'eve',
+    // Answers sooner without reasoning first
+    reasoningEffort: 'none',
+    language: 'en',
+    systemPrompt,
+    tools,
+  })`,
+    docs: 'https://micdrop.dev/docs/realtime/grok-voice',
   },
 ]
 
@@ -394,6 +635,12 @@ export const PRESETS: Record<
     mode: 'realtime',
     realtime: 'gemini',
   },
+  'grok-voice': {
+    label: 'Grok Voice',
+    hint: 'one speech to speech model by xAI, one key',
+    mode: 'realtime',
+    realtime: 'grok',
+  },
   mistral: {
     label: 'Mistral',
     hint: 'Voxtral and Mistral Medium, one key',
@@ -401,6 +648,14 @@ export const PRESETS: Record<
     stt: 'mistral',
     agent: 'mistral',
     tts: 'mistral',
+  },
+  europe: {
+    label: 'European providers',
+    hint: 'Speechmatics, Mistral and Gradium, on their EU endpoints',
+    mode: 'cascade',
+    stt: 'speechmatics',
+    agent: 'mistral',
+    tts: 'gradium',
   },
   local: {
     label: 'Local models',

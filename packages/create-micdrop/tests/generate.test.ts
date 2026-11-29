@@ -11,6 +11,8 @@ import {
   AiChoice,
   findProvider,
   PRESETS,
+  PROVIDERS,
+  providerDependencies,
   providersOf,
   renderAiFile,
   renderEnvVars,
@@ -77,6 +79,66 @@ describe('renderAiFile', () => {
     assert.match(code, /realtime: new GeminiLive\(/)
     assert.doesNotMatch(code, /stt:/)
   })
+
+  it('builds the agent of a framework before the call', () => {
+    for (const agent of ['mastra', 'openai-agents']) {
+      const code = renderAiFile({
+        mode: 'cascade',
+        stt: 'deepgram',
+        agent,
+        tts: 'inworld',
+      })
+      assert.match(code, /^const assistant = new Agent\(\{$/m, agent)
+      assert.match(code, /agent: assistant,|\{ agent: assistant,/, agent)
+      assert.match(code, /^env\('OPENAI_API_KEY'\)$/m, agent)
+    }
+  })
+
+  it('runs the European preset on the EU endpoints', () => {
+    const code = renderAiFile(PRESETS.europe)
+    assert.match(code, /new SpeechmaticsSTT\(/)
+    assert.match(code, /new MistralAgent\(/)
+    assert.match(code, /new GradiumTTS\(/)
+    assert.equal(code.match(/region: 'eu'/g)?.length, 2)
+    assert.deepEqual(code.match(/^env\('\w+'\)$/gm), [
+      "env('SPEECHMATICS_API_KEY')",
+      "env('MISTRAL_API_KEY')",
+      "env('GRADIUM_API_KEY')",
+    ])
+  })
+
+  it('checks a key shared by two providers once', () => {
+    const code = renderAiFile({
+      mode: 'cascade',
+      stt: 'grok',
+      agent: 'openai',
+      tts: 'grok',
+    })
+    assert.equal(code.match(/^env\('XAI_API_KEY'\)$/gm)?.length, 1)
+    assert.match(code, /import \{ GrokSTT, GrokTTS \} from '@micdrop\/grok'/)
+  })
+})
+
+describe('providers', () => {
+  it('gives each Micdrop package a known version', () => {
+    for (const provider of PROVIDERS) {
+      for (const name of Object.keys(provider.dependencies)) {
+        if (!name.startsWith('@micdrop/')) continue
+        assert.ok(MICDROP_VERSIONS[name], `${name} has no version`)
+      }
+    }
+  })
+
+  it('installs the OpenAI package Grok builds on', () => {
+    const deps = providerDependencies(PRESETS['grok-voice'])
+    assert.ok(deps['@micdrop/grok'])
+    assert.ok(deps['@micdrop/openai'])
+  })
+
+  it('offers each provider once per kind', () => {
+    const keys = PROVIDERS.map((p) => `${p.kind}:${p.id}`)
+    assert.equal(new Set(keys).size, keys.length)
+  })
 })
 
 describe('renderEnvVars', () => {
@@ -94,6 +156,12 @@ describe('renderEnvVars', () => {
     })
     assert.match(env, /^OLLAMA_MODEL=qwen3:4b-instruct$/m)
     assert.match(env, /^ELEVENLABS_VOICE_ID=21m00Tcm4TlvDq8ikWAM$/m)
+  })
+
+  it('writes the voice of the European preset', () => {
+    const env = renderEnvVars(PRESETS.europe)
+    assert.match(env, /^SPEECHMATICS_API_KEY=$/m)
+    assert.match(env, /^GRADIUM_VOICE_ID=Bla6SbVMczYnOhfK$/m)
   })
 })
 

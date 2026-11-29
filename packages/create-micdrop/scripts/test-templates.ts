@@ -38,7 +38,10 @@ interface Case {
   telephony?: string
 }
 
-/** Each template once, then every provider in the smallest template */
+/**
+ * Each template once, then every provider and every preset in the smallest
+ * template
+ */
 function cases(): Case[] {
   const list: Case[] = []
   for (const template of TEMPLATES) {
@@ -82,6 +85,11 @@ function cases(): Case[] {
       template: 'node',
       ai: { mode: 'realtime', realtime: provider.id },
     })
+  }
+  // The presets that mix providers no case above puts together
+  for (const [id, preset] of Object.entries(PRESETS)) {
+    if (preset.mode !== 'cascade' || id === 'openai') continue
+    list.push({ name: `node-preset-${id}`, template: 'node', ai: preset })
   }
   return list
 }
