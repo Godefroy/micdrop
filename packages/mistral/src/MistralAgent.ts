@@ -1,6 +1,11 @@
 import { Agent, AgentOptions } from '@micdrop/server'
 import { MicdropModel } from '@micdrop/server'
-import { Mistral } from '@mistralai/mistralai'
+// The standalone functions of the SDK, which leave out its voice agents and
+// their optional native transport, so the agent also bundles for Cloudflare
+// Workers
+import { MistralCore } from '@mistralai/mistralai/core.js'
+import { chatStream } from '@mistralai/mistralai/funcs/chatStream.js'
+import { unwrapAsync } from '@mistralai/mistralai/types/fp.js'
 import type {
   ChatCompletionStreamRequest,
   ChatCompletionStreamRequestMessage,
@@ -62,11 +67,23 @@ export class MistralAgent extends Agent<MistralAgentOptions> {
     )
   }
 
-  private mistral: Mistral
+  private mistral: {
+    chat: {
+      stream: (
+        request: ChatCompletionStreamRequest,
+        options?: { signal?: AbortSignal }
+      ) => ReturnType<typeof streamChat>
+    }
+  }
 
   constructor(options: MistralAgentOptions) {
     super(options)
-    this.mistral = new Mistral({ apiKey: options.apiKey })
+    const core = new MistralCore({ apiKey: options.apiKey })
+    this.mistral = {
+      chat: {
+        stream: (request, options) => streamChat(core, request, options),
+      },
+    }
   }
 
   protected async generateAnswer(stream: Writable, signal: AbortSignal) {
@@ -297,4 +314,13 @@ export class MistralAgent extends Agent<MistralAgentOptions> {
       },
     }))
   }
+}
+
+/** What `Mistral.chat.stream` of the SDK does, without the rest of the SDK */
+function streamChat(
+  core: MistralCore,
+  request: ChatCompletionStreamRequest,
+  options?: { signal?: AbortSignal }
+) {
+  return unwrapAsync(chatStream(core, request, options))
 }
