@@ -61,7 +61,13 @@ Every demo is open source in [`examples/`](./examples), ready to run with your o
 
 ## 🚀 Quick start
 
-Install the browser client and start a call from a click:
+Start from a template, with the framework and the AI providers you pick:
+
+```bash
+npm create micdrop@latest
+```
+
+Or add Micdrop to your app: install the browser client and start a call from a click:
 
 ```bash
 npm install @micdrop/web
@@ -157,21 +163,23 @@ Detailed comparisons with [Vapi](https://micdrop.dev/blog/alternative-to-vapi), 
 
 ## 🔌 Providers
 
-| Package                                            | Speech to text  |                Agent (LLM)                |  Text to speech   | Speech to speech |
-| -------------------------------------------------- | :-------------: | :---------------------------------------: | :---------------: | :--------------: |
-| [`@micdrop/openai`](./packages/openai)             |       ✅        |                    ✅                     |        ✅         | ✅ Realtime API  |
-| [`@micdrop/gemini`](./packages/gemini)             |       ✅        |                    ✅                     |        ✅         |  ✅ Gemini Live  |
-| [`@micdrop/mistral`](./packages/mistral)           |   ✅ Voxtral    |                    ✅                     | ✅ Voxtral Speech |                  |
-| [`@micdrop/ai-sdk`](./packages/ai-sdk)             |                 | ✅ any [AI SDK](https://ai-sdk.dev) model |                   |                  |
-| [`@micdrop/gladia`](./packages/gladia)             |       ✅        |                                           |                   |                  |
-| [`@micdrop/gradium`](./packages/gradium)           |       ✅        |                                           |        ✅         |                  |
-| [`@micdrop/grok`](./packages/grok)                 |       ✅        |                                           |        ✅         |  ✅ Grok Voice   |
-| [`@micdrop/speechmatics`](./packages/speechmatics) |       ✅        |                                           |                   |                  |
-| [`@micdrop/deepgram`](./packages/deepgram)         | ✅ Nova-3, Flux |                                           |     ✅ Aura-2     |                  |
-| [`@micdrop/assemblyai`](./packages/assemblyai)     |       ✅        |                                           |                   |                  |
-| [`@micdrop/elevenlabs`](./packages/elevenlabs)     |                 |                                           |        ✅         |                  |
-| [`@micdrop/cartesia`](./packages/cartesia)         |                 |                                           |        ✅         |                  |
-| [`@micdrop/inworld`](./packages/inworld)           |                 |                                           |        ✅         |                  |
+| Package                                              | Speech to text  |                            Agent (LLM)                             |  Text to speech   | Speech to speech |
+| ---------------------------------------------------- | :-------------: | :----------------------------------------------------------------: | :---------------: | :--------------: |
+| [`@micdrop/openai`](./packages/openai)               |       ✅        |                                 ✅                                 |        ✅         | ✅ Realtime API  |
+| [`@micdrop/gemini`](./packages/gemini)               |       ✅        |                                 ✅                                 |        ✅         |  ✅ Gemini Live  |
+| [`@micdrop/mistral`](./packages/mistral)             |   ✅ Voxtral    |                                 ✅                                 | ✅ Voxtral Speech |                  |
+| [`@micdrop/ai-sdk`](./packages/ai-sdk)               |                 |             ✅ any [AI SDK](https://ai-sdk.dev) model              |                   |                  |
+| [`@micdrop/mastra`](./packages/mastra)               |                 |              ✅ any [Mastra](https://mastra.ai) agent              |                   |                  |
+| [`@micdrop/openai-agents`](./packages/openai-agents) |                 | ✅ [OpenAI Agents SDK](https://openai.github.io/openai-agents-js/) |                   |                  |
+| [`@micdrop/gladia`](./packages/gladia)               |       ✅        |                                                                    |                   |                  |
+| [`@micdrop/gradium`](./packages/gradium)             |       ✅        |                                                                    |        ✅         |                  |
+| [`@micdrop/grok`](./packages/grok)                   |       ✅        |                                                                    |        ✅         |  ✅ Grok Voice   |
+| [`@micdrop/speechmatics`](./packages/speechmatics)   |       ✅        |                                                                    |                   |                  |
+| [`@micdrop/deepgram`](./packages/deepgram)           | ✅ Nova-3, Flux |                                                                    |     ✅ Aura-2     |                  |
+| [`@micdrop/assemblyai`](./packages/assemblyai)       |       ✅        |                                                                    |                   |                  |
+| [`@micdrop/elevenlabs`](./packages/elevenlabs)       |                 |                                                                    |        ✅         |                  |
+| [`@micdrop/cartesia`](./packages/cartesia)           |                 |                                                                    |        ✅         |                  |
+| [`@micdrop/inworld`](./packages/inworld)             |                 |                                                                    |        ✅         |                  |
 
 **Local models**, with no API key and no data leaving your machine:
 
@@ -207,12 +215,15 @@ Any other provider plugs into the same interfaces: write a [custom agent](https:
 - [Authentication and call parameters](https://micdrop.dev/docs/server/auth-and-parameters), [first message](https://micdrop.dev/docs/server/first-message), [automatic hang up](https://micdrop.dev/docs/server/auto-end-call)
 - [Audio recording](https://micdrop.dev/docs/server/recording-audio), [noise filtering](https://micdrop.dev/docs/server/noise-filtering), [resumed conversations](https://micdrop.dev/docs/server/resume-conversation)
 - [Dictation](https://micdrop.dev/docs/server/dictation) mode, with ears only
+- [Handoff](https://micdrop.dev/docs/agents/handoff) between agents, [tools from MCP servers](https://micdrop.dev/docs/agents/mcp), and tools that ask the user to confirm first
+- [Metrics](https://micdrop.dev/docs/server/metrics) of each turn, exported with [OpenTelemetry](https://micdrop.dev/docs/server/opentelemetry), and [timeouts and fallbacks](https://micdrop.dev/docs/server/reliability) when a provider fails
+- Runs on Node or on [Cloudflare Workers](https://micdrop.dev/docs/server/cloudflare-workers)
 - Works with plain `ws`, [Fastify](https://micdrop.dev/docs/server/with-fastify) or [NestJS](https://micdrop.dev/docs/server/with-nestjs)
 
 **Over any connection**
 
 - A WebSocket by default, or [WebRTC](https://micdrop.dev/docs/transports/webrtc) in the browser and on React Native, answered by the Node server itself
-- [Phone calls](https://micdrop.dev/docs/transports/telephony) through [Twilio](https://micdrop.dev/docs/transports/twilio), [Vonage](https://micdrop.dev/docs/transports/vonage), [Telnyx](https://micdrop.dev/docs/transports/telnyx) or [Plivo](https://micdrop.dev/docs/transports/plivo), with interruptions, key presses and hang up
+- [Phone calls](https://micdrop.dev/docs/transports/telephony) through [Twilio](https://micdrop.dev/docs/transports/twilio), [Vonage](https://micdrop.dev/docs/transports/vonage), [Telnyx](https://micdrop.dev/docs/transports/telnyx) or [Plivo](https://micdrop.dev/docs/transports/plivo), with [transfers](https://micdrop.dev/docs/transports/call-transfer), the [keypad](https://micdrop.dev/docs/transports/phone-keypad), [outbound calls and voicemail](https://micdrop.dev/docs/transports/outbound-calls), and signed webhooks
 - [Turn detection on the server](https://micdrop.dev/docs/server/vad), with Silero and Smart Turn, for calls that stream continuously
 - [Noise suppression on the server](https://micdrop.dev/docs/server/audio-filters) with RNNoise in WebAssembly, or any audio filter of your own
 - [Custom transports](https://micdrop.dev/docs/transports/custom) for any other way to carry the audio
@@ -232,6 +243,10 @@ Any other provider plugs into the same interfaces: write a [custom agent](https:
 | [`@micdrop/smart-turn`](./packages/smart-turn)     | Semantic end of turn detection, usable on its own in any voice app                    |
 | [`@micdrop/rnnoise`](./packages/rnnoise)           | Noise suppression with RNNoise in WebAssembly, for phone calls and any server audio   |
 | [`@micdrop/typesafe`](./packages/typesafe)         | Jev, TypeSafe's System One model, classifying each turn in a few hundred milliseconds |
+| [`@micdrop/mcp`](./packages/mcp)                   | The tools of any MCP server, as tools of the agent                                    |
+| [`@micdrop/otel`](./packages/otel)                 | The metrics of each turn as OpenTelemetry spans and metrics                           |
+| [`@micdrop/devtools`](./packages/devtools)         | A panel in your page with a live timeline of each turn                                |
+| [`create-micdrop`](./packages/create-micdrop)      | `npm create micdrop`: a working project in one command                                |
 
 ## 🧪 Examples
 
