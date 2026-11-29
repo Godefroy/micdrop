@@ -27,7 +27,7 @@ export class MicdropError extends Error {
  * @param error - What went wrong
  */
 export function handleError(
-  target: WebSocket | StandardWebSocket | MicdropTransport,
+  target: WebSocket | StandardWebSocket | MicdropTransport<any>,
   error: unknown
 ) {
   const isMicdropError = error instanceof MicdropError

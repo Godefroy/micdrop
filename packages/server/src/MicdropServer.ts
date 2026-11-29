@@ -61,8 +61,11 @@ export interface MicdropServerEvents {
 }
 
 export class MicdropServer extends EventEmitter<MicdropServerEvents> {
-  /** What carries the call, until it closes */
-  public transport: MicdropTransport | null = null
+  /**
+   * What carries the call, until it closes. Typed loosely, since a transport
+   * can announce events of its own.
+   */
+  public transport: MicdropTransport<any> | null = null
   /** The config of the call, until it closes */
   public config: MicdropConfig | null = null
   private _logger?: Logger
@@ -98,7 +101,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
    * @param config - What hears, answers and speaks
    */
   constructor(
-    transport: MicdropTransport | WebSocket | StandardWebSocket,
+    transport: MicdropTransport<any> | WebSocket | StandardWebSocket,
     config: MicdropConfig
   ) {
     super()

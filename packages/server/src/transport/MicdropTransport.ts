@@ -123,7 +123,9 @@ export abstract class MicdropTransport<
  * Whether a value is a transport, whichever copy of this package created it
  * @param value - A transport, or the socket of a call
  */
-export function isMicdropTransport(value: unknown): value is MicdropTransport {
+export function isMicdropTransport(
+  value: unknown
+): value is MicdropTransport<any> {
   return (
     typeof value === 'object' &&
     value !== null &&

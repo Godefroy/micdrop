@@ -21,7 +21,7 @@ const PARAMS_TIMEOUT = 3000 // ms
  * @throws A `MicdropError` with `BadRequest` when they are missing or invalid
  */
 export async function waitForParams<CallParams>(
-  source: WebSocket | StandardWebSocket | MicdropTransport,
+  source: WebSocket | StandardWebSocket | MicdropTransport<any>,
   validate: (params: any) => CallParams
 ): Promise<CallParams> {
   if (isMicdropTransport(source)) {
@@ -58,7 +58,7 @@ export async function waitForParams<CallParams>(
 }
 
 function waitForTransportParams<CallParams>(
-  transport: MicdropTransport,
+  transport: MicdropTransport<any>,
   validate: (params: any) => CallParams
 ): Promise<CallParams> {
   return new Promise<CallParams>((resolve, reject) => {
