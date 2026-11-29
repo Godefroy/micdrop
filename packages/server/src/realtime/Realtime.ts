@@ -9,7 +9,11 @@ import {
 
 export type RealtimeOptions = Pick<
   AgentOptions,
-  'systemPrompt' | 'autoEndCall' | 'autoSemanticTurn' | 'autoIgnoreUserNoise'
+  | 'systemPrompt'
+  | 'tools'
+  | 'autoEndCall'
+  | 'autoSemanticTurn'
+  | 'autoIgnoreUserNoise'
 >
 
 export interface RealtimeEvents extends AgentEvents {

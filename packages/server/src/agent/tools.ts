@@ -23,3 +23,46 @@ export const AUTO_SEMANTIC_TURN_PROMPT =
 export const AUTO_IGNORE_USER_NOISE_TOOL_NAME = 'ignore_user_noise'
 export const AUTO_IGNORE_USER_NOISE_PROMPT =
   'Call this tool only if last user message is just an interjection or a sound that expresses emotion, hesitation, or reaction (ex: "Uh", "Ahem", "Hmm", "Ah") but doesn\'t carry any clear meaning like agreeing, refusing, or commanding'
+
+export interface BuiltInToolOptions {
+  /**
+   * Tells the model when to call the tool, in place of the default wording.
+   * The wording is what decides how readily the model calls it.
+   */
+  description?: string
+}
+
+/** Lets the model hang up when the user wants to end the call */
+export function endCallTool(options: BuiltInToolOptions = {}): Tool {
+  return {
+    name: AUTO_END_CALL_TOOL_NAME,
+    description: options.description ?? AUTO_END_CALL_PROMPT,
+    execute: (_input, agent) => agent.endCall(),
+  }
+}
+
+/**
+ * Lets the model wait for the rest of a sentence it reads as unfinished,
+ * instead of answering it
+ */
+export function semanticTurnTool(options: BuiltInToolOptions = {}): Tool {
+  return {
+    name: AUTO_SEMANTIC_TURN_TOOL_NAME,
+    description: options.description ?? AUTO_SEMANTIC_TURN_PROMPT,
+    skipAnswer: true,
+    execute: (_input, agent) => agent.skipAnswer(),
+  }
+}
+
+/**
+ * Lets the model drop a user message that carries no meaning, an "Uh" or a
+ * "Hmm", and stay quiet
+ */
+export function ignoreNoiseTool(options: BuiltInToolOptions = {}): Tool {
+  return {
+    name: AUTO_IGNORE_USER_NOISE_TOOL_NAME,
+    description: options.description ?? AUTO_IGNORE_USER_NOISE_PROMPT,
+    skipAnswer: true,
+    execute: (_input, agent) => agent.cancelLastUserMessage(),
+  }
+}

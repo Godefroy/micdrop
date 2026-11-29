@@ -94,17 +94,19 @@ The OpenAI Realtime API has its own version, called semantic VAD. A turn detecti
 
 A language model reading the transcript catches the sentences that sound finished and are not. "There are two things I want to change." The voice drops at the end and the grammar is complete, yet the user is obviously about to list them.
 
-Micdrop's server can put that question to the agent. `autoSemanticTurn` gives the language model a tool it calls when the last message is an incomplete thought. The server then [holds the answer back and waits for the rest](/docs/server/semantic-turn-detection), which arrives as a second user message.
+Micdrop's server can put that question to the agent. The `semanticTurnTool()` tool lets the language model signal when the last message is an incomplete thought. The server then [holds the answer back and waits for the rest](/docs/server/semantic-turn-detection), which arrives as a second user message.
 
 ```typescript
+import { semanticTurnTool } from '@micdrop/server'
+
 const agent = new OpenaiAgent({
   apiKey: process.env.OPENAI_API_KEY || '',
   systemPrompt: 'You are a helpful assistant',
-  autoSemanticTurn: true,
+  tools: [semanticTurnTool()],
 })
 ```
 
-The option costs a full round trip to the model and its tokens on every pause. That cost matters little when the agent already takes time to think between turns, which makes those calls the right place for it. When Smart Turn runs in the browser, start without this option and add it once you meet sentences the audio model gets wrong.
+The tool costs a full round trip to the model and its tokens on every pause. That cost matters little when the agent already takes time to think between turns, which makes those calls the right place for it. When Smart Turn runs in the browser, start without this tool and add it once you meet sentences the audio model gets wrong.
 
 ## Running Smart Turn in the browser and in Node
 

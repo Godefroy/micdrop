@@ -6,7 +6,7 @@ order: 42
 
 # Semantic Turn Detection
 
-A voice agent has to tell four events apart: the user starts speaking, the user stops speaking, the user has finished the thought, and the user speaks over the assistant. In Micdrop, [voice activity detection in the client](/docs/client/vad), or [on the server](/docs/server/vad) for a phone call, detects the first two and closes the turn after a stretch of silence. Semantic turn detection tells whether the thought is finished, in the [browser](/docs/client/turn-detection) or on the server with `turnDetector` and `autoSemanticTurn`. The client and the server handle the interruption together.
+A voice agent has to tell four events apart: the user starts speaking, the user stops speaking, the user has finished the thought, and the user speaks over the assistant. In Micdrop, [voice activity detection in the client](/docs/client/vad), or [on the server](/docs/server/vad) for a phone call, detects the first two and closes the turn after a stretch of silence. Semantic turn detection tells whether the thought is finished, in the [browser](/docs/client/turn-detection) or on the server with `turnDetector` and `semanticTurnTool()`. The client and the server handle the interruption together.
 
 A user who pauses in the middle of a sentence has not finished speaking. Voice activity detection cannot tell the difference, so the server answers a half question. Semantic turn detection waits for the thought to land.
 
@@ -53,21 +53,29 @@ The delay it adds is the one that made the client the better place for it. By th
 
 ## Asking the agent
 
-`autoSemanticTurn` puts the question to the language model instead, as a tool it can call on the transcript.
+`semanticTurnTool()` puts the question to the language model instead, as a tool it can call on the transcript.
 
 ```typescript
+import { semanticTurnTool } from '@micdrop/server'
+
 const agent = new OpenaiAgent({
   apiKey: process.env.OPENAI_API_KEY || '',
   systemPrompt: 'You are a helpful assistant',
-  autoSemanticTurn: true,
-  // or provide your own wording:
-  // autoSemanticTurn: 'Last user message is an incomplete sentence',
+  tools: [
+    semanticTurnTool(),
+    // or provide your own wording:
+    // semanticTurnTool({ description: 'Last user message is an incomplete sentence' }),
+  ],
 })
 ```
 
-| Option             | Type                | Description                               |
-| ------------------ | ------------------- | ----------------------------------------- |
-| `autoSemanticTurn` | `boolean \| string` | Enable detection or provide custom prompt |
+`semanticTurnTool()` takes an optional object:
+
+| Option        | Type     | Description                                                            |
+| ------------- | -------- | ---------------------------------------------------------------------- |
+| `description` | `string` | Tells the model when to call the tool, in place of the default wording |
+
+The tool is named `semantic_turn`. It is declared with `skipAnswer` and runs `agent.skipAnswer()`, so the assistant stays silent and waits for the rest of the sentence. The former `autoSemanticTurn` option is deprecated in favour of `semanticTurnTool()`.
 
 Reading the transcript catches what the sound alone cannot, a sentence that is grammatically complete yet obviously leads somewhere. It costs a full round trip to the language model and its tokens on every pause, so it sits well in a call where the agent is already thinking between turns, and poorly in one tuned for latency.
 

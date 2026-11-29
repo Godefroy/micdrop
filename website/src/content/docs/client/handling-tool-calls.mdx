@@ -28,7 +28,7 @@ A `tool_call` waiting for its `tool_result` means the tool is still running, so 
 | Available             | In `Micdrop.conversation` until the next `Micdrop.start()`       | To the listeners subscribed when it fires            |
 | Read with             | `Micdrop.conversation`, the `Message` event, `useMicdropState()` | `Micdrop.on('ToolCall')`, `useMicdropToolCall()`     |
 
-The built-in tools appear in the conversation too, under the names `end_call`, `semantic_turn` and `ignore_user_noise` when you turn on `autoEndCall`, `autoSemanticTurn` or `autoIgnoreUserNoise`. Filter them out before you [display the conversation](./display-conversation-messages).
+The built-in tools appear in the conversation too, under the names `end_call`, `semantic_turn` and `ignore_user_noise` when you give the agent `endCallTool()`, `semanticTurnTool()` or `ignoreNoiseTool()`. Filter them out before you [display the conversation](./display-conversation-messages).
 
 The same flow holds with a speech to speech model such as the OpenAI Realtime API or Gemini Live, because a [realtime model](../realtime) runs its tools through the same agent code.
 

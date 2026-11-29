@@ -1,6 +1,7 @@
 import { GladiaSTT } from '@micdrop/gladia'
 import { GradiumTTS } from '@micdrop/gradium'
 import { OpenaiAgent } from '@micdrop/openai'
+import { endCallTool, ignoreNoiseTool } from '@micdrop/server'
 import { Lang, Localized } from '../shared/lang'
 import { FIRST_LINE } from '../shared/script'
 import { systemPrompt } from './prompt'
@@ -24,8 +25,7 @@ export function createAgent(lang: Lang, onBeforeAnswer: () => void) {
     // Talking over her is a move here, and the gesture is called off from the
     // raw audio rather than from a transcript, so a "non attends !" filtered
     // out as noise still stops her.
-    autoIgnoreUserNoise: true,
-    autoEndCall: true,
+    tools: [ignoreNoiseTool(), endCallTool()],
     onBeforeAnswer,
   })
 }

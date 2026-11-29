@@ -48,7 +48,7 @@ Each one can be combined with the providers of other packages.
 
 ```typescript
 import { GeminiLive } from '@micdrop/gemini'
-import { MicdropServer } from '@micdrop/server'
+import { endCallTool, MicdropServer } from '@micdrop/server'
 
 const realtime = new GeminiLive({
   apiKey: process.env.GEMINI_API_KEY || '',
@@ -56,8 +56,8 @@ const realtime = new GeminiLive({
   systemPrompt: 'You are a helpful assistant',
   voice: 'Kore', // Optional, a prebuilt voice
 
-  // Advanced features (optional)
-  autoEndCall: true, // Automatically end call when user requests
+  // Built-in tools (optional)
+  tools: [endCallTool()], // Ends the call when the user asks for it
 })
 
 new MicdropServer(socket, {

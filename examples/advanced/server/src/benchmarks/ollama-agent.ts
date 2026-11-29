@@ -16,15 +16,15 @@ const LANG = process.env.OLLAMA_LANG || 'fr-FR'
 const TURNS_BY_LANG: Record<string, string[]> = {
   'fr-FR': [
     'Bonjour, comment ça va ?',
-    'Quelle heure est-il', // Unfinished sentence: autoSemanticTurn should wait
-    'euh', // Meaningless: autoIgnoreUserNoise should skip
-    'Merci, au revoir !', // autoEndCall should fire
+    'Quelle heure est-il', // Unfinished sentence: semanticTurnTool should wait
+    'euh', // Meaningless: ignoreNoiseTool should skip
+    'Merci, au revoir !', // endCallTool should fire
   ],
   'en-US': [
     'Hello, how are you?',
-    'What time is it', // Unfinished sentence: autoSemanticTurn should wait
-    'uh', // Meaningless: autoIgnoreUserNoise should skip
-    'Thanks, goodbye!', // autoEndCall should fire
+    'What time is it', // Unfinished sentence: semanticTurnTool should wait
+    'uh', // Meaningless: ignoreNoiseTool should skip
+    'Thanks, goodbye!', // endCallTool should fire
   ],
 }
 

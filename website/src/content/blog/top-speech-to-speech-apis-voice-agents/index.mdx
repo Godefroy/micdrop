@@ -217,7 +217,7 @@ Keep the provider swappable. Grok Voice, Higgs Realtime and Inworld accept OpenA
 ```typescript
 import { GeminiLive } from '@micdrop/gemini'
 import { OpenaiRealtime } from '@micdrop/openai'
-import { MicdropServer } from '@micdrop/server'
+import { endCallTool, MicdropServer } from '@micdrop/server'
 
 const systemPrompt = 'You book appointments. Answer in short spoken sentences.'
 
@@ -227,13 +227,13 @@ const realtime =
         apiKey: process.env.GEMINI_API_KEY || '',
         model: 'gemini-3.8-live',
         systemPrompt,
-        autoEndCall: true,
+        tools: [endCallTool()],
       })
     : new OpenaiRealtime({
         apiKey: process.env.OPENAI_API_KEY || '',
         model: 'gpt-realtime-2.1',
         systemPrompt,
-        autoEndCall: true,
+        tools: [endCallTool()],
       })
 
 new MicdropServer(socket, { realtime, generateFirstMessage: true })

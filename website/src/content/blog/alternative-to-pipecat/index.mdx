@@ -135,11 +135,11 @@ Most voice AI systems use silence duration to detect when a user has finished sp
 
 Pipecat bundles Smart Turn, an 8 MB ONNX classifier that reads intonation in the waveform, shipped inside the package under the same BSD-2-Clause licence as the framework and wired in as the default turn-stop strategy. It runs on CPU in a few milliseconds across 23 languages. Micdrop now runs the same Smart Turn model in TypeScript, in the browser and in Node, and [the ways a voice agent decides the turn is over](/blog/end-of-turn-detection-voice-agents) can be layered.
 
-The `@micdrop/smart-turn` package plugs into the Micdrop client as a [turn detector](/docs/client/turn-detection), so the browser holds the turn open without a round trip to the server. The `autoSemanticTurn` option adds a second check on the server: it asks the LLM already in the pipeline whether the transcript is a complete thought. That judgement follows your system prompt and the conversation so far, works in any language the LLM speaks, and costs one small model call per turn.
+The `@micdrop/smart-turn` package plugs into the Micdrop client as a [turn detector](/docs/client/turn-detection), so the browser holds the turn open without a round trip to the server. The `semanticTurnTool()` tool adds a second check on the server: it asks the LLM already in the pipeline whether the transcript is a complete thought. That judgement follows your system prompt and the conversation so far, works in any language the LLM speaks, and costs one small model call per turn.
 
 ### Noise filtering
 
-The `autoIgnoreUserNoise` option filters filler sounds like "uh", "hmm", and throat clearing once they reach the transcript. These sounds would otherwise trigger unnecessary LLM calls and degrade conversation quality.
+The `ignoreNoiseTool()` tool filters filler sounds like "uh", "hmm", and throat clearing once they reach the transcript. These sounds would otherwise trigger unnecessary LLM calls and degrade conversation quality.
 
 Pipecat attacks the same problem from the audio side, with filters for RNNoise, Krisp VIVA, Picovoice Koala and ai-coustics, plus a Krisp strategy that tells a real interruption from a backchannel like "uh-huh". RNNoise is the only one of those that runs on open-source code alone. The other three need a vendor key and a second contract, and the pure-Python `NoisereduceFilter` was removed along the way.
 

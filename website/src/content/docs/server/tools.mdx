@@ -11,7 +11,7 @@ A Micdrop voice agent calls the functions of your app through tools. You add eac
 
 ## How a tool call runs during a live call
 
-1. You add the tool with `addTool()`. The agent sends the tool's name, description and schema, converted to JSON Schema, to the model along with the conversation.
+1. You pass the tool in the `tools` option of the agent, or add it later with `addTool()`. The agent sends the tool's name, description and schema, converted to JSON Schema, to the model along with the conversation.
 2. The user speaks. The model receives the transcribed turn and answers with a tool call and its arguments.
 3. The agent runs `execute` on your server with the parsed arguments. It adds the call and its result to the conversation. The client receives them as `tool_call` and `tool_result` items.
 4. The agent sends the result back to the model. The text to speech then reads the model's answer to the user.
@@ -47,7 +47,50 @@ Micdrop.on('ToolCall', (toolCall) => {
 })
 ```
 
-The same tools work when the conversation runs on a speech to speech model such as the OpenAI Realtime API or the Gemini Live API. When you call `addTool()` on the [realtime model](../realtime), the tool still runs on your server and the model speaks about the result in its own voice.
+The same tools work when the conversation runs on a speech to speech model such as the OpenAI Realtime API or the Gemini Live API. When you give the tool to the [realtime model](../realtime), in its `tools` option or with `addTool()`, the tool still runs on your server and the model speaks about the result in its own voice.
+
+## Passing tools to the agent
+
+Every agent, and every realtime model (`OpenaiRealtime`, `GeminiLive`), takes a `tools` option. It holds any tool with the shape described in [Tool Options](#tool-options), yours and the built-in ones alike:
+
+```typescript
+import { z } from 'zod'
+import { OpenaiAgent } from '@micdrop/openai'
+import {
+  endCallTool,
+  ignoreNoiseTool,
+  semanticTurnTool,
+} from '@micdrop/server'
+
+const agent = new OpenaiAgent({
+  apiKey: process.env.OPENAI_API_KEY || '',
+  systemPrompt: 'You are a helpful assistant',
+  tools: [
+    endCallTool(),
+    semanticTurnTool(),
+    ignoreNoiseTool({
+      description: 'Last user message is just an interjection',
+    }),
+    {
+      name: 'get_time',
+      description: 'Get the current time',
+      execute: () => new Date().toLocaleTimeString(),
+    },
+  ],
+})
+```
+
+### Built-in tools
+
+Micdrop exports three factories for the tools most voice agents need:
+
+| Factory              | Tool name           | What it does                                                                       |
+| -------------------- | ------------------- | ---------------------------------------------------------------------------------- |
+| `endCallTool()`      | `end_call`          | [Ends the call](./auto-end-call) when the user wants to hang up                    |
+| `semanticTurnTool()` | `semantic_turn`     | [Waits for the rest](./semantic-turn-detection) of a sentence the user left unfinished |
+| `ignoreNoiseTool()`  | `ignore_user_noise` | [Drops a turn](./noise-filtering) that carries no meaning, such as "hmm"           |
+
+Each factory takes an optional `{ description }` that tells the model when to call the tool in place of the default wording. The wording decides how readily the model calls it.
 
 ## Adding Tools
 
@@ -155,7 +198,32 @@ agent.addTool({
 })
 ```
 
-The first `input` argument is always present. The `agent` argument is optional, so simple tools can keep ignoring it. The built-in `autoEndCall`, `autoSemanticTurn` and [`autoIgnoreUserNoise`](./noise-filtering) tools use this same mechanism internally.
+The first `input` argument is always present. The `agent` argument is optional, so simple tools can keep ignoring it.
+
+## Controlling the call from a tool
+
+Three public methods of the agent act on the call:
+
+| Method                    | Effect                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------- |
+| `endCall()`               | Emits `EndCall`, so the call ends once the goodbye has been played                 |
+| `skipAnswer()`            | Hands the turn back to the user without answering                                  |
+| `cancelLastUserMessage()` | Removes the last user message from the conversation, on the server and the client |
+
+A custom tool calls them through its `agent` argument. This one transfers the call to a human, then hangs up:
+
+```typescript
+agent.addTool({
+  name: 'transfer_to_human',
+  description: 'Transfer the call when the user asks to talk to a person',
+  execute: async (_input, agent) => {
+    await transferCall()
+    agent.endCall()
+  },
+})
+```
+
+The [built-in tools](#built-in-tools) are written the same way. `endCallTool()` calls `agent.endCall()`. `semanticTurnTool()` is declared with `skipAnswer` and calls `agent.skipAnswer()`. `ignoreNoiseTool()` is declared with `skipAnswer` and calls `agent.cancelLastUserMessage()`. Your application can call these methods outside any tool too, for instance `agent.endCall()` when a timer runs out.
 
 ## Removing Tools
 

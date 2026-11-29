@@ -105,7 +105,7 @@ Speak the first sentence as soon as it exists rather than the whole answer once 
 
 Turn the reasoning of the model down. A model that reasons thinks before its first word, and the default level of most recent models costs one to several seconds per answer. Micdrop leaves the level to the model, so set the lowest one it accepts: `settings.reasoning` for [OpenAI](/docs/agents/openai#reasoning), `thinkingLevel` for [Gemini](/docs/agents/gemini#reasoning), `settings.reasoningEffort` for [Mistral](/docs/agents/mistral#reasoning), `providerOptions` for the [AI SDK](/docs/agents/ai-sdk#reasoning), `reasoningEffort` for [OpenAI Realtime](/docs/realtime/openai-realtime#reasoning).
 
-Count the automatic tools. Each of `autoEndCall`, `autoSemanticTurn` and [`autoIgnoreUserNoise`](../server/noise-filtering) can cost the agent a tool call. When that call sends the model through a second pass, the second pass costs more than the transcription and the voice put together. `autoSemanticTurn` in particular has no reason to be on when turn detection runs in the browser.
+Count the automatic tools. Each of [`endCallTool()`](../server/auto-end-call), [`semanticTurnTool()`](../server/semantic-turn-detection) and [`ignoreNoiseTool()`](../server/noise-filtering) can cost the agent a tool call. When that call sends the model through a second pass, the second pass costs more than the transcription and the voice put together. `semanticTurnTool()` in particular has no reason to be on when turn detection runs in the browser.
 
 ## What is not worth your time
 

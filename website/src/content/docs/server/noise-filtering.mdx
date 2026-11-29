@@ -7,42 +7,47 @@ order: 43
 
 # Ignore Filler Sounds in a Voice Agent
 
-A voice agent answers every turn it receives, so a lone "hmm" or a cough that the speech to text writes down as "Ahem" gets a reply such as "Sorry, could you repeat that?". Set `autoIgnoreUserNoise` on the agent and Micdrop gives the language model a tool to drop such a turn. The model calls it instead of answering, the server removes the message from the conversation on both ends, and the assistant stays silent until the user says a real sentence.
+A voice agent answers every turn it receives, so a lone "hmm" or a cough that the speech to text writes down as "Ahem" gets a reply such as "Sorry, could you repeat that?". Add `ignoreNoiseTool()` to the agent and Micdrop gives the language model a tool to drop such a turn. The model calls it instead of answering, the server removes the message from the conversation on both ends, and the assistant stays silent until the user says a real sentence.
 
 ## Turn it on
 
-`autoIgnoreUserNoise` is an option of every agent Micdrop ships: `OpenaiAgent`, `MistralAgent`, `GeminiAgent` and the [Vercel AI SDK agent](../agents/ai-sdk). A [custom agent](../agents/custom) gets it too, provided its `answer()` sends `this.tools` to the model and runs the calls through `executeTool()`.
+`ignoreNoiseTool()` goes in the `tools` option of every agent Micdrop ships: `OpenaiAgent`, `MistralAgent`, `GeminiAgent` and the [Vercel AI SDK agent](../agents/ai-sdk). A [custom agent](../agents/custom) gets it too, provided its `answer()` sends `this.tools` to the model and runs the calls through `executeTool()`.
 
 ```typescript
 import { OpenaiAgent } from '@micdrop/openai'
+import { ignoreNoiseTool } from '@micdrop/server'
 
 const agent = new OpenaiAgent({
   apiKey: process.env.OPENAI_API_KEY || '',
   systemPrompt: 'You are a helpful assistant',
-  autoIgnoreUserNoise: true,
-  // or describe what counts as noise in your own words:
-  // autoIgnoreUserNoise: 'Last user message is just an interjection',
+  tools: [
+    ignoreNoiseTool(),
+    // or describe what counts as noise in your own words:
+    // ignoreNoiseTool({ description: 'Last user message is just an interjection' }),
+  ],
 })
 ```
 
-The [realtime models](../realtime), OpenAI Realtime and Gemini Live, accept the same option, so noise filtering works in a speech to speech call too.
+The [realtime models](../realtime), OpenAI Realtime and Gemini Live, accept the same `tools` option, so noise filtering works in a speech to speech call too. The former `autoIgnoreUserNoise` option is deprecated in favour of `ignoreNoiseTool()`.
 
-| Option                | Type                | Default | Description                                                     |
-| --------------------- | ------------------- | ------- | --------------------------------------------------------------- |
-| `autoIgnoreUserNoise` | `boolean \| string` | `false` | `true` adds the tool with its default description, a string replaces that description |
+`ignoreNoiseTool()` takes an optional object:
+
+| Option        | Type     | Default             | Description                                                     |
+| ------------- | -------- | ------------------- | --------------------------------------------------------------- |
+| `description` | `string` | The wording below   | Tells the model what counts as noise, in place of the default wording |
 
 ## What the model reads
 
-The option adds a tool named `ignore_user_noise` to every request. With `true`, its description reads:
+The factory adds a tool named `ignore_user_noise` to every request. Without a `description`, it reads:
 
 > Call this tool only if last user message is just an interjection or a sound that expresses emotion, hesitation, or reaction (ex: "Uh", "Ahem", "Hmm", "Ah") but doesn't carry any clear meaning like agreeing, refusing, or commanding
 
-The model decides from the transcript alone. It drops "Uh", "Hmm", "Ah" or "Ahem" but keeps "Yes", "No", "Stop" or "Okay", since each of those answers something. To adapt the rule to your call, pass your own description as a string. For a survey bot that asks for a rating from one to five, for instance, write a description that counts a lone number as an answer.
+The model decides from the transcript alone. It drops "Uh", "Hmm", "Ah" or "Ahem" but keeps "Yes", "No", "Stop" or "Okay", since each of those answers something. To adapt the rule to your call, pass your own `description`. For a survey bot that asks for a rating from one to five, for instance, write a description that counts a lone number as an answer.
 
 ## What happens when a turn is dropped
 
 1. The model calls `ignore_user_noise` in place of an answer.
-2. The agent adds the `tool_call` item to the conversation, removes the last user message, and emits `CancelLastUserMessage`.
+2. The agent adds the `tool_call` item to the conversation. The tool runs `agent.cancelLastUserMessage()`, which removes the last user message and emits `CancelLastUserMessage`.
 3. The server forwards `CancelLastUserMessage` to the client, which removes the last user message from `Micdrop.conversation` and clears `isProcessing`.
 4. The agent records the `tool_result` item. Since the tool is declared with `skipAnswer`, the agent generates no answer and the server sends `SkipAnswer` to the client without calling the text to speech.
 
@@ -66,8 +71,8 @@ Tune the voice activity detection before you rely on noise filtering. A breath o
 
 The tool description adds under a hundred tokens to every request. A dropped turn costs one request to the model, as an answer would, and no text to speech, since the agent stops after the tool call. A normal answer takes no extra round trip, because the model calls no tool when the user says something meaningful.
 
-The real risk is a dropped turn that meant something. When the user says "Mm" to mean yes and the model reads it as noise, the user waits in silence for an answer. Keep the default description, or a stricter one, when your agent asks yes or no questions. Each of `autoEndCall`, `autoSemanticTurn` and `autoIgnoreUserNoise` adds one more tool for the model to weigh on every turn, so [turn on only the automatic tools your call needs](../client/latency).
+The real risk is a dropped turn that meant something. When the user says "Mm" to mean yes and the model reads it as noise, the user waits in silence for an answer. Keep the default description, or a stricter one, when your agent asks yes or no questions. Each of `endCallTool()`, `semanticTurnTool()` and `ignoreNoiseTool()` adds one more tool for the model to weigh on every turn, so [turn on only the automatic tools your call needs](../client/latency).
 
 ## With the other automatic tools
 
-You can turn on `autoIgnoreUserNoise` together with [`autoSemanticTurn`](./semantic-turn-detection), which waits when the user stops mid sentence, and [`autoEndCall`](./auto-end-call), which hangs up when the user asks to. All three are built-in [tools](./tools) of the agent, so the model picks the one that fits each turn. A "hmm" is dropped, an "I want to..." is held until the rest arrives, and a "bye, thanks" ends the call.
+You can add `ignoreNoiseTool()` together with [`semanticTurnTool()`](./semantic-turn-detection), which waits when the user stops mid sentence, and [`endCallTool()`](./auto-end-call), which hangs up when the user asks to. All three are built-in [tools](./tools) of the agent, so the model picks the one that fits each turn. A "hmm" is dropped, an "I want to..." is held until the rest arrives, and a "bye, thanks" ends the call.

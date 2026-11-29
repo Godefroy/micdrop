@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import { PassThrough } from 'node:stream'
 import { describe, it } from 'node:test'
-import { Agent, AgentOptions, MicdropConversationMessage } from '../src/index'
+import {
+  Agent,
+  AgentOptions,
+  endCallTool,
+  ignoreNoiseTool,
+  MicdropConversationMessage,
+  semanticTurnTool,
+} from '../src/index'
 
 /** Writes a word, then waits for the test to let it finish */
 class SlowAgent extends Agent {
@@ -133,5 +140,57 @@ describe('Agent extract', () => {
     )
     assert.equal(spoken, 'Use {braces} freely')
     assert.equal(last.content, 'Use {braces} freely')
+  })
+})
+
+/** Answers nothing, for the tests that only look at its tools */
+class IdleAgent extends Agent {
+  protected async generateAnswer() {}
+}
+
+describe('Agent tools', () => {
+  it('takes its tools, built-in ones included, from its options', () => {
+    const agent = new IdleAgent({
+      systemPrompt: '',
+      tools: [
+        endCallTool(),
+        semanticTurnTool({ description: 'Wait for the end' }),
+        ignoreNoiseTool(),
+      ],
+    })
+    assert.deepEqual(
+      agent.tools.map((tool) => tool.name),
+      ['end_call', 'semantic_turn', 'ignore_user_noise']
+    )
+    assert.equal(
+      agent.getTool('semantic_turn')?.description,
+      'Wait for the end'
+    )
+  })
+
+  it('still reads the deprecated auto options', () => {
+    const agent = new IdleAgent({
+      systemPrompt: '',
+      autoEndCall: 'Hang up on goodbye',
+      autoIgnoreUserNoise: true,
+    })
+    assert.deepEqual(
+      agent.tools.map((tool) => tool.name),
+      ['end_call', 'ignore_user_noise']
+    )
+    assert.equal(agent.getTool('end_call')?.description, 'Hang up on goodbye')
+  })
+
+  it('lets a tool of the application end the call', async () => {
+    const agent = new IdleAgent({ systemPrompt: '' })
+    let ended = false
+    agent.on('EndCall', () => (ended = true))
+    agent.addTool({
+      name: 'transfer',
+      description: 'Transfer the call',
+      execute: (_input, agent) => agent.endCall(),
+    })
+    await agent.getTool('transfer')?.execute?.({}, agent)
+    assert.equal(ended, true)
   })
 })

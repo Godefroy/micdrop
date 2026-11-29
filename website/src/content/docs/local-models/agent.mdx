@@ -79,7 +79,12 @@ npm install @micdrop/ai-sdk @ai-sdk/openai
 ```typescript
 import { createOpenAI } from '@ai-sdk/openai'
 import { AiSdkAgent } from '@micdrop/ai-sdk'
-import { MicdropServer } from '@micdrop/server'
+import {
+  endCallTool,
+  ignoreNoiseTool,
+  MicdropServer,
+  semanticTurnTool,
+} from '@micdrop/server'
 
 // Ollama serves the OpenAI protocol on /v1
 const ollama = createOpenAI({
@@ -97,9 +102,7 @@ const agent = new AiSdkAgent({
   providerOptions: { openai: { reasoningEffort: 'none' } },
 
   // Each one costs the model a tool call on every turn, see Tool calls
-  autoEndCall: true,
-  autoSemanticTurn: true,
-  autoIgnoreUserNoise: true,
+  tools: [endCallTool(), semanticTurnTool(), ignoreNoiseTool()],
 })
 
 new MicdropServer(socket, {
@@ -222,11 +225,11 @@ prompts Micdrop builds.
 
 ### Choosing the automatic prompts
 
-| Option                | What to expect with a local model                                           |
-| --------------------- | --------------------------------------------------------------------------- |
-| `autoEndCall`         | No measured model triggers it, so add a goodbye button or a silence timeout |
-| `autoSemanticTurn`    | A tool call on every turn, the first one to turn off on a slow machine      |
-| `autoIgnoreUserNoise` | Qwen3 4B filters noise 3 times out of 4, MiniCPM5-2B never does             |
+| Tool                 | What to expect with a local model                                           |
+| -------------------- | --------------------------------------------------------------------------- |
+| `endCallTool()`      | No measured model triggers it, so add a goodbye button or a silence timeout |
+| `semanticTurnTool()` | A tool call on every turn, the first one to turn off on a slow machine      |
+| `ignoreNoiseTool()`  | Qwen3 4B filters noise 3 times out of 4, MiniCPM5-2B never does             |
 
 When the assistant behaves badly, turn the automatic prompts off one at a time
 to find the one the model mishandles, then shorten or clarify that instruction

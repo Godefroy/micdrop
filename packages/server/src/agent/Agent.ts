@@ -11,29 +11,25 @@ import {
   MicdropConversationToolResult,
   MicdropToolCall,
 } from '../types'
-import {
-  AUTO_END_CALL_PROMPT,
-  AUTO_END_CALL_TOOL_NAME,
-  AUTO_IGNORE_USER_NOISE_PROMPT,
-  AUTO_IGNORE_USER_NOISE_TOOL_NAME,
-  AUTO_SEMANTIC_TURN_PROMPT,
-  AUTO_SEMANTIC_TURN_TOOL_NAME,
-  Tool,
-} from './tools'
+import { endCallTool, ignoreNoiseTool, semanticTurnTool, Tool } from './tools'
 
 export interface AgentOptions {
   systemPrompt: string
 
-  // Enable auto ending of the call when user asks to end the call
-  // You can provide a custom prompt to use instead of the default one by passing a string
+  /**
+   * Tools the model can call, the built-in ones included: `endCallTool()`,
+   * `semanticTurnTool()` and `ignoreNoiseTool()`. More can come later with
+   * `addTool()`.
+   */
+  tools?: Tool[]
+
+  /** @deprecated Add `endCallTool()` to `tools`, with a `description` to reword it */
   autoEndCall?: boolean | string
 
-  // Enable detection of an incomplete sentence, and skip the answer (assistant waits)
-  // You can provide a custom prompt to use instead of the default one by passing a string
+  /** @deprecated Add `semanticTurnTool()` to `tools`, with a `description` to reword it */
   autoSemanticTurn?: boolean | string
 
-  // Ignore of the last user message when it's meaningless
-  // You can provide a custom prompt to use instead of the default one by passing a string
+  /** @deprecated Add `ignoreNoiseTool()` to `tools`, with a `description` to reword it */
   autoIgnoreUserNoise?: boolean | string
 
   // Extract a JSON value from the answer
@@ -91,7 +87,7 @@ export abstract class Agent<
   constructor(protected options: Options) {
     super()
     this.conversation = [{ role: 'system', content: options.systemPrompt }]
-    this.tools = this.getDefaultTools()
+    this.tools = [...this.getDefaultTools(), ...(options.tools ?? [])]
   }
 
   /**
@@ -230,12 +226,20 @@ export abstract class Agent<
     this.emitAgentEvent('Message', message)
   }
 
-  protected endCall() {
+  /**
+   * Ends the call. A client hears of it and stops when it sees fit, a phone
+   * line hangs up once the goodbye has been played.
+   */
+  endCall() {
     this.log('Ending call')
     this.emitAgentEvent('EndCall')
   }
 
-  protected cancelLastUserMessage() {
+  /**
+   * Drops the last user message, from the conversation and from the client,
+   * when it carried nothing worth an answer
+   */
+  cancelLastUserMessage() {
     this.log('Cancelling last user message')
     const lastMessageIndex = this.conversation.findLastIndex(
       (message) => message.role === 'user'
@@ -246,44 +250,30 @@ export abstract class Agent<
     this.emitAgentEvent('CancelLastUserMessage')
   }
 
-  protected skipAnswer() {
+  /** Hands the turn back to the user without answering */
+  skipAnswer() {
     this.log('Skipping answer')
     this.emitAgentEvent('SkipAnswer')
   }
 
+  /** The tools of the deprecated `auto*` options */
   protected getDefaultTools() {
+    const { autoEndCall, autoSemanticTurn, autoIgnoreUserNoise } = this.options
+    const description = (option: boolean | string) =>
+      typeof option === 'string' ? option : undefined
     const tools: Tool[] = []
-    if (this.options.autoEndCall) {
-      tools.push({
-        name: AUTO_END_CALL_TOOL_NAME,
-        description:
-          typeof this.options.autoEndCall === 'string'
-            ? this.options.autoEndCall
-            : AUTO_END_CALL_PROMPT,
-        execute: (_input, agent) => agent.endCall(),
-      })
+    if (autoEndCall) {
+      tools.push(endCallTool({ description: description(autoEndCall) }))
     }
-    if (this.options.autoSemanticTurn) {
-      tools.push({
-        name: AUTO_SEMANTIC_TURN_TOOL_NAME,
-        description:
-          typeof this.options.autoSemanticTurn === 'string'
-            ? this.options.autoSemanticTurn
-            : AUTO_SEMANTIC_TURN_PROMPT,
-        skipAnswer: true,
-        execute: (_input, agent) => agent.skipAnswer(),
-      })
+    if (autoSemanticTurn) {
+      tools.push(
+        semanticTurnTool({ description: description(autoSemanticTurn) })
+      )
     }
-    if (this.options.autoIgnoreUserNoise) {
-      tools.push({
-        name: AUTO_IGNORE_USER_NOISE_TOOL_NAME,
-        description:
-          typeof this.options.autoIgnoreUserNoise === 'string'
-            ? this.options.autoIgnoreUserNoise
-            : AUTO_IGNORE_USER_NOISE_PROMPT,
-        skipAnswer: true,
-        execute: (_input, agent) => agent.cancelLastUserMessage(),
-      })
+    if (autoIgnoreUserNoise) {
+      tools.push(
+        ignoreNoiseTool({ description: description(autoIgnoreUserNoise) })
+      )
     }
     return tools
   }

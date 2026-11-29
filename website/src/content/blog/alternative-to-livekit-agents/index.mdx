@@ -93,7 +93,11 @@ await Micdrop.start({ url: 'wss://your-app.com/call' })
 The server side attaches to a socket you already have:
 
 ```typescript
-import { MicdropServer } from '@micdrop/server'
+import {
+  ignoreNoiseTool,
+  MicdropServer,
+  semanticTurnTool,
+} from '@micdrop/server'
 import { OpenaiAgent } from '@micdrop/openai'
 import { GladiaSTT } from '@micdrop/gladia'
 import { ElevenLabsTTS } from '@micdrop/elevenlabs'
@@ -107,8 +111,7 @@ wss.on('connection', (socket) => {
     agent: new OpenaiAgent({
       apiKey: process.env.OPENAI_API_KEY,
       systemPrompt: 'You are a helpful assistant',
-      autoSemanticTurn: true,
-      autoIgnoreUserNoise: true,
+      tools: [semanticTurnTool(), ignoreNoiseTool()],
     }),
     stt: new GladiaSTT({ apiKey: process.env.GLADIA_API_KEY }),
     tts: new ElevenLabsTTS({

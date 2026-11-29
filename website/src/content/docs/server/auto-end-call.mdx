@@ -11,24 +11,33 @@ When enabled, the agent automatically detects when the user wants to end the con
 
 ## Usage
 
+Add `endCallTool()` to the `tools` of the agent:
+
 ```typescript
+import { endCallTool } from '@micdrop/server'
+
 const agent = new OpenaiAgent({
   apiKey: process.env.OPENAI_API_KEY || '',
   systemPrompt: 'You are a helpful assistant',
-  autoEndCall: true, // Use default detection
-  // or provide custom prompt:
-  // autoEndCall: 'User is saying goodbye or wants to hang up',
+  tools: [
+    endCallTool(), // Use default detection
+    // or provide your own wording:
+    // endCallTool({ description: 'User is saying goodbye or wants to hang up' }),
+  ],
 })
 ```
 
+The former `autoEndCall` option is deprecated in favour of `endCallTool()`.
+
 ## Configuration Options
 
-| Option        | Type                | Description                                    |
-| ------------- | ------------------- | ---------------------------------------------- |
-| `autoEndCall` | `boolean \| string` | Enable auto-detection or provide custom prompt |
+`endCallTool()` takes an optional object:
 
-- **`true`**: Uses the default detection logic
-- **`string`**: Provides a custom prompt for the AI to use when determining if the user wants to end the call
+| Option        | Type     | Description                                                     |
+| ------------- | -------- | --------------------------------------------------------------- |
+| `description` | `string` | Tells the model when to call the tool, in place of the default wording |
+
+The tool is named `end_call`. When it is called, it runs `agent.endCall()`, a public method your application or a [custom tool](./tools#controlling-the-call-from-a-tool) can call as well.
 
 ## How it Works
 

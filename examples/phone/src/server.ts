@@ -6,7 +6,7 @@
 
 import { createServer, IncomingMessage, ServerResponse } from 'node:http'
 import { OpenaiAgent, OpenaiSTT, OpenaiTTS } from '@micdrop/openai'
-import { MicdropServer, waitForParams } from '@micdrop/server'
+import { endCallTool, MicdropServer, waitForParams } from '@micdrop/server'
 import {
   PlivoTransport,
   plivoStreamXml,
@@ -41,7 +41,7 @@ async function runCall(transport: TelephonyTransport) {
       systemPrompt:
         'You answer the phone for a small company. Your answers are spoken on a phone line, so keep them short and conversational.',
       // Lets the agent hang up once the caller says goodbye
-      autoEndCall: true,
+      tools: [endCallTool()],
     }),
     stt: new OpenaiSTT({ apiKey, language: 'en' }),
     tts: new OpenaiTTS({ apiKey, voice: 'alloy' }),

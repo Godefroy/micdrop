@@ -178,7 +178,7 @@ With Ollama, Whisper and Piper, [a voice agent can run entirely on your own mach
 
 Start with reasoning. Set reasoning to off, `none` or `minimal` on every request, then measure. On aiewf-eval, Kimi K2.6 went from 475 ms to 1,560 ms with thinking on. Some models do need a little reasoning, though. GPT-5.6 Terra passed 97.8% of turns at medium reasoning against 91.3% with reasoning off.
 
-Then test tool calls on your own script. A voice agent that books, transfers or hangs up does it through tools. In Micdrop, [tools are declared once on the agent](/docs/server/tools), the hang-up tool `autoEndCall` included. Check that your model calls it when the user says goodbye, since Kimi K2.6 with thinking off and [small local models](/blog/local-voice-agent-ollama-whisper-piper) often keep the line open.
+Then test tool calls on your own script. A voice agent that books, transfers or hangs up does it through tools. In Micdrop, [tools are declared once on the agent](/docs/server/tools), the hang-up tool `endCallTool()` included. Check that your model calls it when the user says goodbye, since Kimi K2.6 with thinking off and [small local models](/blog/local-voice-agent-ollama-whisper-piper) often keep the line open.
 
 Watch the 95th percentile as closely as the median. Gemini 3.6 Flash starts later than Claude Haiku 4.5 at the median, but 95% of its answers start within one second, while Haiku's 95th percentile is 1.6 seconds.
 
@@ -189,7 +189,7 @@ Price matters less than delay and tool calls for most agents. Every turn resends
 Plan for outages. A voice agent stops talking when its model provider goes down. Raconte runs OpenAI GPT-5.4 first, with Mistral Large as its fallback, and Mistral Large alone for organisations that keep their data in Europe. GPT-5.4 passed 97.0% of aiewf-eval turns at low reasoning, with a median of 782 ms. In Micdrop, [`FallbackAgent`](/docs/agents/fallback) moves to the next model when one fails, with the same conversation history. This configuration uses two integrations that need no adapter, Gemini 3.6 Flash first and Mistral Small from another provider as the fallback:
 
 ```typescript
-import { FallbackAgent } from '@micdrop/server'
+import { endCallTool, FallbackAgent } from '@micdrop/server'
 import { GeminiAgent } from '@micdrop/gemini'
 import { MistralAgent } from '@micdrop/mistral'
 
@@ -204,14 +204,14 @@ const agent = new FallbackAgent({
         model: 'gemini-3.6-flash',
         thinkingLevel: 'minimal',
         systemPrompt,
-        autoEndCall: true,
+        tools: [endCallTool()],
       }),
     () =>
       new MistralAgent({
         apiKey: process.env.MISTRAL_API_KEY || '',
         model: 'mistral-small-latest',
         systemPrompt,
-        autoEndCall: true,
+        tools: [endCallTool()],
       }),
   ],
 })

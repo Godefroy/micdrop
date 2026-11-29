@@ -26,7 +26,7 @@ The same package also provides [an agent](../agents/gemini), [a speech to text](
 
 ```typescript
 import { GeminiLive } from '@micdrop/gemini'
-import { MicdropServer } from '@micdrop/server'
+import { endCallTool, MicdropServer } from '@micdrop/server'
 
 const realtime = new GeminiLive({
   apiKey: process.env.GEMINI_API_KEY || '',
@@ -35,7 +35,7 @@ const realtime = new GeminiLive({
   voice: 'Kore', // Optional, a prebuilt voice
 
   // Advanced features (optional)
-  autoEndCall: true, // Automatically end call when user requests
+  tools: [endCallTool()], // Automatically end call when user requests
 })
 
 new MicdropServer(socket, {
@@ -50,7 +50,7 @@ and an `activityEnd`, and the model answers once the turn ends.
 
 ## Tools
 
-Tools are added as with any agent, and run on your server:
+Tools are given as with any agent, in the `tools` option or with `addTool()`, and run on your server:
 
 ```typescript
 import { z } from 'zod'
@@ -100,9 +100,7 @@ the model, before the connection is established.
 | `model`               | `string`            | `'gemini-3.8-live'` | Live model to use                                                        |
 | `voice`               | `string`            | `undefined`         | Name of a prebuilt voice, such as `Kore` or `Puck`                       |
 | `thinkingLevel`       | `string`            | `undefined`         | Reasoning level, required by `gemini-3.8-live-extended-thinking`         |
-| `autoEndCall`         | `boolean \| string` | `false`             | Ends the call when the user asks for it                                  |
-| `autoSemanticTurn`    | `boolean \| string` | `false`             | Lets the model wait silently when the user did not finish their sentence |
-| [`autoIgnoreUserNoise`](../server/noise-filtering) | `boolean \| string` | `false`             | Drops the turn when it carries no meaning                                |
+| `tools`               | `Tool[]`            | `[]`                | [Tools](../server/tools) the model can call, such as the built-in [`endCallTool()`](../server/auto-end-call), [`semanticTurnTool()`](../server/semantic-turn-detection) and [`ignoreNoiseTool()`](../server/noise-filtering) |
 | `connectionTimeout`   | `number`            | `5000`              | Time to open the connection, in milliseconds                             |
 | `retryDelay`          | `number`            | `1000`              | Delay before reconnecting, in milliseconds                               |
 | `maxRetry`            | `number`            | `3`                 | Reconnection attempts before giving up                                   |

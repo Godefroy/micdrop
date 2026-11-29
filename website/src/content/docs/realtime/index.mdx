@@ -23,14 +23,14 @@ Pass the model to the server as `realtime`:
 
 ```typescript
 import { GeminiLive } from '@micdrop/gemini'
-import { MicdropServer } from '@micdrop/server'
+import { endCallTool, MicdropServer } from '@micdrop/server'
 
 new MicdropServer(socket, {
   generateFirstMessage: true,
   realtime: new GeminiLive({
     apiKey: process.env.GEMINI_API_KEY || '',
     systemPrompt: 'You are a helpful assistant',
-    autoEndCall: true,
+    tools: [endCallTool()],
   }),
 })
 ```
@@ -61,9 +61,7 @@ Every realtime model accepts these options, next to the ones of its provider
 | Option                                     | Type                | Default  | Description                                                      |
 | ------------------------------------------ | ------------------- | -------- | ---------------------------------------------------------------- |
 | `systemPrompt`                             | `string`            | Required | Instructions of the model                                        |
-| [`autoEndCall`](../server/auto-end-call)           | `boolean \| string` | `false`  | Ends the call when the user asks for it                          |
-| `autoSemanticTurn`                         | `boolean \| string` | `false`  | Lets the model wait silently for the end of a sentence           |
-| [`autoIgnoreUserNoise`](../server/noise-filtering) | `boolean \| string` | `false`  | Drops a turn that carries no meaning, such as a cough or a "hmm" |
+| `tools`                                    | `Tool[]`            | `[]`     | [Tools](../server/tools) the model can call, such as the built-in [`endCallTool()`](../server/auto-end-call), [`semanticTurnTool()`](../server/semantic-turn-detection) and [`ignoreNoiseTool()`](../server/noise-filtering) |
 
 ## How a turn runs
 

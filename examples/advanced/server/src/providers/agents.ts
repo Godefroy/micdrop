@@ -14,6 +14,7 @@ import {
   MockAgent,
 } from '@micdrop/server'
 import { listedModels } from './models'
+import { autoTools } from './tools'
 import { ModelOption, ProviderRegistry } from './types'
 
 /**
@@ -201,7 +202,7 @@ const agents: ProviderRegistry<Agent> = {
           ? { reasoning: { effort: openaiReasoningEffort(model) } }
           : undefined,
         systemPrompt: getSystemPrompt(lang, prompt),
-        ...auto,
+        tools: autoTools(auto),
       }),
   },
 
@@ -216,7 +217,7 @@ const agents: ProviderRegistry<Agent> = {
         model,
         settings: { reasoningEffort: mistralReasoningEffort(model) },
         systemPrompt: getSystemPrompt(lang, prompt),
-        ...auto,
+        tools: autoTools(auto),
       }),
   },
 
@@ -232,7 +233,7 @@ const agents: ProviderRegistry<Agent> = {
         model,
         thinkingLevel: geminiThinkingLevel(model),
         systemPrompt: getSystemPrompt(lang, prompt),
-        ...auto,
+        tools: autoTools(auto),
       }),
   },
 
@@ -251,7 +252,7 @@ const agents: ProviderRegistry<Agent> = {
           openai: { reasoningEffort: openaiReasoningEffort(model) },
         },
         systemPrompt: getSystemPrompt(lang, prompt),
-        ...auto,
+        tools: autoTools(auto),
       }),
   },
 
@@ -271,7 +272,7 @@ const agents: ProviderRegistry<Agent> = {
           openrouter: { reasoning: { effort: 'none', exclude: true } },
         },
         systemPrompt: getSystemPrompt(lang, prompt),
-        ...auto,
+        tools: autoTools(auto),
       }),
   },
 
@@ -289,7 +290,7 @@ const agents: ProviderRegistry<Agent> = {
           mistral: { reasoningEffort: mistralReasoningEffort(model) },
         },
         systemPrompt: getSystemPrompt(lang, prompt),
-        ...auto,
+        tools: autoTools(auto),
       }),
   },
 
@@ -310,7 +311,7 @@ const agents: ProviderRegistry<Agent> = {
           },
         },
         systemPrompt: getSystemPrompt(lang, prompt),
-        ...auto,
+        tools: autoTools(auto),
       }),
   },
 
@@ -338,7 +339,7 @@ const agents: ProviderRegistry<Agent> = {
         // A small model answers these less reliably than a large one, and they
         // run on every turn. Turning them off from the client is the quickest
         // way to tell which one a model mishandles.
-        ...auto,
+        tools: autoTools(auto),
       }),
   },
 

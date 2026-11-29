@@ -23,7 +23,7 @@ The same package also provides [an agent](../agents/openai), [a speech to text](
 
 ```typescript
 import { OpenaiRealtime } from '@micdrop/openai'
-import { MicdropServer } from '@micdrop/server'
+import { endCallTool, MicdropServer } from '@micdrop/server'
 
 const realtime = new OpenaiRealtime({
   apiKey: process.env.OPENAI_API_KEY || '',
@@ -34,7 +34,7 @@ const realtime = new OpenaiRealtime({
   reasoningEffort: 'minimal', // Optional, the lowest answers soonest
 
   // Advanced features (optional)
-  autoEndCall: true, // Automatically end call when user requests
+  tools: [endCallTool()], // Automatically end call when user requests
 })
 
 new MicdropServer(socket, {
@@ -43,7 +43,7 @@ new MicdropServer(socket, {
 })
 ```
 
-The Micdrop client detects when the user speaks, so the turn detection of the Realtime API is turned off. The audio of each turn is committed when the client closes it, and the answer is asked for right after. Tools are added with `addTool()`, as with `OpenaiAgent`.
+The Micdrop client detects when the user speaks, so the turn detection of the Realtime API is turned off. The audio of each turn is committed when the client closes it, and the answer is asked for right after. Tools go in the `tools` option or are added with `addTool()`, as with `OpenaiAgent`.
 
 When the user interrupts, the answer is cancelled and the conversation of the model is cut where the user most likely stopped hearing it.
 
@@ -73,9 +73,7 @@ When the user interrupts, the answer is cancelled and the conversation of the mo
 | `language`            | `string`            | `undefined`           | Language of the user, as an ISO 639-1 code, for the transcription                                                                       |
 | `transcriptionModel`  | `string`            | `'gpt-4o-transcribe'` | Model transcribing the user: `gpt-live-transcribe` or `gpt-transcribe` recommended, `gpt-4o-transcribe` shuts down on February 26, 2027 |
 | `reasoningEffort`     | `string`            | `undefined`           | How long a model that reasons thinks before speaking, `minimal` for the soonest answer |
-| `autoEndCall`         | `boolean \| string` | `false`               | Ends the call when the user asks for it                                                                                                 |
-| `autoSemanticTurn`    | `boolean \| string` | `false`               | Lets the model wait silently when the user did not finish their sentence                                                                |
-| [`autoIgnoreUserNoise`](../server/noise-filtering) | `boolean \| string` | `false`               | Drops the turn when it carries no meaning                                                                                               |
+| `tools`               | `Tool[]`            | `[]`                  | [Tools](../server/tools) the model can call, such as the built-in [`endCallTool()`](../server/auto-end-call), [`semanticTurnTool()`](../server/semantic-turn-detection) and [`ignoreNoiseTool()`](../server/noise-filtering) |
 | `connectionTimeout`   | `number`            | `5000`                | Time to open the connection, in milliseconds                                                                                            |
 | `retryDelay`          | `number`            | `1000`                | Delay before reconnecting, in milliseconds                                                                                              |
 | `maxRetry`            | `number`            | `3`                   | Reconnection attempts before giving up                                                                                                  |

@@ -22,7 +22,12 @@ The same package also provides [a speech to text](../speech-to-text/gemini), [a 
 
 ```typescript
 import { GeminiAgent } from '@micdrop/gemini'
-import { MicdropServer } from '@micdrop/server'
+import {
+  endCallTool,
+  ignoreNoiseTool,
+  MicdropServer,
+  semanticTurnTool,
+} from '@micdrop/server'
 
 const agent = new GeminiAgent({
   apiKey: process.env.GEMINI_API_KEY || '',
@@ -31,9 +36,11 @@ const agent = new GeminiAgent({
   systemPrompt: 'You are a helpful assistant',
 
   // Advanced features (optional)
-  autoEndCall: true, // Automatically end call when user requests
-  autoSemanticTurn: true, // Handle incomplete sentences
-  autoIgnoreUserNoise: true, // Filter out meaningless sounds
+  tools: [
+    endCallTool(), // Automatically end call when user requests
+    semanticTurnTool(), // Handle incomplete sentences
+    ignoreNoiseTool(), // Filter out meaningless sounds
+  ],
 })
 
 new MicdropServer(socket, {

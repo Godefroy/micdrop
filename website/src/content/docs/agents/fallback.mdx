@@ -62,7 +62,7 @@ const server = new MicdropServer(socket, {
 
 ## Configuration
 
-Unlike a regular agent, `FallbackAgent` does not take a `systemPrompt` or tool options directly. Each child agent is fully configured inside its own factory function. This lets you tailor options (system prompt, tools, `autoEndCall`, `extract`, `onBeforeAnswer`, etc.) per provider.
+Unlike a regular agent, `FallbackAgent` does not take a `systemPrompt` or tool options directly. Each child agent is fully configured inside its own factory function. This lets you tailor options (system prompt, `tools`, `extract`, `onBeforeAnswer`, etc.) per provider.
 
 To make providers behave consistently, give them the same `systemPrompt` and tools. You can also use slightly different prompts per provider if a given model needs specific instructions.
 

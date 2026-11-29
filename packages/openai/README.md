@@ -16,17 +16,24 @@ npm install @micdrop/openai
 
 ```typescript
 import { OpenaiAgent } from '@micdrop/openai'
-import { MicdropServer } from '@micdrop/server'
+import {
+  endCallTool,
+  ignoreNoiseTool,
+  MicdropServer,
+  semanticTurnTool,
+} from '@micdrop/server'
 
 const agent = new OpenaiAgent({
   apiKey: process.env.OPENAI_API_KEY || '',
   model: 'gpt-4o', // Default model
   systemPrompt: 'You are a helpful assistant',
 
-  // Advanced features (optional)
-  autoEndCall: true, // Automatically end call when user requests
-  autoSemanticTurn: true, // Handle incomplete sentences
-  autoIgnoreUserNoise: true, // Filter out meaningless sounds
+  // Built-in tools (optional)
+  tools: [
+    endCallTool(), // Ends the call when the user asks for it
+    semanticTurnTool(), // Waits for the end of an unfinished sentence
+    ignoreNoiseTool(), // Drops meaningless sounds
+  ],
 
   // Custom OpenAI settings (optional)
   settings: {

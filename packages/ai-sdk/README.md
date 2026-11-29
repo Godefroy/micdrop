@@ -26,17 +26,24 @@ This package relies on AI SDK 7, which needs Node.js 22 or later and providers f
 
 ```typescript
 import { AiSdkAgent } from '@micdrop/ai-sdk'
-import { MicdropServer } from '@micdrop/server'
+import {
+  endCallTool,
+  ignoreNoiseTool,
+  MicdropServer,
+  semanticTurnTool,
+} from '@micdrop/server'
 import { openai } from '@ai-sdk/openai' // or any other provider
 
 const agent = new AiSdkAgent({
   model: openai('gpt-4o'), // Use any AI SDK compatible model
   systemPrompt: 'You are a helpful assistant',
 
-  // Advanced features (optional)
-  autoEndCall: true, // Automatically end call when user requests
-  autoSemanticTurn: true, // Handle incomplete sentences
-  autoIgnoreUserNoise: true, // Filter out meaningless sounds
+  // Built-in tools (optional)
+  tools: [
+    endCallTool(), // Ends the call when the user asks for it
+    semanticTurnTool(), // Waits for the end of an unfinished sentence
+    ignoreNoiseTool(), // Drops meaningless sounds
+  ],
 
   // Custom AI SDK settings (optional)
   settings: {

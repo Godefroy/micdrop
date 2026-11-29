@@ -3,6 +3,7 @@ import { OpenaiRealtime } from '@micdrop/openai'
 import { Realtime } from '@micdrop/server'
 import { getSystemPrompt } from './agents'
 import { listedModels } from './models'
+import { autoTools } from './tools'
 import { ProviderRegistry } from './types'
 
 /**
@@ -34,7 +35,7 @@ const realtime: ProviderRegistry<Realtime> = {
           ? 'minimal'
           : undefined,
         systemPrompt: getSystemPrompt(lang, prompt),
-        ...auto,
+        tools: autoTools(auto),
       }),
   },
 
@@ -54,7 +55,7 @@ const realtime: ProviderRegistry<Realtime> = {
         // a level, the other one refuses any
         thinkingLevel: model?.includes('extended-thinking') ? 'low' : undefined,
         systemPrompt: getSystemPrompt(lang, prompt),
-        ...auto,
+        tools: autoTools(auto),
       }),
   },
 }

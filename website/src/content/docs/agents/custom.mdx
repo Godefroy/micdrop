@@ -59,17 +59,10 @@ export abstract class Agent<
 export interface AgentOptions {
   systemPrompt: string
 
-  // Enable auto ending of the call when user asks to end the call
-  // You can provide a custom prompt to use instead of the default one by passing a string
-  autoEndCall?: boolean | string
-
-  // Enable detection of an incomplete sentence, and skip the answer (assistant waits)
-  // You can provide a custom prompt to use instead of the default one by passing a string
-  autoSemanticTurn?: boolean | string
-
-  // Ignore of the last user message when it's meaningless
-  // You can provide a custom prompt to use instead of the default one by passing a string
-  autoIgnoreUserNoise?: boolean | string
+  // Tools the model can call, the built-in ones included:
+  // endCallTool(), semanticTurnTool() and ignoreNoiseTool()
+  // More can come later with addTool()
+  tools?: Tool[]
 
   // Extract a JSON value from the answer
   // The value must be at the end of the answer, from its first `{`
@@ -297,6 +290,20 @@ const result = agent.extract('The answer is 42. {"score":42}')
 
 It is called automatically when the `extract` option is provided. It is public so that you can use it to extract data from the answer before adding it to the conversation, if you really need to.
 
+### `endCall()`
+
+Emits the `EndCall` event to signal that the conversation should end.
+
+### `cancelLastUserMessage()`
+
+Removes the last user message from the conversation history (if it exists) and emits the `CancelLastUserMessage` event.
+
+### `skipAnswer()`
+
+Emits the `SkipAnswer` event to indicate the agent is skipping the current response.
+
+A [custom tool](../server/tools#controlling-the-call-from-a-tool) calls these three through the `agent` argument of its `execute`, and your application can call them directly.
+
 ### `destroy()`
 
 Cleans up the agent instance:
@@ -311,21 +318,9 @@ agent.destroy()
 
 ## Protected Methods
 
-### `endCall()`
-
-Emits the `EndCall` event to signal that the conversation should end.
-
-### `cancelLastUserMessage()`
-
-Removes the last user message from the conversation history (if it exists) and emits the `CancelLastUserMessage` event.
-
-### `skipAnswer()`
-
-Emits the `SkipAnswer` event to indicate the agent is skipping the current response.
-
 ### `getDefaultTools(): Tool[]`
 
-Returns the default tools based on the agent's configuration options (`autoEndCall`, `autoSemanticTurn`, `autoIgnoreUserNoise`).
+Returns the tools of the deprecated `autoEndCall`, `autoSemanticTurn` and `autoIgnoreUserNoise` options. The tools of the `tools` option come after them in `this.tools`.
 
 ### `executeTool(toolCall: MicdropConversationToolCall): Promise<{ output: any; skipAnswer?: boolean }>`
 
