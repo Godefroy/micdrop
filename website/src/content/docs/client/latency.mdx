@@ -10,7 +10,7 @@ A voice agent feels quick or slow long before the language model is involved. Th
 
 ## Measure your own calls
 
-The server times every turn of every call. Before touching any setting, read where your own time goes: the [metrics](/docs/server/metrics) split the silence after each turn into transcription, agent and voice, and [OpenTelemetry tracing](/docs/server/opentelemetry) lays the turns of a call out on a timeline.
+The server times every turn of every call. Before touching any setting, read where your own time goes: the [metrics](/docs/server/metrics) split the silence after each turn into transcription, agent and voice, and [OpenTelemetry tracing](/docs/server/opentelemetry) lays the turns of a call out on a timeline. During development, the [devtools panel](/docs/client/devtools) shows the same split live, turn after turn.
 
 ```typescript
 server.on('End', ({ metrics }) => {

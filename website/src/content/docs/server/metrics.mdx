@@ -104,4 +104,4 @@ Micdrop.on('Metrics', (turn) => {
 })
 ```
 
-In React, [`useMicdropMetrics`](../client/react-hooks#usemicdropmetrics) subscribes to them. A client older than this event ignores the message, so forwarding is safe whatever version your users run. Keep it for your own dashboards and debugging pages: what a call consumes has no place in the client of a public app.
+In React, [`useMicdropMetrics`](../client/react-hooks#usemicdropmetrics) subscribes to them. The [devtools panel](../client/devtools) draws them as a timeline of the call, a waterfall per turn. A client older than this event ignores the message, so forwarding is safe whatever version your users run. Keep it for your own dashboards and debugging pages: what a call consumes has no place in the client of a public app.
