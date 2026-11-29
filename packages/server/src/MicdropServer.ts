@@ -3,6 +3,7 @@ import { EventEmitter } from 'eventemitter3'
 import { PassThrough, Readable } from 'stream'
 import type { WebSocket } from 'ws'
 import { MicdropConfig, ResolvedMicdropConfig, resolveConfig } from './config'
+import type { Agent } from './agent'
 import { float32ToPcm16, Pcm16Aligner, pcm16ToFloat32 } from './audio'
 import { Logger } from './Logger'
 import { CascadePipeline, Pipeline, RealtimePipeline } from './pipeline'
@@ -20,6 +21,8 @@ import {
   MicdropCallSummary,
   MicdropConversation,
   MicdropConversationItem,
+  MicdropLlmUsage,
+  MicdropToolCall,
   MicdropTurnMetrics,
 } from './types'
 
@@ -116,18 +119,12 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     this.pipeline.on('SkipAnswer', () => this.send({ type: 'SkipAnswer' }))
     this.pipeline.metrics.on('Turn', (metrics) => this.emit('Metrics', metrics))
 
-    // Setup agent, which a realtime model is too
-    const agent = this.pipeline.agent
-    agent.on('Message', this.sendMessage)
-    agent.on('CancelLastUserMessage', () =>
-      this.send({ type: 'CancelLastUserMessage' })
-    )
-    agent.on('SkipAnswer', () => this.send({ type: 'SkipAnswer' }))
-    agent.on('EndCall', this.onEndCall)
-    agent.on('ToolCall', (toolCall) =>
-      this.send({ type: 'ToolCall', toolCall })
-    )
-    agent.on('Usage', (usage) => this.pipeline.metrics.llmUsage(usage))
+    // Setup agent, which a realtime model is too, and the ones it hands over to
+    this.bindAgent(this.pipeline.agent)
+    this.pipeline.on('Handoff', (from, to) => {
+      this.unbindAgent(from)
+      this.bindAgent(to)
+    })
 
     // Setup classifier
     if (options.classifierOptions.sendToClient) {
@@ -201,6 +198,14 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
    */
   close(reason?: string) {
     this.transport?.close(1000, reason)
+  }
+
+  /**
+   * The agent answering the call, the one of the config until it hands the
+   * call over to another one
+   */
+  get agent(): Agent {
+    return this.pipeline.agent
   }
 
   /** Everything said so far, whether an agent or the server keeps it */
@@ -391,6 +396,40 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
       if (quietChecks >= 2) return
       await new Promise((resolve) => setTimeout(resolve, 100))
     }
+  }
+
+  private bindAgent(agent: Agent) {
+    agent.on('Message', this.sendMessage)
+    agent.on('CancelLastUserMessage', this.sendCancelLastUserMessage)
+    agent.on('SkipAnswer', this.sendSkipAnswer)
+    agent.on('EndCall', this.onEndCall)
+    agent.on('ToolCall', this.sendToolCall)
+    agent.on('Usage', this.onAgentUsage)
+  }
+
+  private unbindAgent(agent: Agent) {
+    agent.off('Message', this.sendMessage)
+    agent.off('CancelLastUserMessage', this.sendCancelLastUserMessage)
+    agent.off('SkipAnswer', this.sendSkipAnswer)
+    agent.off('EndCall', this.onEndCall)
+    agent.off('ToolCall', this.sendToolCall)
+    agent.off('Usage', this.onAgentUsage)
+  }
+
+  private onAgentUsage = (usage: MicdropLlmUsage) => {
+    this.pipeline.metrics.llmUsage(usage)
+  }
+
+  private sendCancelLastUserMessage = () => {
+    this.send({ type: 'CancelLastUserMessage' })
+  }
+
+  private sendSkipAnswer = () => {
+    this.send({ type: 'SkipAnswer' })
+  }
+
+  private sendToolCall = (toolCall: MicdropToolCall) => {
+    this.send({ type: 'ToolCall', toolCall })
   }
 
   private sendMessage = (message: MicdropConversationItem) => {

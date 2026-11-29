@@ -18,6 +18,8 @@ export interface PipelineEvents {
   Transcript: [string]
   /** Nothing will be said, so the client can stop waiting for an answer */
   SkipAnswer: []
+  /** Another agent took over the call, from the first one given */
+  Handoff: [Agent<any, any>, Agent<any, any>]
 }
 
 export interface PipelineOptions {

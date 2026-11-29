@@ -6,6 +6,7 @@ import {
   MicdropToolCall,
 } from '../types'
 import { Agent } from './Agent'
+import type { MicdropHandoff } from './handoff'
 
 export interface FallbackAgentOptions {
   factories: Array<() => Agent>
@@ -128,6 +129,7 @@ export class FallbackAgent extends Agent {
     agent.on('EndCall', this.onEndCall)
     agent.on('ToolCall', this.onToolCall)
     agent.on('Usage', this.onUsage)
+    agent.on('Handoff', this.onHandoff)
 
     // Destroy the previous agent (after moving the conversation over)
     previousAgent?.destroy()
@@ -162,5 +164,10 @@ export class FallbackAgent extends Agent {
 
   private onToolCall = (toolCall: MicdropToolCall) => {
     this.emit('ToolCall', toolCall)
+  }
+
+  // Once the answer of the fallback is over too
+  private onHandoff = ({ to, ...options }: MicdropHandoff) => {
+    this.handoff(to, options)
   }
 }

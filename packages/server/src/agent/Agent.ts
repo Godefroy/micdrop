@@ -12,6 +12,7 @@ import {
   MicdropLlmUsage,
   MicdropToolCall,
 } from '../types'
+import type { HandoffOptions, MicdropHandoff } from './handoff'
 import { endCallTool, ignoreNoiseTool, semanticTurnTool, Tool } from './tools'
 import { AnswerTransform, ExtractOptions, extractJson } from './transforms'
 
@@ -66,6 +67,11 @@ export interface AgentEvents {
   // Emitted when the agent gives up generating an answer (e.g. after exhausting
   // its retries). Used by FallbackAgent to switch to the next agent.
   Failed: []
+  /**
+   * The agent hands the call over to another one, once its answer is over.
+   * The pipeline moves the conversation to it.
+   */
+  Handoff: [MicdropHandoff]
 }
 
 export abstract class Agent<
@@ -80,6 +86,8 @@ export abstract class Agent<
 
   // Aborted when the answer is cancelled, or replaced by the next one
   private answerController?: AbortController
+  // Asked during an answer, applied once it is over
+  private pendingHandoff?: MicdropHandoff
 
   /**
    * @deprecated Read the signal given to `generateAnswer` instead. Still
@@ -167,6 +175,9 @@ export abstract class Agent<
       })
       // End stream
       .finally(() => {
+        // Handed over before the end of the stream, so the pipeline knows the
+        // empty answer is not a skipped one
+        this.emitPendingHandoff(signal)
         if (stream.writable) {
           stream.end()
         }
@@ -176,6 +187,29 @@ export abstract class Agent<
       })
 
     return stream
+  }
+
+  /**
+   * Hands the call over to another agent, which carries on with the
+   * conversation and answers right away.
+   *
+   * Asked during an answer, from a tool for instance, the handoff waits for
+   * the answer to be over, so everything this agent said and did goes along.
+   * A cancelled answer still hands over, but the next agent waits for the
+   * user to finish speaking.
+   */
+  handoff(to: Agent<any, any>, options: HandoffOptions = {}) {
+    if (to === this) {
+      throw new Error('An agent cannot hand the call over to itself')
+    }
+    const handoff: MicdropHandoff = { ...options, to }
+    if (this.isAnswering) {
+      this.log('Handoff after the answer')
+      this.pendingHandoff = handoff
+      return
+    }
+    this.log('Handoff')
+    this.emitAgentEvent('Handoff', handoff)
   }
 
   addUserMessage(text: string, metadata?: MicdropAnswerMetadata) {
@@ -378,6 +412,17 @@ export abstract class Agent<
       if (result.metadata) metadata = { ...metadata, ...result.metadata }
     }
     return { message, metadata }
+  }
+
+  private emitPendingHandoff(signal: AbortSignal) {
+    const handoff = this.pendingHandoff
+    if (!handoff) return
+    this.pendingHandoff = undefined
+    this.log('Handoff')
+    this.emitAgentEvent(
+      'Handoff',
+      signal.aborted ? { ...handoff, answer: false } : handoff
+    )
   }
 
   /**

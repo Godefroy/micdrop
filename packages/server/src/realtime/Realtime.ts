@@ -1,6 +1,12 @@
 import { PassThrough, Readable } from 'stream'
 import type { z } from 'zod'
-import { Agent, AgentEvents, AgentOptions, Tool } from '../agent'
+import {
+  Agent,
+  AgentEvents,
+  AgentOptions,
+  HandoffOptions,
+  Tool,
+} from '../agent'
 import {
   DEFAULT_SAMPLE_RATE,
   MicdropAnswerMetadata,
@@ -153,6 +159,15 @@ export abstract class Realtime<
   ) {
     super.addMessage(role, text, metadata)
     if (text.trim() !== '') this.injectMessage(role, text)
+  }
+
+  /**
+   * Not available yet: the model holds its own session, voice and audio, which
+   * a cascade agent cannot take over. Throws, so a handoff tool tells the
+   * model it failed.
+   */
+  handoff(_to: Agent<any, any>, _options?: HandoffOptions): never {
+    throw new Error('A realtime model cannot hand the call over yet')
   }
 
   addTool<Schema extends z.ZodObject>(tool: Tool<Schema>) {
