@@ -20,7 +20,9 @@ breaking change may appear, and each one gets a guide here.
 Every package moves on its own, so a major bump on one does not force the
 others. `@micdrop/server` stayed on 2.x through the v3 client release, and an
 app can upgrade its client without touching its server: the protocol between
-them has not changed.
+them has not changed. [Versioning and stability](./versioning) gives the
+rules each release follows, the supported runtimes and the packages still
+below 1.0.
 
 <Callout type="tip">
   Pin your packages to a minor range (`^3.1.0`) rather than to a major one when
