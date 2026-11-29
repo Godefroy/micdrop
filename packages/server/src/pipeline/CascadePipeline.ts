@@ -268,11 +268,12 @@ export class CascadePipeline extends Pipeline {
         if (this.lastMessageSpeeched === lastMessage) {
           this.lastMessageSpeeched = undefined
         }
-      } else {
+      } else if (handoffs === this.handoffs) {
         this.metrics.skip(turn)
-        // Unless the agent handed over, and the next one answers
-        if (handoffs === this.handoffs) this.emit('SkipAnswer')
+        this.emit('SkipAnswer')
       }
+      // Otherwise the agent handed over, and the answer of the next one
+      // carries on the same turn
     } catch (error) {
       this.metrics.skip(turn)
       this.emit('SkipAnswer')
