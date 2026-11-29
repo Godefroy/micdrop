@@ -19,6 +19,8 @@ class ScriptedRealtime extends Realtime {
   public cancels = 0
   /** Tool to call before the next answer */
   public toolNext?: string
+  /** Delay between two words, in ms */
+  public wordDelay = 10
   private turns = 0
   private answers = 0
   private timers = new Set<ReturnType<typeof setTimeout>>()
@@ -77,7 +79,7 @@ class ScriptedRealtime extends Realtime {
           this.addAnswerTranscript(word)
           if (index === words.length - 1) this.endAnswer()
         },
-        10 * (index + 1)
+        this.wordDelay * (index + 1)
       )
       this.timers.add(timer)
     })
@@ -117,6 +119,7 @@ describe('Scenario: a speech to speech model', () => {
 
   it('stops speaking when the user talks over it, and answers the new turn', async () => {
     const call = startCall()
+    call.realtime.wordDelay = 40
     call.say()
     await waitFor(() => call.audioBytes() > 0, 'the voice')
 
@@ -141,6 +144,7 @@ describe('Scenario: a speech to speech model', () => {
 
   it('stops speaking when the user mutes, and answers the next turn', async () => {
     const call = startCall()
+    call.realtime.wordDelay = 40
     call.say()
     await waitFor(() => call.audioBytes() > 0, 'the voice')
     call.transport.command('Mute')
