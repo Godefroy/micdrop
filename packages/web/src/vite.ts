@@ -101,8 +101,10 @@ export function micdrop(options: MicdropViteOptions = {}): Plugin {
 export interface MicdropViteOptions {
   /**
    * Keeps the build of the ONNX runtime that runs on the graphics card, twice
-   * the size of the WebAssembly one. Only Smart Turn uses it, so it defaults
-   * to whether `@micdrop/smart-turn` is installed.
+   * the size of the WebAssembly one (about 30 MB against 15 MB). Only Smart
+   * Turn uses it, so it defaults to whether the app can resolve
+   * `@micdrop/smart-turn`. `false` keeps the smaller build when Smart Turn is
+   * installed but unused.
    */
   webgpu?: boolean
 }
