@@ -9,7 +9,7 @@ import {
   voicesForLanguage,
 } from '@micdrop/server'
 import { Readable } from 'stream'
-import { RawData } from 'ws'
+import type { RawData } from 'ws'
 import {
   CartesiaCancelPayload,
   CartesiaGenerationConfig,

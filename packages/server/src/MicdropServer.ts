@@ -7,6 +7,7 @@ import type { Agent } from './agent'
 import { float32ToPcm16, Pcm16Aligner, pcm16ToFloat32 } from './audio'
 import { serverLimits } from './limits'
 import { Logger } from './Logger'
+import type { StandardWebSocket } from './socket/StandardWebSocket'
 import { CascadePipeline, Pipeline, RealtimePipeline } from './pipeline'
 import {
   isMicdropTransport,
@@ -15,6 +16,7 @@ import {
   MicdropTransport,
   WebSocketTransport,
 } from './transport'
+import { isStandardWebSocket } from './socket/StandardWebSocket'
 import { ClientTurns, ServerTurns, Turns } from './turns'
 import {
   DEFAULT_SAMPLE_RATE,
@@ -86,10 +88,14 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
 
   /**
    * @param transport - What carries the call, or the socket of a client that
-   *   speaks the Micdrop protocol over a WebSocket
+   *   speaks the Micdrop protocol over a WebSocket: a `ws` socket, or a
+   *   standard one such as the server half of a Cloudflare `WebSocketPair`
    * @param config - What hears, answers and speaks
    */
-  constructor(transport: MicdropTransport | WebSocket, config: MicdropConfig) {
+  constructor(
+    transport: MicdropTransport | WebSocket | StandardWebSocket,
+    config: MicdropConfig
+  ) {
     super()
     this.transport = isMicdropTransport(transport)
       ? transport
@@ -163,9 +169,9 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
    * @deprecated Use `transport`, which carries the call whatever it is
    */
   get socket(): WebSocket | null {
-    return this.transport instanceof WebSocketTransport
-      ? this.transport.socket
-      : null
+    if (!(this.transport instanceof WebSocketTransport)) return null
+    const { socket } = this.transport
+    return isStandardWebSocket(socket) ? null : (socket as WebSocket)
   }
 
   get logger(): Logger | undefined {

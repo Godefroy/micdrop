@@ -1,4 +1,8 @@
 import type { WebSocket } from 'ws'
+import {
+  isStandardWebSocket,
+  StandardWebSocket,
+} from './socket/StandardWebSocket'
 import { isMicdropTransport, MicdropTransport } from './transport'
 
 export enum MicdropErrorCode {
@@ -23,7 +27,7 @@ export class MicdropError extends Error {
  * @param error - What went wrong
  */
 export function handleError(
-  target: WebSocket | MicdropTransport,
+  target: WebSocket | StandardWebSocket | MicdropTransport,
   error: unknown
 ) {
   const isMicdropError = error instanceof MicdropError
@@ -31,10 +35,12 @@ export function handleError(
   const code = isMicdropError ? error.code : 1011
   const reason = isMicdropError ? error.message : undefined
 
-  if (isMicdropTransport(target)) {
+  if (isMicdropTransport(target) || isStandardWebSocket(target)) {
     target.close(code, reason)
     return
   }
-  target.close(code, reason)
-  target.terminate()
+  // A `ws` socket, which a standard one matches by its shape
+  const socket = target as WebSocket
+  socket.close(code, reason)
+  socket.terminate()
 }

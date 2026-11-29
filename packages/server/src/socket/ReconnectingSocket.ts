@@ -1,5 +1,6 @@
 import { EventEmitter } from 'eventemitter3'
 import WebSocket, { ClientOptions, RawData } from 'ws'
+import { FetchWebSocket, isCloudflareWorkers } from './FetchWebSocket'
 
 /**
  * Where a {@link ReconnectingSocket} stands.
@@ -21,7 +22,10 @@ export interface ReconnectingSocketOptions {
    */
   url: string | (() => string | Promise<string>)
 
-  /** Options of the `ws` client, headers included */
+  /**
+   * Options of the `ws` client, headers included. On Cloudflare Workers, where
+   * the socket opens with a fetch, only the headers apply.
+   */
   clientOptions?: ClientOptions
 
   /** How long an attempt may take, handshake included, 5000 ms by default */
@@ -51,6 +55,17 @@ export interface ReconnectingSocketOptions {
 }
 
 /**
+ * The socket of a connection, as a handshake sees it: a `ws` client in Node,
+ * a socket opened by a fetch on Cloudflare Workers
+ */
+export interface ReconnectingSocketClient {
+  /** 0 connecting, 1 open, 2 closing, 3 closed */
+  readonly readyState: number
+  send(data: string | Buffer): void
+  close(code?: number, reason?: string): void
+}
+
+/**
  * What a connection does between the socket opening and the session being
  * ready.
  *
@@ -59,7 +74,7 @@ export interface ReconnectingSocketOptions {
  */
 export interface ReconnectingSocketHandshake {
   /** Sends what opens the session, as soon as the socket opens */
-  start?(socket: WebSocket): void
+  start?(socket: ReconnectingSocketClient): void
   /**
    * Reads the messages that come before the session is ready, which are not
    * emitted as `Message`, and returns true on the one saying it is. Throwing
@@ -86,6 +101,9 @@ export interface ReconnectingSocketEvents {
   Failed: [Error]
 }
 
+const CONNECTING = 0
+const OPEN = 1
+
 const DEFAULT_CONNECTION_TIMEOUT = 5000
 const DEFAULT_RETRY_DELAY = 1000
 const DEFAULT_MAX_RETRY = 3
@@ -104,7 +122,7 @@ const DEFAULT_MAX_RETRY = 3
  */
 export class ReconnectingSocket extends EventEmitter<ReconnectingSocketEvents> {
   private _status: ReconnectingSocketStatus = 'idle'
-  private socket?: WebSocket
+  private socket?: WebSocket | FetchWebSocket
   private everOpened = false
   private retryCount = 0
   // Running from the open until the connection proves itself
@@ -202,7 +220,7 @@ export class ReconnectingSocket extends EventEmitter<ReconnectingSocketEvents> {
     }
     if (isOvertaken()) return
 
-    const socket = new WebSocket(url, this.options.clientOptions)
+    const socket = createClientSocket(url, this.options.clientOptions)
     this.socket = socket
     let settled = false
 
@@ -221,7 +239,7 @@ export class ReconnectingSocket extends EventEmitter<ReconnectingSocketEvents> {
       this.options.connectionTimeout ?? DEFAULT_CONNECTION_TIMEOUT
     )
 
-    socket.on('error', (error) => {
+    socket.on('error', (error: Error) => {
       this.log('WebSocket error:', error.message)
       fail(error)
     })
@@ -244,7 +262,7 @@ export class ReconnectingSocket extends EventEmitter<ReconnectingSocketEvents> {
       if (!handshake?.read) open()
     })
 
-    socket.on('message', (data, isBinary) => {
+    socket.on('message', (data: RawData, isBinary: boolean) => {
       if (this.socket !== socket) return
       if (this._status === 'open') {
         this.prove()
@@ -260,7 +278,7 @@ export class ReconnectingSocket extends EventEmitter<ReconnectingSocketEvents> {
       }
     })
 
-    socket.on('close', (code, reasonBuffer) => {
+    socket.on('close', (code: number, reasonBuffer: Buffer) => {
       const reason = reasonBuffer.toString()
       if (!settled) {
         fail(new Error(`Connection closed (${code}) ${reason}`))
@@ -351,10 +369,7 @@ export class ReconnectingSocket extends EventEmitter<ReconnectingSocketEvents> {
     // A socket closed while connecting reports an error, and an error nobody
     // listens to crashes the process
     socket.on('error', () => {})
-    if (
-      socket.readyState === WebSocket.OPEN ||
-      socket.readyState === WebSocket.CONNECTING
-    ) {
+    if (socket.readyState === OPEN || socket.readyState === CONNECTING) {
       socket.close(1000)
     }
   }
@@ -396,4 +411,33 @@ export class ReconnectingSocket extends EventEmitter<ReconnectingSocketEvents> {
   private log(...message: any[]) {
     this.options.log?.(...message)
   }
+}
+
+/**
+ * Opens the socket of an attempt. Cloudflare Workers sends no headers with
+ * `new WebSocket()`, so the socket opens there with a fetch, the way it takes
+ * them.
+ */
+function createClientSocket(
+  url: string,
+  clientOptions?: ClientOptions
+): WebSocket | FetchWebSocket {
+  if (isCloudflareWorkers()) {
+    return new FetchWebSocket(url, toHeaders(clientOptions?.headers))
+  }
+  return new WebSocket(url, clientOptions)
+}
+
+function toHeaders(
+  headers: ClientOptions['headers']
+): Record<string, string> | undefined {
+  if (!headers) return undefined
+  return Object.fromEntries(
+    Object.entries(headers)
+      .filter(([, value]) => value !== undefined)
+      .map(([name, value]) => [
+        name,
+        Array.isArray(value) ? value.join(', ') : String(value),
+      ])
+  )
 }

@@ -1,4 +1,8 @@
 import type { RawData, WebSocket } from 'ws'
+import {
+  isStandardWebSocket,
+  StandardWebSocket,
+} from '../socket/StandardWebSocket'
 import { DEFAULT_SAMPLE_RATE } from '../types'
 import { MicdropTransport } from './MicdropTransport'
 import {
@@ -19,21 +23,38 @@ const COMMAND_MAX_BYTES = 15
  * mono at 16 kHz from the client, at the rate announced by `SampleRate` from
  * the server. The client detects the turns of its user unless the server
  * announces `ServerTurns`.
+ *
+ * The socket is the one of a `ws` server in Node, or a standard WebSocket, the
+ * server half of a `WebSocketPair` on Cloudflare Workers for instance.
  */
-export class WebSocketTransport extends MicdropTransport {
+export class WebSocketTransport<
+  Socket extends WebSocket | StandardWebSocket = WebSocket,
+> extends MicdropTransport {
   readonly clientTurns = true
 
   // Rate the client plays the assistant voice at, which it takes as the
   // default until told otherwise
   private assistantSampleRate = DEFAULT_SAMPLE_RATE
 
+  // Messages of a standard socket that wait for a Blob to be read before them
+  private pendingMessages?: Promise<void>
+
   /**
-   * @param socket - The socket of the call, as the `ws` server hands it
+   * @param socket - The socket of the call, as the `ws` server hands it, or a
+   *   standard WebSocket, accepted already
    */
-  constructor(public readonly socket: WebSocket) {
+  constructor(public readonly socket: Socket) {
     super()
-    socket.on('message', this.onMessage)
-    socket.on('close', this.onClose)
+    if (isStandardWebSocket(socket)) {
+      // Read synchronously, unlike the Blob of the standard default
+      trySetBinaryType(socket)
+      socket.addEventListener('message', this.onStandardMessage)
+      socket.addEventListener('close', this.onStandardClose)
+      return
+    }
+    const nodeSocket = socket as WebSocket
+    nodeSocket.on('message', this.onMessage)
+    nodeSocket.on('close', this.onClose)
   }
 
   get isOpen(): boolean {
@@ -68,8 +89,7 @@ export class WebSocketTransport extends MicdropTransport {
 
     const isText =
       isBinary === undefined
-        ? buffer.byteLength < COMMAND_MAX_BYTES ||
-          buffer[0] === 0x7b /* { */
+        ? buffer.byteLength < COMMAND_MAX_BYTES || buffer[0] === 0x7b /* { */
         : !isBinary
     if (!isText) {
       this.emit('Audio', buffer)
@@ -96,15 +116,65 @@ export class WebSocketTransport extends MicdropTransport {
   }
 
   private onClose = (code?: number, reason?: Buffer | string) => {
-    this.socket.off('message', this.onMessage)
-    this.socket.off('close', this.onClose)
+    const nodeSocket = this.socket as WebSocket
+    nodeSocket.off('message', this.onMessage)
+    nodeSocket.off('close', this.onClose)
     this.emit('Close', code, reason?.toString() || undefined)
+  }
+
+  private onStandardMessage = (event: { data: unknown }) => {
+    const { data } = event
+    // A Blob only reads asynchronously, and the messages after it wait their
+    // turn, so a command never overtakes the audio sent before it
+    if (this.pendingMessages || isBlob(data)) {
+      const previous = this.pendingMessages ?? Promise.resolve()
+      const current = previous
+        .then(() => (isBlob(data) ? data.arrayBuffer() : data))
+        .then((read) => this.onStandardData(read))
+        .catch((error) => this.log('Unreadable message:', error))
+        .finally(() => {
+          if (this.pendingMessages === current) this.pendingMessages = undefined
+        })
+      this.pendingMessages = current
+      return
+    }
+    this.onStandardData(data)
+  }
+
+  private onStandardData(data: unknown) {
+    if (typeof data === 'string') {
+      this.onMessage(Buffer.from(data), false)
+    } else if (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) {
+      this.onMessage(toBuffer(data as ArrayBuffer), true)
+    }
+  }
+
+  private onStandardClose = (event: { code?: number; reason?: string }) => {
+    const socket = this.socket as StandardWebSocket
+    socket.removeEventListener('message', this.onStandardMessage)
+    socket.removeEventListener('close', this.onStandardClose)
+    this.emit('Close', event.code, event.reason || undefined)
   }
 }
 
-function toBuffer(data: RawData | string): Buffer {
+function trySetBinaryType(socket: StandardWebSocket) {
+  try {
+    socket.binaryType = 'arraybuffer'
+  } catch {
+    // A runtime that only gives ArrayBuffer may refuse the change
+  }
+}
+
+function isBlob(data: unknown): data is Blob {
+  return typeof Blob !== 'undefined' && data instanceof Blob
+}
+
+function toBuffer(data: RawData | ArrayBufferView | string): Buffer {
   if (Buffer.isBuffer(data)) return data
   if (typeof data === 'string') return Buffer.from(data)
   if (Array.isArray(data)) return Buffer.concat(data)
+  if (ArrayBuffer.isView(data)) {
+    return Buffer.from(data.buffer, data.byteOffset, data.byteLength)
+  }
   return Buffer.from(data)
 }
