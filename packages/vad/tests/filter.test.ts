@@ -46,7 +46,7 @@ describe('AudioFilterChain', () => {
     chain.push(new Float32Array([0.01]), 16000)
     chain.push(new Float32Array([0.02]), 16000)
     chain.push(new Float32Array([0.03]), 16000)
-    await tick(60)
+    for (let i = 0; i < 200 && out.length < 3; i++) await tick(5)
     assert.deepEqual(
       out.map((chunk) => Math.round(chunk[0] * 100) / 100),
       [0.2, 0.4, 0.6]
