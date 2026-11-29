@@ -155,7 +155,24 @@ export class GrokVoice extends OpenaiRealtime {
   }
 
   protected send(event: object): boolean {
-    const type = (event as { type?: string }).type
+    const { type, item } = event as {
+      type?: string
+      item?: {
+        type?: string
+        role?: string
+        content?: Array<{ text?: string }>
+      }
+    }
+    // A reconnection sends the whole conversation again, held messages
+    // included, so they are no longer held
+    if (
+      type === 'conversation.item.create' &&
+      item?.type === 'message' &&
+      item.role === 'assistant'
+    ) {
+      const held = this.heldMessages.indexOf(item.content?.[0]?.text ?? '')
+      if (held !== -1) this.heldMessages.splice(held, 1)
+    }
     // The model reads the conversation when it answers, so what was held goes
     // out before
     if (

@@ -268,6 +268,25 @@ describe('GrokVoice', () => {
     )
   })
 
+  it('sends a held message once when a reconnection replays the conversation', async () => {
+    const server = await startGrok()
+    const voice = createVoice(server)
+    const audio: Buffer[] = []
+    voice.on('Audio', (chunk) => audio.push(chunk))
+    await waitFor(() => server.connections[0]?.messages.length > 0)
+
+    voice.addAssistantMessage('Said before the drop.')
+    server.connections[0].socket.close(1011)
+    await waitFor(() => server.connections[1]?.messages.length >= 2)
+    voice.respond()
+    await waitFor(() => audio.length === 1)
+
+    const texts = sent(server.connections[1], 'conversation.item.create').map(
+      (m) => m.item.content[0].text
+    )
+    assert.deepEqual(texts, ['Said before the drop.'])
+  })
+
   it('runs a tool the model calls, then has it speak about the result', async () => {
     let calls = 0
     const server = await startGrok((connection, message) => {
