@@ -1,10 +1,9 @@
-import { Logger, MicdropRecorder, MicdropServer } from '@micdrop/server'
+import { MicdropRecorder, MicdropServer } from '@micdrop/server'
 import { writeFileSync } from 'fs'
 import { join } from 'path'
 
 export function record(server: MicdropServer) {
   const recorder = new MicdropRecorder(server)
-  // recorder.logger = new Logger('MicdropRecorder')
 
   // Save audio messages to a single JSON file served by the client
   const filePath = join(__dirname, '../../client/public/recording.json')

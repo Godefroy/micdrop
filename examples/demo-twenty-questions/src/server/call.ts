@@ -1,10 +1,5 @@
 import { OpenaiSTT } from '@micdrop/openai'
-import {
-  handleError,
-  Logger,
-  MicdropServer,
-  MicdropTurnInput,
-} from '@micdrop/server'
+import { handleError, MicdropServer, MicdropTurnInput } from '@micdrop/server'
 import { TypesafeClassifier } from '@micdrop/typesafe'
 import { FastifyInstance } from 'fastify'
 import { toMode } from '../shared/modes'
@@ -32,6 +27,8 @@ export default async (app: FastifyInstance) => {
       })
 
       const server = new MicdropServer(socket, {
+        // Each step of the call, with DEBUG=1 in .env
+        logger: process.env.DEBUG ? 'debug' : undefined,
         firstMessage: opening(mode),
         stt: new OpenaiSTT({ apiKey: process.env.OPENAI_API_KEY || '' }),
         classification: { classifier },
@@ -54,11 +51,6 @@ export default async (app: FastifyInstance) => {
         }
         game.play(jev).forEach(say)
       })
-
-      if (process.env.DEBUG) {
-        server.logger = new Logger('MicdropServer')
-        classifier.logger = new Logger('Jev')
-      }
     } catch (error) {
       handleError(socket, error)
     }

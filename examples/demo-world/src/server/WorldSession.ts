@@ -173,7 +173,7 @@ export class WorldSession {
   // ---------------------------------------------------------------- lifecycle
 
   private log(message: string) {
-    this.agent.logger?.log(message)
+    this.agent.logger.debug(message)
   }
 
   start() {
@@ -214,7 +214,9 @@ export class WorldSession {
     this.server.answer = () => {
       // The hook loses the stack in a promise chain, so this is the only place
       // whoever asked for a generation can be named.
-      if (this.agent.logger) this.log(`Answer requested by ${callSite()}`)
+      if (this.agent.logger.isEnabled('debug')) {
+        this.log(`Answer requested by ${callSite()}`)
+      }
       if (holdsTheFloor()) {
         this.log('Refusing a second answer, she is still being heard')
         this.server.send({ type: 'SkipAnswer' })

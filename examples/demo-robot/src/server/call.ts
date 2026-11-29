@@ -1,5 +1,5 @@
 import { OpenaiSTT } from '@micdrop/openai'
-import { handleError, Logger, MicdropServer } from '@micdrop/server'
+import { handleError, MicdropServer } from '@micdrop/server'
 import { FastifyInstance } from 'fastify'
 import { brainFor } from './brains'
 
@@ -13,14 +13,11 @@ export default async (app: FastifyInstance) => {
       const classifier = brainFor(request.query as Record<string, string>)
 
       const server = new MicdropServer(socket, {
+        // Each step of the call, with DEBUG=1 in .env
+        logger: process.env.DEBUG ? 'debug' : undefined,
         stt: new OpenaiSTT({ apiKey: process.env.OPENAI_API_KEY || '' }),
         classification: { classifier, sendToClient: true },
       })
-
-      if (process.env.DEBUG) {
-        server.logger = new Logger('MicdropServer')
-        classifier.logger = new Logger('Classifier')
-      }
     } catch (error) {
       handleError(socket, error)
     }
