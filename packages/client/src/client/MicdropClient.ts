@@ -69,7 +69,7 @@ export interface MicdropOptions {
   /** How long a turn may stay open after the detector asked to wait */
   turnMaxWait?: number
   /**
-   * Says the server finds the turns, given `vad` in its config. The
+   * Says the server finds the turns, given `turns.vad` in its config. The
    * microphone then streams from the start and no VAD runs in the client.
    * A server that does not announce `ServerTurns` gets the turns of the
    * client VAD all the same.

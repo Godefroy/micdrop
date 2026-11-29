@@ -91,7 +91,7 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
 
     if (!options.vad && !this.transport.clientTurns) {
       throw new Error(
-        `${this.transport.constructor.name} carries no turns: set \`vad\` in the config so the server detects them`
+        `${this.transport.constructor.name} carries no turns: set \`turns.vad\` in the config so the server detects them`
       )
     }
 

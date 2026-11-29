@@ -27,7 +27,7 @@ describe('MicdropServer detecting the turns', () => {
         new MicdropServer(new FakeTransport(false), {
           stt: new CountingSTT(),
         }),
-      /set `vad`/
+      /set `turns.vad`/
     )
   })
 

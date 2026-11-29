@@ -41,7 +41,7 @@ const FRAME_IDLE_FLUSH = 80 // ms
  * provider wants them, playback confirmed by marks, and a hang up once the
  * goodbye is played. Each provider writes and reads its own messages.
  *
- * A phone line has no client to find the turns: the server needs `vad`.
+ * A phone line has no client to find the turns: the server needs `turns.vad`.
  */
 export abstract class TelephonyTransport extends MicdropTransport {
   readonly clientTurns = false

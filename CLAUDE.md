@@ -68,7 +68,7 @@ they document.
 **MicdropServer** (`packages/server/src/MicdropServer.ts`):
 
 - Orchestrates STT, Agent, and TTS components
-- Talks to the far end through a `MicdropTransport`. The turns come from `src/turns/`: `ClientTurns` (commands of the client) or `ServerTurns` (its own `MicRecorder`, when given `vad`). Both hold a turn open in a single stream while the turn detector hears an unfinished sentence
+- Talks to the far end through a `MicdropTransport`. The turns come from `src/turns/`: `ClientTurns` (commands of the client) or `ServerTurns` (its own `MicRecorder`, when given `turns.vad`). Both hold a turn open in a single stream while the turn detector hears an unfinished sentence
 - Hands each turn to a `Pipeline` (`src/pipeline/`): `CascadePipeline` chains STT, agent and TTS, `RealtimePipeline` wraps a realtime model. The pipeline owns the answer queue, cancels and classification; a call without agent gets a `PassiveAgent` that only holds the conversation
 - Manages conversation flow and audio streaming
 - Supports interruption and cancellation

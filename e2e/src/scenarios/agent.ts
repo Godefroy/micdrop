@@ -55,7 +55,7 @@ export function describeAgent(name: string, options: AgentScenarioOptions) {
     })
 
     it('opens the call before anything was said', async () => {
-      // What generateFirstMessage asks for: the system prompt alone
+      // What firstMessage: { generate: true } asks for: the system prompt alone
       const agent = create({
         systemPrompt:
           'You are the voice assistant of a bakery. Greet the caller in one short sentence.',

@@ -14,7 +14,7 @@ export * from './protocol'
  *
  * The native Micdrop microphone hands no stream over, so the call opens its
  * own track. Without the samples, the client cannot find the turns from it:
- * the server detects them, with `vad` in its config. The voice of the
+ * the server detects them, with `turns.vad` in its config. The voice of the
  * assistant plays on its own, as every remote track does with
  * react-native-webrtc.
  */

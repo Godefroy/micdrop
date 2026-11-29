@@ -20,7 +20,7 @@ export interface TurnsEvents {
  *
  * Both sources close a turn the same way: when the turn detector hears an
  * unfinished sentence, the turn stays open until the speaker picks it back up
- * or `turnMaxWait` runs out, and its audio goes on in the same stream.
+ * or `turns.maxWait` runs out, and its audio goes on in the same stream.
  */
 export abstract class Turns extends EventEmitter<TurnsEvents> {
   public logger?: Logger
