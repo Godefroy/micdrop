@@ -146,27 +146,29 @@ You can also replace the three stages with a single speech to speech model, [Gem
 - **You pay providers directly.** Micdrop is free under the MIT license, with no per minute fee on top of your AI bills.
 - **It runs anywhere, even offline.** Keep the audio inside the EU with European providers, or run the whole call on your own machine with local models.
 
-|                     | Micdrop                                            | Hosted platforms<br /><sub>Vapi, Retell AI</sub> | Agent frameworks<br /><sub>Pipecat, LiveKit Agents</sub>           |
-| ------------------- | -------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------ |
-| Where the call runs | In your own Node server                            | On the vendor's servers                          | In an agent service next to your app, often behind a WebRTC server |
-| Languages           | TypeScript everywhere                              | Any, through a REST API and webhooks             | Python first, LiveKit Agents also has a Node SDK                   |
-| Cost                | Free, you pay each provider                        | A fee per minute on top of the providers         | Free, plus the servers that carry the audio                        |
-| Phone calls         | Through Twilio, Vonage, Telnyx or Plivo            | Included, with the number                        | Through SIP or Twilio                                              |
+|                     | Micdrop                                 | Hosted platforms<br /><sub>Vapi, Retell AI</sub> | Agent frameworks<br /><sub>Pipecat, LiveKit Agents</sub>           |
+| ------------------- | --------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------ |
+| Where the call runs | In your own Node server                 | On the vendor's servers                          | In an agent service next to your app, often behind a WebRTC server |
+| Languages           | TypeScript everywhere                   | Any, through a REST API and webhooks             | Python first, LiveKit Agents also has a Node SDK                   |
+| Cost                | Free, you pay each provider             | A fee per minute on top of the providers         | Free, plus the servers that carry the audio                        |
+| Phone calls         | Through Twilio, Vonage, Telnyx or Plivo | Included, with the number                        | Through SIP or Twilio                                              |
 
 Detailed comparisons with [Vapi](https://micdrop.dev/blog/alternative-to-vapi), [Retell AI](https://micdrop.dev/blog/alternative-to-retell-ai), [Pipecat](https://micdrop.dev/blog/alternative-to-pipecat) and [LiveKit Agents](https://micdrop.dev/blog/alternative-to-livekit-agents).
 
 ## 🔌 Providers
 
-| Package                                        | Speech to text |                Agent (LLM)                |  Text to speech   | Speech to speech |
-| ---------------------------------------------- | :------------: | :---------------------------------------: | :---------------: | :--------------: |
-| [`@micdrop/openai`](./packages/openai)         |       ✅       |                    ✅                     |        ✅         | ✅ Realtime API  |
-| [`@micdrop/gemini`](./packages/gemini)         |       ✅       |                    ✅                     |        ✅         |  ✅ Gemini Live  |
-| [`@micdrop/mistral`](./packages/mistral)       |   ✅ Voxtral   |                    ✅                     | ✅ Voxtral Speech |                  |
-| [`@micdrop/ai-sdk`](./packages/ai-sdk)         |                | ✅ any [AI SDK](https://ai-sdk.dev) model |                   |                  |
-| [`@micdrop/gladia`](./packages/gladia)         |       ✅       |                                           |                   |                  |
-| [`@micdrop/gradium`](./packages/gradium)       |       ✅       |                                           |        ✅         |                  |
-| [`@micdrop/elevenlabs`](./packages/elevenlabs) |                |                                           |        ✅         |                  |
-| [`@micdrop/cartesia`](./packages/cartesia)     |                |                                           |        ✅         |                  |
+| Package                                        | Speech to text  |                Agent (LLM)                |  Text to speech   | Speech to speech |
+| ---------------------------------------------- | :-------------: | :---------------------------------------: | :---------------: | :--------------: |
+| [`@micdrop/openai`](./packages/openai)         |       ✅        |                    ✅                     |        ✅         | ✅ Realtime API  |
+| [`@micdrop/gemini`](./packages/gemini)         |       ✅        |                    ✅                     |        ✅         |  ✅ Gemini Live  |
+| [`@micdrop/mistral`](./packages/mistral)       |   ✅ Voxtral    |                    ✅                     | ✅ Voxtral Speech |                  |
+| [`@micdrop/ai-sdk`](./packages/ai-sdk)         |                 | ✅ any [AI SDK](https://ai-sdk.dev) model |                   |                  |
+| [`@micdrop/gladia`](./packages/gladia)         |       ✅        |                                           |                   |                  |
+| [`@micdrop/gradium`](./packages/gradium)       |       ✅        |                                           |        ✅         |                  |
+| [`@micdrop/deepgram`](./packages/deepgram)     | ✅ Nova-3, Flux |                                           |     ✅ Aura-2     |                  |
+| [`@micdrop/assemblyai`](./packages/assemblyai) |       ✅        |                                           |                   |                  |
+| [`@micdrop/elevenlabs`](./packages/elevenlabs) |                 |                                           |        ✅         |                  |
+| [`@micdrop/cartesia`](./packages/cartesia)     |                 |                                           |        ✅         |                  |
 
 **Local models**, with no API key and no data leaving your machine:
 
