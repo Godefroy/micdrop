@@ -3,7 +3,8 @@
 A Node server that answers phone calls with a voice agent, through Twilio,
 Vonage, Telnyx or Plivo. The provider streams each call to a WebSocket of the
 server, where a telephony transport runs it with Micdrop and OpenAI for the
-three AI steps. The server finds the turns of the caller itself, with Silero.
+three AI steps. The server removes the noise around the caller with RNNoise,
+and finds the turns of the caller itself, with Silero.
 
 - [`src/server.ts`](./src/server.ts) answers the webhooks and runs the calls
 

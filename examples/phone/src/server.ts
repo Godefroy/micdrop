@@ -6,6 +6,7 @@
 
 import { createServer, IncomingMessage, ServerResponse } from 'node:http'
 import { OpenaiAgent, OpenaiSTT, OpenaiTTS } from '@micdrop/openai'
+import { loadRnnoise, RnnoiseFilter } from '@micdrop/rnnoise'
 import { endCallTool, MicdropServer, waitForParams } from '@micdrop/server'
 import {
   PlivoTransport,
@@ -26,6 +27,9 @@ const PORT = 8102
 const host = process.env.PUBLIC_HOST || `localhost:${PORT}`
 const apiKey = process.env.OPENAI_API_KEY || ''
 
+// Compiles the noise suppression once, before the first call
+await loadRnnoise()
+
 /** Runs a call once the provider opened its stream */
 async function runCall(transport: TelephonyTransport) {
   const params = await waitForParams(transport, (value) => value)
@@ -35,6 +39,9 @@ async function runCall(transport: TelephonyTransport) {
     // A phone line has no client to find the turns, the server does it
     // https://micdrop.dev/docs/server/vad
     turns: { vad: 'silero' },
+    // Removes the noise around the caller before the VAD and the STT hear it
+    // https://micdrop.dev/docs/server/audio-filters
+    audioFilters: [new RnnoiseFilter()],
     firstMessage: 'Hello, thanks for calling. How can I help you?',
     agent: new OpenaiAgent({
       apiKey,
