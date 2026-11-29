@@ -172,6 +172,9 @@ importers:
       '@micdrop/deepgram':
         specifier: '*'
         version: link:../../packages/deepgram
+      '@micdrop/devtools':
+        specifier: '*'
+        version: link:../../packages/devtools
       '@micdrop/elevenlabs':
         specifier: '*'
         version: link:../../packages/elevenlabs
@@ -1127,6 +1130,30 @@ importers:
       '@types/ws':
         specifier: ^8.18.1
         version: 8.18.2
+      tsup:
+        specifier: ^8.5.1
+        version: 8.5.1(jiti@2.7.0)(postcss@8.5.33)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
+      tsx:
+        specifier: ^4.20.6
+        version: 4.23.15
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
+  packages/devtools:
+    devDependencies:
+      '@micdrop/client':
+        specifier: '*'
+        version: link:../client
+      '@types/node':
+        specifier: ^22.19.13
+        version: 22.20.5
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
       tsup:
         specifier: ^8.5.1
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.33)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
