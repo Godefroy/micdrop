@@ -27,7 +27,7 @@ similarPosts:
   - 'open-source-voice-agent-frameworks'
 ---
 
-[Pipecat](https://pipecat.ai) is a popular open-source framework for building real-time voice AI agents. With 14,000 GitHub stars, 293 contributors and more than 100 AI services in its catalogue, it's become a go-to choice for conversational AI. But if you're a web developer building voice features into a web application, Pipecat might not be the best fit.
+[Pipecat](https://pipecat.ai) is a popular open-source framework for building real-time voice AI agents. With about 17,500 GitHub stars in November 2026 and more than 100 AI services in its catalogue, it's become a go-to choice for conversational AI. Daily maintains it, and [Deepgram announced it is acquiring Daily](https://techcrunch.com/2026/10/29/deepgram-acquires-pipecat-maker-daily-to-bolster-its-voice-ai-infrastructure/) on 29 October 2026, with a commitment to keep Pipecat open source. But if you're a web developer building voice features into a web application, Pipecat might not be the best fit.
 
 Here is how Pipecat compares with [Micdrop](/), a TypeScript-native voice AI framework built for web applications, and when each one makes more sense.
 
@@ -37,7 +37,7 @@ Pipecat is a powerful, general-purpose framework. It handles telephony (SIP/PSTN
 
 ### 1. Python-only backend
 
-Pipecat's server is Python-only. If your web application runs on Node.js, Next.js, Fastify, or NestJS, adding Pipecat means introducing a separate Python service into your stack. That's a separate deployment pipeline, separate dependency management, and a language most frontend-oriented teams aren't writing daily.
+Pipecat's server is Python-only. If your web application runs on Node.js, Next.js, Fastify, or NestJS, adding Pipecat means introducing a separate Python service into your stack. That's a separate deployment pipeline, separate dependency management, and a language most frontend-oriented teams aren't writing daily. [Pipecat for TypeScript developers](/blog/pipecat-typescript) details the options a TypeScript team has, and maps each Pipecat concept to its TypeScript counterpart.
 
 ### 2. WebRTC requirement for production
 
@@ -69,6 +69,8 @@ Pipecat 1.0 landed in April 2026 and changed much of the API around that core: a
 
 A [detailed analysis](https://medium.com/@thom.leigh/pipecat-the-hardest-way-to-deploy-voice-and-multimodal-conversational-ai-0706ae7a21cd) describes Pipecat as "the hardest way to deploy voice AI." When self-hosting, you're responsible for server provisioning, GPU infrastructure, WebRTC connections, audio codecs, jitter buffers, and security patches. Small misconfigurations can lead to dropped calls and degraded audio.
 
+Scaling follows the same shape. Pipecat's maintainers have [recommended one bot process per call](https://github.com/pipecat-ai/pipecat/issues/764), since many of its components were not designed to run in parallel, and an [open issue from November 2026](https://github.com/pipecat-ai/pipecat/issues/6874) tracks finished pipelines that stay in memory in hosts running several sessions. Thoughtworks placed Pipecat in ["Assess" on its April 2026 Technology Radar](https://www.thoughtworks.com/radar/languages-and-frameworks/pipecat), for "a strong engineering-facing foundation" that still asks for "significant platform engineering work" before business-critical production.
+
 Daily now sells the way out of that work. Pipecat Cloud went generally available in January 2026 and hosts the agents from $0.01 to $0.03 per agent minute depending on the container size, with Daily PSTN at $0.018 a minute and one-to-one WebRTC voice included. Speech and model inference stays on your own keys. It is a real option, and it turns the deployment problem into a per-minute line on top of your provider bills.
 
 ## Micdrop: built for the web
@@ -77,11 +79,11 @@ Micdrop takes a different approach, and a lighter one. It adds a voice mode to t
 
 ### TypeScript everywhere
 
-Both the client (`@micdrop/client`) and server (`@micdrop/server`) are TypeScript. The voice service runs inside your existing Node.js deployment, in the language your team already writes every day.
+Both the client (`@micdrop/web`) and server (`@micdrop/server`) are TypeScript. The voice service runs inside your existing Node.js deployment, in the language your team already writes every day.
 
-### 10 lines to production
+### A server in a few lines
 
-Here's a complete Micdrop server:
+Here's the voice part of a Micdrop server, attached to a WebSocket your app already serves:
 
 ```typescript
 import { MicdropServer } from '@micdrop/server'
@@ -105,7 +107,7 @@ new MicdropServer(socket, {
 The client needs two lines:
 
 ```typescript
-import { Micdrop } from '@micdrop/client'
+import { Micdrop } from '@micdrop/web'
 
 await Micdrop.start({ url: 'wss://your-server.com/call' })
 ```
@@ -244,7 +246,7 @@ Pipecat covers ground Micdrop leaves alone.
 - Native SDKs exist for iOS and Android apps, and for ESP32 and other embedded devices.
 - A backend already written in Python, on Django or FastAPI, gains a voice service in its own language.
 - Pipecat Cloud runs the agents and the phone layer for you, where Micdrop has no equivalent to offer.
-- 14,000 stars and 293 contributors bring more tutorials, community answers and third-party integrations.
+- About 17,500 stars and a large contributor base bring more tutorials, community answers and third-party integrations.
 
 ## When Micdrop is the better choice
 
@@ -282,7 +284,7 @@ Micdrop is built first for one use case, and a common one: **adding real-time vo
 ## Getting started
 
 ```bash
-npm install @micdrop/server @micdrop/client @micdrop/openai @micdrop/gladia @micdrop/elevenlabs
+npm install @micdrop/server @micdrop/web @micdrop/openai @micdrop/gladia @micdrop/elevenlabs
 ```
 
 Check the [Getting Started guide](/docs/getting-started) for a complete walkthrough, or explore the [AI integrations](/docs/providers) to choose your providers.

@@ -1,13 +1,15 @@
 ---
-title: 'Pipecat vs LiveKit Agents: Which Fits Your Team?'
-h1: 'Pipecat vs LiveKit Agents: which open source voice framework fits your team'
-summary: 'Pipecat is a Python pipeline with your choice of transport. LiveKit Agents is a WebRTC room in Python and Node. How to choose, with dated facts.'
+title: 'Pipecat vs LiveKit Agents vs Micdrop: Which Fits Your Team?'
+h1: 'Pipecat vs LiveKit Agents vs Micdrop: which open source voice framework fits your team'
+summary: 'Pipecat is a Python pipeline with your choice of transport. LiveKit Agents is a WebRTC room in Python and Node. Micdrop is TypeScript in your own server. How to choose, with dated facts.'
 date: 2026-10-28
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
   - 'pipecat vs livekit'
   - 'livekit vs pipecat'
+  - 'pipecat vs livekit vs micdrop'
   - 'open source voice agent framework'
   - 'voice agent framework'
   - 'voice AI framework'
@@ -23,36 +25,40 @@ similarPosts:
 takeaways:
   - 'Pipecat is a Python pipeline that stays out of your transport: Daily, WebSocket, self-hosted WebRTC, even a LiveKit room. LiveKit Agents is a Python and Node agent layer that lives inside its own WebRTC room.'
   - 'A TypeScript team runs the whole agent in Node with LiveKit, and runs a Python side service with Pipecat, whose JavaScript packages are browser and mobile clients.'
-  - 'The licences read differently. Pipecat is BSD 2-Clause, smart turn detection included. LiveKit is Apache 2.0, with a model licence that binds its turn detector to the framework.'
+  - 'The licences read differently. Pipecat is BSD 2-Clause, Smart Turn included. LiveKit is Apache 2.0, and its local turn detector ships under the separate LiveKit Model License.'
   - 'Both clouds bill around $0.01 a minute. Pipecat meters container size and warm capacity, LiveKit meters agent sessions and WebRTC participant minutes.'
   - 'Micdrop, the TypeScript library this site publishes, keeps both sides in TypeScript, over a WebSocket by default or over WebRTC answered by your own Node server, and depends on neither project.'
 ---
 
 Two names dominate every open source voice agent conversation. They answer two different questions. [Pipecat](https://pipecat.ai) is a Python pipeline you wire to whichever transport you want. [LiveKit Agents](https://livekit.io) is an agent layer on a WebRTC media server, in Python and in Node. A team that picks between them on feature lists alone ends up operating things it never uses, so this comparison works through what each one actually asks you to run, in which language, at what price.
 
-Everything below was read on each project's documentation and repository on 28 October 2026. Both projects ship often, so verify a fact against their docs before you commit to it.
+Everything below was read on each project's documentation and repository on 28 October 2026, and checked again on 29 November 2026. Both projects ship often, so verify a fact against their docs before you commit to it.
 
 ## The short answer
 
-| | Pipecat | LiveKit Agents |
-|---|---|---|
-| **What it is** | A Python pipeline framework | A Python and Node agent layer on a WebRTC media server |
-| **Server language** | Python | Python and Node (TypeScript) |
-| **Transport** | Yours to pick: Daily, WebSocket, self-hosted WebRTC, a LiveKit room | WebRTC, through its own SFU or LiveKit Cloud |
-| **Telephony** | Twilio, Telnyx, Plivo, Exotel, Genesys, Vonage, SIP | SIP trunks, dial-in and dial-out, on Cloud or self-hosted |
-| **Hosting model** | Your servers, or Pipecat Cloud | Your servers, or LiveKit Cloud |
-| **Licence** | BSD 2-Clause, smart turn model included | Apache 2.0, turn detector under a separate model licence |
-| **Where the client code lives** | JavaScript SDKs for browser and mobile | WebRTC client SDKs on ten platforms |
+| | Pipecat | LiveKit Agents | Micdrop |
+|---|---|---|---|
+| **What it is** | A Python pipeline framework | A Python and Node agent layer on a WebRTC media server | A TypeScript library, client and server designed together |
+| **Server language** | Python 3.11 to 3.14 | Python and Node (TypeScript) | Node (TypeScript) |
+| **Server model** | A bot process per session, [as its maintainers recommend](https://github.com/pipecat-ai/pipecat/issues/764) | A worker that joins a room as a participant | A `MicdropServer` per call, inside your existing Node server |
+| **Transport** | Yours to pick: Daily, WebSocket, self-hosted WebRTC, a LiveKit room | WebRTC, through its own SFU or LiveKit Cloud | WebSocket by default, WebRTC answered by your Node server |
+| **Telephony** | Twilio, Telnyx, Plivo, Exotel, Genesys, Vonage, SIP | SIP trunks, dial-in and dial-out, on Cloud or self-hosted | Twilio, Vonage, Telnyx, Plivo media streams, no SIP |
+| **Turn detection** | Silero VAD and Smart Turn, on the server | Silero VAD and LiveKit's multimodal turn detector | Silero VAD and Smart Turn, in the browser or on the server |
+| **Client SDKs** | JavaScript, React, React Native, Swift, Kotlin, C++, ESP32 | WebRTC SDKs on ten platforms | Browser, React, React Native |
+| **Hosting model** | Your servers, or Pipecat Cloud | Your servers, or LiveKit Cloud | Your servers only |
+| **Video and rooms** | Video, yes | Video and multi-party rooms | Audio only, one to one |
+| **Licence** | BSD 2-Clause, Smart Turn included | Apache 2.0, turn detector under the LiveKit Model License | MIT |
+| **Backing** | Daily, which Deepgram announced it is acquiring (October 2026) | LiveKit, Inc. | One maintainer, used in production by its author's products |
 
 Choose Pipecat when your backend already speaks Python and you want the pipeline itself, frames and processors, to be the part you configure, with telephony serializers ready for six carriers. Choose LiveKit Agents when the voice feature involves rooms, several participants, video or a phone number, or when your backend is Node, since its agent framework ships as a first-class TypeScript package.
 
-A third answer exists, because the question this site hears most often adds a language constraint: **which fits a TypeScript team**. [Micdrop](/), our own open source TypeScript library for real-time voice conversations, is neither of the two, depends on neither, and covers the narrower case where the whole call lives in the web app you already ship. Hold that thought until the section on a TypeScript web app.
+The third column answers the question this site hears most often, which adds a language constraint: **which fits a TypeScript team**. [Micdrop](/), our own open source TypeScript library for real-time voice conversations, is neither of the two, depends on neither, and covers the narrower case where the whole call lives in the web app you already ship. Read it with that bias in mind. The section on a TypeScript web app details it, and [Pipecat for TypeScript developers](/blog/pipecat-typescript) maps Pipecat's concepts to their TypeScript counterparts.
 
 ## Two different starting points
 
 The two projects come from opposite ends of the stack. Every other difference follows from that.
 
-Pipecat, maintained by Daily, grew out of the pipeline problem. A voice conversation is a chain: audio in, speech-to-text, a model, text-to-speech, audio out, with turn detection and interruptions threaded through it. Pipecat models that chain as typed frames flowing between processors, which is why its own README still opens with the word "framework" rather than "platform". The transport is a pluggable end of the pipeline. Daily's own WebRTC is the default in examples, but the same framework runs over WebSocket, over a self-hosted SmallWebRTC endpoint, over WhatsApp, or over a LiveKit room through its LiveKit transport.
+Pipecat, maintained by Daily, grew out of the pipeline problem. On 29 October 2026, [Deepgram announced it is acquiring Daily](https://techcrunch.com/2026/10/29/deepgram-acquires-pipecat-maker-daily-to-bolster-its-voice-ai-infrastructure/), and the companies said they will keep Pipecat open source. A voice conversation is a chain: audio in, speech-to-text, a model, text-to-speech, audio out, with turn detection and interruptions threaded through it. Pipecat models that chain as typed frames flowing between processors, which is why its own README still opens with the word "framework" rather than "platform". The transport is a pluggable end of the pipeline. Daily's own WebRTC is the default in examples, but the same framework runs over WebSocket, over a self-hosted SmallWebRTC endpoint, over WhatsApp, or over a LiveKit room through its LiveKit transport.
 
 LiveKit grew out of the media problem. The core product is a Go WebRTC SFU, a server that forwards each participant's audio and video to everyone else. The agent framework arrived on top of it as a way to put a bot in the room. An agent is a worker process that authenticates against the server, accepts a job and joins a room as a headless participant. Rooms exist because many-to-many media is hard. The framework gives you a room whether your call needs one or not.
 
@@ -90,9 +96,9 @@ A browser calling your own backend is a one-to-one connection, and we have writt
 
 Both frameworks have moved past ending a turn on a fixed silence timer. They did it with models of their own.
 
-Pipecat defaults to Smart Turn, an 8-million-parameter model published under the same BSD 2-Clause licence as the framework, reading up to the last eight seconds of audio and answering with one probability that the speaker has finished. It covers 23 languages, runs in about 10 ms on a processor, and stays yours outside Pipecat. It sits on top of Silero VAD by default.
+Pipecat defaults to [Smart Turn](https://github.com/pipecat-ai/smart-turn), an 8-million-parameter model published under the same BSD 2-Clause licence as the framework, reading up to the last eight seconds of audio and answering with one probability that the speaker has finished. It covers 23 languages, runs "in as little as 10ms on some CPUs, and under 100ms on most cloud instances" according to its README, and stays yours outside Pipecat. It sits on top of Silero VAD by default.
 
-LiveKit ships its own turn detector, a larger open-weights model based on Qwen2.5-0.5B, around 396 MB, covering English and 13 other languages, with per-turn latency between 50 and 160 ms. It runs locally on a CPU or on LiveKit Inference. The catch is in the licence: the model ships under the LiveKit Model License, which permits use only together with the LiveKit Agents framework. A team that leaves LiveKit leaves its turn detector behind, while a team that leaves Pipecat keeps Smart Turn. For anyone who has fought a silence timer that cuts people off mid-thought, that asymmetry is worth more than any feature row. We wrote [how the three signals that can end a turn compare](/blog/end-of-turn-detection-voice-agents), silence, sound and words, with the numbers from our own runs.
+LiveKit now ships a [multimodal turn detector](https://docs.livekit.io/agents/build/turns/turn-detector/) that reads the audio as well as the words, in 14 languages. The full `v1` model runs on LiveKit Inference, its hosted service. The `v1-mini` model runs locally on a CPU, in about 310 to 340 MB of memory per loaded copy. The earlier text detector, built on Qwen2.5-0.5B, is deprecated and slated for removal in version 2.0 of the SDK. Both the text detector and `v1-mini` ship under the LiveKit Model License rather than the framework's Apache 2.0, so read its terms before you plan to use the model elsewhere. Smart Turn, by contrast, carries the same permissive licence as Pipecat and works with any framework. For anyone who has fought a silence timer that cuts people off mid-thought, that difference is worth a look before any feature row. We wrote [how the three signals that can end a turn compare](/blog/end-of-turn-detection-voice-agents), silence, sound and words, with the numbers from our own runs.
 
 Interruption behaviour diverges too, in a way that shows up in code review. Pipecat cancels a running tool when the user interrupts, with an opt-in flag for tools that should keep running and inject their late result into the context. LiveKit lets an interrupted tool keep running until it returns. Moving cancellation into your own code means calling `speech_handle.wait_if_not_interrupted()` and cancelling the task yourself, or blocking interruptions for the duration of a tool with `disallow_interruptions()`. Both approaches are defensible. Knowing which one you are inheriting before the first tool call matters.
 
@@ -190,7 +196,7 @@ Two questions get skipped at selection time and asked in production: what happen
     On the client, yes: Pipecat ships JavaScript SDKs for browser, React, React Native, Swift, Kotlin, C++ and ESP32, which talk to a Python bot over the RTVI standard. On the server, no: the agent framework itself is Python only, so a TypeScript team runs it as a separate service. The same test applied to LiveKit Agents passes, since its Node distribution runs the agent itself.
   </FaqItem>
   <FaqItem question="Is LiveKit Agents free and open source?">
-    Yes, under Apache 2.0, covering the agent framework, the Go media server and the SIP gateway. One carve-out to read before you rely on it: LiveKit's turn detection models ship under the separate LiveKit Model License, which permits their use only together with LiveKit Agents. Self-hosting is free and the paid tiers are for LiveKit Cloud, the managed media plane and the observability that goes with it.
+    Yes, under Apache 2.0, covering the agent framework, the Go media server and the SIP gateway. One carve-out to read before you rely on it: LiveKit's local turn detection models ship under the separate LiveKit Model License, and the full multimodal model runs on LiveKit Inference. Self-hosting is free and the paid tiers are for LiveKit Cloud, the managed media plane and the observability that goes with it.
   </FaqItem>
   <FaqItem question="Can Pipecat run on LiveKit?">
     Yes, through the LiveKit transport. Pipecat treats a LiveKit room as one more pluggable transport for its pipeline, which is the clearest illustration of the architectural difference: you can run the Pipecat pipeline on the LiveKit media plane, while LiveKit Agents is the agent layer that lives inside that plane.

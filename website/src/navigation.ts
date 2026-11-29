@@ -73,9 +73,23 @@ export const footerNav: { title: string; links: NavLink[] }[] = [
     ],
   },
   {
-    title: 'More',
+    title: 'Resources',
     links: [
       { label: 'Blog', href: '/blog' },
+      {
+        label: 'AI phone agent with Twilio',
+        href: '/blog/ai-phone-agent-twilio-node',
+      },
+      {
+        label: 'Pipecat vs LiveKit vs Micdrop',
+        href: '/blog/pipecat-vs-livekit-agents',
+      },
+      { label: 'Pipecat for TypeScript', href: '/blog/pipecat-typescript' },
+      { label: 'Vapi alternative', href: '/blog/alternative-to-vapi' },
+      {
+        label: 'Retell AI alternative',
+        href: '/blog/alternative-to-retell-ai',
+      },
       { label: 'GitHub', href: config.github, external: true },
     ],
   },
