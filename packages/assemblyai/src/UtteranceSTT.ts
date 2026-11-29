@@ -161,7 +161,7 @@ export abstract class UtteranceSTT extends STT {
     if (!this.socket) {
       const socket = new ReconnectingSocket({
         ...this.socketOptions(),
-        log: (...message) => this.log(...message),
+        logger: () => this.logger,
       })
       socket.on('Open', this.onOpen)
       socket.on('Message', (data) => this.onMessage(data))
@@ -198,7 +198,7 @@ export abstract class UtteranceSTT extends STT {
   protected setSegment(utterance: Utterance, key: string, segment: Segment) {
     utterance.segments.set(key, segment)
     if (segment.final && segment.text) {
-      this.log(`Received transcript: "${segment.text}"`)
+      this.logger.debug('Received transcript', { text: segment.text })
     }
     if (this.utteranceOptions.onPartial && segment.text) {
       this.utteranceOptions.onPartial(this.transcriptOf(utterance, false))
@@ -253,7 +253,7 @@ export abstract class UtteranceSTT extends STT {
       this.doneUntil = Math.max(this.doneUntil, utterance.audioEnd)
     }
     this.removeUtterance(utterance)
-    this.log(`Utterance transcript: "${transcript}"`)
+    this.logger.debug('Utterance transcript', { text: transcript })
     this.emit('Transcript', transcript)
   }
 
@@ -286,7 +286,7 @@ export abstract class UtteranceSTT extends STT {
     // Gives up waiting for the last words, with what was heard
     clearTimeout(utterance.timeout)
     utterance.timeout = setTimeout(() => {
-      this.log('Transcription timeout')
+      this.logger.warn('Transcription timeout')
       this.complete(utterance, false)
     }, this.utteranceOptions.transcriptionTimeout ?? DEFAULT_TRANSCRIPTION_TIMEOUT)
 
@@ -307,7 +307,7 @@ export abstract class UtteranceSTT extends STT {
     this.sessionBytes = 0
     this.doneUntil = 0
     if (this.utterances.length === 0) return
-    this.log(
+    this.logger.debug(
       reconnected ? 'Sending audio chunks again' : 'Sending queued audio chunks'
     )
     for (const utterance of this.utterances) {
@@ -327,13 +327,15 @@ export abstract class UtteranceSTT extends STT {
   // the next utterance opens a new one.
   private onClose(socket: ReconnectingSocket) {
     if (this.utterances.length > 0 || this.socket !== socket) return
-    this.log('Idle connection closed, the next utterance opens a new one')
+    this.logger.debug(
+      'Idle connection closed, the next utterance opens a new one'
+    )
     socket.destroy()
     this.socket = undefined
   }
 
   private onFailed = (error: Error) => {
-    this.log('Connection failed:', error.message)
+    this.logger.error('Connection failed', { error })
     // Every pending utterance goes back to the caller, for another STT
     const chunks = this.utterances.flatMap((utterance) => [
       ...utterance.chunks,

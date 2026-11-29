@@ -250,7 +250,7 @@ export class AssemblyAISTT extends UtteranceSTT {
         )
       }
       if (message?.type !== 'Begin') return false
-      this.log(`Session ${message.id} began`)
+      this.logger.debug('Session began', { sessionId: message.id })
       return true
     },
   }
@@ -259,7 +259,7 @@ export class AssemblyAISTT extends UtteranceSTT {
   // transcript, or an empty one when no word was spoken
   protected sendEndMessage() {
     this.socket?.send(JSON.stringify({ type: 'ForceEndpoint' }))
-    this.log('Sent ForceEndpoint')
+    this.logger.debug('Sent ForceEndpoint')
   }
 
   protected closeMessage() {
@@ -276,7 +276,7 @@ export class AssemblyAISTT extends UtteranceSTT {
   protected onMessage(data: RawData) {
     const message = parseMessage(data)
     if (!message) {
-      this.log('Ignoring a message that is not JSON')
+      this.logger.warn('Ignoring a message that is not JSON')
       return
     }
     switch (message.type) {
@@ -284,10 +284,13 @@ export class AssemblyAISTT extends UtteranceSTT {
         this.onTurn(message)
         break
       case 'Error':
-        this.log('Error:', message.error_code, message.error)
+        this.logger.warn('Provider error', {
+          code: message.error_code,
+          error: message.error,
+        })
         break
       case 'Termination':
-        this.log('Session terminated')
+        this.logger.debug('Session terminated')
         break
     }
   }
@@ -306,7 +309,9 @@ export class AssemblyAISTT extends UtteranceSTT {
           ? this.utterances.find((u) => u.status === 'finishing')
           : undefined))
     if (!utterance) {
-      if (text) this.log(`Ignoring a turn of a finished utterance: "${text}"`)
+      if (text) {
+        this.logger.debug('Ignoring a turn of a finished utterance', { text })
+      }
       return
     }
     // Each message carries the whole turn so far, and the final one is

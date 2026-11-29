@@ -201,7 +201,7 @@ export class DeepgramSTT extends UtteranceSTT {
   // than wait for a pause
   protected sendEndMessage() {
     this.socket?.send(JSON.stringify({ type: 'Finalize' }))
-    this.log('Sent Finalize')
+    this.logger.debug('Sent Finalize')
   }
 
   protected closeMessage() {
@@ -211,7 +211,7 @@ export class DeepgramSTT extends UtteranceSTT {
   protected onMessage(data: RawData) {
     const message = parseMessage(data)
     if (!message) {
-      this.log('Ignoring a message that is not JSON')
+      this.logger.warn('Ignoring a message that is not JSON')
       return
     }
     switch (message.type) {
@@ -219,7 +219,9 @@ export class DeepgramSTT extends UtteranceSTT {
         this.onResults(message)
         break
       case 'Error':
-        this.log('Error:', message.description ?? message)
+        this.logger.warn('Provider error', {
+          error: message.description ?? message,
+        })
         break
     }
   }
@@ -233,7 +235,9 @@ export class DeepgramSTT extends UtteranceSTT {
     const key = String(start)
     const utterance = this.findUtterance(key, start)
     if (!utterance) {
-      if (text) this.log(`Ignoring a result of a finished utterance: "${text}"`)
+      if (text) {
+        this.logger.debug('Ignoring a result of a finished utterance', { text })
+      }
       return
     }
     this.setSegment(utterance, key, { text, final: !!message.is_final })

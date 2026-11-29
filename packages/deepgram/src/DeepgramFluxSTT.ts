@@ -164,7 +164,7 @@ export class DeepgramFluxSTT extends UtteranceSTT {
   // Ends the turn under way, which Flux answers with its EndOfTurn
   protected sendEndMessage() {
     this.socket?.send(JSON.stringify({ type: 'ForceEndTurn' }))
-    this.log('Sent ForceEndTurn')
+    this.logger.debug('Sent ForceEndTurn')
   }
 
   protected closeMessage() {
@@ -174,7 +174,7 @@ export class DeepgramFluxSTT extends UtteranceSTT {
   protected onMessage(data: RawData) {
     const message = parseMessage(data)
     if (!message) {
-      this.log('Ignoring a message that is not JSON')
+      this.logger.warn('Ignoring a message that is not JSON')
       return
     }
     switch (message.type) {
@@ -182,10 +182,16 @@ export class DeepgramFluxSTT extends UtteranceSTT {
         this.onTurnInfo(message)
         break
       case 'Warning':
-        this.log('Warning:', message.code, message.description)
+        this.logger.warn('Provider warning', {
+          code: message.code,
+          error: message.description,
+        })
         break
       case 'Error':
-        this.log('Error:', message.code, message.description)
+        this.logger.warn('Provider error', {
+          code: message.code,
+          error: message.description,
+        })
         break
     }
   }
@@ -196,7 +202,9 @@ export class DeepgramFluxSTT extends UtteranceSTT {
     const text = message.transcript ?? ''
     const utterance = this.findUtterance(key, start)
     if (!utterance) {
-      if (text) this.log(`Ignoring a turn of a finished utterance: "${text}"`)
+      if (text) {
+        this.logger.debug('Ignoring a turn of a finished utterance', { text })
+      }
       return
     }
     const final = message.event === 'EndOfTurn'

@@ -87,7 +87,7 @@ export class GladiaSTT extends STT {
         this.options.connectionTimeout ?? DEFAULT_CONNECTION_TIMEOUT,
       retryDelay: this.options.retryDelay ?? DEFAULT_RETRY_DELAY,
       maxRetry: this.options.maxRetry ?? DEFAULT_MAX_RETRY,
-      log: (...message) => this.log(...message),
+      logger: () => this.logger,
     })
     this.socket.on('Open', this.onOpen)
     this.socket.on('Message', this.onMessage)
@@ -112,7 +112,7 @@ export class GladiaSTT extends STT {
       utterance.chunks.push(chunk)
       // A chunk that does not go out now goes with the others once connected
       if (this.sendAudio(chunk)) {
-        this.log(`Sent audio chunk (${chunk.byteLength} bytes)`)
+        this.logger.trace('Sent audio chunk', { bytes: chunk.byteLength })
       }
     })
 
@@ -181,7 +181,7 @@ export class GladiaSTT extends STT {
       (utterance) => utterance.chunks.length > 0
     )
     if (pending.length === 0) return
-    this.log(
+    this.logger.debug(
       reconnected ? 'Sending audio chunks again' : 'Sending queued audio chunks'
     )
     for (const utterance of pending) {
@@ -197,12 +197,12 @@ export class GladiaSTT extends STT {
     try {
       message = JSON.parse(data.toString())
     } catch {
-      this.log('Ignoring a message that is not JSON')
+      this.logger.warn('Ignoring a message that is not JSON')
       return
     }
 
     if (message.type === 'error') {
-      this.log('Error:', message.error ?? message)
+      this.logger.warn('Provider error', { error: message.error ?? message })
       return
     }
     if (message.type !== 'transcript' || !message.data?.utterance) return
@@ -210,11 +210,15 @@ export class GladiaSTT extends STT {
     const { id, is_final, utterance: result } = message.data
     const utterance = this.findUtterance(id, result.start)
     if (!utterance) {
-      this.log(`Ignoring a segment of a finished utterance: "${result.text}"`)
+      this.logger.debug('Ignoring a segment of a finished utterance', {
+        text: result.text,
+      })
       return
     }
     utterance.segments.set(id, { text: result.text ?? '', final: !!is_final })
-    if (is_final) this.log(`Received transcript: "${result.text}"`)
+    if (is_final) {
+      this.logger.debug('Received transcript', { text: result.text })
+    }
     this.completeIfFinal(utterance)
   }
 
@@ -258,14 +262,15 @@ export class GladiaSTT extends STT {
     utterance.audioEnd = this.sessionBytes / BYTES_PER_SECOND
     const silence = Buffer.alloc(SILENCE_SECONDS * BYTES_PER_SECOND)
     if (!this.sendAudio(silence)) return
-    this.log(
-      `Sent ${SILENCE_SECONDS * 1000}ms of silence (${silence.byteLength} bytes) after stream end`
-    )
+    this.logger.debug('Sent silence after stream end', {
+      durationMs: SILENCE_SECONDS * 1000,
+      bytes: silence.byteLength,
+    })
 
     // Timeout transcription if Gladia never finalizes it, with what it heard
     clearTimeout(utterance.timeout)
     utterance.timeout = setTimeout(() => {
-      this.log('Transcription timeout')
+      this.logger.warn('Transcription timeout')
       this.complete(utterance, false)
     }, this.options.transcriptionTimeout || DEFAULT_TRANSCRIPTION_TIMEOUT)
 
@@ -312,7 +317,7 @@ export class GladiaSTT extends STT {
       this.doneUntil = Math.max(this.doneUntil, utterance.audioEnd)
     }
     this.removeUtterance(utterance)
-    this.log(`Utterance transcript: "${transcript}"`)
+    this.logger.debug('Utterance transcript', { text: transcript })
     this.emit('Transcript', transcript)
   }
 

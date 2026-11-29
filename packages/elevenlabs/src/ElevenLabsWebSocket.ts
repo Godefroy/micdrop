@@ -1,4 +1,4 @@
-import { ReconnectingSocket } from '@micdrop/server'
+import { type Logger, ReconnectingSocket } from '@micdrop/server'
 import type { Readable } from 'stream'
 import type { ElevenLabsTTSOptions } from './types'
 
@@ -15,7 +15,8 @@ export interface ElevenLabsWebSocket {
 export interface ElevenLabsWebSocketHost {
   audio(chunk: Buffer): void
   failed(texts: string[]): void
-  log(...message: any[]): void
+  /** The logger of the ElevenLabsTTS, scoped with its call */
+  logger(): Logger
 }
 
 export interface ElevenLabsConnectionOptions {
@@ -104,7 +105,7 @@ export class ElevenLabsConnection {
           return JSON.stringify(keepAlive.message)
         },
       },
-      log: (...message) => host.log(...message),
+      logger: () => host.logger(),
     })
 
     socket.on('Open', ({ reconnected }) => {
@@ -116,8 +117,10 @@ export class ElevenLabsConnection {
       try {
         this.options.onMessage(JSON.parse(data.toString()))
       } catch (error: any) {
-        host.log('message' in error ? error.message : error)
-        host.log('Event data during error:', data.toString())
+        host.logger().warn('Error handling a message', {
+          error,
+          text: data.toString(),
+        })
       }
     })
 
@@ -132,7 +135,7 @@ export class ElevenLabsConnection {
   }
 
   private giveUp() {
-    this.options.host.log('Max retries reached, giving up')
+    this.options.host.logger().error('Max retries reached, giving up')
     this.failures = 0
     // An idle socket replaces the one that gave up, so the next utterance
     // connects again with a full retry budget

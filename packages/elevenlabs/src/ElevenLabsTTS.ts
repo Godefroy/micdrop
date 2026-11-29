@@ -111,7 +111,7 @@ export class ElevenLabsTTS extends TTS {
     const host = {
       audio: (chunk: Buffer) => this.emit('Audio', chunk),
       failed: (texts: string[]) => this.emit('Failed', texts),
-      log: (...message: any[]) => this.log(...message),
+      logger: () => this.logger,
     }
     this.webSocket = isDialogueModel(options.modelId ?? DEFAULT_MODEL_ID)
       ? new DialogueWebSocket(options, host)

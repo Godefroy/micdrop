@@ -219,7 +219,7 @@ export class DeepgramTTS extends TTS {
 
     textStream.on('error', (error) => {
       if (!request || this.request !== request) return
-      this.log('Error in text stream, cancelling the audio', error)
+      this.logger.warn('Error in text stream, cancelling the audio', { error })
       this.clear()
     })
 
@@ -238,7 +238,7 @@ export class DeepgramTTS extends TTS {
   cancel() {
     this.generation++
     if (!this.request) return
-    this.log('Cancel')
+    this.logger.debug('Cancel')
     this.clear()
   }
 
@@ -260,7 +260,7 @@ export class DeepgramTTS extends TTS {
         connectionTimeout: this.options.connectionTimeout,
         retryDelay: this.options.retryDelay,
         maxRetry: this.options.maxRetry,
-        log: (...message) => this.log(...message),
+        logger: () => this.logger,
       })
       socket.on('Open', this.onOpen)
       socket.on('Message', this.onMessage)
@@ -277,7 +277,7 @@ export class DeepgramTTS extends TTS {
     this.splitter.reset()
     if (this.socket?.send(JSON.stringify({ type: 'Clear' }))) {
       this.clearing++
-      this.log('Sent Clear')
+      this.logger.debug('Sent Clear')
     }
   }
 
@@ -288,7 +288,7 @@ export class DeepgramTTS extends TTS {
     // Without a connection the text waits, and goes out whole on open
     for (const part of splitText(spaced)) {
       if (this.socket?.send(JSON.stringify({ type: 'Speak', text: part }))) {
-        this.log(`Sent text: "${part}"`)
+        this.logger.trace('Sent text', { text: part })
       }
     }
   }
@@ -297,7 +297,7 @@ export class DeepgramTTS extends TTS {
     request.unflushed = 0
     request.flushes++
     if (this.socket?.send(JSON.stringify({ type: 'Flush' }))) {
-      this.log('Sent Flush')
+      this.logger.debug('Sent Flush')
     }
   }
 
@@ -305,7 +305,7 @@ export class DeepgramTTS extends TTS {
   private finishIfFlushed(request: DeepgramRequest) {
     if (this.request !== request || !request.ended) return
     if (request.flushed < request.flushes) return
-    this.log('Audio ended')
+    this.logger.debug('Audio ended')
     this.request = undefined
   }
 
@@ -321,7 +321,7 @@ export class DeepgramTTS extends TTS {
     const text = request.text
     request.text = ''
     if (text) {
-      this.log('Sending text again')
+      this.logger.debug('Sending text again')
       this.sendText(request, text)
     }
     if (request.unflushed > 0) this.flush(request)
@@ -333,7 +333,7 @@ export class DeepgramTTS extends TTS {
       // Audio of a cleared answer, or arriving after the answer was done
       if (this.clearing > 0 || !this.request) return
       const chunk = data as Buffer
-      this.log(`Received audio chunk (${chunk.length} bytes)`)
+      this.logger.trace('Received audio chunk', { bytes: chunk.length })
       this.emit('Audio', chunk)
       return
     }
@@ -350,15 +350,18 @@ export class DeepgramTTS extends TTS {
         this.clearing = Math.max(0, this.clearing - 1)
         break
       case 'Warning':
-        this.log('Warning:', message.code, message.description)
+        this.logger.warn('Provider warning', {
+          code: message.code,
+          error: message.description,
+        })
         break
       case 'Metadata':
         break
       case undefined:
-        this.log('Ignoring a message that is not JSON')
+        this.logger.warn('Ignoring a message that is not JSON')
         break
       default:
-        this.log('Message:', message)
+        this.logger.warn('Unexpected message', { type: message.type, message })
     }
   }
 
@@ -367,13 +370,13 @@ export class DeepgramTTS extends TTS {
   // new one.
   private onClose(socket: ReconnectingSocket) {
     if (this.request || this.socket !== socket) return
-    this.log('Idle connection closed, the next answer opens a new one')
+    this.logger.debug('Idle connection closed, the next answer opens a new one')
     socket.destroy()
     this.socket = undefined
   }
 
   private onFailed = (error: Error) => {
-    this.log('Connection failed:', error.message)
+    this.logger.error('Connection failed', { error })
     const text = this.request?.text
     this.request = undefined
     this.emit('Failed', text ? [text] : [])

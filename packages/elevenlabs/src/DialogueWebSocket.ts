@@ -129,7 +129,7 @@ export class DialogueWebSocket implements ElevenLabsWebSocket {
 
     textStream.on('error', (error) => {
       if (!started || this.speaking !== generation) return
-      this.log('Error in text stream, ending audio stream', error)
+      this.logger.warn('Error in text stream, ending audio stream', { error })
       // The text sent so far is still spoken, the rest is dropped
       this.speaking = 0
       this.textBuffer = ''
@@ -153,7 +153,7 @@ export class DialogueWebSocket implements ElevenLabsWebSocket {
     this.generation++
     this.speaking = 0
     if (this.state === 'idle') return
-    this.log('Cancel')
+    this.logger.debug('Cancel')
     this.resetUtterance()
     this.connection.restart()
   }
@@ -175,7 +175,7 @@ export class DialogueWebSocket implements ElevenLabsWebSocket {
     this.unflushed = false
     this.pendingFlushes = 0
     if (text.trim()) {
-      this.log('Sending text again')
+      this.logger.debug('Sending text again')
       this.sendText(text)
     }
     if (this.state === 'draining') this.flush()
@@ -211,9 +211,9 @@ export class DialogueWebSocket implements ElevenLabsWebSocket {
       const chunk = Buffer.from(message.audio, 'base64')
       this.connection.prove()
       if (this.state === 'idle') {
-        this.log('Ignore audio chunk, nothing is being spoken')
+        this.logger.trace('Ignore audio chunk, nothing is being spoken')
       } else {
-        this.log(`Received audio chunk (${chunk.length} bytes)`)
+        this.logger.trace('Received audio chunk', { bytes: chunk.length })
         this.host.audio(chunk)
       }
     }
@@ -227,7 +227,10 @@ export class DialogueWebSocket implements ElevenLabsWebSocket {
     // Sent before the server closes the connection, for a wrong key, an
     // unknown voice or no dialogue session left
     if ('error' in message) {
-      console.error('[ElevenLabsTTS] Error:', message.error, message.message)
+      this.logger.error('Provider error', {
+        error: message.error,
+        reason: message.message,
+      })
     }
   }
 
@@ -258,7 +261,7 @@ export class DialogueWebSocket implements ElevenLabsWebSocket {
       ],
       flush: flush || undefined,
     })
-    this.log(`Sent text${flush ? ' and flushed' : ''}: "${text}"`)
+    this.logger.trace('Sent text', { text, flush })
     this.newTurn = false
     this.hasSpoken = true
     if (flush) {
@@ -275,14 +278,14 @@ export class DialogueWebSocket implements ElevenLabsWebSocket {
     this.send({ flush: true })
     this.pendingFlushes++
     this.unflushed = false
-    this.log('Flushed text')
+    this.logger.debug('Flushed text')
   }
 
   /** Ends the utterance once its text is over and all its audio came */
   private checkEnded() {
     if (this.state !== 'draining') return
     if (this.unflushed || this.pendingFlushes > 0) return
-    this.log('Audio ended')
+    this.logger.debug('Audio ended')
     this.resetUtterance()
   }
 
@@ -292,7 +295,7 @@ export class DialogueWebSocket implements ElevenLabsWebSocket {
     this.connection.send(message)
   }
 
-  private log(...message: any[]) {
-    this.host.log(...message)
+  private get logger() {
+    return this.host.logger()
   }
 }
