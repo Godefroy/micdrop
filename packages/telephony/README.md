@@ -64,6 +64,7 @@ Each one is optional, added when you need it:
 - `sendDtmfTool()` and `transport.sendDtmf()`: press keys in a phone menu
 - `twilioCall()`, `vonageCall()`, `telnyxCall()`, `plivoCall()`: place outbound calls
 - `answeringMachine()`, `voicemailTool()`: detect a voicemail, leave a message and hang up
+- `validateTwilioSignature()`, `validateTelnyxSignature()`, `validateVonageSignature()`, `validatePlivoSignature()`: refuse the webhooks your provider did not sign
 - `TelephonyCalls`: routes the webhooks of the providers (machine detection, Telnyx transfers) to their calls
 - From `@micdrop/server`: `dtmfInput()` adds the keys of the caller to the conversation, `idleTimeout()` checks in when the caller stays silent
 
