@@ -1,7 +1,12 @@
 import { PassThrough } from 'stream'
-import { Logger } from '../Logger'
-import { MicdropConversationItem, MicdropToolCall } from '../types'
-import { Agent } from './Agent'
+import type { Logger } from '../Logger'
+import {
+  MicdropConversationItem,
+  MicdropLlmUsage,
+  MicdropToolCall,
+} from '../types'
+import { type AfterAnswerAction, Agent } from './Agent'
+import type { MicdropHandoff } from './handoff'
 
 export interface FallbackAgentOptions {
   factories: Array<() => Agent>
@@ -9,6 +14,8 @@ export interface FallbackAgentOptions {
 
 export class FallbackAgent extends Agent {
   private agent: Agent | null = null
+  // The logger of the call, for each agent in turn
+  private parentLogger?: Logger
   private agentIndex = -1 // Start at -1 because we need to increment it before using it
 
   constructor(private readonly fallbackOptions: FallbackAgentOptions) {
@@ -38,6 +45,10 @@ export class FallbackAgent extends Agent {
     ) {
       const agent = this.agent
       if (!agent || signal.aborted) return
+      // A handoff to this agent replaces its conversation, which the child
+      // answers from
+      agent.conversation = this.conversation
+      agent.tools = this.tools
 
       let failed = false
       const onFailed = () => {
@@ -54,14 +65,22 @@ export class FallbackAgent extends Agent {
       // A cancelled answer stops there, it did not fail
       if (!failed || signal.aborted) return
 
-      this.log('Agent failed, trying next agent')
+      this.logger.warn('Agent failed, trying the next one', {
+        failed: agent.constructor.name,
+      })
       this.startNextAgent()
     }
 
     // Every agent failed within this rotation: report it so an outer consumer
     // (e.g. a wrapping FallbackAgent) can react.
-    this.log('All agents failed')
+    this.logger.error('All agents failed')
     this.emit('Failed')
+  }
+
+  attachLogger(parent: Logger) {
+    super.attachLogger(parent)
+    this.parentLogger = parent
+    this.agent?.attachLogger(parent)
   }
 
   cancel() {
@@ -123,16 +142,21 @@ export class FallbackAgent extends Agent {
     agent.on('SkipAnswer', this.onSkipAnswer)
     agent.on('EndCall', this.onEndCall)
     agent.on('ToolCall', this.onToolCall)
+    agent.on('Usage', this.onUsage)
+    agent.on('Handoff', this.onHandoff)
+    agent.on('AfterAnswer', this.onAfterAnswer)
 
     // Destroy the previous agent (after moving the conversation over)
     previousAgent?.destroy()
+    if (this.parentLogger) agent.attachLogger(this.parentLogger)
+  }
 
-    // Set logger after event loop
-    setTimeout(() => {
-      if (this.agent && this.logger) {
-        this.agent.logger = new Logger(this.agent.constructor.name)
-      }
-    }, 0)
+  private onAfterAnswer = (action: AfterAnswerAction) => {
+    this.afterAnswer(action)
+  }
+
+  private onUsage = (usage: MicdropLlmUsage) => {
+    this.reportUsage(usage)
   }
 
   private onMessage = (message: MicdropConversationItem) => {
@@ -153,5 +177,10 @@ export class FallbackAgent extends Agent {
 
   private onToolCall = (toolCall: MicdropToolCall) => {
     this.emit('ToolCall', toolCall)
+  }
+
+  // Once the answer of the fallback is over too
+  private onHandoff = ({ to, ...options }: MicdropHandoff) => {
+    this.handoff(to, options)
   }
 }

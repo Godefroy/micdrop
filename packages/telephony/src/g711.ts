@@ -30,7 +30,11 @@ function encodeMulawSample(sample: number): number {
   const sign = sample < 0 ? 0x80 : 0
   let magnitude = Math.min(Math.abs(sample), MULAW_CLIP) + MULAW_BIAS
   let exponent = 7
-  for (let mask = 0x4000; (magnitude & mask) === 0 && exponent > 0; mask >>= 1) {
+  for (
+    let mask = 0x4000;
+    (magnitude & mask) === 0 && exponent > 0;
+    mask >>= 1
+  ) {
     exponent--
   }
   const mantissa = (magnitude >> (exponent + 3)) & 0x0f

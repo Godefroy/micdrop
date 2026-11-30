@@ -1,4 +1,3 @@
-import type { VoiceSettings } from '@elevenlabs/elevenlabs-js/api'
 import { Readable } from 'stream'
 import {
   ElevenLabsConnection,
@@ -11,6 +10,7 @@ import {
   getOutputFormat,
   ElevenLabsWebSocketAudioOutputMessage,
   ElevenLabsWebSocketMessage,
+  VoiceSettings,
 } from './types'
 
 // API Reference: https://elevenlabs.io/docs/api-reference/text-to-speech/v-1-text-to-speech-voice-id-stream-input
@@ -124,7 +124,7 @@ export class SpeechWebSocket implements ElevenLabsWebSocket {
 
     textStream.on('error', (error) => {
       if (!started || this.speaking !== generation) return
-      this.log('Error in text stream, ending audio stream', error)
+      this.logger.warn('Error in text stream, ending audio stream', { error })
       // The text sent so far is still spoken, the rest is dropped
       this.speaking = 0
       this.textBuffer = ''
@@ -149,7 +149,7 @@ export class SpeechWebSocket implements ElevenLabsWebSocket {
     this.generation++
     this.speaking = 0
     if (this.state === 'idle') return
-    this.log('Cancel')
+    this.logger.debug('Cancel')
     this.resetUtterance()
     this.connection.restart()
   }
@@ -165,7 +165,7 @@ export class SpeechWebSocket implements ElevenLabsWebSocket {
   private flush() {
     this.state = 'flushed'
     this.connection.send({ text: ' ', flush: true })
-    this.log('Flushed text')
+    this.logger.debug('Flushed text')
     this.checkEnded()
   }
 
@@ -182,7 +182,7 @@ export class SpeechWebSocket implements ElevenLabsWebSocket {
     this.textSent = ''
     this.heardUntil = 0
     if (unheard.trim()) {
-      this.log('Sending text chunks again')
+      this.logger.debug('Sending text chunks again')
       this.sendTranscript(unheard)
     }
     if (this.state === 'flushed') this.flush()
@@ -211,13 +211,16 @@ export class SpeechWebSocket implements ElevenLabsWebSocket {
       this.processAudioMessage(message)
     }
     if ('isFinal' in message && message.isFinal && this.state !== 'idle') {
-      this.log('Audio ended')
+      this.logger.debug('Audio ended')
       this.resetUtterance()
     }
     // Sent before the server closes the connection, for a wrong key or an
     // unknown voice
     if ('error' in message) {
-      console.error('[ElevenLabsTTS] Error:', message.error, message.message)
+      this.logger.error('Provider error', {
+        error: message.error,
+        reason: message.message,
+      })
     }
   }
 
@@ -225,7 +228,7 @@ export class SpeechWebSocket implements ElevenLabsWebSocket {
     const chunk = Buffer.from(message.audio, 'base64')
     this.connection.prove()
     if (this.state === 'idle') {
-      this.log('Ignore audio chunk, nothing is being spoken')
+      this.logger.trace('Ignore audio chunk, nothing is being spoken')
       return
     }
 
@@ -240,9 +243,9 @@ export class SpeechWebSocket implements ElevenLabsWebSocket {
       // or rewrites some, and is placed where it fits next.
       const end = findHeardEnd(this.textSent, this.heardUntil, chunkText)
       if (end === -1) {
-        this.log(`Audio chunk off the text sent ("${chunkText}")`)
+        this.logger.trace('Audio chunk off the text sent', { text: chunkText })
       } else {
-        this.log(`Received audio chunk ("${chunkText}")`)
+        this.logger.trace('Received audio chunk', { text: chunkText })
         this.heardUntil = end
       }
     }
@@ -258,7 +261,7 @@ export class SpeechWebSocket implements ElevenLabsWebSocket {
   private checkEnded() {
     if (this.state !== 'flushed') return
     if (this.textSent.slice(this.heardUntil).trim()) return
-    this.log('Audio ended')
+    this.logger.debug('Audio ended')
     this.resetUtterance()
   }
 
@@ -267,11 +270,11 @@ export class SpeechWebSocket implements ElevenLabsWebSocket {
     // reconnection sends it again
     this.textSent += text
     if (!this.connection.send({ text, try_trigger_generation: true })) return
-    this.log(`Sent transcript: "${text}"`)
+    this.logger.trace('Sent transcript', { text })
   }
 
-  private log(...message: any[]) {
-    this.host.log(...message)
+  private get logger() {
+    return this.host.logger()
   }
 }
 

@@ -1,6 +1,6 @@
 import { EventEmitter } from 'eventemitter3'
-import { Logger } from '../Logger'
-import { MicdropClientMessage, MicdropServerMessage } from './protocol'
+import { ComponentLogger, Logger, type MicdropLoggerInput } from '../Logger'
+import { MicdropClientMessage, MicdropServerMessage } from '@micdrop/core'
 
 export interface MicdropTransportEvents {
   /** Audio of the user, in PCM16 mono at 16 kHz */
@@ -22,12 +22,46 @@ export interface MicdropTransportEvents {
  * Carries a call between the server and the far end: a browser or an app over
  * a WebSocket or WebRTC, a phone line through a telephony provider.
  *
+ * A transport can announce events of its own on top of the shared ones, by
+ * giving its event map as `Events`.
+ *
  * `MicdropServer` only talks to this class. A transport turns what it receives
  * into user audio at 16 kHz and turn commands, and turns the messages and the
  * assistant voice of the server into whatever its far end understands.
  */
-export abstract class MicdropTransport extends EventEmitter<MicdropTransportEvents> {
-  public logger?: Logger
+export abstract class MicdropTransport<
+  Events extends MicdropTransportEvents = MicdropTransportEvents,
+> extends EventEmitter<Events> {
+  /** Gives this component its logger, see `logger` */
+  protected readonly componentLogger = new ComponentLogger(
+    'transport',
+    () => this.constructor.name
+  )
+
+  /**
+   * Logs what the transport does. `MicdropServer` attaches it to the logger of the
+   * call, with the call id and the component in every line.
+   */
+  get logger(): Logger {
+    return this.componentLogger.logger
+  }
+
+  /**
+   * Sets the logger by hand, which wins over the one of the call
+   * @deprecated Pass `logger` to `MicdropServer`, which gives every component
+   * its own, or call `attachLogger()` on a component used on its own
+   */
+  set logger(input: MicdropLoggerInput | undefined) {
+    this.componentLogger.set(input)
+  }
+
+  /**
+   * Logs under a parent logger, adding the component and provider to its
+   * fields. `MicdropServer` calls it with the logger of the call.
+   */
+  attachLogger(parent: Logger) {
+    this.componentLogger.attach(parent)
+  }
 
   /**
    * Tells a transport from a socket without `instanceof`, which fails when an
@@ -92,11 +126,29 @@ export abstract class MicdropTransport extends EventEmitter<MicdropTransportEven
   /** Keeps the parameters of the call and announces them */
   protected receiveParams(params: any) {
     this.params = params
-    this.emit('Params', params)
+    this.emitTransportEvent('Params', params)
   }
 
+  /**
+   * Emits one of the events every transport has.
+   *
+   * A subclass can add events of its own, and TypeScript then no longer knows
+   * the shared ones are among them.
+   */
+  protected emitTransportEvent<Name extends keyof MicdropTransportEvents>(
+    event: Name,
+    ...args: MicdropTransportEvents[Name]
+  ) {
+    const emitter = this as unknown as EventEmitter<MicdropTransportEvents>
+    emitter.emit(event, ...(args as any))
+  }
+
+  /**
+   * Logs at `debug` level
+   * @deprecated Use `this.logger.debug()`, `info()`, `warn()` or `error()`
+   */
   protected log(...message: any[]) {
-    this.logger?.log(...message)
+    this.logger.log(...message)
   }
 }
 
@@ -104,7 +156,9 @@ export abstract class MicdropTransport extends EventEmitter<MicdropTransportEven
  * Whether a value is a transport, whichever copy of this package created it
  * @param value - A transport, or the socket of a call
  */
-export function isMicdropTransport(value: unknown): value is MicdropTransport {
+export function isMicdropTransport(
+  value: unknown
+): value is MicdropTransport<any> {
   return (
     typeof value === 'object' &&
     value !== null &&

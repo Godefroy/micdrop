@@ -15,14 +15,19 @@ export function hasContent(stream: Readable): Promise<boolean> {
       stream.unshift(chunk)
       done(true)
     }
+    // A stream destroyed before its end carried nothing either
     const onEnd = () => done(false)
     const done = (result: boolean) => {
       stream.off('readable', onReadable)
       stream.off('end', onEnd)
+      stream.off('close', onEnd)
+      stream.off('error', onEnd)
       resolve(result)
     }
     stream.on('readable', onReadable)
     stream.on('end', onEnd)
+    stream.on('close', onEnd)
+    stream.on('error', onEnd)
   })
 }
 

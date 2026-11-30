@@ -4,7 +4,7 @@ import { after, before, describe, it } from 'node:test'
 import { WebSocket, WebSocketServer } from 'ws'
 import { Mic, Speaker } from '../src/audio'
 import { MicdropClient } from '../src/client'
-import { MicdropServerCommands } from '../src/types'
+import { MicdropServerCommands } from '@micdrop/core'
 import { FakeMicDriver, FakeSpeakerDriver } from './fakes'
 
 async function waitFor(check: () => boolean, message: string, timeout = 3000) {

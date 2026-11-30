@@ -12,12 +12,12 @@ import {
 } from 'werift'
 import { Mic, MicdropClient, Speaker } from '@micdrop/client'
 import { MicdropPipelineConfig, MicdropServer, MockAgent } from '@micdrop/server'
-import { floatToPcm16, resample, VolumeVAD } from '@micdrop/vad'
+import { floatToPcm16, resample, VolumeVAD } from '@micdrop/core'
 import { WebRtcClientTransport, WebRtcPlatform, WebRtcSpeaker } from '../src'
 import { WebRtcTransport } from '../src/server'
 import { CountingSTT, ToneTTS, waitFor } from '../../server/tests/helpers'
 import { FakeMicDriver, FakeSpeakerDriver } from '../../client/tests/fakes'
-import { silence, sine } from '../../vad/tests/fakes'
+import { silence, sine } from '../../core/tests/fakes'
 
 const opusCodec = () =>
   new RTCRtpCodecParameters({

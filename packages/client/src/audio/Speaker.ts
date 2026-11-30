@@ -1,6 +1,12 @@
 import { EventEmitter } from 'eventemitter3'
-import { storage, MicdropStorageKeys } from '@micdrop/vad'
-import { DEFAULT_SAMPLE_RATE } from '../types'
+import {
+  ComponentLogger,
+  type Logger,
+  type MicdropLoggerInput,
+  MicdropStorageKeys,
+  storage,
+} from '@micdrop/core'
+import { DEFAULT_SAMPLE_RATE } from '@micdrop/core'
 import { MicdropDevice, SpeakerDriver } from './types'
 
 export interface SpeakerEvents {
@@ -17,6 +23,30 @@ export interface SpeakerEvents {
  * arrives, at the rate the server announces.
  */
 export class SpeakerController extends EventEmitter<SpeakerEvents> {
+  /** Gives this component its logger, see `logger` */
+  protected readonly componentLogger = new ComponentLogger(
+    'speaker',
+    () => undefined
+  )
+
+  /** Logs what the speaker does, under the logger of the client running it */
+  get logger(): Logger {
+    return this.componentLogger.logger
+  }
+
+  /**
+   * Sets the logger by hand, which wins over the one of the client
+   * @deprecated Pass `logger` to the options of the client
+   */
+  set logger(input: MicdropLoggerInput | undefined) {
+    this.componentLogger.set(input)
+  }
+
+  /** Logs under a parent logger, the one of the client */
+  attachLogger(parent: Logger) {
+    this.componentLogger.attach(parent)
+  }
+
   private driver: SpeakerDriver | undefined
 
   /** Last level measured, in decibels, between -Infinity and 0 */
@@ -82,7 +112,7 @@ export class SpeakerController extends EventEmitter<SpeakerEvents> {
       const samples = pcm instanceof Int16Array ? pcm : new Int16Array(pcm)
       this.getDriver().play(samples, sampleRate)
     } catch (error) {
-      console.error('[Micdrop] Error playing audio', error)
+      this.logger.error('Playing audio failed', { error })
     }
   }
 

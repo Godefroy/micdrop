@@ -6,6 +6,19 @@ import { postHref } from '../utils/blog'
 
 const siteUrl = config.site.replace(/\/$/, '')
 
+/** What a model should know about Micdrop before reading any page. */
+const about = [
+  'Micdrop is an open source (MIT) TypeScript library for real-time voice conversations with AI. Its client and server are designed together:',
+  '',
+  '- A client for the browser (`@micdrop/web`, with React hooks in `@micdrop/react`) and for React Native (`@micdrop/react-native`). It captures the microphone, runs voice activity detection (volume or Silero) and Smart Turn end of turn detection on the device, streams audio while the user speaks, and plays the answer back.',
+  '- A Node.js server (`@micdrop/server`) that attaches to a WebSocket your app already owns and chains speech to text, an LLM agent and text to speech, or runs a speech to speech model (OpenAI Realtime, Gemini Live, Grok Voice) instead. It also runs on Cloudflare Workers, with one Durable Object per call.',
+  '- No media server is needed. WebSocket is the default transport; `@micdrop/webrtc` adds WebRTC answered by the same Node server, and `@micdrop/telephony` answers and places phone calls through Twilio, Vonage, Telnyx and Plivo, with cold and warm call transfer to a person, keypad (DTMF) input and output, answering machine detection, webhook signature checks, and RNNoise noise suppression (`@micdrop/rnnoise`).',
+  '- Providers ship as 23 separate packages, among them OpenAI, Gemini, Mistral, Grok, Deepgram, AssemblyAI, Speechmatics, Gladia, Gradium, ElevenLabs, Cartesia, Inworld, the Vercel AI SDK, Mastra and the OpenAI Agents SDK, plus local models that run in Node with no API key (Whisper, Kokoro, Piper, Pocket TTS, Phonon, Qwen3-TTS). Agents hand a call over to each other, call MCP tools (`@micdrop/mcp`), and ask the user to confirm risky actions.',
+  '- For production, Micdrop ships per-turn latency and usage metrics, OpenTelemetry traces (`@micdrop/otel`), leveled logs, a devtools panel (`@micdrop/devtools`), a testing kit with simulated calls, simulated callers and judges (`@micdrop/testing`), public reliability scenarios, and a load test of 1000 concurrent calls in one Node process at about 7 KB of heap per call.',
+  '- `npm create micdrop` writes a runnable project (Next.js, Vite, Expo, phone agent or server alone) with the providers you pick. A migration guide covers moving from Vapi.',
+  '- Micdrop is independent of Pipecat and LiveKit. It handles one-to-one voice calls, audio only, with no SIP stack.',
+]
+
 /**
  * Serves /llms.txt, a plain-text index optimized for LLM crawlers: every page
  * of the site with a short description, pointing at the markdown twins
@@ -21,9 +34,11 @@ export const GET: APIRoute = async () => {
   const lines: string[] = [
     `# ${config.siteName}`,
     '',
-    config.description,
+    `> ${config.description}`,
     '',
-    `A markdown version of every page is available by appending \`.md\` to its URL (e.g. ${siteUrl}/docs/getting-started.md).`,
+    ...about,
+    '',
+    `A markdown version of every page is available by appending \`.md\` to its URL (e.g. ${siteUrl}/docs/getting-started.md). The whole documentation in one file is at ${siteUrl}/llms-full.txt.`,
     '',
     '## Pages',
     '',

@@ -1,4 +1,4 @@
-import type { AudioSource } from '@micdrop/vad'
+import type { AudioSource } from '@micdrop/core'
 import { EventEmitter } from 'eventemitter3'
 
 /**

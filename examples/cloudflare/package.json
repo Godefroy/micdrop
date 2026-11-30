@@ -1,0 +1,30 @@
+{
+  "name": "@micdrop/cloudflare-example",
+  "version": "1.0.0",
+  "author": "Godefroy de Compreignac",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite build && wrangler dev",
+    "build": "vite build",
+    "deploy": "vite build && wrangler deploy",
+    "types": "wrangler types",
+    "typecheck": "wrangler types && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json",
+    "smoke": "tsx scripts/smoke.ts"
+  },
+  "dependencies": {
+    "@micdrop/openai": "*",
+    "@micdrop/server": "*",
+    "@micdrop/web": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.13",
+    "@types/ws": "^8.18.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.5",
+    "wrangler": "^4.166.0",
+    "ws": "^8.19.0"
+  }
+}

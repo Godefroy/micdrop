@@ -31,7 +31,8 @@ The `STT` class is an abstract base class that extends `EventEmitter` and manage
 
 ```typescript
 export abstract class STT extends EventEmitter<STTEvents> {
-  public logger?: Logger
+  // Scoped with the call and the component once the server runs the STT
+  readonly logger: Logger
 
   // Transcribe audio stream to text (emits Transcript event)
   abstract transcribe(audioStream: Readable): void
@@ -58,6 +59,8 @@ stt.on('Transcript', (text: string) => {
 ### Failed
 
 Emitted when the STT service fails after exhausting all retries. This event provides the buffered audio chunks that were pending transcription.
+
+[FallbackSTT](./fallback) hands those chunks to the next STT. Without it, `MicdropServer` hands the turn back to the client, which listens again instead of waiting for a transcript that will not come. An STT that never answers gets the same treatment: the server waits 10 seconds for the transcript of a finished turn, then hands the turn back, and still answers a transcript that lands later.
 
 ```typescript
 stt.on('Failed', (audioChunks: Buffer[]) => {
@@ -92,12 +95,14 @@ export class CustomSTT extends STT {
 
 ## Debug Logging
 
-Enable detailed logging for development:
+The STT logs under the call it runs in, through `this.logger`. Turn the logs of the call on with `logger: 'debug'` in the config of `MicdropServer`, or with `MICDROP_LOG=debug`, as [Logging](../server/logging) explains. A custom STT writes its own lines the same way:
 
 ```typescript
-// Enable debug logging
-stt.logger = new Logger('CustomSTT')
+this.logger.debug('Connected', { language: this.options.language })
+this.logger.trace('Audio chunk', { bytes: chunk.byteLength })
 ```
+
+`this.log(...message)`, the method of the providers written before levels, still works and writes at `debug` level.
 
 ## Custom STT Implementation
 
@@ -137,7 +142,7 @@ export class CustomRealtimeSTT extends STT {
         read: (data) => JSON.parse(data.toString()).type === 'ready',
       },
       keepAlive: { interval: 30000, message: '{"type":"ping"}' },
-      log: (...message) => this.log(...message),
+      logger: () => this.logger,
     })
     this.socket.on('Open', this.onOpen)
     this.socket.on('Message', (data) =>
@@ -228,6 +233,11 @@ so it never acts on the next one. A connection that closes before it proved
 usable, with a handshake, a first message or by staying open, counts as a
 failed attempt.
 
+In Node the connection is a `ws` client. On
+[Cloudflare Workers](../server/cloudflare-workers) it opens with a fetch and an
+`Upgrade` header, which carries the headers of `clientOptions` along, so the
+same integration runs there unchanged.
+
 | Option              | Type                                        | Default | Description                                              |
 | ------------------- | ------------------------------------------- | ------- | -------------------------------------------------------- |
 | `url`               | `string \| () => string \| Promise<string>` |         | Address, or a function giving it for each attempt        |
@@ -264,9 +274,6 @@ const stt = new CustomRealtimeSTT({
   apiKey: process.env.CUSTOM_STT_API_KEY || '',
   language: 'en',
 })
-
-// Add logging
-stt.logger = new Logger('CustomSTT')
 
 // Create server with custom STT
 const server = new MicdropServer(socket, {

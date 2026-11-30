@@ -29,7 +29,8 @@ The `Agent` class is an abstract base class that extends `EventEmitter` (from `e
 export abstract class Agent<
   Options extends AgentOptions = AgentOptions,
 > extends EventEmitter<AgentEvents> {
-  public logger?: Logger
+  // Scoped with the call and the component once the server runs the agent
+  readonly logger: Logger
   public conversation: MicdropConversation
 
   constructor(protected options: Options)
@@ -67,6 +68,11 @@ export interface AgentOptions {
   // Rework the answers, the speech while they are written and the
   // message once complete. extractJson() reads a JSON value at the end
   transforms?: AnswerTransform[]
+
+  // How long an answer may take to write its first word, tool calls
+  // included, in ms. Past it the answer is abandoned and Failed is emitted.
+  // No limit by default
+  answerTimeout?: number
 
   // Function called before any answer is generated
   // Return true to skip generation, or a text to answer it instead
@@ -189,6 +195,8 @@ Generates a streaming response based on the current conversation history.
 - If hook returns a text, speaks it and adds it to the conversation as the answer, without generating
 - Otherwise calls `generateAnswer()` implementation, with the signal of this answer
 - Aborts the previous answer, if one was still being generated
+- Ends the stream as soon as the answer is cancelled, even when `generateAnswer()` has not returned, and drops what it writes afterwards
+- With `answerTimeout`, gives up on an answer that wrote nothing in time: it emits `Failed`, then ends the stream
 
 ### `addMessage(role: 'user' | 'assistant' | 'system', text: string, metadata?: MicdropAnswerMetadata)`
 
@@ -329,21 +337,40 @@ Executes a tool call and handles the result. This method:
 - Finds the tool by name
 - Adds the tool call to conversation history
 - Executes the tool with the provided parameters
-- Adds the tool result to conversation history
+- Adds the tool result to conversation history, right after the call
 - Emits a `ToolCall` event if the tool has `emitOutput: true`
 - Returns the output and whether to skip the answer
+
+The call always gets a result, which the next request of most models requires. When the tool throws or gets parameters that are not JSON, the result is `{ error }`. When the tool outlasts its `timeout`, or the answer is cancelled while it runs, `executeTool()` returns at once with an error as the result, and what the tool returns later replaces it in the conversation.
+
+### `reportUsage(usage: MicdropLlmUsage)`
+
+Reports what a request to the model consumed, so the [metrics](../server/metrics) of the turn and the [traces](../server/opentelemetry) carry it. Call it once per request, with what the provider returned. An answer that takes several requests, to run tools, reports each one, and the server adds them up.
+
+```typescript
+const response = await client.chat(request)
+this.reportUsage({
+  model: response.model,
+  inputTokens: response.usage.prompt_tokens,
+  outputTokens: response.usage.completion_tokens,
+})
+```
+
+Every field is optional: `model`, `inputTokens`, `outputTokens` and `cachedInputTokens`. An agent that never calls it leaves the tokens out of the metrics.
 
 ### `answerWriter(stream: Writable): (text: string) => void`
 
 Returns a function that writes the answer to the stream as it is generated, through the `speech()` part of the answer transforms. With `extractJson()`, it stops writing at the first `{`, so the JSON to extract is never spoken. Call it once per answer and pass it every piece of text.
 
-### `log(...message: any[])`
+### `logger`
 
-Logs messages using the attached logger if available.
+Logs what the agent does, each line carrying the id of the call and the agent. See [Logging](../server/logging) for the levels and where the lines go.
 
 ```typescript
-agent.log('Processing user message:', userInput)
+this.logger.debug('Calling the model', { model: this.options.model })
 ```
+
+`this.log(...message)`, the method of the agents written before levels, still works and writes at `debug` level.
 
 ## Public Properties
 
@@ -424,8 +451,8 @@ agent.on('EndCall', () => {
 ### `Failed`
 
 Emitted when the agent gives up generating an answer, for example after
-exhausting its retries. [FallbackAgent](./fallback)
-listens to it to switch to the next agent.
+exhausting its retries, or once `answerTimeout` has passed without a word.
+[FallbackAgent](./fallback) listens to it to switch to the next agent.
 
 ```typescript
 agent.on('Failed', () => {
@@ -435,13 +462,7 @@ agent.on('Failed', () => {
 
 ## Debug Logging
 
-Enable detailed logging for development:
-
-```typescript
-import { Logger } from '@micdrop/server'
-
-agent.logger = new Logger('CustomAgent')
-```
+The agent logs under the call it answers. Turn the logs of the call on with `logger: 'debug'` in the config of `MicdropServer`, or with `MICDROP_LOG=debug`, as [Logging](../server/logging) explains.
 
 ## Custom Agent Implementation
 
@@ -507,7 +528,7 @@ class CustomAgent extends Agent<CustomAgentOptions> {
         const chunk = new TextDecoder().decode(value)
 
         if (chunk) {
-          this.log(`Answer chunk: "${chunk}"`)
+          this.logger.trace('Answer chunk', { text: chunk })
           stream.write(chunk)
           fullResponse += chunk
         }
@@ -534,9 +555,6 @@ const agent = new CustomAgent({
   systemPrompt: 'You are a helpful assistant.',
   model: 'your-model-name',
 })
-
-// Add logging
-agent.logger = new Logger('CustomAgent')
 
 // Setup event handlers
 agent.on('Message', (message) => {

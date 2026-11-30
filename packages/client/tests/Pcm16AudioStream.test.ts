@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it, mock } from 'node:test'
 import { Pcm16AudioStream } from '../src/audio/Pcm16AudioStream'
-import { floatToPcm16 } from '@micdrop/vad'
+import { floatToPcm16 } from '@micdrop/core'
 import { FakeAudioSink, sine } from './fakes'
 
 /** Builds `ms` of speech as the server sends it: 16 kHz mono PCM16 */

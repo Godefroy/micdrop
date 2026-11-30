@@ -2,7 +2,6 @@ import { OpenaiAgent, OpenaiSTT, OpenaiTTS } from '@micdrop/openai'
 import {
   getTurnClassification,
   handleError,
-  Logger,
   MicdropServer,
 } from '@micdrop/server'
 import { TypesafeClassifier } from '@micdrop/typesafe'
@@ -51,6 +50,8 @@ export default async (app: FastifyInstance) => {
       })
 
       const server = new MicdropServer(socket, {
+        // Each step of the call, with DEBUG=1 in .env
+        logger: process.env.DEBUG ? 'debug' : undefined,
         firstMessage: FIRST_MESSAGE,
         agent,
         stt: new OpenaiSTT({ apiKey }),
@@ -63,12 +64,6 @@ export default async (app: FastifyInstance) => {
           waitBeforeAnswer: true,
         },
       })
-
-      if (process.env.DEBUG) {
-        server.logger = new Logger('MicdropServer')
-        agent.logger = new Logger('Agent')
-        classifier.logger = new Logger('Jev')
-      }
     } catch (error) {
       handleError(socket, error)
     }

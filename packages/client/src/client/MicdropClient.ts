@@ -1,12 +1,16 @@
 import { EventEmitter } from 'eventemitter3'
 import {
   ECHO_TAIL,
+  getDefaultLogger,
+  Logger,
+  type MicdropLoggerInput,
   MicdropStorageKeys,
   MicRecorder,
   storage,
   VAD,
+  toLogger,
   VADConfig,
-} from '@micdrop/vad'
+} from '@micdrop/core'
 import { Mic, Speaker } from '../audio'
 import { MicdropDevice } from '../audio/types'
 import {
@@ -21,8 +25,9 @@ import {
   MicdropConversation,
   MicdropConversationItem,
   MicdropToolCall,
+  MicdropTurnMetrics,
   TurnDetector,
-} from '../types'
+} from '@micdrop/core'
 import {
   getClientErrorFromWSCloseEvent,
   isRecoverableError,
@@ -42,6 +47,11 @@ export interface MicdropEvents {
   PartialAssistantMessage: [string]
   /** What the classifier of the server made of what the user says */
   Classification: [MicdropClassification]
+  /**
+   * Latency and usage of a turn, once it is over. Only from a server that
+   * calls `forwardMetrics()`.
+   */
+  Metrics: [MicdropTurnMetrics]
 }
 
 export interface MicdropReconnectOptions {
@@ -81,6 +91,14 @@ export interface MicdropOptions {
    * by the call itself when the assistant keeps cutting itself off.
    */
   disableInterruption?: boolean
+  /**
+   * Where the logs of the client go: `true` or a level such as `'debug'` for
+   * the console, a logger of the app, or a function receiving each entry.
+   * Left out, the default logger writes the warnings and errors to the
+   * console, or the level `MICDROP_LOG` gives in the local storage.
+   */
+  logger?: MicdropLoggerInput
+  /** Logs each step of the call to the console, as `logger: 'debug'` does */
   debugLog?: boolean
   reconnect?: MicdropReconnectOptions
 }
@@ -156,7 +174,12 @@ export class MicdropClient
   public micDevices: MicdropDevice[] = []
 
   private transport?: MicdropClientTransport
-  private startTime = 0
+  // The logger of the client, for the options it was made from
+  private resolvedLogger?: {
+    input: MicdropLoggerInput | undefined
+    root: Logger
+    logger: Logger
+  }
   private lastNotifiedState = this.state
   private _isProcessing = false
   // What the transport was last told about the microphone
@@ -364,7 +387,7 @@ export class MicdropClient
     this.expectsServerTurns = !!this.options.serverTurns
 
     // Reset state
-    this.startTime = Date.now()
+    this.attachLoggers()
     this.conversation = []
     this.partialAssistantMessage = ''
     this._isProcessing = true
@@ -411,7 +434,7 @@ export class MicdropClient
     try {
       this.disconnect()
     } catch (error) {
-      console.error('[MicdropClient] Error closing the connection', error)
+      this.logger.error('Closing the connection failed', { error })
     }
 
     // Stop speaker, before the microphone releases the audio session
@@ -425,7 +448,7 @@ export class MicdropClient
       // Stop microphone
       await this.stopMic()
     } catch (error) {
-      console.error('[MicdropClient] Error stopping microphone', error)
+      this.logger.error('Stopping the microphone failed', { error })
     }
 
     // Out of a call, the microphone finds its own turns again
@@ -526,12 +549,14 @@ export class MicdropClient
         if (options.vad) {
           this.micRecorder.changeVad(options.vad)
         }
+        this.micRecorder.attachLogger(this.rootLogger)
       } else {
         this.micRecorder = new MicRecorder(
           this.options.vad,
           this.options.turnDetector,
           this.options.turnMaxWait
         )
+        this.micRecorder.attachLogger(this.rootLogger)
         this.micRecorder.setSpeakerPlaying(
           this.isInterruptionDisabled && Speaker.isPlaying
         )
@@ -546,13 +571,13 @@ export class MicdropClient
         // Send chunk of user speech to server
         this.micRecorder.on('Chunk', (chunk) => {
           if (this.transport?.sendsMic) return
-          this.log('User audio chunk', chunk.length)
+          this.logger.trace('User audio', { samples: chunk.length })
           this.transport?.sendAudio(chunk)
         })
 
         // Notify server that user started speaking
         this.micRecorder.on('StartSpeaking', (preroll) => {
-          this.log('User start speaking')
+          this.logger.info('User started speaking')
           this.transport?.send({ type: 'StartSpeaking', preroll })
           // Interruption
           this.partialAssistantMessage = ''
@@ -563,7 +588,7 @@ export class MicdropClient
 
         // Notify server that user speech is complete
         this.micRecorder.on('StopSpeaking', () => {
-          this.log('User stop speaking')
+          this.logger.info('User stopped speaking')
           this.transport?.send({ type: 'StopSpeaking' })
           if (this.isConnected) {
             this._isProcessing = true
@@ -594,7 +619,7 @@ export class MicdropClient
       }
 
       if (Mic.echoCancellation === false && !this.options.disableInterruption) {
-        this.log('No echo cancellation, interruptions are disabled')
+        this.logger.warn('No echo cancellation, interruptions are disabled')
       }
 
       // Start recorder
@@ -678,13 +703,14 @@ export class MicdropClient
    */
   private connect() {
     if (this.transport) {
-      this.log('Already connected')
+      this.logger.debug('Already connected')
       return
     }
     if (!this.isMicStarted) {
       throw new MicdropClientError(MicdropClientErrorCode.Mic)
     }
     const transport = this.createTransport()
+    transport.attachLogger?.(this.rootLogger)
     this.transport = transport
     this.lastMicMuted = this.isMicGated
     transport.setMicMuted(this.lastMicMuted)
@@ -701,7 +727,10 @@ export class MicdropClient
     transport.on('Audio', (pcm, sampleRate) => {
       if (isCurrent()) this.onAssistantAudio(pcm, sampleRate)
     })
-    transport.on('Close', (event) => isCurrent() && this.onTransportClose(event))
+    transport.on(
+      'Close',
+      (event) => isCurrent() && this.onTransportClose(event)
+    )
     transport.on('Error', () => isCurrent() && this.onTransportError())
     transport.connect(this.options.params)
 
@@ -709,7 +738,7 @@ export class MicdropClient
     this.connectionTimer = setTimeout(() => {
       this.connectionTimer = undefined
       if (isCurrent() && !transport.isOpen) {
-        this.log('Connection timeout')
+        this.logger.warn('Connection timeout')
         // As a browser reports a socket that never opened
         this.disconnect()
         this.onTransportClose({ code: 1006, reason: 'Connection timeout' })
@@ -726,7 +755,7 @@ export class MicdropClient
   }
 
   private onTransportOpen = () => {
-    this.log('Connected')
+    this.logger.info('Connected')
     if (this.connectionTimer) {
       clearTimeout(this.connectionTimer)
       this.connectionTimer = undefined
@@ -743,7 +772,7 @@ export class MicdropClient
   }
 
   private onAssistantAudio(pcm: Int16Array, sampleRate: number) {
-    this.log('Received audio', pcm.byteLength)
+    this.logger.trace('Assistant audio', { bytes: pcm.byteLength, sampleRate })
     if (this.isPaused || this.isUserSpeaking) return
     Speaker.playAudio(pcm, sampleRate)
     this._isProcessing = false
@@ -751,15 +780,16 @@ export class MicdropClient
   }
 
   private onTransportMessage = (message: MicdropServerMessage) => {
-    this.log('Received message:', message.type)
+    this.logger.debug('Message', { type: message.type })
 
     // A server that finds the turns says so before anything else
     if (
       this.expectsServerTurns &&
       message.type !== 'ServerTurns' &&
-      message.type !== 'SampleRate'
+      message.type !== 'SampleRate' &&
+      message.type !== 'Metrics'
     ) {
-      this.log('The server leaves the turns to the client')
+      this.logger.debug('The server leaves the turns to the client')
       this.expectsServerTurns = false
       this.setServerTurns(false)
     }
@@ -800,8 +830,11 @@ export class MicdropClient
       case 'Classification':
         this.emit('Classification', message.classification)
         break
+      case 'Metrics':
+        this.emit('Metrics', message.metrics)
+        break
       case 'ServerTurns':
-        this.log('The server detects the turns')
+        this.logger.debug('The server detects the turns')
         this.expectsServerTurns = false
         this.setServerTurns(true)
         this.notifyStateChange()
@@ -838,7 +871,10 @@ export class MicdropClient
   }
 
   private onTransportClose = (event: MicdropCloseEvent) => {
-    this.log('Connection closed', event?.code, event?.reason)
+    this.logger.info('Connection closed', {
+      code: event?.code,
+      reason: event?.reason,
+    })
     const error = getClientErrorFromWSCloseEvent(event ?? {})
     if (error) {
       this.setError(error)
@@ -884,9 +920,10 @@ export class MicdropClient
     }
 
     this.reconnectAttempt++
-    this.log(
-      `Reconnecting in ${config.delayMs}ms (attempt ${this.reconnectAttempt})`
-    )
+    this.logger.info('Reconnecting', {
+      attempt: this.reconnectAttempt,
+      delayMs: config.delayMs,
+    })
 
     // Pause VAD while offline to avoid capturing audio that cannot be sent
     if (!this.isPaused && !this.isMuted) {
@@ -915,7 +952,7 @@ export class MicdropClient
   }
 
   private onSpeakerStartPlaying = () => {
-    this.log('Speaker started')
+    this.logger.debug('Speaker started')
     // A speaker test before the call says nothing about the call
     if (this.isConnected) {
       this.echoGuard.speakerStarted(Date.now())
@@ -933,7 +970,7 @@ export class MicdropClient
   }
 
   private onSpeakerStopPlaying = () => {
-    this.log('Speaker stopped')
+    this.logger.debug('Speaker stopped')
     this.echoGuard.speakerStopped(Date.now())
     this.micRecorder?.setSpeakerPlaying(false)
     if (this.isInterruptionDisabled) {
@@ -958,7 +995,7 @@ export class MicdropClient
     if (this.isInterruptionDisabled || !Speaker.isPlaying) return false
     if (!this.echoGuard.speechHeard(Date.now())) return false
 
-    this.log('Echo of the assistant, moving to', this.echoGuard.stage)
+    this.logger.warn('Echo of the assistant', { stage: this.echoGuard.stage })
     if (this.echoGuard.stage === 'fallback') {
       Speaker.useEchoFallback().then((moved) => {
         if (!moved && this.echoGuard.stage === 'fallback') {
@@ -975,7 +1012,7 @@ export class MicdropClient
 
   // The same as when the speaker starts on a call without interruptions
   private onInterruptionsGivenUp() {
-    this.log('Interruptions disabled until the end of the call')
+    this.logger.warn('Interruptions disabled until the end of the call')
     if (Speaker.isPlaying) {
       this.micRecorder?.setSpeakerPlaying(true)
       this.micRecorder?.pause()
@@ -998,7 +1035,7 @@ export class MicdropClient
   }
 
   private setError(error: MicdropClientError) {
-    console.error('[MicdropClient] Error:', error)
+    this.logger.error('Call failed', { error })
     this.error = error
     this.notifyStateChange()
     this.emit('Error', error)
@@ -1017,9 +1054,47 @@ export class MicdropClient
     this.lastNotifiedState = state
   }
 
-  private log(...message: any[]) {
-    if (!this.options.debugLog) return
-    console.log(`[MicdropClient ${Date.now() - this.startTime}]`, ...message)
+  /**
+   * Logs of the client, from its `logger` or `debugLog` option, or the
+   * default logger
+   */
+  get logger(): Logger {
+    return this.resolveLogger().logger
+  }
+
+  /** The logger the components of the client log under */
+  private get rootLogger(): Logger {
+    return this.resolveLogger().root
+  }
+
+  private resolveLogger() {
+    const input =
+      this.options.logger ?? (this.options.debugLog ? 'debug' : undefined)
+    const resolved = this.resolvedLogger
+    const root = input === undefined ? getDefaultLogger() : undefined
+    if (
+      resolved &&
+      resolved.input === input &&
+      (root === undefined || resolved.root === root)
+    ) {
+      return resolved
+    }
+    const newRoot = root ?? toLogger(input!)
+    this.resolvedLogger = {
+      input,
+      root: newRoot,
+      logger: newRoot.child({ component: 'client' }),
+    }
+    return this.resolvedLogger
+  }
+
+  /** Hands the logger of the client to what it runs */
+  private attachLoggers() {
+    const root = this.rootLogger
+    Mic.attachLogger(root)
+    Speaker.attachLogger(root)
+    this.micRecorder?.attachLogger(root)
+    this.transport?.attachLogger?.(root)
   }
 }
 

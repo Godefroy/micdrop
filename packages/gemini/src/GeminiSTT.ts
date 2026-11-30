@@ -81,7 +81,7 @@ export class GeminiSTT extends STT {
     this.socket = new LiveSocket(
       options,
       () => this.buildSetup(),
-      (...message) => this.log(...message)
+      () => this.logger
     )
     this.socket.on('Ready', this.onReady)
     this.socket.on('Message', this.onMessage)
@@ -170,7 +170,7 @@ export class GeminiSTT extends STT {
     // Gemini heard the whole utterance, not from when it waited its turn.
     utterance.timeout = setTimeout(() => {
       utterance.timeout = undefined
-      this.log('Transcription timeout')
+      this.logger.warn('Transcription timeout')
       this.give(utterance)
     }, this.options.transcriptionTimeout ?? DEFAULT_TRANSCRIPTION_TIMEOUT)
   }
@@ -194,7 +194,7 @@ export class GeminiSTT extends STT {
     if (utterance.timeout) clearTimeout(utterance.timeout)
     utterance.state = 'given'
     const transcript = utterance.transcript.trim()
-    this.log(`Transcript: "${transcript}"`)
+    this.logger.debug('Transcript', { text: transcript })
     this.emit('Transcript', transcript)
     utterance.timeout = setTimeout(
       () => this.remove(utterance),
@@ -234,7 +234,9 @@ export class GeminiSTT extends STT {
 
     // Gemini closes a session after some minutes, move on between utterances
     if (message.goAway) {
-      this.log('Connection ending in', message.goAway.timeLeft)
+      this.logger.debug('Connection ending', {
+        timeLeft: message.goAway.timeLeft,
+      })
       this.goingAway = true
       this.renewIfGoingAway()
     }

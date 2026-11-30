@@ -1,11 +1,11 @@
 ---
-title: 'Voice Activity Detection (VAD) in the Micdrop Client'
+title: 'Silero VAD in the Browser: Voice Activity Detection in JavaScript'
 sidebarLabel: 'Voice Activity Detection (VAD)'
-description: 'Micdrop uses a VAD (Voice Activity Detection) to detect speech and silence and send chunks of audio to the server only when speech is detected.'
+description: 'Run Silero VAD in the browser, in React Native and in Node.js with TypeScript to detect when the user speaks, or a volume VAD with nothing to download. Setup, tuning and events.'
 order: 12
 ---
 
-# Voice Activity Detection in the Micdrop Client
+# Silero VAD and voice activity detection in the browser
 
 Voice activity detection (VAD) classifies short audio frames as speech or non-speech. Micdrop runs VAD in its browser client, which holds the microphone, so it can decide when to send audio to the server without a network round trip. VAD detects speech and silence. [Turn detection](/docs/client/turn-detection) decides whether a pause ends the speaker’s thought.
 
@@ -16,6 +16,40 @@ Micdrop keeps recent audio in reserve while the detector confirms speech, so the
 The server can [detect the turns itself](/docs/server/vad) with the same VADs, which a phone call needs. The client then streams its whole microphone and follows the server.
 
 When interruptions are enabled, the microphone records speech over the assistant’s reply, with echo cancellation keeping the assistant’s voice out of the recording. When interruptions are disabled, Micdrop does not send microphone audio captured while the assistant speaks or for 300 ms afterward. The client disables interruptions automatically when the browser reports that echo cancellation is off.
+
+## Silero VAD in five lines
+
+[Silero VAD](https://github.com/snakers4/silero-vad) is an open source neural
+network, released under the MIT license, that gives each 32 ms window of 16 kHz
+audio a probability of speech. It weighs about two megabytes, scores a window
+in well under a millisecond on a CPU, and tells a voice from a fan, a keyboard
+or a television far better than a volume threshold does.
+
+Micdrop runs it in the browser on ONNX Runtime Web, starts and stops the turns
+from its probabilities, and streams the microphone to your server only while
+someone speaks:
+
+```bash
+npm install @micdrop/web onnxruntime-web
+```
+
+```typescript
+import { Micdrop } from '@micdrop/web'
+import '@micdrop/web/silero'
+
+await Micdrop.start({ url: 'ws://localhost:8081', vad: 'silero' })
+
+Micdrop.vad.on('ConfirmSpeaking', () => console.log('Speaking'))
+Micdrop.vad.on('StopSpeaking', () => console.log('Silent'))
+```
+
+The same detector runs on a phone with
+[React Native](/docs/react-native/vad), and on a Node.js server with
+`@micdrop/silero`, which [detects the turns of a phone call](/docs/server/vad).
+The tutorial on [running Silero VAD in the browser](/blog/silero-vad-browser)
+builds a page around it step by step, and the
+[comparison of Silero, WebRTC VAD and a volume threshold](/blog/voice-activity-detection-browser)
+explains when each one wins.
 
 ## Echo and Interruptions
 
@@ -440,3 +474,35 @@ Both VolumeVAD and SileroVAD settings are automatically saved to localStorage an
 ## React VAD Settings UI
 
 The demo client gives each VAD its own React settings component, ready to copy into your app: [VolumeVADSettings](https://github.com/Godefroy/micdrop/blob/main/examples/advanced/client/src/components/VolumeVADSettings.tsx) for the volume thresholds and [SileroVADSettings](https://github.com/Godefroy/micdrop/blob/main/examples/advanced/client/src/components/SileroVADSettings.tsx) for the Silero model.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Can Silero VAD run in the browser?">
+    Yes. The model is exported to ONNX and runs on ONNX Runtime Web, in
+    WebAssembly. `@micdrop/web/silero` loads it, feeds it the microphone and
+    turns its probabilities into speech events, with the same algorithm as
+    the ricky0123/vad project.
+  </FaqItem>
+  <FaqItem question="How big is the Silero VAD model?">
+    About two megabytes, downloaded once. The ONNX runtime weighs more than
+    the model, which is why Micdrop only bundles it when you import
+    `@micdrop/web/silero`.
+  </FaqItem>
+  <FaqItem question="Can I run Silero VAD in Node.js?">
+    Yes. `@micdrop/silero` runs the same model on `onnxruntime-node`. A Micdrop
+    server uses it to find the turns of a phone call, with `turns: { vad:
+    'silero' }`, and every call of the process shares one copy of the model.
+  </FaqItem>
+  <FaqItem question="Silero VAD or a volume threshold?">
+    The volume VAD downloads nothing and reacts to any loud sound. Silero
+    hears the difference between a voice and a noise, so it holds up in an
+    open space, a car or a room with a television. Combine them with
+    `vad: ['volume', 'silero']` to ignore distant voices as well.
+  </FaqItem>
+  <FaqItem question="Does a VAD know when the user has finished speaking?">
+    A VAD hears silence, which also happens when someone pauses to think.
+    [Smart Turn](/docs/client/turn-detection) listens to the sentence itself
+    and keeps the turn open while it sounds unfinished.
+  </FaqItem>
+</FaqList>

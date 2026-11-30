@@ -1,5 +1,12 @@
 import { EventEmitter } from 'eventemitter3'
-import { LevelTracker } from '@micdrop/vad'
+import {
+  AudioFilter,
+  AudioFilterChain,
+  ComponentLogger,
+  LevelTracker,
+  type Logger,
+  type MicdropLoggerInput,
+} from '@micdrop/core'
 import { MicDriver, MicdropDevice, MicEvents } from './types'
 // How long the captured audio is timed before its rate is judged
 const RATE_CHECK_DURATION = 2000 // ms
@@ -14,11 +21,36 @@ const RATE_TOLERANCE = 0.15
  * Nothing here knows which platform it runs on.
  */
 export class MicController extends EventEmitter<MicEvents> {
+  /** Gives this component its logger, see `logger` */
+  protected readonly componentLogger = new ComponentLogger(
+    'mic',
+    () => undefined
+  )
+
+  /** Logs what the microphone does, under the logger of the client running it */
+  get logger(): Logger {
+    return this.componentLogger.logger
+  }
+
+  /**
+   * Sets the logger by hand, which wins over the one of the client
+   * @deprecated Pass `logger` to the options of the client
+   */
+  set logger(input: MicdropLoggerInput | undefined) {
+    this.componentLogger.set(input)
+  }
+
+  /** Logs under a parent logger, the one of the client */
+  attachLogger(parent: Logger) {
+    this.componentLogger.attach(parent)
+  }
+
   private driver: MicDriver | undefined
   private level = new LevelTracker()
   private rateCheckedAt = 0
   private rateCheckSamples = 0
   private rateWarned = false
+  private filters?: AudioFilterChain
 
   /** Last level measured, in decibels, between -Infinity and 0 */
   public volume = -Infinity
@@ -68,6 +100,31 @@ export class MicController extends EventEmitter<MicEvents> {
   }
 
   /**
+   * Filters the captured audio before anything hears it: the VAD, the level
+   * meters and the transport, one filter after the other.
+   *
+   * Suits a platform that captures without noise suppression of its own. A
+   * browser already removes noise when asked, and a WebRTC transport sends
+   * the media stream as the system records it, without these filters.
+   * @param filters - The filters, which stay yours to destroy. An empty list
+   *   removes them.
+   */
+  setFilters(filters: AudioFilter[]) {
+    if (this.filters) {
+      this.filters.removeAllListeners()
+      this.filters.reset()
+      this.filters = undefined
+    }
+    if (filters.length === 0) return
+    const chain = new AudioFilterChain(filters)
+    chain.on('Frames', this.onFilteredFrames)
+    chain.on('Error', (error) =>
+      this.logger.error('Audio filter failed', { error })
+    )
+    this.filters = chain
+  }
+
+  /**
    * Asks for the microphone permission and starts capturing
    * @param deviceId - Input device to record from, defaults to the system one
    */
@@ -91,8 +148,13 @@ export class MicController extends EventEmitter<MicEvents> {
   }
 
   private onFrames = (frames: Float32Array, sampleRate: number) => {
-    this.emit('Frames', frames, sampleRate)
     this.checkRate(frames.length, sampleRate)
+    if (this.filters) this.filters.push(frames, sampleRate)
+    else this.onFilteredFrames(frames, sampleRate)
+  }
+
+  private onFilteredFrames = (frames: Float32Array, sampleRate: number) => {
+    this.emit('Frames', frames, sampleRate)
 
     const volume = this.level.push(frames, sampleRate)
     if (volume === undefined) return
@@ -130,9 +192,9 @@ export class MicController extends EventEmitter<MicEvents> {
     if (Math.abs(delivered - sampleRate) / sampleRate <= RATE_TOLERANCE) return
 
     this.rateWarned = true
-    console.warn(
-      `[Micdrop] The microphone announces ${sampleRate} Hz but delivers about ${Math.round(delivered)} Hz. ` +
-        'Speech is being sent at the wrong speed, so transcription will be poor.'
+    this.logger.warn(
+      'The microphone delivers another rate than it announces: speech is sent at the wrong speed, so transcription will be poor',
+      { announcedRate: sampleRate, deliveredRate: Math.round(delivered) }
     )
   }
 
@@ -145,6 +207,7 @@ export class MicController extends EventEmitter<MicEvents> {
   }
 
   private resetVolume() {
+    this.filters?.reset()
     this.level.reset()
     this.volume = -Infinity
     this.rateCheckedAt = 0

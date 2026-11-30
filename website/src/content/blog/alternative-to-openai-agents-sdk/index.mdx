@@ -3,6 +3,7 @@ title: 'OpenAI Agents SDK Alternative for TypeScript Voice Agents'
 h1: 'An alternative to the OpenAI Agents SDK for voice agents in TypeScript'
 summary: 'Micdrop runs GPT-Realtime from your Node server, can move a call to Gemini Live or a pipeline of providers, and works in React Native with no transport to code.'
 date: 2026-11-27
+update: 2026-11-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -27,7 +28,7 @@ takeaways:
   - 'The SDK handles the microphone and the speaker only in the browser over WebRTC. On a Node server or in React Native, the audio capture and playback are code you write. OpenAI''s React Native example spends 740 lines on the transport alone.'
   - 'Micdrop runs GPT-Realtime from your Node server, with the tools on that server and one client for both the browser and React Native.'
   - 'To move a Micdrop call from OpenAI Realtime to Gemini Live or to a pipeline of separate speech-to-text, model and voice providers, you change one class on the server.'
-  - 'Keep the OpenAI Agents SDK for handoffs between agents, guardrails, tracing, SIP phone calls, Azure OpenAI, or the shortest path from a browser to OpenAI.'
+  - 'Keep the OpenAI Agents SDK for handoffs between realtime agents, tracing in the OpenAI dashboard, SIP phone calls, Azure OpenAI, or the shortest path from a browser to OpenAI. Micdrop can also run an SDK agent in its own pipeline.'
 ---
 
 TypeScript teams look for an alternative to the OpenAI Agents SDK when they want to keep the choice of models and providers for a voice agent, or need it in a React Native app without writing the audio transport. The [OpenAI Agents SDK](https://openai.github.io/openai-agents-js/) for TypeScript runs voice agents through its `RealtimeAgent` and `RealtimeSession` classes, on OpenAI's speech-to-speech models only. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. It runs the same OpenAI Realtime model from your own Node server, can move the call to Gemini Live or to a pipeline of separate providers, and ships the same client for the web and for React Native. LiveKit Agents, Mastra and Pipecat are the other options a TypeScript team usually weighs.
@@ -158,21 +159,21 @@ The client [detects speech in the browser](/docs/client/vad) and sends audio onl
 
 ## OpenAI Agents SDK vs Micdrop, feature by feature
 
-We checked both projects on 27 November 2026, with the OpenAI Agents SDK at version 0.22.0 and `@micdrop/server` at version 2.12.0.
+We checked both projects on 27 November 2026, with the OpenAI Agents SDK at version 0.22.0, and the Micdrop column again on 29 November 2026, with `@micdrop/server` at version 2.14.0.
 
 | | OpenAI Agents SDK | Micdrop |
 |---|---|---|
-| **Speech-to-speech models** | OpenAI Realtime, or an endpoint speaking its protocol such as Azure OpenAI | OpenAI Realtime and Gemini Live |
-| **Pipeline of separate providers** | Python SDK only | Yes, with OpenAI, Gemini, Mistral, ElevenLabs, Cartesia, Gladia, Gradium, the Vercel AI SDK and local engines |
+| **Speech-to-speech models** | OpenAI Realtime, or an endpoint speaking its protocol such as Azure OpenAI | OpenAI Realtime, Gemini Live and Grok Voice |
+| **Pipeline of separate providers** | Python SDK only | Yes, across [23 provider packages](/docs/providers), local engines included, and an agent of the OpenAI Agents SDK itself |
 | **Fallback to a second provider** | No | Yes, for the agent, the speech-to-text and the text-to-speech |
 | **Browser audio** | Built in, over WebRTC to OpenAI | Built in, over a WebSocket or WebRTC to your server |
 | **Node server audio** | Raw PCM16 you capture and play | Handled by the client |
 | **React Native** | Transport written by the app | `@micdrop/react-native`, version 0.2 |
 | **React hooks** | No | `@micdrop/react` |
-| **Tools** | Zod, approvals, hosted MCP | Zod, run on your server |
-| **Handoffs and guardrails** | Yes | No |
-| **Tracing** | Yes, in the OpenAI dashboard | No |
-| **Telephony** | SIP, Twilio | [Twilio, Vonage, Telnyx and Plivo](/docs/transports/telephony), no SIP |
+| **Tools** | Zod, approvals, hosted MCP | Zod, run on your server, a spoken confirmation with `confirmTool()`, MCP through `@micdrop/mcp` |
+| **Handoffs and guardrails** | Yes | Handoffs in a pipeline with `handoffTool()`, not yet on realtime models. Guardrails through `@micdrop/openai-agents` |
+| **Tracing** | Yes, in the OpenAI dashboard | OpenTelemetry traces to your own backend, with `@micdrop/otel` |
+| **Telephony** | SIP, Twilio | [Twilio, Vonage, Telnyx and Plivo](/docs/transports/telephony), with transfers and outbound calls. No SIP |
 | **Licence and community** | MIT, about 4,000 stars, maintained by OpenAI | MIT, 100 stars, one maintainer |
 
 ## What the OpenAI Agents SDK and Micdrop cost
@@ -196,7 +197,7 @@ The rest of the cost is engineering time. With the SDK in the browser, it is clo
 Choose the OpenAI Agents SDK when:
 
 - the product is a web app that talks to OpenAI's models and nothing else, with tools that can run in the browser or call your API
-- you need handoffs between several specialised agents, or guardrails on what the agent says
+- you need handoffs between several specialised agents on a realtime model, or guardrails on what it says
 - the agent answers phone calls over SIP
 - your company buys OpenAI through Azure
 - you want traces of each voice session in the OpenAI dashboard
@@ -209,6 +210,7 @@ Choose Micdrop when:
 - the same voice agent ships in a web app and a React Native app
 - the agent also answers a phone number from Twilio, Vonage, Telnyx or Plivo
 - an outage at one provider should hand over to another
+- you want traces in Langfuse or your own OpenTelemetry backend, and tests with simulated callers in your test runner
 - you accept a young project with one maintainer, no SIP and no hosted dashboard
 
 If you are starting a new voice feature in a TypeScript web or React Native app and expect to compare models, start on Micdrop with `OpenaiRealtime`, then try Gemini Live or a pipeline once the product works. If OpenAI is a settled choice and the agent lives in the browser, start on the OpenAI Agents SDK. Its quickstart gets you talking to the model in a few minutes.
@@ -217,7 +219,7 @@ If you are starting a new voice feature in a TypeScript web or React Native app 
 
 ### Starting fresh
 
-You install the client package and the server package, then add a WebSocket route to the server you already run, with [Fastify](/docs/server/with-fastify), [NestJS](/docs/server/with-nestjs) or the `ws` package. A first call runs in [about five minutes](/docs/getting-started), while wiring Micdrop into an existing application takes hours. What takes longer is what neither library provides: storing transcripts, a call history and a dashboard. With the SDK, OpenAI's traces cover part of that. With Micdrop, you [save the messages](/docs/server/save-messages) in your own database and build the screens yourself.
+You install the client package and the server package, then add a WebSocket route to the server you already run, with [Fastify](/docs/server/with-fastify), [NestJS](/docs/server/with-nestjs) or the `ws` package. A first call runs in [about five minutes](/docs/getting-started), while wiring Micdrop into an existing application takes hours. What takes longer is what neither library provides: storing transcripts, a call history and a dashboard. With the SDK, OpenAI's traces cover part of that. With Micdrop, [OpenTelemetry traces](/blog/opentelemetry-voice-agent-nodejs) cover the same part in the backend of your choice, and you [save the messages](/docs/server/save-messages) in your own database and build the screens yourself.
 
 ### Migrating from the OpenAI Agents SDK
 
@@ -232,13 +234,13 @@ The prompt, the tools and the model carry over. The Zod schemas of your tools mo
 | `session.connect()` in the browser | `Micdrop.start()` |
 | `history_updated` event | Conversation items sent to the client |
 | `semantic_vad` turn detection | Speech detection in the client, with [Smart Turn](/docs/client/turn-detection) |
-| Handoffs | One agent per call |
-| Output guardrails | No equivalent |
+| Handoffs | [`handoffTool()`](/docs/agents/handoff) in a pipeline, or the SDK agent itself through [`@micdrop/openai-agents`](/docs/agents/openai-agents) |
+| Output guardrails | Kept, when the SDK agent runs through `@micdrop/openai-agents` |
 
-{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Title at the top in a modern clean bold sans-serif: \"From the OpenAI Agents SDK to Micdrop\" Two columns of six rows, each row a pair of cards joined by a thin arrow pointing from left to right. Left column header: \"OpenAI Agents SDK\" with muted slate grey cards. Right column header: \"Micdrop\" with emerald bordered cards. Rows, exactly as written: Row 1: \"RealtimeAgent\" → \"OpenaiRealtime\" Row 2: \"RealtimeSession\" → \"MicdropServer\" Row 3: \"tool()\" → \"addTool()\" Row 4: \"session.connect()\" → \"Micdrop.start()\" Row 5: \"Ephemeral token endpoint\" → \"Key stays on the server\" Row 6: \"semantic_vad\" → \"Smart Turn in the client\" Below the two columns, one wide muted grey card with a sky blue border, reading: \"Handoffs and guardrails: no Micdrop equivalent\" Wide 16:9 layout, flat vector style, monospace font for the card labels, generous spacing." */}
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Title at the top in a modern clean bold sans-serif: \"From the OpenAI Agents SDK to Micdrop\" Two columns of six rows, each row a pair of cards joined by a thin arrow pointing from left to right. Left column header: \"OpenAI Agents SDK\" with muted slate grey cards. Right column header: \"Micdrop\" with emerald bordered cards. Rows, exactly as written: Row 1: \"RealtimeAgent\" → \"OpenaiRealtime\" Row 2: \"RealtimeSession\" → \"MicdropServer\" Row 3: \"tool()\" → \"addTool()\" Row 4: \"session.connect()\" → \"Micdrop.start()\" Row 5: \"Ephemeral token endpoint\" → \"Key stays on the server\" Row 6: \"semantic_vad\" → \"Smart Turn in the client\" Below the two columns, one wide muted grey card with a sky blue border, reading: \"Handoffs: handoffTool(), or the SDK agent through @micdrop/openai-agents\" Wide 16:9 layout, flat vector style, monospace font for the card labels, generous spacing." TO REGENERATE: the current image still says Micdrop has no handoff equivalent. Last data sync: 2026-11-29. */}
 ![The OpenAI Agents SDK classes and the Micdrop classes that replace them in a migration](./from-openai-agents-sdk-to-micdrop.jpg)
 
-The cutover happens one route at a time. Point a test page at the new WebSocket endpoint while the SDK keeps serving production, compare the two on the same prompt, then switch the front end. A project built on handoffs needs the most rework, since Micdrop runs one agent per call.
+The cutover happens one route at a time. Point a test page at the new WebSocket endpoint while the SDK keeps serving production, compare the two on the same prompt, then switch the front end. A project built on handoffs and guardrails can keep its SDK agents: [`@micdrop/openai-agents`](/docs/agents/openai-agents) runs them in a Micdrop pipeline with the speech to text and the voice of your choice, handoffs and guardrails included. On a realtime model, Micdrop cannot hand a call over yet.
 
 ## Frequently asked questions
 
@@ -259,7 +261,7 @@ The cutover happens one route at a time. Point a test page at the new WebSocket 
     Yes, since version 0.15 in August 2026, with a transport the app provides. The built-in WebRTC transport only works in a browser, so OpenAI's Expo example writes its own on `react-native-webrtc`, plus the microphone permission and the audio routing. Micdrop's React Native package runs the same client as its browser package and connects to your Node server with no transport to write.
   </FaqItem>
   <FaqItem question="Should I start on the OpenAI Agents SDK or on Micdrop?">
-    Start on the OpenAI Agents SDK if OpenAI is a settled choice, the agent lives in a browser, or you need handoffs, guardrails or SIP calls. Start on Micdrop if you want to keep the choice between OpenAI, Gemini and a pipeline of providers, run the tools on your Node server, or ship the same agent in a React Native app.
+    Start on the OpenAI Agents SDK if OpenAI is a settled choice, the agent lives in a browser, or you need handoffs on a realtime model, or SIP calls. Both can also work together, since Micdrop runs an SDK agent in its pipeline. Start on Micdrop if you want to keep the choice between OpenAI, Gemini and a pipeline of providers, run the tools on your Node server, or ship the same agent in a React Native app.
   </FaqItem>
 </FaqList>
 
@@ -271,4 +273,4 @@ npm install @micdrop/web @micdrop/server @micdrop/openai
 
 You can [run a first voice call in about five minutes](/docs/getting-started), then pass `OpenaiRealtime` as [the `realtime` option](/docs/realtime) to keep the model you use today.
 
-The OpenAI Agents SDK is the most direct way to put OpenAI's voice models in a browser, and the right pick for handoffs, guardrails and SIP calls on OpenAI. Micdrop suits a TypeScript team that wants the same model running from its own server, a React Native app on the same backend, and the freedom to move the call to Gemini Live or to a pipeline when a lower price or another voice matters.
+The OpenAI Agents SDK is the most direct way to put OpenAI's voice models in a browser, and the right pick for handoffs on a realtime model and SIP calls on OpenAI. Micdrop suits a TypeScript team that wants the same model running from its own server, a React Native app on the same backend, and the freedom to move the call to Gemini Live or to a pipeline when a lower price or another voice matters.

@@ -73,4 +73,4 @@ const server = new MicdropServer(socket, {
    - Hands the unspoken text over to the new provider
    - An answer still being written goes on with the new provider, so its end is spoken too
    - A cancelled answer is not handed over
-4. **Logging**: Inherits logger configuration and applies it to child providers
+4. **Logging**: Each provider logs under the call, with its own name in the `provider` field

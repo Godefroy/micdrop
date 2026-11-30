@@ -69,9 +69,10 @@ You can pass options to `MicdropClient` constructor or to the `start` method:
 
 - `url`: URL of the WebSocket server (using @micdrop/server)
 - `params`: Parameters (optional) to check auth or provide other data
-- `vad`: VAD configuration (see [VAD](../vad) section)
+- `vad`: VAD configuration (see [VAD](../core) section)
 - `disableInterruption`: If true, the microphone stops listening while the assistant speaks, so the user cannot interrupt it (default: false). It is forced on when the browser reports that echo cancellation is off, and `isInterruptionDisabled` tells whether it applies. A call can also turn it on by itself, see [Echo and interruptions](../vad#echo-and-interruptions)
-- `debugLog`: Boolean flag to enable/disable debug logging
+- `logger`: Where the logs of the client go, a level such as `'info'`, your own logger or a function. Warnings and errors go to the console by default, see [Logging](../../server/logging#on-the-client)
+- `debugLog`: Logs each step of the call to the console, as `logger: 'debug'` does
 - `reconnect`: Automatic reconnection configuration
   - `maxAttempts`: Maximum number of reconnection attempts (default: Infinity)
   - `delayMs`: Delay between reconnection attempts in milliseconds (default: 1000)
@@ -88,6 +89,7 @@ The `MicdropClient` emits the following events:
 - `PartialAssistantMessage`: Emitted while the answer is being written, provides the text so far. Sent by servers running with [`partialMessages`](../../server/partial-messages)
 - `ToolCall`: Emitted when the agent calls a tool the client should know about, provides a `MicdropToolCall` object
 - `Classification`: Emitted when the [classifier](../../classifiers) of the server has a result for the user turn, provides a `MicdropClassification` object. Sent by servers running with `classification: { classifier, sendToClient: true }`
+- `Metrics`: Emitted once a turn is over, provides a `MicdropTurnMetrics` object with its latency and usage. Sent by servers that call [`forwardMetrics()`](../../server/metrics#show-the-metrics-in-the-client)
 
 ## Properties
 
@@ -233,7 +235,7 @@ Starts the microphone with optional device selection and recording control.
 
 It can by usefull if you want to start the microphone before the call starts.
 
-- `vad`: VAD configuration (see [VAD](../vad) section)
+- `vad`: VAD configuration (see [VAD](../core) section)
 - `deviceId`: Device ID to use for the microphone
 
 ### Devices Control
@@ -263,7 +265,7 @@ See a more complete example in the [DevicesPanel](https://github.com/Godefroy/mi
 
 ## Voice Activity Detection (VAD)
 
-Micdrop uses a VAD (Voice Activity Detection) to detect speech and silence and send chunks of audio to server only when speech is detected. For detailed information about the VAD implementations and configuration options, please refer to the [VAD documentation](../vad).
+Micdrop uses a VAD (Voice Activity Detection) to detect speech and silence and send chunks of audio to server only when speech is detected. For detailed information about the VAD implementations and configuration options, please refer to the [VAD documentation](../core).
 
 ## Error Handling
 

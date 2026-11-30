@@ -86,7 +86,7 @@ export abstract class SentenceTTS extends TTS {
     })
 
     textStream.on('error', (error) => {
-      this.log('Error in text stream', error)
+      this.logger.warn('Text stream failed', { error })
     })
 
     textStream.on('end', () => {
@@ -97,7 +97,7 @@ export abstract class SentenceTTS extends TTS {
   }
 
   cancel() {
-    this.log('Cancel')
+    this.logger.debug('Cancelled')
     this.generation++
     // Increment counter to ignore queued work and the sentence in flight
     this.counter++
@@ -126,15 +126,20 @@ export abstract class SentenceTTS extends TTS {
       this.controller = controller
 
       try {
-        this.log(`Synthesizing: "${text}"`)
-        const audio = await this.synthesize(text, controller.signal)
+        this.logger.debug('Synthesizing', { text })
+        // A cancel stops the wait, even for a synthesis that never returns,
+        // so the sentences of the next answer are not stuck behind it
+        const audio = await untilAborted(
+          this.synthesize(text, controller.signal),
+          controller.signal
+        )
         // The utterance may have been cancelled while it was being synthesized
         if (counter !== this.counter) continue
         if (audio?.length) this.emit('Audio', audio)
       } catch (error) {
         // A cancelled utterance is not a failure, it left its queue on purpose
         if (counter !== this.counter) continue
-        this.log('Error synthesizing speech', error)
+        this.logger.warn('Synthesis failed', { error })
         this.emit('Failed', [text, ...this.queue])
         this.queue = []
       } finally {
@@ -146,4 +151,25 @@ export abstract class SentenceTTS extends TTS {
     // Sentences may have arrived right as we exited the loop
     if (this.queue.length > 0) this.drain()
   }
+}
+
+/** Resolves with the synthesis, or with nothing once the signal aborts */
+function untilAborted(
+  synthesis: Promise<Buffer | undefined>,
+  signal: AbortSignal
+): Promise<Buffer | undefined> {
+  return new Promise((resolve, reject) => {
+    const onAbort = () => resolve(undefined)
+    signal.addEventListener('abort', onAbort, { once: true })
+    synthesis.then(
+      (audio) => {
+        signal.removeEventListener('abort', onAbort)
+        resolve(audio)
+      },
+      (error) => {
+        signal.removeEventListener('abort', onAbort)
+        reject(error)
+      }
+    )
+  })
 }

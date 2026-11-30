@@ -8,7 +8,7 @@ Micdrop is a set of open source Typescript packages to build real-time voice con
 
 Semantic end of turn detection in Typescript, for the browser and for Node. It tells you whether a speaker has finished their sentence, from the sound of it, so an agent can answer as soon as a question lands and keep waiting through a hesitation.
 
-This package stands on its own. It depends on no other Micdrop package, so any voice application can use it.
+This package stands on its own. Its only Micdrop dependency is `@micdrop/core`, a small library that runs in the browser and in Node, so any voice application can use it.
 
 It runs [Smart Turn v3](https://huggingface.co/pipecat-ai/smart-turn-v3), the open model published by the Pipecat team at Daily under a BSD 2 clause licence.
 

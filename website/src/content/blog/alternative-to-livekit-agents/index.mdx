@@ -26,7 +26,7 @@ takeaways:
   - 'LiveKit Agents has a real Node.js SDK, and its own README describes it as a distribution of a framework originally written in Python.'
   - 'A LiveKit agent is a server-side participant inside a WebRTC room, which means an SFU to run or a cloud plan to pay for.'
   - 'Micdrop connects the browser to your existing Node server over a plain WebSocket by default, or over WebRTC with no media server, with the mic, the VAD and the playback handled in the browser package.'
-  - 'SIP telephony, call transfers, video, hosting and scaling stay LiveKit territory. Micdrop is the voice pipeline, running inside the server you already deploy, and it answers phone calls from Twilio, Vonage, Telnyx and Plivo.'
+  - 'SIP telephony, video, rooms and a hosted plan stay LiveKit territory. Micdrop is the voice pipeline, running inside the server you already deploy or on Cloudflare Workers, and it answers, transfers and places phone calls through Twilio, Vonage, Telnyx and Plivo.'
 ---
 
 Adding a voice agent to a web application that already exists is mostly a plumbing problem. You need the microphone, a way to tell when the user started and stopped talking, a channel to your backend, an interruption path when the assistant is speaking over someone, and a place to put your business logic. [LiveKit Agents](https://livekit.io/agents) answers that by handing you a complete realtime media platform. When your product is a React front end talking to a Node backend, adopting that platform for one feature is a large step.
@@ -39,7 +39,7 @@ Adding a voice agent to a web application that already exists is mostly a plumbi
 
 LiveKit is a WebRTC media server with an agent framework on top. Both halves are open source, the framework under Apache-2.0. The Python agents repository has more than 15,000 stars. The framework covers semantic turn detection through a transformer model, native MCP support, SIP telephony for inbound and outbound calls, video and vision, multi-agent handoff, and a managed deployment path with observability and recording.
 
-That breadth is earned. OpenAI is the best-known customer. When the two companies announced their partnership in October 2024, LiveKit said [ChatGPT's Advanced Voice Mode ran on LiveKit](https://livekit.com/blog/openai-livekit-partnership-advanced-voice-realtime-api), with a LiveKit client SDK inside the ChatGPT app. ChatGPT replaced Advanced Voice Mode with [GPT-Live](/blog/gpt-live-vs-gpt-realtime-vs-gemini-live) in July 2026. LiveKit's homepage also lists NVIDIA and Salesforce among the companies running calls on it. The plugin catalogue covers most of the speech and model providers a team would want. If your voice product involves SIP trunks, call transfers, video, or physical devices, this article ends here and LiveKit is your answer.
+That breadth is earned. OpenAI is the best-known customer. When the two companies announced their partnership in October 2024, LiveKit said [ChatGPT's Advanced Voice Mode ran on LiveKit](https://livekit.com/blog/openai-livekit-partnership-advanced-voice-realtime-api), with a LiveKit client SDK inside the ChatGPT app. ChatGPT replaced Advanced Voice Mode with [GPT-Live](/blog/gpt-live-vs-gpt-realtime-vs-gemini-live) in July 2026. LiveKit's homepage also lists NVIDIA and Salesforce among the companies running calls on it. The plugin catalogue covers most of the speech and model providers a team would want. If your voice product involves SIP trunks, video, rooms or physical devices, this article ends here and LiveKit is your answer.
 
 ## LiveKit Agents in Node.js today
 
@@ -124,6 +124,8 @@ wss.on('connection', (socket) => {
 
 Micdrop adds a socket handler to the [Fastify](/docs/server/with-fastify) or [NestJS](/docs/server/with-nestjs) application you already run, so the audio goes through the same load balancer as the rest of your traffic. The room, the worker and the media server have no equivalent here because there would be nothing for them to do. When your users need WebRTC, [`@micdrop/webrtc`](/docs/transports/webrtc) lets the same Node server answer the WebRTC offer itself, still with no media server.
 
+The phone side runs in the same server. [`@micdrop/telephony`](/docs/transports/telephony) answers the media streams of Twilio, Vonage, Telnyx and Plivo, [transfers a call to a person](/blog/ai-phone-call-transfer-nodejs) cold or warm with a spoken summary, reads and presses keypad keys, places outbound calls with answering machine detection, and checks the signature of each webhook. Agents hand a call to one another with [`handoffTool()`](/docs/agents/handoff), and [`@micdrop/mcp`](/docs/agents/mcp) brings the tools of an MCP server, with a spoken confirmation before risky actions.
+
 Two behaviours that usually cost time are options rather than code. Micdrop [detects the end of a turn](/docs/client/turn-detection) with Smart Turn, an open model that hears whether the sentence sounds finished, so the assistant waits through a mid-sentence pause. The server can also [ask the LLM](/docs/server/semantic-turn-detection) whether the thought is complete. LiveKit's detector and Smart Turn both listen to the audio of the sentence, the faster of the [signals that end a turn](/blog/end-of-turn-detection-voice-agents). Noise filtering drops the "uh" and "hmm" that would otherwise trigger a full round trip. On the browser side, [voice activity detection](/docs/client/vad) runs on volume, on a Silero model, or on both at once. Your pick sets the balance between latency and false positives.
 
 Keys stay yours. Micdrop calls the providers you configure with your own credentials, so the only per-minute bills are theirs. You pick your providers among [Micdrop's AI integrations](/docs/providers), including a fully European stack with [Mistral, Gladia and Gradium](/docs/providers/sovereign-voice-ai). Each layer accepts a fallback provider that takes over when the primary one fails.
@@ -144,6 +146,10 @@ Most of a migration is deleting the transport layer.
 | Turn detector plugin | `turnDetector: new SmartTurn()` from `@micdrop/smart-turn` |
 | Server-side Silero VAD plugin | `vad: 'silero'` in the browser, or [on the server](/docs/server/vad) |
 | Inbound call through LiveKit SIP | A media stream from Twilio, Vonage, Telnyx or Plivo, through [`@micdrop/telephony`](/docs/transports/telephony) |
+| Warm transfer task | [`transferCallTool({ mode: 'warm' })`](/docs/transports/call-transfer) |
+| Agent handoff | [`handoffTool()`](/docs/agents/handoff) |
+| Test framework with judges | [`@micdrop/testing`](/docs/server/testing) with `simulateConversation()` and judges |
+| OpenTelemetry tracer provider | [`traceCall()`](/docs/server/opentelemetry) from `@micdrop/otel` |
 | LiveKit client SDK plus your own UI state | `@micdrop/client` and `@micdrop/react` hooks |
 | `livekit-cli` deployment | Your existing Node deployment |
 
@@ -163,34 +169,36 @@ WebRTC holds up better on a weak network, because it sends audio over UDP. A los
 
 ## Feature comparison
 
-We checked this comparison again on November 19, 2026,. Both projects keep moving fast.
+We checked this comparison again on November 29, 2026. Both projects keep moving fast.
 
 | Aspect | LiveKit Agents | Micdrop |
 |---|---|---|
 | **Languages** | Python and Node.js | TypeScript only |
 | **Transport** | WebRTC through an SFU | WebSocket, or WebRTC with no media server |
 | **Browser package** | WebRTC client SDKs, UI state on you | Mic, speaker, VAD and call state |
-| **Deployment** | Worker process, self-hosted or LiveKit Cloud | Inside your existing Node server |
-| **Telephony** | SIP, inbound and outbound | Media streams of Twilio, Vonage, Telnyx and Plivo, no SIP |
+| **Deployment** | Worker process, self-hosted or LiveKit Cloud | Inside your existing Node server, or on Cloudflare Workers |
+| **Telephony** | SIP, inbound and outbound, warm transfer, machine detection | Media streams of Twilio, Vonage, Telnyx and Plivo, cold and warm transfer, keypad, outbound calls with machine detection. No SIP |
 | **Video and vision** | Yes | No, voice only |
-| **Speech-to-speech models** | OpenAI Realtime, Gemini Live and several others | OpenAI Realtime and Gemini Live |
+| **Speech-to-speech models** | OpenAI Realtime, Gemini Live and several others | OpenAI Realtime, Gemini Live and Grok Voice |
 | **Turn detection** | Audio model, local or on LiveKit Inference | Smart Turn audio model, plus an optional LLM check |
 | **Provider fallback** | Fallback adapters for LLM, STT and TTS | Built in for agent, STT and TTS |
 | **Tool calling** | Yes, with Zod | Yes, with Zod |
 | **React** | Components and hooks | `@micdrop/react` hooks |
 | **React Native** | `@livekit/react-native`, on WebRTC | `@micdrop/react-native`, on WebSocket or WebRTC |
-| **Observability dashboard** | Yes, on LiveKit Cloud | No |
+| **Tracing** | [OpenTelemetry](https://docs.livekit.io/deploy/observability/tracing/) | Per turn metrics, OpenTelemetry with `@micdrop/otel`, devtools panel |
+| **Testing** | [Test framework](https://docs.livekit.io/agents/start/testing/test-framework/) in pytest or Vitest, with judges | `@micdrop/testing`: text, simulated callers and audio |
+| **Observability dashboard** | Yes, on LiveKit Cloud | No, traces go to your own backend |
 | **Pricing** | Free tier, then per minute | Your provider bills only |
 | **License** | Apache-2.0 | MIT |
 | **Community** | Above 15,000 stars on the Python repository | Small and young |
 
 ## What Micdrop leaves to LiveKit
 
-Micdrop ships no infrastructure of its own. The SIP stack, the phone numbers, call transfers, the SLA and the hosted plan all sit outside the packages. You buy a number from Twilio, Vonage, Telnyx or Plivo and transfer a call through their API. A single maintainer stands behind Micdrop rather than a company with a support desk. The project started in 2025, so its community is a fraction of LiveKit's and you will find fewer tutorials and fewer third-party plugins.
+Micdrop ships no infrastructure of its own. The SIP stack, the phone numbers, the SLA, the hosted plan and its dashboard all sit outside the packages. You buy a number from Twilio, Vonage, Telnyx or Plivo, and Micdrop drives their APIs for transfers and outbound calls. A single maintainer stands behind Micdrop rather than a company with a support desk. The project started in 2025, so its community is a fraction of LiveKit's and you will find fewer tutorials and fewer third-party plugins.
 
 ## How to choose
 
-Pick LiveKit Agents when voice is your product rather than a feature of it, when you need SIP trunks or call transfer tooling, when video or vision is part of the experience, when your backend already runs Python, or when a managed platform with observability is worth its per-minute price.
+Pick LiveKit Agents when voice is your product rather than a feature of it, when you need SIP trunks, when video or vision is part of the experience, when your backend already runs Python, or when a managed platform with observability is worth its per-minute price.
 
 Pick Micdrop when you are adding voice to a web application or answering calls on a Twilio, Vonage, Telnyx or Plivo number, when your stack is Node and TypeScript and you would rather keep it that way, when you want the browser side handled for you instead of assembling it on top of a WebRTC SDK, and when the only per-minute bills you want are the ones from the providers you picked.
 

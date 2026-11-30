@@ -1,6 +1,7 @@
-import type { VADConfig } from '@micdrop/vad'
+import type { AudioFilter, VADConfig } from '@micdrop/core'
 import type { Agent } from './agent'
 import type { Classifier } from './classifier'
+import { deprecate, type MicdropLoggerInput } from './Logger'
 import type { MicdropClassifierOptions } from './pipeline'
 import type { Realtime } from './realtime'
 import type { STT } from './stt'
@@ -24,7 +25,7 @@ export interface MicdropTurnsConfig {
    * A phone line needs it, since its audio comes in one continuous stream. A
    * client over a WebSocket or WebRTC follows on its own: told `ServerTurns`,
    * it streams its whole microphone and stops running its own VAD.
-   * `'silero'` needs the model, which `import '@micdrop/vad/node'` loads.
+   * `'silero'` needs the model, which `import '@micdrop/silero/node'` loads.
    */
   vad?: VADConfig
 
@@ -86,6 +87,30 @@ interface MicdropCommonConfig {
 
   /** Classifies each turn of the user, next to the answer */
   classification?: MicdropClassificationConfig
+
+  /**
+   * Filters the audio of the user as it arrives, one filter after the other,
+   * before turn detection, transcription and the `UserAudio` event.
+   *
+   * Suits a phone line, whose audio reaches the server as it was captured:
+   * `RnnoiseFilter` from `@micdrop/rnnoise` removes the background noise.
+   * Give each call its own filters, since they hold the state of its stream.
+   */
+  audioFilters?: AudioFilter[]
+
+  /**
+   * Where the logs of the call go, each line carrying the call id and the
+   * component that logged it: `true` or a level such as `'debug'` for the
+   * console, a logger of the application (pino, winston, `console`, the
+   * logger of a Fastify request...), or a function receiving each entry.
+   *
+   * Left out, the call logs through the default logger, which writes the
+   * warnings and errors to the console, or the level `MICDROP_LOG` gives.
+   */
+  logger?: MicdropLoggerInput
+
+  /** Id of the call in its log lines, a random one by default */
+  callId?: string
 
   /** @deprecated Use `firstMessage: { generate: true }` */
   generateFirstMessage?: boolean
@@ -160,9 +185,11 @@ export interface ResolvedMicdropConfig {
   turnMaxWait: number
   classifier?: Classifier<any, any>
   classifierOptions: MicdropClassifierOptions
+  audioFilters: AudioFilter[]
 }
 
 export function resolveConfig(config: MicdropConfig): ResolvedMicdropConfig {
+  warnDeprecatedConfig(config)
   const { firstMessage, turns, classification } = config
   const { classifier, ...classifierOptions } = classification ?? {
     classifier: config.classifier,
@@ -180,5 +207,22 @@ export function resolveConfig(config: MicdropConfig): ResolvedMicdropConfig {
     turnMaxWait: turns?.maxWait ?? config.turnMaxWait ?? DEFAULT_TURN_MAX_WAIT,
     classifier,
     classifierOptions,
+    audioFilters: config.audioFilters ?? [],
+  }
+}
+
+/** The deprecated forms of the config, and what replaces each */
+const DEPRECATED_CONFIG: Array<[keyof MicdropConfig, string]> = [
+  ['generateFirstMessage', 'use `firstMessage: { generate: true }`'],
+  ['vad', 'use `turns.vad`'],
+  ['turnDetector', 'use `turns.detector`'],
+  ['turnMaxWait', 'use `turns.maxWait`'],
+  ['classifier', 'use `classification.classifier`'],
+  ['classifierOptions', 'use the options of `classification`'],
+]
+
+function warnDeprecatedConfig(config: MicdropConfig) {
+  for (const [key, replacement] of DEPRECATED_CONFIG) {
+    if (config[key] !== undefined) deprecate(`config.${key}`, replacement)
   }
 }

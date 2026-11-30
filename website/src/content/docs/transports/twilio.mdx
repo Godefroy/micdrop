@@ -10,7 +10,9 @@ order: 45.3
 `TwilioTransport` runs a Micdrop call on a bidirectional
 [Twilio Media Stream](https://www.twilio.com/docs/voice/media-streams). The
 caller arrives in μ-law at 8 kHz, and the assistant goes back the same way.
-Read [phone calls](./telephony) first for what every provider shares.
+Read [phone calls](./telephony) first for what every provider shares, or follow the
+[Twilio phone agent tutorial](/blog/ai-phone-agent-twilio-node) to build a
+complete agent in one file.
 
 ## Answer the call
 
@@ -47,7 +49,7 @@ travel as `<Parameter>` elements, which the transport hands to
 ```typescript
 import { MicdropServer, waitForParams } from '@micdrop/server'
 import { TwilioTransport } from '@micdrop/telephony'
-import '@micdrop/vad/node'
+import '@micdrop/silero/node'
 
 app.get('/twilio/stream', { websocket: true }, async (socket) => {
   const transport = new TwilioTransport(socket)
@@ -86,12 +88,44 @@ twilioStreamTwiml({
 
 ## Security
 
-Twilio signs the WebSocket request with an `X-Twilio-Signature` header. Check
-it with the `validateRequest` function of the Twilio SDK before accepting the
-stream, so only Twilio can open a call on your server.
+Twilio signs its webhooks and the WebSocket request of the stream with an
+`X-Twilio-Signature` header. Check it with `validateTwilioSignature()` before
+answering and before accepting the stream, so only Twilio can open a call on
+your server:
+
+```typescript
+import { validateTwilioSignature } from '@micdrop/telephony'
+
+const signed = validateTwilioSignature({
+  authToken: process.env.TWILIO_AUTH_TOKEN!,
+  signature: request.headers['x-twilio-signature'],
+  // The stream: its wss:// address, with no fields
+  url: `wss://${process.env.PUBLIC_HOST}${request.url}`,
+})
+```
+
+[Securing the webhooks](./telephony#securing-the-webhooks) shows the check of
+the voice webhook, whose form fields the signature covers.
 
 ## SignalWire
 
 SignalWire speaks the same protocol in its cXML `<Connect><Stream>`, so
 `TwilioTransport` and `twilioStreamTwiml` work with it, on its default `PCMU`
 codec.
+
+## Transfers, keys and outbound calls
+
+Give the transport the credentials of the account to transfer calls and
+place them:
+
+```typescript
+new TwilioTransport(socket, {
+  accountSid: process.env.TWILIO_ACCOUNT_SID,
+  authToken: process.env.TWILIO_AUTH_TOKEN, // or an API key secret, with apiKey
+})
+```
+
+See [call transfer](./call-transfer), [keypad](./phone-keypad) and
+[outbound calls](./outbound-calls). Keys go as tones in the audio. The
+[call transfer tutorial](/blog/ai-phone-call-transfer-nodejs) puts them
+together in one Twilio server.

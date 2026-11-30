@@ -38,7 +38,7 @@ look the rest up on your server.
 ```typescript
 import { MicdropServer, waitForParams } from '@micdrop/server'
 import { PlivoTransport } from '@micdrop/telephony'
-import '@micdrop/vad/node'
+import '@micdrop/silero/node'
 
 app.get('/plivo/stream', { websocket: true }, async (socket) => {
   const transport = new PlivoTransport(socket, {
@@ -71,3 +71,10 @@ after the stream.
 Plivo signs the WebSocket request with the `X-Plivo-Signature-V3` and
 `X-Plivo-Signature-V3-Nonce` headers. Check them with the Plivo SDK before
 accepting the stream.
+
+## Transfers, keys and outbound calls
+
+With `authId` and `authToken`, and a `transferUrl` that answers with
+`plivoTransferXml()`, the transport transfers calls. Keys go over the stream.
+See [call transfer](./call-transfer), [keypad](./phone-keypad) and
+[outbound calls](./outbound-calls).

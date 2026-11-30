@@ -1,0 +1,61 @@
+{
+  "name": "@micdrop/rnnoise",
+  "version": "0.1.0",
+  "description": "🖐️🎤 Micdrop: RNNoise noise suppression in WebAssembly, for the audio of a call",
+  "author": "Godefroy de Compreignac",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsup",
+    "build:wasm": "sh scripts/build-wasm.sh",
+    "dev": "tsup --watch",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "files": [
+    "dist",
+    "wasm"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Godefroy/micdrop.git",
+    "directory": "packages/rnnoise"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "rnnoise",
+    "noise suppression",
+    "denoise",
+    "webassembly",
+    "wasm",
+    "telephony",
+    "voice",
+    "audio filter"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@micdrop/core": "^0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.13",
+    "tsup": "^8.5.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    },
+    "./rnnoise.wasm": "./wasm/rnnoise.wasm"
+  }
+}

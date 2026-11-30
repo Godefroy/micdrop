@@ -1,8 +1,27 @@
-export class Logger {
-  constructor(public name: string) {}
-
-  log(...message: any[]) {
-    const time = process.uptime().toFixed(3)
-    console.log(`[${this.name} ${time}]`, ...message)
-  }
-}
+// The logger is shared with the client, through @micdrop/core
+export {
+  ComponentLogger,
+  consoleOutput,
+  deprecate,
+  resetDeprecations,
+  envLevel,
+  formatLine,
+  getDefaultLogger,
+  LOG_LEVELS,
+  Logger,
+  setDefaultLogger,
+  toLogger,
+} from '@micdrop/core'
+export type {
+  ConsoleOutputOptions,
+  ExternalLogger,
+  LegacyLogger,
+  LogEntry,
+  LogFields,
+  LoggerOptions,
+  LogLevel,
+  LogOutput,
+  LogSink,
+  LogThreshold,
+  MicdropLoggerInput,
+} from '@micdrop/core'

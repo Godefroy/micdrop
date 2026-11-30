@@ -107,7 +107,7 @@ export class MistralSTT extends STT {
       handshake: {
         start: (socket) => socket.send(this.getSessionUpdate()),
       },
-      log: (...message) => this.log(...message),
+      logger: () => this.logger,
     })
     this.socket.on('Open', this.onOpen)
     this.socket.on('Message', this.onMessage)
@@ -128,7 +128,7 @@ export class MistralSTT extends STT {
       utterance.chunks.push(chunk)
       // A chunk that does not go out now goes with the others once connected
       if (this.sendAudioChunk(chunk)) {
-        this.log(`Sent audio chunk (${chunk.byteLength} bytes)`)
+        this.logger.trace('Sent audio chunk', { bytes: chunk.byteLength })
       }
     })
 
@@ -178,7 +178,7 @@ export class MistralSTT extends STT {
       (utterance) => utterance.chunks.length > 0
     )
     if (pending.length === 0) return
-    this.log(
+    this.logger.debug(
       reconnected ? 'Sending audio chunks again' : 'Sending queued audio chunks'
     )
     for (const utterance of pending) {
@@ -193,14 +193,14 @@ export class MistralSTT extends STT {
     try {
       message = JSON.parse(data.toString())
     } catch {
-      this.log('Ignoring a message that is not JSON')
+      this.logger.warn('Ignoring a message that is not JSON')
       return
     }
 
     switch (message.type) {
       case 'transcription.text.delta': {
         if (typeof message.text !== 'string') break
-        this.log(`Received transcript delta: "${message.text}"`)
+        this.logger.trace('Received transcript delta', { text: message.text })
         // Deltas of an utterance that timed out are dropped with it
         if (this.hasStaleFlush()) break
         const utterance = this.utterances[0]
@@ -212,25 +212,25 @@ export class MistralSTT extends STT {
         // The answer to a flush whose utterance already timed out
         if (this.hasStaleFlush()) {
           this.staleFlushes.shift()
-          this.log('Ignoring the transcript of a timed out utterance')
+          this.logger.debug('Ignoring the transcript of a timed out utterance')
           break
         }
         const utterance = this.utterances[0]
         // Only a flush finalizes a transcript: one that was not asked for
         // leaves the utterance in progress alone
         if (utterance?.status !== 'flushing') {
-          this.log('Ignoring an unexpected transcription.done')
+          this.logger.warn('Ignoring an unexpected transcription.done')
           break
         }
         const transcript =
           typeof message.text === 'string' ? message.text : utterance.text
-        this.log(`Received completed transcript: "${transcript}"`)
+        this.logger.debug('Received completed transcript', { text: transcript })
         this.complete(utterance, transcript)
         break
       }
 
       case 'error':
-        this.log('Error:', message.error ?? message)
+        this.logger.warn('Provider error', { error: message.error ?? message })
         break
 
       default:
@@ -267,13 +267,13 @@ export class MistralSTT extends STT {
     if (!this.socket.send(JSON.stringify({ type: 'input_audio.flush' }))) {
       return
     }
-    this.log('Flushed audio input')
+    this.logger.debug('Flushed audio input')
 
     // Timeout transcription if no transcript is received, with the deltas
     // received so far
     clearTimeout(utterance.timeout)
     utterance.timeout = setTimeout(() => {
-      this.log('Transcription timeout')
+      this.logger.warn('Transcription timeout')
       // Its flush is still answered later on this session, and that answer
       // belongs to no other utterance
       this.staleFlushes.push(Date.now() + this.transcriptionTimeout)
@@ -289,7 +289,7 @@ export class MistralSTT extends STT {
   private hasStaleFlush(): boolean {
     const now = Date.now()
     while (this.staleFlushes.length > 0 && this.staleFlushes[0] <= now) {
-      this.log('Forgetting a flush that was never answered')
+      this.logger.debug('Forgetting a flush that was never answered')
       this.staleFlushes.shift()
     }
     return this.staleFlushes.length > 0

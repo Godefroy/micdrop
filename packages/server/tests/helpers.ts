@@ -1,5 +1,5 @@
 import { Readable } from 'node:stream'
-import { floatToPcm16 } from '@micdrop/vad'
+import { floatToPcm16 } from '@micdrop/core'
 import {
   MicdropClientMessage,
   MicdropServerMessage,
@@ -7,7 +7,7 @@ import {
   SentenceTTS,
   STT,
 } from '../src/index'
-import { silence, sine } from '../../vad/tests/fakes'
+import { silence, sine } from '../../core/tests/fakes'
 
 export { silence, sine }
 

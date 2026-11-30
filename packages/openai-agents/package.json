@@ -1,0 +1,52 @@
+{
+  "name": "@micdrop/openai-agents",
+  "version": "0.1.0",
+  "description": "OpenAI Agents SDK agents for @micdrop/server",
+  "author": "Godefroy de Compreignac",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Godefroy/micdrop.git",
+    "directory": "packages/openai-agents"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "voice",
+    "conversation",
+    "agent",
+    "openai-agents"
+  ],
+  "peerDependencies": {
+    "@openai/agents": "^0.22.0",
+    "@micdrop/server": ">=2.15.0",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@openai/agents": "^0.22.0",
+    "@openai/agents-core": "^0.22.0",
+    "@types/node": "^22.19.13",
+    "tsup": "^8.5.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "zod": "^4.6.7"
+  }
+}

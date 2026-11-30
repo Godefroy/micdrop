@@ -162,18 +162,19 @@ The page only sees the WebSocket close with code 1006, which the Micdrop client 
 
 ## Log each call with the request logger
 
-The handler receives the Fastify request as its second argument. `request.log` is a child of the Fastify logger. It adds the request id to every line, so all the logs of one call carry the same id. To send the Micdrop logs through it, set the `logger` property of `MicdropServer` to an object with a `name` and a `log` method:
+The handler receives the Fastify request as its second argument. `request.log` is a child of the Fastify logger. It adds the request id to every line, so all the logs of one call carry the same id. Pass it as the `logger` of `MicdropServer`, which calls it the way pino expects:
 
 ```typescript
 fastify.get('/call', { websocket: true }, async (socket, request) => {
   try {
     // Setup agent, STT and TTS [...]
 
-    const server = new MicdropServer(socket, { agent, stt, tts })
-    server.logger = {
-      name: 'MicdropServer',
-      log: (...message) => request.log.debug({ message }, 'micdrop'),
-    }
+    const server = new MicdropServer(socket, {
+      agent,
+      stt,
+      tts,
+      logger: request.log,
+    })
     server.on('End', ({ duration }) => {
       request.log.info({ duration }, 'Call ended')
     })
@@ -183,7 +184,7 @@ fastify.get('/call', { websocket: true }, async (socket, request) => {
 })
 ```
 
-The agent, the STT and the TTS have the same `logger` property. Set the level of the Fastify logger to `debug` to see the lines Micdrop logs.
+Every component of the call logs through it, each line carrying `callId`, `component` and `provider` among its fields. At the `info` level of the Fastify logger, you see the call turn by turn. Set it to `debug` for each step of the providers, or to `trace` for each audio chunk. [Logging](./logging) lists what each level shows.
 
 ## Handle errors
 

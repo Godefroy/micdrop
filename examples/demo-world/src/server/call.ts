@@ -1,9 +1,4 @@
-import {
-  Logger,
-  MicdropServer,
-  handleError,
-  waitForParams,
-} from '@micdrop/server'
+import { MicdropServer, handleError, waitForParams } from '@micdrop/server'
 import { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { toLang } from '../shared/lang'
@@ -30,18 +25,14 @@ export default async (app: FastifyInstance) => {
       const agent = createAgent(lang, () => session?.beforeAnswer())
 
       const server = new MicdropServer(socket, {
+        // Each step of the call, with DEBUG=1 in .env
+        logger: process.env.DEBUG ? 'debug' : undefined,
         // Written by hand so the voice starts without waiting for a generation.
         firstMessage: firstMessage(lang),
         agent,
         stt: createSTT(lang),
         tts: createTTS(lang),
       })
-
-      // Before the session starts, so it can log what asks for an answer.
-      if (process.env.DEBUG) {
-        server.logger = new Logger('MicdropServer')
-        agent.logger = new Logger('Planet')
-      }
 
       session = new WorldSession(server, agent, lang)
       session.start()

@@ -1,5 +1,5 @@
 import { ReconnectingSocketHandshake } from '@micdrop/server'
-import WebSocket from 'ws'
+import type WebSocket from 'ws'
 
 /**
  * Waits for the first event of a Realtime session, as the handshake of a

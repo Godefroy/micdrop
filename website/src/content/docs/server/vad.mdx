@@ -14,12 +14,12 @@ speaking, and the server answers when it is told. Give the server a
 code the client runs on its microphone.
 
 ```bash
-npm install @micdrop/vad onnxruntime-node
+npm install @micdrop/silero onnxruntime-node
 ```
 
 ```typescript
 import { MicdropServer } from '@micdrop/server'
-import '@micdrop/vad/node'
+import '@micdrop/silero/node'
 
 new MicdropServer(socket, {
   turns: { vad: 'silero' },
@@ -75,7 +75,7 @@ replaces the deprecated flat `vad` option of the server.
 
 | Value | What it hears |
 | --- | --- |
-| `'silero'` | A voice, told apart from noise by the Silero model. Needs `import '@micdrop/vad/node'` and `onnxruntime-node`. |
+| `'silero'` | A voice, told apart from noise by the Silero model. Needs `import '@micdrop/silero/node'` and `onnxruntime-node`. |
 | `'volume'` | A level above a threshold, with nothing to install. Fine in a quiet room, fooled by noise. |
 | A `VAD` instance | `new SileroVAD({ ... })` or `new VolumeVAD({ ... })`, to set its thresholds |
 | An array | Several VADs that must all agree, such as `['volume', 'silero']` |
@@ -87,7 +87,7 @@ the first call. Serve it from your own disk so a server never reaches out at
 boot:
 
 ```typescript
-import { preloadSilero, setSileroOptions } from '@micdrop/vad/node'
+import { preloadSilero, setSileroOptions } from '@micdrop/silero/node'
 
 setSileroOptions({ model: './models/silero_vad_v5.onnx' })
 await preloadSilero()
@@ -114,7 +114,7 @@ new MicdropServer(transport, {
 
 ## One recorder for both sides
 
-The VADs and the recorder that turns them into turns live in `@micdrop/vad`,
+The VADs and the recorder that turns them into turns live in `@micdrop/core`,
 shared by the client and the server. The server feeds an `AudioInput` with
 what it receives and runs a `MicRecorder` on it, the class the client runs on
 its microphone, with its reserve of audio that keeps the first syllable of a

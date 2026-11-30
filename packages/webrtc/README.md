@@ -11,7 +11,11 @@ Micdrop calls over WebRTC, between the browser or a React Native app and your ow
 The server runs on [werift](https://github.com/shinyoshiaki/werift-webrtc), a WebRTC stack in TypeScript, and libopus compiled to WebAssembly: no media server to rent, nothing native to build.
 
 ```bash
+# In the app
 npm install @micdrop/webrtc
+
+# On the server, with the WebRTC stack and the Opus codec it runs on
+npm install @micdrop/webrtc werift opusscript
 ```
 
 ## Server

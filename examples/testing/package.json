@@ -1,0 +1,26 @@
+{
+  "name": "@micdrop/testing-example",
+  "version": "1.0.0",
+  "author": "Godefroy de Compreignac",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --import tsx --test tests/agent.test.ts",
+    "test:live": "node --env-file=.env --import tsx --test tests/agent.live.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "^4.0.122",
+    "@micdrop/ai-sdk": "*",
+    "@micdrop/server": "*",
+    "ai": "^7.0.155",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@micdrop/testing": "*",
+    "@types/node": "^22.19.13",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

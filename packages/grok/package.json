@@ -1,0 +1,56 @@
+{
+  "name": "@micdrop/grok",
+  "version": "1.0.0",
+  "description": "Grok Voice, speech to text and text to speech by xAI for @micdrop/server",
+  "author": "Godefroy de Compreignac",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Godefroy/micdrop.git",
+    "directory": "packages/grok"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "microphone",
+    "audio",
+    "voice",
+    "conversation",
+    "grok",
+    "xai",
+    "realtime",
+    "speech-to-speech",
+    "stt",
+    "tts"
+  ],
+  "dependencies": {
+    "ws": "^8.19.0"
+  },
+  "peerDependencies": {
+    "@micdrop/openai": ">=1.10.0",
+    "@micdrop/server": ">=2.15.0",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.13",
+    "@types/ws": "^8.18.1",
+    "tsup": "^8.5.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

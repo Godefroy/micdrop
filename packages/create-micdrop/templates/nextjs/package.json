@@ -1,0 +1,34 @@
+{
+  "name": "{{name}}",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -n server,next -c blue,green \"npm:dev:server\" \"npm:dev:next\"",
+    "dev:server": "tsx watch --env-file=.env server/index.ts",
+    "dev:next": "next dev",
+    "build": "next build",
+    "start": "concurrently -n server,next -c blue,green \"npm:start:server\" \"npm:start:next\"",
+    "start:server": "tsx --env-file=.env server/index.ts",
+    "start:next": "next start",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json"
+  },
+  "dependencies": {
+    "@micdrop/react": "*",
+    "@micdrop/server": "*",
+    "@micdrop/web": "*",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ws": "^8.19.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.13",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.1",
+    "concurrently": "^9.2.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

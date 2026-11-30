@@ -1,0 +1,31 @@
+# Port of the server
+PORT=3001
+
+# Public host of this server, as the tunnel gives it (ngrok, cloudflared),
+# without the protocol, such as abcd.ngrok.app. The webhook signatures cover
+# it, so it has to be the host your provider calls.
+PUBLIC_HOST=
+
+# The server refuses the webhooks your provider did not sign. Set to false to
+# try it out without the secrets of your account, never in production.
+VERIFY_SIGNATURES=true
+
+# Number the assistant transfers the caller to when they ask for a person,
+# in E.164 format such as +14155550100. Leave empty to turn transfers off.
+TRANSFER_NUMBER=
+# cold (default) hands the call over at once, warm has the person hear a
+# summary before the caller joins
+TRANSFER_MODE=cold
+
+# Outbound calls, with POST /call: the key that request carries, and the
+# number of your account that calls. Leave empty to turn them off.
+OUTBOUND_API_KEY=
+OUTBOUND_NUMBER=
+
+# Folder where each call is saved, audio and transcript. Leave empty to
+# record nothing. Tell your callers they are recorded.
+RECORDINGS_DIR=
+
+# Logs of the calls: info shows each turn, debug each step of the
+# providers. Warnings and errors only by default.
+# MICDROP_LOG=info

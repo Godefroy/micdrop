@@ -1,11 +1,11 @@
 ---
-title: 'Smart Turn Detection in the Browser'
+title: 'Smart Turn v3 in JavaScript: End of Turn Detection in the Browser'
 sidebarLabel: 'Turn Detection'
-description: 'Hold the turn open while the user hesitates, and answer as soon as their question lands, by reading the sound of the sentence rather than counting silence.'
+description: 'Run the Smart Turn v3 end of turn model in the browser, React Native or Node.js with TypeScript: hold the turn while the user hesitates and answer as soon as the sentence lands.'
 order: 13
 ---
 
-# Smart Turn Detection in the Browser
+# Smart Turn v3 in JavaScript: end of turn detection in the browser
 
 [Voice activity detection](/docs/client/vad) hears whether someone is speaking right now. Closing a turn on it alone means waiting for a fixed amount of silence, and that number is a compromise: short enough to answer quickly, long enough to survive a pause between two words.
 
@@ -18,13 +18,31 @@ Turn detection hears whether the sentence has landed. Pair the two and the wait 
   exists for the devices where the model has nowhere to run.
 </Callout>
 
+## What Smart Turn is
+
+[Smart Turn v3](https://huggingface.co/pipecat-ai/smart-turn-v3) is an open end
+of turn model published by Daily, the company behind the Pipecat framework,
+under the BSD 2-Clause license. It is a Whisper Tiny audio encoder with a small
+classifier on top, 8 million parameters in all. It reads up to the last eight
+seconds of the turn and answers with one probability that the speaker has
+finished, from the sound alone: the pitch that drops at the end of a statement,
+the "um" that trails off. No transcript is needed, and the checkpoints cover 23
+languages.
+
+Daily ships it for Python. `@micdrop/smart-turn` is a TypeScript port of the
+whole inference, audio features included, for ONNX Runtime Web in the browser,
+`onnxruntime-node` on a server and `onnxruntime-react-native` on a phone. It
+works without the rest of Micdrop, with the small `@micdrop/core` as its only
+Micdrop dependency, so any JavaScript app can call it.
+
 ## Installation
 
 ```bash
 npm install @micdrop/smart-turn
 ```
 
-The package runs [Smart Turn v3](https://huggingface.co/pipecat-ai/smart-turn-v3), an open model that reads the last eight seconds of the turn and answers with one probability. It carries no dependency on the rest of Micdrop.
+Add the ONNX runtime of the platform it runs on: `onnxruntime-web` in the
+browser, `onnxruntime-node` on a server, `onnxruntime-react-native` on a phone.
 
 ## Usage
 
@@ -41,6 +59,31 @@ await Micdrop.start({
 ```
 
 Importing `@micdrop/smart-turn/web` is what registers the browser runtime. Without it the model has no way to load.
+
+The [Smart Turn tutorial](/blog/smart-turn-javascript) builds a page around
+this step by step, and shows how to run the model on its own, outside a
+Micdrop call.
+
+## On a Node.js server
+
+A phone call has no browser to run the model, so the server finds the turns
+and asks Smart Turn at each pause, with the Node runtime:
+
+```typescript
+import { MicdropServer } from '@micdrop/server'
+import { SmartTurn } from '@micdrop/smart-turn'
+import '@micdrop/smart-turn/node'
+import '@micdrop/silero/node'
+
+new MicdropServer(transport, {
+  turns: { vad: 'silero', detector: new SmartTurn() },
+  agent,
+  stt,
+  tts,
+})
+```
+
+[Detecting the turns on the server](/docs/server/vad) covers the rest.
 
 ## Options
 
@@ -128,3 +171,36 @@ class MyTurnDetector implements TurnDetector {
 ```
 
 Micdrop feeds it every frame of the turn as it comes, pauses included, asks `predict()` each time the VAD hears silence, and calls `reset()` when the next turn starts.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Can Smart Turn run in JavaScript?">
+    Yes. `@micdrop/smart-turn` runs Smart Turn v3 in the browser with ONNX
+    Runtime Web, on WebGPU when available and WebAssembly otherwise, in
+    Node.js with `onnxruntime-node` and in React Native with
+    `onnxruntime-react-native`. The audio features are computed in
+    TypeScript, so no Python is involved.
+  </FaqItem>
+  <FaqItem question="What is the difference between Smart Turn and a VAD?">
+    A VAD such as Silero says whether someone is speaking right now. Smart
+    Turn says whether what they said sounds finished. Micdrop runs both: the
+    VAD hears the pause, then Smart Turn decides whether the pause ends the
+    turn.
+  </FaqItem>
+  <FaqItem question="Which languages does Smart Turn support?">
+    Smart Turn v3 was trained on 23 languages, English, French, German,
+    Spanish, Portuguese, Italian, Dutch, Japanese, Chinese, Hindi and Arabic
+    among them. It reads the sound of the sentence, so the intonation carries
+    across languages.
+  </FaqItem>
+  <FaqItem question="Can I use Smart Turn without Pipecat?">
+    Yes. The model is published under the BSD 2-Clause license on its own,
+    and `@micdrop/smart-turn` runs it with no Pipecat code at all.
+  </FaqItem>
+  <FaqItem question="How fast is Smart Turn in the browser?">
+    About 25 ms on a graphics card through WebGPU, and a couple of hundred
+    milliseconds on a processor through WebAssembly. It runs only when the
+    VAD hears a pause, never on every frame.
+  </FaqItem>
+</FaqList>

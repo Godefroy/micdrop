@@ -1,10 +1,10 @@
 import {
+  forwardMetrics,
   handleError,
-  Logger,
   MicdropServer,
   MicdropTransport,
 } from '@micdrop/server'
-import { SileroVAD, VolumeVAD } from '@micdrop/vad'
+import { SileroVAD, VolumeVAD } from '@micdrop/core'
 import { MicdropWebRtcOffer } from '@micdrop/webrtc'
 import { WebRtcTransport } from '@micdrop/webrtc/server'
 import { FastifyInstance } from 'fastify'
@@ -103,6 +103,8 @@ async function runCall(transport: WebSocket | MicdropTransport) {
 
     // Start call
     const server = new MicdropServer(transport, {
+      // Each step of the call, every component included
+      logger: 'debug',
       // firstMessage: 'Hello!',
       firstMessage: { generate: true },
       // A realtime model hears and speaks itself, in place of the three parts
@@ -125,6 +127,11 @@ async function runCall(transport: WebSocket | MicdropTransport) {
       console.log('Call ended', call)
     })
 
+    // Send the latency and usage of each turn to the client, where the
+    // devtools panel shows them
+    // https://micdrop.dev/docs/client/devtools
+    forwardMetrics(server)
+
     // Setup recorder
     record(server)
 
@@ -135,12 +142,6 @@ async function runCall(transport: WebSocket | MicdropTransport) {
         ? `Tools: ${toolNames.join(', ')}`
         : 'Call without any tool'
     )
-
-    // Enable debug logs
-    server.logger = new Logger('MicdropServer')
-    agent.logger = new Logger(agent.constructor.name)
-    if (stt) stt.logger = new Logger(stt.constructor.name)
-    if (tts) tts.logger = new Logger(tts.constructor.name)
   } catch (error) {
     handleError(transport, error)
   }

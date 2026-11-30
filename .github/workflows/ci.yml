@@ -1,0 +1,86 @@
+# Checks every pull request: the packages build, their unit tests and the
+# robustness scenarios of the server pass, the templates of create-micdrop
+# typecheck, and the website builds. No secret, no AI provider called.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces a run still going
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # onnxruntime-node downloads its CUDA binaries on Linux, which no test uses
+  ONNXRUNTIME_NODE_INSTALL: skip
+  ONNXRUNTIME_NODE_INSTALL_CUDA: skip
+
+jobs:
+  packages:
+    name: Packages (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm build
+
+      # Every package that has tests, the scenarios of @micdrop/server included
+      - run: pnpm -r --no-bail --filter "./packages/**" test
+
+      # Generates each template and typechecks it against the packages built
+      # above
+      - if: matrix.node == 24
+        run: pnpm test:templates
+
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The sitemap reads each page's last commit date
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --filter @micdrop/website...
+
+      # Images optimized by sharp, reused from the previous run
+      - uses: actions/cache@v4
+        with:
+          path: website/node_modules/.astro
+          key: astro-ci-${{ github.run_id }}
+          restore-keys: |
+            astro-ci-
+            astro-
+
+      - run: pnpm --filter @micdrop/website typecheck
+
+      - run: pnpm --filter @micdrop/website build

@@ -14,7 +14,12 @@ import {
   OpenaiQuestions,
   predicate,
 } from '@micdrop/openai'
-import { Classifier, MicdropTurnInput } from '@micdrop/server'
+import {
+  Classifier,
+  type LogEntry,
+  Logger,
+  MicdropTurnInput,
+} from '@micdrop/server'
 import { TypesafeClassifier } from '@micdrop/typesafe'
 import { mkdirSync, writeFileSync } from 'fs'
 import {
@@ -177,13 +182,13 @@ async function measure() {
     claude: [],
   }
   for (const name of NAMES) {
-    classifiers[name].logger = {
-      log: (...message: any[]) => {
-        if (message[0] === 'Classification failed:') {
-          errors[name].push(String(message[1]?.message ?? message[1]))
-        }
-      },
-    } as any
+    const output = (entry: LogEntry) => {
+      if (entry.message === 'Classification failed') {
+        const error = entry.fields.error as Error | undefined
+        errors[name].push(String(error?.message ?? error))
+      }
+    }
+    classifiers[name].attachLogger(new Logger({ level: 'warn', output }))
   }
 
   const run = async (sentence: string): Promise<Sample> => {

@@ -1,6 +1,11 @@
 import { Agent, AgentOptions } from '@micdrop/server'
 import { MicdropModel } from '@micdrop/server'
-import { Mistral } from '@mistralai/mistralai'
+// The standalone functions of the SDK, which leave out its voice agents and
+// their optional native transport, so the agent also bundles for Cloudflare
+// Workers
+import { MistralCore } from '@mistralai/mistralai/core.js'
+import { chatStream } from '@mistralai/mistralai/funcs/chatStream.js'
+import { unwrapAsync } from '@mistralai/mistralai/types/fp.js'
 import type {
   ChatCompletionStreamRequest,
   ChatCompletionStreamRequestMessage,
@@ -62,11 +67,23 @@ export class MistralAgent extends Agent<MistralAgentOptions> {
     )
   }
 
-  private mistral: Mistral
+  private mistral: {
+    chat: {
+      stream: (
+        request: ChatCompletionStreamRequest,
+        options?: { signal?: AbortSignal }
+      ) => ReturnType<typeof streamChat>
+    }
+  }
 
   constructor(options: MistralAgentOptions) {
     super(options)
-    this.mistral = new Mistral({ apiKey: options.apiKey })
+    const core = new MistralCore({ apiKey: options.apiKey })
+    this.mistral = {
+      chat: {
+        stream: (request, options) => streamChat(core, request, options),
+      },
+    }
   }
 
   protected async generateAnswer(stream: Writable, signal: AbortSignal) {
@@ -90,9 +107,9 @@ export class MistralAgent extends Agent<MistralAgentOptions> {
             outcome = error.outcome
             break
           }
-          console.error('[MistralAgent] Error:', error)
+          this.logger.warn('Answer step failed', { error, attempt: tryCount })
           if (tryCount >= maxRetry) {
-            this.log('Max retries reached, giving up')
+            this.logger.error('Max retries reached, giving up')
             this.emit('Failed')
             return
           }
@@ -121,12 +138,12 @@ export class MistralAgent extends Agent<MistralAgentOptions> {
       }
       // An empty answer would come back the same on every step
       if (!outcome.ranTools) {
-        this.log('Empty answer')
+        this.logger.warn('Empty answer')
         return
       }
       // Query again in case of tool call
     }
-    console.error('[MistralAgent] Max steps reached')
+    this.logger.error('Max steps reached')
   }
 
   /**
@@ -175,13 +192,23 @@ export class MistralAgent extends Agent<MistralAgentOptions> {
       // Handle response events
       for await (const event of result) {
         if (signal.aborted) return outcome
+        // The last chunk carries what the request consumed
+        const usage = event.data.usage
+        if (usage) {
+          // Optional, so the package still runs on a server older than 2.15.0
+          this.reportUsage?.({
+            model: event.data.model,
+            inputTokens: usage.promptTokens,
+            outputTokens: usage.completionTokens,
+          })
+        }
         const delta = event.data.choices[0]?.delta
 
         // Text chunk. A delta can carry an empty content next to its tool
         // calls, so both are read.
         const chunk = textOf(delta?.content)
         if (chunk) {
-          this.log(`Answer chunk: "${chunk}"`)
+          this.logger.trace('Answer chunk', { text: chunk })
           outcome.fullAnswer += chunk
           produced = true
           write(chunk)
@@ -224,7 +251,7 @@ export class MistralAgent extends Agent<MistralAgentOptions> {
       }
     } catch (error) {
       if (!produced || signal.aborted) throw error
-      console.error('[MistralAgent] Error after a partial answer:', error)
+      this.logger.warn('Error after a partial answer', { error })
       throw new StepInterruptedError(outcome)
     }
     return outcome
@@ -287,4 +314,13 @@ export class MistralAgent extends Agent<MistralAgentOptions> {
       },
     }))
   }
+}
+
+/** What `Mistral.chat.stream` of the SDK does, without the rest of the SDK */
+function streamChat(
+  core: MistralCore,
+  request: ChatCompletionStreamRequest,
+  options?: { signal?: AbortSignal }
+) {
+  return unwrapAsync(chatStream(core, request, options))
 }

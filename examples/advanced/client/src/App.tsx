@@ -1,3 +1,5 @@
+import { MicdropDevtools } from '@micdrop/devtools/react'
+import { Micdrop } from '@micdrop/web'
 import { PiCloudBold, PiDesktopBold } from 'react-icons/pi'
 import CallDock from './components/CallDock'
 import DetectionPanels from './components/DetectionPanels'
@@ -62,6 +64,10 @@ export default function App() {
           <CallDock />
         </section>
       </main>
+
+      {/* A timeline of the turns with their latency and usage, in a panel
+          that opens from its button. https://micdrop.dev/docs/client/devtools */}
+      <MicdropDevtools client={Micdrop} />
     </div>
   )
 }

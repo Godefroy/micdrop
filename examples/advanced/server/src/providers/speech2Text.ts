@@ -1,3 +1,5 @@
+import { AssemblyAISTT } from '@micdrop/assemblyai'
+import { DeepgramFluxSTT, DeepgramSTT } from '@micdrop/deepgram'
 import { GeminiSTT } from '@micdrop/gemini'
 import { GladiaSTT } from '@micdrop/gladia'
 import { GradiumSTT } from '@micdrop/gradium'
@@ -32,6 +34,43 @@ const speech2Text: ProviderRegistry<STT> = {
       }),
   },
 
+  // Nova-3 reads the language of the call. Flux transcribes English, or ten
+  // languages with its multilingual model.
+  deepgram: {
+    label: 'Deepgram',
+    requiredEnv: ['DEEPGRAM_API_KEY'],
+    models: [
+      { id: 'nova-3', label: 'Nova-3' },
+      { id: 'flux-general-en', label: 'Flux', language: 'en-US' },
+      { id: 'flux-general-multi', label: 'Flux multilingual' },
+    ],
+    defaultModel: 'nova-3',
+    create: ({ lang, model }) =>
+      model?.startsWith('flux')
+        ? new DeepgramFluxSTT({
+            apiKey: process.env.DEEPGRAM_API_KEY || '',
+            model,
+            keyterms: ['Micdrop'],
+          })
+        : new DeepgramSTT({
+            apiKey: process.env.DEEPGRAM_API_KEY || '',
+            model,
+            language: lang,
+            keyterms: ['Micdrop'],
+          }),
+  },
+
+  assemblyai: {
+    label: 'AssemblyAI',
+    requiredEnv: ['ASSEMBLYAI_API_KEY'],
+    // The speakers may switch language, AssemblyAI follows them
+    create: () =>
+      new AssemblyAISTT({
+        apiKey: process.env.ASSEMBLYAI_API_KEY || '',
+        keyterms: ['Micdrop'],
+      }),
+  },
+
   openai: {
     label: 'OpenAI',
     requiredEnv: ['OPENAI_API_KEY'],
@@ -52,7 +91,8 @@ const speech2Text: ProviderRegistry<STT> = {
     requiredEnv: ['MISTRAL_API_KEY'],
     // Only the realtime Voxtral models answer on the streaming endpoint
     models: listedModels(
-      () => MistralSTT.listModels({ apiKey: process.env.MISTRAL_API_KEY || '' }),
+      () =>
+        MistralSTT.listModels({ apiKey: process.env.MISTRAL_API_KEY || '' }),
       ['voxtral-mini-transcribe-realtime-3-0']
     ),
     defaultModel: 'voxtral-mini-transcribe-realtime-3-0',

@@ -9,7 +9,7 @@ import {
   voicesForLanguage,
 } from '@micdrop/server'
 import { Readable } from 'stream'
-import { RawData } from 'ws'
+import type { RawData } from 'ws'
 import {
   CartesiaCancelPayload,
   CartesiaGenerationConfig,
@@ -157,7 +157,7 @@ export class CartesiaTTS extends TTS {
       connectionTimeout: options.connectionTimeout,
       retryDelay: options.retryDelay,
       maxRetry: options.maxRetry,
-      log: (...message) => this.log(...message),
+      logger: () => this.logger,
     })
     this.socket.on('Open', this.onOpen)
     this.socket.on('Message', this.onMessage)
@@ -194,13 +194,13 @@ export class CartesiaTTS extends TTS {
       context.text += text
       // Without a connection the text waits, and goes out whole on open
       if (this.sendText(context.id, text, true)) {
-        this.log(`Sent transcript: "${text}"`)
+        this.logger.trace('Sent transcript', { text })
       }
     })
 
     textStream.on('error', (error) => {
       if (!context || this.context !== context) return
-      this.log('Error in text stream, cancelling the audio', error)
+      this.logger.warn('Error in text stream, cancelling the audio', { error })
       this.stopContext()
     })
 
@@ -215,7 +215,7 @@ export class CartesiaTTS extends TTS {
   cancel() {
     this.generation++
     if (!this.context) return
-    this.log('Cancel')
+    this.logger.debug('Cancel')
     this.stopContext()
   }
 
@@ -273,7 +273,7 @@ export class CartesiaTTS extends TTS {
     const context = this.context
     if (!context) return
     if (context.text) {
-      this.log('Sending text again')
+      this.logger.debug('Sending text again')
       this.sendText(context.id, context.text, true)
     }
     if (context.ended) this.sendText(context.id, '', false)
@@ -284,7 +284,9 @@ export class CartesiaTTS extends TTS {
     try {
       message = JSON.parse(data.toString())
     } catch {
-      this.log('Error parsing message', data)
+      this.logger.warn('Ignoring a message that is not JSON', {
+        text: data.toString(),
+      })
       return
     }
 
@@ -294,16 +296,16 @@ export class CartesiaTTS extends TTS {
     switch (message.type) {
       case 'chunk':
         const chunk = Buffer.from(message.data, 'base64')
-        this.log(`Received audio chunk (${chunk.length} bytes)`)
+        this.logger.trace('Received audio chunk', { bytes: chunk.length })
         this.emit('Audio', chunk)
         break
       case 'done':
-        this.log('Audio ended')
+        this.logger.debug('Audio ended')
         this.context = undefined
         break
       case 'error':
         // Cartesia sends nothing more for a context it failed
-        this.log('Error', message.error)
+        this.logger.error('Provider error', { error: message.error })
         this.context = undefined
         break
     }

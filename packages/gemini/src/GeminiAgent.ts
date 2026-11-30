@@ -96,7 +96,7 @@ export class GeminiAgent extends Agent<GeminiAgentOptions> {
     stepCount: number
   ): Promise<void> {
     if (stepCount >= (this.options.maxSteps || DEFAULT_MAX_STEPS)) {
-      console.error('[GeminiAgent] Max steps reached')
+      this.logger.error('Max steps reached')
       return
     }
 
@@ -117,15 +117,17 @@ export class GeminiAgent extends Agent<GeminiAgentOptions> {
         return
       } catch (error) {
         if (signal.aborted) return
-        console.error('[GeminiAgent] Error answering:', error)
+        this.logger.warn('Answer step failed', { error, attempt: tryCount })
 
         if (progress.answer) {
-          this.log('Error after part of the answer was said, keeping it')
+          this.logger.warn(
+            'Error after part of the answer was said, keeping it'
+          )
           this.recordAnswer(progress.answer)
           return
         }
         if (tryCount >= maxRetry) {
-          this.log('Max retries reached, giving up')
+          this.logger.error('Max retries reached, giving up')
           this.emit('Failed')
           return
         }
@@ -177,7 +179,7 @@ export class GeminiAgent extends Agent<GeminiAgentOptions> {
     // A piece of the answer, written to the stream unless it is extracted
     const writeText = (text: string | undefined) => {
       if (!text) return
-      this.log(`Answer chunk: "${text}"`)
+      this.logger.trace('Answer chunk', { text })
       progress.answer += text
       write(text)
     }
@@ -233,6 +235,25 @@ export class GeminiAgent extends Agent<GeminiAgentOptions> {
             parameters: step.arguments || '{}',
           })
           if (result.skipAnswer) skipAnswer = true
+          break
+        }
+
+        case 'interaction.completed': {
+          const usage = event.interaction?.usage
+          if (usage) {
+            // Optional, so the package still runs on a server older than 2.15.0
+            this.reportUsage?.({
+              model: this.options.model || DEFAULT_MODEL,
+              inputTokens: usage.total_input_tokens,
+              // Thoughts are billed as output
+              outputTokens:
+                usage.total_output_tokens === undefined
+                  ? undefined
+                  : usage.total_output_tokens +
+                    (usage.total_thought_tokens ?? 0),
+              cachedInputTokens: usage.total_cached_tokens,
+            })
+          }
           break
         }
 

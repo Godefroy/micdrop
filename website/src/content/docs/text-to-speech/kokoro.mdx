@@ -1,11 +1,11 @@
 ---
-title: 'Kokoro TTS in Node.js'
+title: 'Kokoro TTS in Node.js and TypeScript: Local English Voices'
 sidebarLabel: 'Kokoro'
-description: 'Run the 82M Kokoro model locally in your Node voice agent, with its 28 English voice ids, the dtype options and the latency measured on a MacBook.'
+description: 'Run the 82M Kokoro TTS model in Node.js with TypeScript and stream it to the browser: install, 28 English voices, a complete local voice agent and the latency measured on a MacBook.'
 order: 47.6
 ---
 
-# Kokoro TTS in Node.js
+# Kokoro TTS in Node.js and TypeScript
 
 `@micdrop/kokoro` runs Kokoro TTS, a local text to speech model, for
 [@micdrop/server](../server) inside your Node process, so the voice is
@@ -19,6 +19,32 @@ and to sit next to an LLM in memory, with a quality well above what its size
 suggests. It only turns text into speech, so the answers of a call come from a
 separate language model, which you can
 [run locally with Ollama](../local-models/agent).
+
+## What Kokoro TTS is
+
+Kokoro is an open weight text to speech model released by
+[hexgrad](https://huggingface.co/hexgrad) under the Apache 2.0 license. It
+follows the StyleTTS 2 architecture with an iSTFTNet vocoder, and reads
+phonemes rather than letters, which keeps the model small. With 82 million
+parameters it fits in about 80 MB of memory once quantized, runs on a CPU, and
+has ranked among the best open models in public listening comparisons.
+
+[kokoro-js](https://www.npmjs.com/package/kokoro-js) brings the model to
+JavaScript through Transformers.js. `@micdrop/kokoro` wraps it as a Micdrop
+text to speech: it loads the model once per process, cuts the answer of the
+LLM into sentences, and streams the audio of each one to the caller.
+
+## When to use Kokoro
+
+- The call is in English and the voice should sound natural with no API key.
+- The audio has to stay on your machine, or the bill per character has to go.
+- Your server has a CPU to spare, since a sentence takes about a second to
+  start on a MacBook Pro M2.
+
+Pick [Pocket TTS](./pocket-tts) or [Piper](./piper) when the first word has to
+come sooner, [Phonon](./phonon) or Piper for another language than English,
+and a hosted voice such as [Cartesia](./cartesia) when you need the shortest
+delay of all.
 
 ## Installation
 
@@ -58,6 +84,56 @@ tts.on('Audio', (chunk) => console.log('Audio:', chunk.length, 'bytes'))
 tts.on('Failed', (texts) => console.error('Failed:', texts))
 
 tts.speak(Readable.from(['Hello! ', 'What can I do for you?']))
+```
+
+## A complete local voice agent
+
+This server runs a whole English call on your machine: Whisper transcribes the
+user, a model served by [Ollama](../local-models/agent) writes the answer and
+Kokoro speaks it. Pull the model first with `ollama pull qwen3:4b-instruct`.
+
+```bash
+npm install @micdrop/server @micdrop/kokoro @micdrop/whisper @micdrop/ai-sdk @ai-sdk/openai ws
+```
+
+```typescript title="server.ts"
+import { createOpenAI } from '@ai-sdk/openai'
+import { AiSdkAgent } from '@micdrop/ai-sdk'
+import { KokoroTTS } from '@micdrop/kokoro'
+import { MicdropServer } from '@micdrop/server'
+import { WhisperSTT } from '@micdrop/whisper'
+import { WebSocketServer } from 'ws'
+
+// Ollama serves the OpenAI protocol on /v1
+const ollama = createOpenAI({
+  baseURL: 'http://localhost:11434/v1',
+  apiKey: 'ollama',
+})
+
+const wss = new WebSocketServer({ port: 8081 })
+
+wss.on('connection', (socket) => {
+  new MicdropServer(socket, {
+    firstMessage: 'Hi! What can I do for you?',
+    agent: new AiSdkAgent({
+      model: ollama.chat('qwen3:4b-instruct'),
+      systemPrompt: 'You are a voice assistant. Answer in one or two sentences.',
+      providerOptions: { openai: { reasoningEffort: 'none' } },
+    }),
+    stt: new WhisperSTT({ model: 'base', language: 'en' }),
+    tts: new KokoroTTS({ voice: 'af_heart' }),
+  })
+})
+```
+
+Run it with `npx tsx server.ts`. The first start downloads the Whisper and
+Kokoro weights, about 180 MB together, then keeps them in cache. Start the call
+from any web page:
+
+```typescript title="client.ts"
+import { Micdrop } from '@micdrop/web'
+
+await Micdrop.start({ url: 'ws://localhost:8081' })
 ```
 
 ## Events
@@ -177,6 +253,37 @@ The model is loaded once per configuration and shared by every call. Loading
 takes about a second and a half in `q8`. The first synthesis is slower while
 the graph warms up, which is why `warmup` runs one word through the model while
 the call is being set up.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Can I run Kokoro TTS in Node.js?">
+    Yes. `@micdrop/kokoro` runs Kokoro inside the Node process through
+    kokoro-js, Transformers.js and ONNX Runtime, with no Python and no separate
+    server. The weights download on first use, 92 MB in `q8`.
+  </FaqItem>
+  <FaqItem question="Can Kokoro TTS run in the browser?">
+    kokoro-js can run the model in a browser, with WebGPU or WebAssembly, at
+    the cost of a 92 MB download per visitor. Micdrop runs Kokoro on the server
+    instead and streams the audio to the page, so the browser downloads
+    nothing and a phone plays it as easily as a laptop.
+  </FaqItem>
+  <FaqItem question="Which languages does Kokoro speak?">
+    The model has voices for American and British English, French, Italian,
+    Japanese, Portuguese, Hindi, Spanish and Chinese. The phonemizer of
+    kokoro-js only handles English, so Micdrop exposes the 28 English voices.
+  </FaqItem>
+  <FaqItem question="Is Kokoro TTS free for commercial use?">
+    Yes. The weights are released under Apache 2.0, and running them on your
+    own hardware costs nothing per minute.
+  </FaqItem>
+  <FaqItem question="Kokoro, Piper or Pocket TTS?">
+    Kokoro sounds the most natural in English. Piper and Pocket TTS start
+    speaking two to three times sooner, Piper covers 53 languages and Pocket
+    TTS clones a voice. We
+    [measured the three side by side](/blog/local-tts-node-kokoro-vs-piper).
+  </FaqItem>
+</FaqList>
 
 ## Documentation
 

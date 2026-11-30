@@ -24,7 +24,7 @@ takeaways:
   - 'Four open source SDKs let a JavaScript team keep the voice agent in its own code: LiveKit, Micdrop, the OpenAI Agents SDK and Pipecat. Pipecat needs a Python server, and the OpenAI Agents SDK runs on OpenAI models only.'
   - 'Vapi, ElevenLabs Agents, Ultravox and Deepgram bill by the minute: $0.05 plus providers on Vapi, $0.08 plus the model on ElevenLabs Agents, $0.05 on Ultravox and $0.05 to $0.075 on Deepgram. Pricing guides from CloudTalk and Telnyx put a Vapi minute at $0.23 to $0.33 once providers are added.'
   - 'Vapi, ElevenLabs, Ultravox, LiveKit, Pipecat and Micdrop ship a React Native client. The OpenAI Agents SDK runs on a phone only once you write its audio transport yourself.'
-  - 'Micdrop sits second in a ranking it publishes. It is the smallest project in the ranking, with one maintainer, 97 GitHub stars and a React Native package at version 0.1. It runs the conversation inside your own Node server, for web apps, mobile apps and phone calls alike, with no per-minute fee. Raconte, which its maintainer builds, and Cibli, from an independent team, use it in production.'
+  - 'Micdrop sits second in a ranking it publishes. It is the smallest project in the ranking, with one maintainer, 97 GitHub stars and a React Native package at version 0.2. It runs the conversation inside your own Node server, for web apps, mobile apps and phone calls alike, with no per-minute fee. Raconte, which its maintainer builds, and Cibli, from an independent team, use it in production.'
   - 'LiveKit has the strongest public record in this ranking, with OpenAI running ChatGPT voice on it. It asks you to run, or rent, a WebRTC media server next to your app.'
 ---
 
@@ -64,7 +64,7 @@ A ranking by adoption would look very different. Micdrop's server package gets 3
 | SDK | Browser, React, React Native | Server side | Providers | Price | Licence |
 |---|---|---|---|---|---|
 | **LiveKit** | Yes, yes, yes | Node or Python agent, plus a WebRTC media server | Any | Free, or LiveKit Cloud at $0, $50 or $500 a month plus $0.01/min | Apache 2.0 |
-| **Micdrop** | Yes, yes, yes (0.1) | Your Node server | Any | Free | MIT |
+| **Micdrop** | Yes, yes, yes (0.2) | Your Node server | Any | Free | MIT |
 | **OpenAI Agents SDK** | Yes, no hooks, transport to write | Node | OpenAI only | OpenAI Realtime API tokens | MIT |
 | **Pipecat** | Yes, yes, yes | Python service | Any | Free, or Pipecat Cloud from $0.01/min | BSD 2-Clause |
 | **Vapi** | Yes, yes (beta), yes | Hosted | Every provider, your own keys | $0.05/min plus providers | No licence stated |
@@ -92,11 +92,11 @@ A LiveKit call joins a WebRTC room, so the stack includes a media server next to
 
 [Micdrop](https://micdrop.dev) is a set of MIT-licensed TypeScript packages that run a voice conversation inside your own Node server. [`@micdrop/web`](/docs/client) and [`@micdrop/react-native`](/docs/react-native) capture the microphone, detect speech, play the answer and stop it the moment the user interrupts, with [React hooks](/docs/client/react-hooks) for the call state. On the [server](/docs/server), `MicdropServer` chains speech-to-text, the model and text-to-speech, or runs a [speech-to-speech model](/docs/realtime) such as OpenAI Realtime or Gemini Live with the same client.
 
-You pick every provider: OpenAI, Gemini, Mistral, ElevenLabs, Cartesia, Gladia and Gradium are integrated, local engines such as Whisper and Kokoro run with no API key, and [an interface per role](/docs/providers) takes any other. The call travels over a WebSocket or [WebRTC](/docs/transports/webrtc), and the same server [answers phone calls](/docs/transports/telephony) from Twilio, Vonage, Telnyx and Plivo.
+You pick every provider among [23 packages](/docs/providers): OpenAI, Gemini, Mistral, Deepgram, AssemblyAI, Speechmatics, ElevenLabs, Cartesia, Inworld, Grok, Gladia and Gradium are integrated, local engines such as Whisper and Kokoro run with no API key, and [an interface per role](/docs/providers) takes any other. The call travels over a WebSocket or [WebRTC](/docs/transports/webrtc), and the same server [answers phone calls](/docs/transports/telephony) from Twilio, Vonage, Telnyx and Plivo.
 
 Products such as [Raconte](https://raconte.ai), for voice interviews led by an AI, and [Cibli](https://cibli.fr), a recruitment platform where candidates answer out loud, run it in production. Cibli comes from an independent team, while Micdrop's maintainer also builds Raconte.
 
-One maintainer writes Micdrop, which started in 2025 and has 97 GitHub stars. In exchange, the conversation stays in the server you already deploy, with no media server and no per-minute fee between your app and your providers. Micdrop offers no video, dashboard or managed hosting.
+One maintainer writes Micdrop, which started in 2025 and has 97 GitHub stars. In exchange, the conversation stays in the server you already deploy, with no media server and no per-minute fee between your app and your providers. Micdrop offers no video, hosted dashboard or managed hosting. In their place, a [devtools panel](/docs/client/devtools) draws each turn of a call in the page during development, and [`@micdrop/otel`](/blog/opentelemetry-voice-agent-nodejs) sends every call to your own tracing backend.
 
 ### 3. OpenAI Agents SDK
 
@@ -207,7 +207,7 @@ Before you commit, build the same short conversation with two SDKs, on a real ph
     It depends on where the conversation should run. LiveKit is the broadest open source SDK, with TypeScript on the browser, React Native and the server, and the largest production record. Micdrop is a smaller MIT library that runs the conversation inside your own Node server, over a WebSocket or WebRTC and on phone lines, maintained by one person and with no compliance certification. Among hosted services, Vapi and ElevenLabs Agents ship the most complete web and React Native clients.
   </FaqItem>
   <FaqItem question="Which voice AI SDKs support React Native?">
-    LiveKit, Pipecat, Vapi, ElevenLabs Agents, Ultravox and Micdrop publish a React Native package. Micdrop's is at version 0.1 and shares its API and hooks with the web client. The OpenAI Agents SDK has run in React Native since August 2026, with a transport the app writes itself. Retell AI, Deepgram, the Vercel AI SDK and the Gemini Live API have no React Native client.
+    LiveKit, Pipecat, Vapi, ElevenLabs Agents, Ultravox and Micdrop publish a React Native package. Micdrop's is at version 0.2 and shares its API and hooks with the web client. The OpenAI Agents SDK has run in React Native since August 2026, with a transport the app writes itself. Retell AI, Deepgram, the Vercel AI SDK and the Gemini Live API have no React Native client.
   </FaqItem>
   <FaqItem question="Is there a free voice AI SDK?">
     LiveKit, Micdrop, the OpenAI Agents SDK and Pipecat are open source, so they cost nothing in licence fees. You still pay for the speech recognition, the model and the voice you use, or you run local models on your own hardware. The Vercel AI SDK and Google's `@google/genai` are open source too, but their voice calls go through a paid service. Hosted services such as Vapi, ElevenLabs, Ultravox and Deepgram bill by the minute.

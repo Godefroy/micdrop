@@ -1,0 +1,5 @@
+export * from './DeepgramFluxSTT'
+export * from './DeepgramSTT'
+export * from './DeepgramTTS'
+export type { QueryValue } from './api'
+export type { UtteranceSTTOptions } from './UtteranceSTT'

@@ -82,7 +82,7 @@ export class WebRtcClientTransport extends MicdropClientTransport {
     this.state = 'connecting'
     this.start(params).catch((error) => {
       if (this.state === 'closed') return
-      console.error('[MicdropClient] WebRTC connection failed', error)
+      this.logger.error('WebRTC connection failed', { error })
       this.end({ code: 1006, reason: error?.message })
     })
   }
@@ -220,7 +220,7 @@ export class WebRtcClientTransport extends MicdropClientTransport {
     try {
       message = decodeServerMessage(text)
     } catch (error) {
-      console.error('[MicdropClient] Error parsing message:', text, error)
+      this.logger.error('Unreadable message', { message: text, error })
       return
     }
     if (message?.type === 'SampleRate') return
@@ -252,10 +252,7 @@ export class WebRtcClientTransport extends MicdropClientTransport {
         this.applyMicTrack()
       })
       .catch((error) => {
-        console.error(
-          '[MicdropClient] The new microphone cannot be sent',
-          error
-        )
+        this.logger.error('The new microphone cannot be sent', { error })
       })
   }
 

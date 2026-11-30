@@ -1,5 +1,7 @@
 import { PassThrough, Readable, Transform } from 'stream'
-import type { Agent } from '../agent'
+import { type Agent, handoffConversation, type MicdropHandoff } from '../agent'
+import type { Logger } from '../Logger'
+import type { MetricsTurn } from '../metrics/MetricsCollector'
 import type { STT } from '../stt'
 import type { TTS } from '../tts'
 import { DEFAULT_SAMPLE_RATE, MicdropConversationItem } from '../types'
@@ -15,8 +17,13 @@ export interface CascadePipelineOptions extends PipelineOptions {
 
 /** Transcribes the user with an STT, answers with an agent, speaks with a TTS */
 export class CascadePipeline extends Pipeline {
-  readonly agent: Agent
   readonly answers: boolean
+  private currentAgent: Agent
+  // Every agent that took the call, released with it
+  private agents = new Set<Agent>()
+  // Bumped by every handoff whose agent answers, so the answer it ended does
+  // not hand the turn back to the user
+  private handoffs = 0
 
   private stt: STT
   private tts?: TTS
@@ -31,20 +38,30 @@ export class CascadePipeline extends Pipeline {
   private assistantMessages = 0
   // Answers whose text is still being written
   private openAnswers = new Set<Readable>()
+  // Turns handed to the STT whose transcript has not come yet. The STT gives
+  // one per turn, in order, so a transcript of a turn the user spoke over
+  // does not pass for the transcript of the turn that followed.
+  private pendingTranscripts = 0
 
   constructor(options: CascadePipelineOptions) {
     super(options)
     this.stt = options.stt
     this.tts = options.tts
-    this.agent = options.agent ?? new PassiveAgent()
+    this.currentAgent = options.agent ?? new PassiveAgent()
     this.answers = !!options.agent
     this.partialMessages = !!options.partialMessages
+    this.metrics.options = { voiced: !!this.tts, spontaneous: false }
 
     this.stt.on('Transcript', this.onTranscript)
+    this.stt.on('Failed', this.onSTTFailed)
     this.tts?.on('Audio', this.onAudio)
-    this.agent.on('Message', (message) => {
-      if (message.role === 'assistant') this.assistantMessages++
-    })
+    this.tts?.on('Failed', this.onTTSFailed)
+    this.bindAgent(this.currentAgent)
+  }
+
+  /** The agent answering, which changes with each handoff */
+  get agent(): Agent {
+    return this.currentAgent
   }
 
   get sampleRate(): number {
@@ -56,12 +73,29 @@ export class CascadePipeline extends Pipeline {
     const conversation = this.agent.conversation
     const lastMessage = conversation[conversation.length - 1]
     return (
-      lastMessage?.role === 'user' && this.lastMessageSpeeched !== lastMessage
+      this.pendingTranscripts === 0 &&
+      lastMessage?.role === 'user' &&
+      this.lastMessageSpeeched !== lastMessage
     )
   }
 
   startTurn(stream: Readable) {
+    this.pendingTranscripts++
     this.stt.transcribe(stream)
+  }
+
+  /** The STT may never transcribe a turn without speech */
+  dropEmptyTurn() {
+    if (this.pendingTranscripts > 0) this.pendingTranscripts--
+  }
+
+  /** The transcripts still to come answer nothing, or never come */
+  forgetPendingTranscripts() {
+    this.pendingTranscripts = 0
+  }
+
+  discardTurn() {
+    this.forgetPendingTranscripts()
   }
 
   endTurn() {
@@ -81,6 +115,12 @@ export class CascadePipeline extends Pipeline {
     return super.isBusy || this.openAnswers.size > 0
   }
 
+  protected attachComponentLoggers(parent: Logger) {
+    this.stt.attachLogger?.(parent)
+    this.tts?.attachLogger?.(parent)
+    this.agents.forEach((agent) => agent.attachLogger?.(parent))
+  }
+
   protected stopSpeaking() {
     this.tts?.cancel()
   }
@@ -88,15 +128,71 @@ export class CascadePipeline extends Pipeline {
   protected destroyComponents() {
     this.stt.destroy()
     this.tts?.destroy()
+    // The current one is destroyed by the pipeline
+    this.agents.forEach((agent) => {
+      if (agent !== this.currentAgent) agent.destroy()
+    })
+    this.agents.clear()
+  }
+
+  private bindAgent(agent: Agent) {
+    this.agents.add(agent)
+    agent.on('Message', this.onAgentMessage)
+    agent.on('Handoff', this.onHandoff)
+  }
+
+  private unbindAgent(agent: Agent) {
+    agent.off('Message', this.onAgentMessage)
+    agent.off('Handoff', this.onHandoff)
+  }
+
+  private onAgentMessage = (message: MicdropConversationItem) => {
+    if (message.role === 'assistant') this.assistantMessages++
+  }
+
+  /**
+   * Moves the call to the next agent: the conversation goes along behind its
+   * own system prompt, and it answers unless told otherwise.
+   *
+   * The agent handing over has finished its answer, so nothing it says
+   * afterwards is lost.
+   */
+  private onHandoff = ({ to, history, answer }: MicdropHandoff) => {
+    if (this.isDestroyed) return
+    const from = this.currentAgent
+    if (to === from) return
+    this.logger.info('Handoff', {
+      from: from.constructor.name,
+      to: to.constructor.name,
+    })
+    to.conversation = handoffConversation(
+      from.conversation,
+      to.conversation,
+      history
+    )
+    if (this.callLogger) to.attachLogger?.(this.callLogger)
+    this.unbindAgent(from)
+    this.currentAgent = to
+    this.bindAgent(to)
+    this.emit('Handoff', from, to)
+    if (answer !== false) {
+      this.handoffs++
+      // A history ending on the question it was handed over for is still
+      // to be answered, by this agent
+      this.lastMessageSpeeched = undefined
+      this.answer()
+    }
   }
 
   private onTranscript = (transcript: string) => {
     if (this.isDestroyed) return
+    if (this.pendingTranscripts > 0) this.pendingTranscripts--
     if (transcript === '') {
+      this.logger.debug('Empty transcript, skipping')
       this.emit('SkipAnswer')
       return
     }
-    this.log(`User transcript: "${transcript}"`)
+    this.metrics.transcript()
     this.agent.addUserMessage(transcript)
     this.emit('Transcript', transcript)
   }
@@ -105,10 +201,33 @@ export class CascadePipeline extends Pipeline {
     this.emit('Audio', audio)
   }
 
+  /**
+   * The STT gave up on the turn, which a `FallbackSTT` would have handed to
+   * the next one: nothing will answer it, so the user gets the turn back
+   */
+  private onSTTFailed = () => {
+    if (this.isDestroyed) return
+    this.logger.warn('Speech to text failed, the turn goes unanswered')
+    if (this.pendingTranscripts > 0) this.pendingTranscripts--
+    this.emit('SkipAnswer')
+  }
+
+  /**
+   * The TTS gave up on the answer, which a `FallbackTTS` would have handed to
+   * the next one: its text still reaches the client as a message, and the
+   * client stops waiting for a voice
+   */
+  private onTTSFailed = () => {
+    if (this.isDestroyed) return
+    this.logger.warn('Text to speech failed, the answer goes unspoken')
+    this.emit('SkipAnswer')
+  }
+
   protected async generateAnswer() {
     // Nothing generates an answer, hand the turn back to the user
     if (!this.answers) {
-      this.log('No agent, skipping answer')
+      this.logger.debug('No agent, skipping answer')
+      this.metrics.skip(this.metrics.turn)
       this.emit('SkipAnswer')
       return
     }
@@ -117,11 +236,13 @@ export class CascadePipeline extends Pipeline {
     const conversation = this.agent.conversation
     const lastMessage = conversation[conversation.length - 1]
     if (this.lastMessageSpeeched === lastMessage) {
-      this.log('Already answered, skipping')
+      this.logger.debug('Already answered, skipping')
       return
     }
     this.lastMessageSpeeched = lastMessage
     const round = this.cancelRound
+    const turn = this.metrics.answerStart(true, conversation)
+    const handoffs = this.handoffs
 
     try {
       // LLM: Generate answer
@@ -137,10 +258,12 @@ export class CascadePipeline extends Pipeline {
       // this way) then drops the audio of the sentence still playing, so a
       // skipped answer cuts the assistant off mid-word.
       if (await hasContent(stream)) {
-        await this.say(
+        this.metrics.firstToken(turn)
+        await this.sayAnswer(
           this.partialMessages
             ? this.forwardPartialAnswer(stream, sentBefore)
-            : stream
+            : stream,
+          turn
         )
       } else if (round !== this.cancelRound) {
         // Cancelled before a word, so the message is still unanswered: the
@@ -148,16 +271,25 @@ export class CascadePipeline extends Pipeline {
         if (this.lastMessageSpeeched === lastMessage) {
           this.lastMessageSpeeched = undefined
         }
-      } else {
+      } else if (handoffs === this.handoffs) {
+        this.metrics.skip(turn)
         this.emit('SkipAnswer')
       }
+      // Otherwise the agent handed over, and the answer of the next one
+      // carries on the same turn
     } catch (error) {
+      this.metrics.skip(turn)
       this.emit('SkipAnswer')
       throw error
     }
   }
 
   protected async say(message: string | Readable) {
+    if (this.isDestroyed) return
+    await this.sayAnswer(message, this.metrics.answerStart(false))
+  }
+
+  private async sayAnswer(message: string | Readable, turn: MetricsTurn) {
     if (this.isDestroyed) return
 
     // Convert message to stream if needed
@@ -175,6 +307,7 @@ export class CascadePipeline extends Pipeline {
 
     // Run TTS
     if (this.tts) {
+      textStream = this.meter(textStream, turn)
       this.trackAnswer(textStream)
       this.tts.speak(textStream)
       return
@@ -184,6 +317,7 @@ export class CascadePipeline extends Pipeline {
     // back, since it is the first audio chunk that normally tells the client
     // it can stop waiting.
     await drain(textStream)
+    this.metrics.answerEnd(turn)
     this.emit('SkipAnswer')
   }
 
@@ -210,6 +344,30 @@ export class CascadePipeline extends Pipeline {
       },
     })
     return stream.pipe(forward)
+  }
+
+  /**
+   * Times the text on its way to the voice, and counts its characters: what
+   * the text to speech is billed for
+   */
+  private meter(stream: Readable, turn: MetricsTurn): Readable {
+    const metrics = this.metrics
+    let characters = 0
+    const meter = new Transform({
+      transform(chunk, _encoding, callback) {
+        const text = chunk.toString()
+        if (text !== '') {
+          metrics.firstToken(turn)
+          characters += text.length
+        }
+        callback(null, chunk)
+      },
+      flush(callback) {
+        metrics.answerEnd(turn, characters)
+        callback()
+      },
+    })
+    return stream.pipe(meter)
   }
 
   /** Counts the answer as under way until its text is fully written */

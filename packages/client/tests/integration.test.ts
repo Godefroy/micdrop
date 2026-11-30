@@ -6,7 +6,7 @@ import { WebSocketServer } from 'ws'
 import { MicdropServer, SentenceTTS, STT } from '@micdrop/server'
 import { MockAgent } from '@micdrop/server'
 import { Mic, Speaker } from '../src/audio'
-import { floatToPcm16, pcm16ToFloat } from '@micdrop/vad'
+import { floatToPcm16, pcm16ToFloat } from '@micdrop/core'
 import { MicdropClient } from '../src/client'
 import {
   FakeMicDriver,
@@ -374,19 +374,16 @@ describe('a call where the server weighs the turn', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
   }
 
-  it('holds the answer back while the sentence sounds unfinished', async () => {
+  it('holds the turn open while the sentence sounds unfinished', async () => {
     await client.start({ url })
     await waitFor(() => client.isStarted, 'the call to start')
 
     await speak(1, true)
     await speak(1, false)
     await waitFor(() => detector.questions >= 1, 'the model to be asked')
-    await waitFor(
-      () => client.conversation.some((item) => item.role === 'user'),
-      'the transcript to come back'
-    )
 
     await new Promise((resolve) => setTimeout(resolve, 200))
+    assert.equal(stt.bytes, 0, 'the speech to text stream is still open')
     assert.equal(
       client.conversation.some((item) => item.role === 'assistant'),
       false,
@@ -402,8 +399,10 @@ describe('a call where the server weighs the turn', () => {
       () => client.conversation.some((item) => item.role === 'assistant'),
       'the assistant to answer'
     )
-    // The client closed its turn twice, so the server saw two messages
-    assert.equal(stt.streams, 2)
+    // The two stretches went into one stream, and one user message
+    assert.equal(stt.streams, 1)
+    const users = client.conversation.filter((item) => item.role === 'user')
+    assert.equal(users.length, 1)
   })
 })
 

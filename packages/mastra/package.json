@@ -1,0 +1,51 @@
+{
+  "name": "@micdrop/mastra",
+  "version": "0.1.0",
+  "description": "Mastra agents for @micdrop/server",
+  "author": "Godefroy de Compreignac",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Godefroy/micdrop.git",
+    "directory": "packages/mastra"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "voice",
+    "conversation",
+    "agent",
+    "mastra"
+  ],
+  "peerDependencies": {
+    "@mastra/core": "^1.0.0",
+    "@micdrop/server": ">=2.15.0",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@mastra/core": "^1.86.0",
+    "@types/node": "^22.19.13",
+    "tsup": "^8.5.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "zod": "^4.6.7"
+  }
+}

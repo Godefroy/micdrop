@@ -1,0 +1,19 @@
+{
+  "name": "@micdrop/benchmarks",
+  "private": true,
+  "description": "Measures of Micdrop itself, run on fake providers",
+  "scripts": {
+    "load": "node --expose-gc --import tsx load/run.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@micdrop/server": "workspace:*",
+    "ws": "^8.19.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.13",
+    "@types/ws": "^8.18.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

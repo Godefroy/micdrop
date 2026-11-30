@@ -46,8 +46,26 @@ export class AiSdkAgent extends Agent<AiSdkAgentOptions> {
         tools: this.buildTools(),
         maxRetries: this.options.maxRetry ?? DEFAULT_MAX_RETRY,
         providerOptions: this.options.providerOptions,
-        stopWhen: stepCountIs(5),
+        // A tool that skips the answer ends the call's turn, so no request
+        // follows it for a text nobody hears
+        stopWhen: [
+          stepCountIs(5),
+          ({ steps }) =>
+            !!steps
+              .at(-1)
+              ?.toolCalls.some(
+                (toolCall) => this.getTool(toolCall.toolName)?.skipAnswer
+              ),
+        ],
         onStepFinish: (step) => {
+          // Each step is one request to the model
+          // Optional, so the package still runs on a server older than 2.15.0
+          this.reportUsage?.({
+            model: step.model.modelId,
+            inputTokens: step.usage.inputTokens,
+            outputTokens: step.usage.outputTokens,
+            cachedInputTokens: step.usage.inputTokenDetails?.cacheReadTokens,
+          })
           const tools = step.toolCalls.map((toolCall) =>
             this.getTool(toolCall.toolName)
           )
@@ -61,7 +79,7 @@ export class AiSdkAgent extends Agent<AiSdkAgentOptions> {
 
       for await (const textPart of result.textStream) {
         if (skipAnswer || signal.aborted) return
-        this.log(`Answer chunk: "${textPart}"`)
+        this.logger.trace('Answer chunk', { text: textPart })
         write(textPart)
       }
       if (skipAnswer || signal.aborted) return
@@ -78,8 +96,9 @@ export class AiSdkAgent extends Agent<AiSdkAgentOptions> {
       // An aborted request throws too, but that is the cancellation the base
       // asked for, not a failure to report
       if (!signal.aborted) {
-        console.error('[AiSdkAgent] Error answering:', error)
-        this.log('Generation failed, giving up')
+        this.logger.error('Error answering', { error })
+        this.logger.error('Generation failed, giving up')
+
         this.emit('Failed')
       }
     }

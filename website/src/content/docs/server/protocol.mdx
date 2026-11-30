@@ -227,6 +227,7 @@ the server receives no more turns.
 | `ServerTurns` | None | The server detects the turns. The client streams its whole microphone from now on. |
 | `UserStartSpeaking` | None | The server heard the user start speaking. The client stops the assistant and shows the user speaking. |
 | `UserStopSpeaking` | None | The server closed the turn of the user and prepares the answer. |
+| `Metrics` | The metrics of a turn as JSON | Where the time of a turn went and what it consumed, sent once the turn is over when the server calls [`forwardMetrics()`](./metrics#show-the-metrics-in-the-client). |
 
 ## Closing and reconnecting
 

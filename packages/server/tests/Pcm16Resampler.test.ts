@@ -24,7 +24,51 @@ function rms(buffer: Buffer, skip = 100) {
   return Math.sqrt(sum / count)
 }
 
+/** Amplitude of one frequency in the samples, past the delay of the filter */
+function amplitude(buffer: Buffer, frequency: number, sampleRate: number) {
+  const skip = 200
+  const count = buffer.length / 2 - skip
+  const coefficient = 2 * Math.cos((2 * Math.PI * frequency) / sampleRate)
+  let s1 = 0
+  let s2 = 0
+  for (let i = skip; i < skip + count; i++) {
+    const s = buffer.readInt16LE(i * 2) + coefficient * s1 - s2
+    s2 = s1
+    s1 = s
+  }
+  return (Math.sqrt(s1 * s1 + s2 * s2 - coefficient * s1 * s2) / count) * 2
+}
+
 describe('Pcm16Resampler', () => {
+  it('upsamples the same whether fed at once or in odd sized chunks', () => {
+    const input = tone(1000, 8000, 0.5)
+    const whole = new Pcm16Resampler(8000, 16000).process(input)
+    const resampler = new Pcm16Resampler(8000, 16000)
+    const parts: Buffer[] = []
+    for (let offset = 0; offset < input.length; offset += 77) {
+      parts.push(resampler.process(input.subarray(offset, offset + 77)))
+    }
+    assert.deepEqual(Buffer.concat(parts), whole)
+  })
+
+  it('keeps the whole band of a phone line when bringing it to 16 kHz', () => {
+    // Consonants live up to 3.4 kHz on a phone line
+    for (const frequency of [300, 1000, 2000, 3000, 3400]) {
+      const output = new Pcm16Resampler(8000, 16000).process(
+        tone(frequency, 8000, 0.5)
+      )
+      const kept = amplitude(output, frequency, 16000) / 16000
+      const mirrored = amplitude(output, 8000 - frequency, 16000) / 16000
+      assert.ok(kept > 0.97 && kept < 1.03, `${frequency} Hz kept ${kept}`)
+      assert.ok(mirrored < 0.01, `${frequency} Hz mirrored ${mirrored}`)
+    }
+  })
+
+  it('refuses a rate that is not one', () => {
+    assert.throws(() => new Pcm16Resampler(0, 16000))
+    assert.throws(() => new Pcm16Resampler(8000, NaN))
+  })
+
   it('gives the same audio whether fed at once or in odd sized chunks', () => {
     const input = tone(440, 24000, 0.5)
     const whole = new Pcm16Resampler(24000, 8000).process(input)
@@ -39,9 +83,12 @@ describe('Pcm16Resampler', () => {
 
   it('changes the length by the ratio of the rates', () => {
     const input = tone(440, 16000, 1)
+    // Between rates that do not divide each other, the interpolation holds
+    // back the 24 input samples it looks ahead, 36 at 24 kHz
     assert.ok(
       Math.abs(
-        new Pcm16Resampler(16000, 24000).process(input).length / 2 - 24000
+        new Pcm16Resampler(16000, 24000).process(input).length / 2 -
+          (24000 - 36)
       ) <= 2
     )
     assert.ok(

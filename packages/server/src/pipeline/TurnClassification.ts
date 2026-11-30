@@ -1,4 +1,5 @@
 import { type Classifier, turnInput } from '../classifier'
+import type { Logger } from '../Logger'
 import type { MicdropConversation } from '../types'
 
 /** How long an answer waits for the classification of its turn, by default */
@@ -41,8 +42,13 @@ export class TurnClassification {
     private classifier: Classifier<any, any> | undefined,
     private options: MicdropClassifierOptions,
     private conversation: () => MicdropConversation,
-    private log: (...message: any[]) => void
+    private logger: () => Logger
   ) {}
+
+  /** Logs the classifier under the call */
+  attachLogger(parent: Logger) {
+    this.classifier?.attachLogger?.(parent)
+  }
 
   /** Whether each answer waits for the classification of its turn */
   get waitsBeforeAnswer(): boolean {
@@ -75,7 +81,9 @@ export class TurnClassification {
     let timer: ReturnType<typeof setTimeout> | undefined
     const timeout = new Promise<void>((resolve) => {
       timer = setTimeout(() => {
-        this.log(`Classification took over ${limit} ms, answering without it`)
+        this.logger().warn('Classification too slow, answering without it', {
+          maxWaitMs: limit,
+        })
         resolve()
       }, limit)
     })

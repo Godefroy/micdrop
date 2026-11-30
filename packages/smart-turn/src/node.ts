@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import { InferenceSession, Tensor } from 'onnxruntime-node'
-import { LazySession } from './lazySession'
+import { LazySession } from '@micdrop/core'
 import { FEATURE_SHAPE, setSmartTurnModelLoader, SmartTurnModel } from './model'
 
 const BASE_URL = 'https://huggingface.co/pipecat-ai/smart-turn-v3/resolve/main'

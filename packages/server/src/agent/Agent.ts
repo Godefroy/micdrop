@@ -1,7 +1,13 @@
 import { EventEmitter } from 'eventemitter3'
 import { PassThrough, Readable, Writable } from 'stream'
 import type { z } from 'zod'
-import { Logger } from '../Logger'
+import {
+  ComponentLogger,
+  deprecate,
+  Logger,
+  type MicdropLoggerInput,
+} from '../Logger'
+import type { MicdropServer } from '../MicdropServer'
 import {
   MicdropAnswerMetadata,
   MicdropConversation,
@@ -9,8 +15,10 @@ import {
   MicdropConversationMessage,
   MicdropConversationToolCall,
   MicdropConversationToolResult,
+  MicdropLlmUsage,
   MicdropToolCall,
 } from '../types'
+import type { HandoffOptions, MicdropHandoff } from './handoff'
 import { endCallTool, ignoreNoiseTool, semanticTurnTool, Tool } from './tools'
 import { AnswerTransform, ExtractOptions, extractJson } from './transforms'
 
@@ -43,6 +51,16 @@ export interface AgentOptions {
   /** @deprecated Add `extractJson()` to `transforms`, with the same options */
   extract?: ExtractOptions
 
+  /**
+   * How long an answer may take to write its first word, tool calls included,
+   * in milliseconds. No limit by default.
+   *
+   * Past it the answer is abandoned and the agent emits `Failed`: a
+   * `FallbackAgent` moves on to its next agent, and otherwise the turn goes
+   * back to the user instead of leaving them waiting on a model that hangs.
+   */
+  answerTimeout?: number
+
   // Function called before any answer is generated
   // Return true to skip generation, or a text to answer it instead
   onBeforeAnswer?: (
@@ -51,22 +69,69 @@ export interface AgentOptions {
   ) => void | boolean | string | Promise<void | boolean | string>
 }
 
+/**
+ * Something to do on the call once the answer under way has been spoken, given
+ * the server that runs the call
+ */
+export type AfterAnswerAction = (server: MicdropServer) => void | Promise<void>
+
 export interface AgentEvents {
   Message: [MicdropConversationItem]
   CancelLastUserMessage: []
   SkipAnswer: []
   EndCall: []
   ToolCall: [MicdropToolCall]
+  /**
+   * What a request to the model consumed, once per request, from the agents
+   * whose provider reports it. The server adds it to the metrics of the turn.
+   */
+  Usage: [MicdropLlmUsage]
+  /** An action to run once the answer under way has been spoken */
+  AfterAnswer: [AfterAnswerAction]
   // Emitted when the agent gives up generating an answer (e.g. after exhausting
   // its retries). Used by FallbackAgent to switch to the next agent.
   Failed: []
+  /**
+   * The agent hands the call over to another one, once its answer is over.
+   * The pipeline moves the conversation to it.
+   */
+  Handoff: [MicdropHandoff]
 }
 
 export abstract class Agent<
   Options extends AgentOptions = AgentOptions,
   Events extends AgentEvents = AgentEvents,
 > extends EventEmitter<Events> {
-  public logger?: Logger
+  /** Gives this component its logger, see `logger` */
+  protected readonly componentLogger = new ComponentLogger(
+    'agent',
+    () => this.constructor.name
+  )
+
+  /**
+   * Logs what the agent does. `MicdropServer` attaches it to the logger of the
+   * call, with the call id and the component in every line.
+   */
+  get logger(): Logger {
+    return this.componentLogger.logger
+  }
+
+  /**
+   * Sets the logger by hand, which wins over the one of the call
+   * @deprecated Pass `logger` to `MicdropServer`, which gives every component
+   * its own, or call `attachLogger()` on a component used on its own
+   */
+  set logger(input: MicdropLoggerInput | undefined) {
+    this.componentLogger.set(input)
+  }
+
+  /**
+   * Logs under a parent logger, adding the component and provider to its
+   * fields. `MicdropServer` calls it with the logger of the call.
+   */
+  attachLogger(parent: Logger) {
+    this.componentLogger.attach(parent)
+  }
   public conversation: MicdropConversation
   public tools: Tool[]
   /** What reworks the answers, in order */
@@ -74,6 +139,8 @@ export abstract class Agent<
 
   // Aborted when the answer is cancelled, or replaced by the next one
   private answerController?: AbortController
+  // Asked during an answer, applied once it is over
+  private pendingHandoff?: MicdropHandoff
 
   /**
    * @deprecated Read the signal given to `generateAnswer` instead. Still
@@ -125,51 +192,116 @@ export abstract class Agent<
   cancel() {
     this.answerCount++
     if (!this.answerController) return
-    this.log('Cancel')
+    this.logger.debug('Answer cancelled')
     this.answerController.abort()
     this.answerController = undefined
   }
 
   answer(): Readable {
-    this.log('Start answering')
+    this.logger.debug('Answering')
     this.answerCount++
     // One answer at a time: the previous one is no longer wanted
     this.answerController?.abort()
     const controller = new AbortController()
     this.answerController = controller
     const { signal } = controller
+
+    // What the agent writes goes through `writer`, what the pipeline reads is
+    // `stream`. The answer ends the moment it is cancelled, even when the
+    // model or a tool never returns, so nothing downstream waits on it, and
+    // what a late generation still writes is dropped.
     const stream = new PassThrough()
+    const writer = new PassThrough()
+    let hasWritten = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const end = () => {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', end)
+      if (!stream.writableEnded) stream.end()
+    }
+    writer.on('data', (chunk) => {
+      if (signal.aborted || stream.writableEnded) return
+      if (!hasWritten) {
+        hasWritten = true
+        clearTimeout(timer)
+      }
+      stream.write(chunk)
+    })
+    writer.on('end', end)
+    // A write after the end of an abandoned answer is not worth a crash
+    writer.on('error', () => {})
+    signal.addEventListener('abort', end)
+
+    const { answerTimeout } = this.options
+    if (answerTimeout) {
+      timer = setTimeout(() => {
+        if (hasWritten || signal.aborted) return
+        this.logger.warn('No answer in time, giving up', {
+          timeoutMs: answerTimeout,
+        })
+        if (this.answerController === controller) {
+          this.answerController = undefined
+        }
+        // Failed first, so a FallbackAgent knows why the stream ends
+        this.emitAgentEvent('Failed')
+        controller.abort()
+      }, answerTimeout)
+    }
 
     Promise.resolve()
       // Call hook onBeforeAnswer
       .then(() =>
-        this.options.onBeforeAnswer?.bind(this as unknown as Agent)(stream)
+        this.options.onBeforeAnswer?.bind(this as unknown as Agent)(writer)
       )
       // Generate answer (if not skipped or given)
       .then((result) => {
         if (signal.aborted) return
         if (typeof result === 'string') {
-          stream.write(result)
+          writer.write(result)
           this.addAssistantMessage(result)
           return
         }
         if (result) return
-        return this.generateAnswer(stream, signal)
+        return this.generateAnswer(writer, signal)
       })
       .catch((error) => {
-        if (!signal.aborted) this.log('Error answering:', error)
+        if (!signal.aborted) this.logger.error('Answer failed', { error })
       })
       // End stream
       .finally(() => {
-        if (stream.writable) {
-          stream.end()
-        }
+        // Handed over before the end of the stream, so the pipeline knows the
+        // empty answer is not a skipped one
+        this.emitPendingHandoff(signal)
+        if (!writer.writableEnded) writer.end()
         if (this.answerController === controller) {
           this.answerController = undefined
         }
       })
 
     return stream
+  }
+
+  /**
+   * Hands the call over to another agent, which carries on with the
+   * conversation and answers right away.
+   *
+   * Asked during an answer, from a tool for instance, the handoff waits for
+   * the answer to be over, so everything this agent said and did goes along.
+   * A cancelled answer still hands over, but the next agent waits for the
+   * user to finish speaking.
+   */
+  handoff(to: Agent<any, any>, options: HandoffOptions = {}) {
+    if (to === this) {
+      throw new Error('An agent cannot hand the call over to itself')
+    }
+    const handoff: MicdropHandoff = { ...options, to }
+    if (this.isAnswering) {
+      this.logger.debug('Handoff after the answer', { to: to.constructor.name })
+      this.pendingHandoff = handoff
+      return
+    }
+    this.logger.debug('Handoff', { to: to.constructor.name })
+    this.emitAgentEvent('Handoff', handoff)
   }
 
   addUserMessage(text: string, metadata?: MicdropAnswerMetadata) {
@@ -205,11 +337,11 @@ export abstract class Agent<
     // the next turn, and emit a Message event that consumers store as an empty
     // exchange in their transcripts.
     if (text.trim() === '') {
-      this.log(`Skipping empty ${role} message`)
+      this.logger.debug('Empty message skipped', { role })
       return
     }
 
-    this.log(`Adding ${role} message to conversation: ${text}`)
+    this.logger.debug('Message added', { role, text })
     const message: MicdropConversationMessage = {
       role,
       content: text,
@@ -222,7 +354,7 @@ export abstract class Agent<
   addToolMessage(
     message: MicdropConversationToolCall | MicdropConversationToolResult
   ) {
-    this.log('Adding tool message:', message)
+    this.logger.debug('Tool message added', { role: message.role })
     this.conversation.push(message)
     this.emitAgentEvent('Message', message)
   }
@@ -232,7 +364,7 @@ export abstract class Agent<
    * line hangs up once the goodbye has been played.
    */
   endCall() {
-    this.log('Ending call')
+    this.logger.info('Ending the call')
     this.emitAgentEvent('EndCall')
   }
 
@@ -241,7 +373,7 @@ export abstract class Agent<
    * when it carried nothing worth an answer
    */
   cancelLastUserMessage() {
-    this.log('Cancelling last user message')
+    this.logger.debug('Last user message cancelled')
     const lastMessageIndex = this.conversation.findLastIndex(
       (message) => message.role === 'user'
     )
@@ -251,15 +383,53 @@ export abstract class Agent<
     this.emitAgentEvent('CancelLastUserMessage')
   }
 
+  /**
+   * Reports what a request to the model consumed, for the metrics of the
+   * turn. Call it once per request, with what the provider returned: an
+   * answer that takes several requests, to run tools, reports each one.
+   */
+  protected reportUsage(usage: MicdropLlmUsage) {
+    this.emitAgentEvent('Usage', usage)
+  }
+
+  /**
+   * Runs an action on the call once the answer under way has been written,
+   * spoken and played, so it comes after the words that announce it. A tool
+   * uses it to transfer the call, press keys or leave a voicemail.
+   *
+   * The server of the call runs it, and hands itself to the action. An agent
+   * that runs without a server has no call to act on, and drops it.
+   */
+  afterAnswer(action: AfterAnswerAction) {
+    const emitter = this as unknown as EventEmitter<AgentEvents>
+    if (emitter.listenerCount('AfterAnswer') === 0) {
+      this.logger.error(
+        'afterAnswer() needs the agent to run in a MicdropServer, the action is dropped'
+      )
+      return
+    }
+    this.logger.debug('Action queued after the answer')
+    this.emitAgentEvent('AfterAnswer', action)
+  }
+
   /** Hands the turn back to the user without answering */
   skipAnswer() {
-    this.log('Skipping answer')
+    this.logger.debug('Answer skipped')
     this.emitAgentEvent('SkipAnswer')
   }
 
   /** The tools of the deprecated `auto*` options */
   protected getDefaultTools() {
     const { autoEndCall, autoSemanticTurn, autoIgnoreUserNoise } = this.options
+    if (autoEndCall !== undefined) {
+      deprecate('autoEndCall', 'add endCallTool() to `tools`')
+    }
+    if (autoSemanticTurn !== undefined) {
+      deprecate('autoSemanticTurn', 'add semanticTurnTool() to `tools`')
+    }
+    if (autoIgnoreUserNoise !== undefined) {
+      deprecate('autoIgnoreUserNoise', 'add ignoreNoiseTool() to `tools`')
+    }
     const description = (option: boolean | string) =>
       typeof option === 'string' ? option : undefined
     const tools: Tool[] = []
@@ -279,49 +449,97 @@ export abstract class Agent<
     return tools
   }
 
+  /**
+   * Runs a tool the model called, and records the call and its result in the
+   * conversation.
+   *
+   * The call always gets a result right after it, which the next request of
+   * most models requires: an error when the tool throws or gets invalid
+   * parameters, and when it outlasts its `timeout` or the answer is cancelled
+   * before it returns. A tool still running in those last two cases goes on,
+   * and what it returns then replaces the error, so the model knows the
+   * outcome on the next turn.
+   */
   protected async executeTool(toolCall: MicdropConversationToolCall) {
-    try {
-      const tool = this.getTool(toolCall.toolName)
-      if (!tool) {
-        throw new Error(`Tool not found "${toolCall.toolName}"`)
-      }
-
-      this.log('Executing tool:', toolCall.toolName, toolCall.parameters)
-
-      // Save tool call in conversation
-      this.addToolMessage(toolCall)
-
-      const parameters = JSON.parse(toolCall.parameters)
-      const output = tool.execute ? await tool.execute(parameters, this) : {}
-
-      // Save tool result in conversation
-      this.addToolMessage({
+    // The answer under way, whose cancel stops waiting for the tool
+    const signal = this.answerController?.signal
+    const recordResult = (output: unknown) => {
+      const result: MicdropConversationToolResult = {
         role: 'tool_result',
         toolCallId: toolCall.toolCallId,
         toolName: toolCall.toolName,
         output: JSON.stringify(output ?? null),
-      })
-
-      // Emit output
-      if (tool.emitOutput) {
-        this.emitAgentEvent('ToolCall', {
-          name: toolCall.toolName,
-          parameters,
-          output,
-        })
       }
+      this.addToolMessage(result)
+      return result
+    }
 
+    const tool = this.getTool(toolCall.toolName)
+    if (!tool) {
+      const error = `Tool not found "${toolCall.toolName}"`
+      this.logger.warn('Unknown tool', { tool: toolCall.toolName })
+      return { output: { error } }
+    }
+
+    this.logger.debug('Running tool', { tool: toolCall.toolName })
+
+    // Save tool call in conversation
+    this.addToolMessage(toolCall)
+
+    let parameters: any
+    try {
+      parameters = JSON.parse(toolCall.parameters)
+    } catch (error: any) {
+      const output = { error: `Invalid parameters: ${error.message}` }
+      recordResult(output)
+      return { output }
+    }
+
+    const execution = Promise.resolve().then(
+      () => tool.execute?.(parameters, this) ?? {}
+    )
+    const emitOutput = (output: unknown) => {
+      if (!tool.emitOutput) return
+      this.emitAgentEvent('ToolCall', {
+        name: toolCall.toolName,
+        parameters,
+        output,
+      })
+    }
+
+    try {
+      const output = await raceTool(execution, tool, signal)
+      recordResult(output)
+      emitOutput(output)
       return {
         output,
         skipAnswer: tool.skipAnswer,
       }
     } catch (error: any) {
-      console.error('[OpenaiAgent] Error executing tool:', error)
-      return {
-        output: {
-          error: error.message,
-        },
+      const isLate = error instanceof ToolLateError
+      if (isLate) {
+        this.logger.warn('Tool too slow', { tool: toolCall.toolName })
+      } else {
+        this.logger.error('Tool failed', { tool: toolCall.toolName, error })
       }
+      const output = { error: error?.message ?? String(error) }
+      const result = recordResult(output)
+      if (isLate) {
+        // The result it returns later takes the place of the error
+        execution.then(
+          (lateOutput) => {
+            this.logger.debug('Tool returned late', { tool: toolCall.toolName })
+            result.output = JSON.stringify(lateOutput ?? null)
+            emitOutput(lateOutput)
+          },
+          (lateError) => {
+            result.output = JSON.stringify({
+              error: lateError?.message ?? String(lateError),
+            })
+          }
+        )
+      }
+      return { output }
     }
   }
 
@@ -358,11 +576,22 @@ export abstract class Agent<
     let metadata: MicdropAnswerMetadata | undefined
     for (const transform of this.transforms) {
       if (!transform.message) continue
-      const result = transform.message(message)
+      const result = transform.message(message, { logger: this.logger })
       message = result.message
       if (result.metadata) metadata = { ...metadata, ...result.metadata }
     }
     return { message, metadata }
+  }
+
+  private emitPendingHandoff(signal: AbortSignal) {
+    const handoff = this.pendingHandoff
+    if (!handoff) return
+    this.pendingHandoff = undefined
+    this.logger.debug('Handoff', { to: handoff.to.constructor.name })
+    this.emitAgentEvent(
+      'Handoff',
+      signal.aborted ? { ...handoff, answer: false } : handoff
+    )
   }
 
   /**
@@ -379,13 +608,70 @@ export abstract class Agent<
     emitter.emit(event, ...(args as any))
   }
 
+  /**
+   * Logs at `debug` level
+   * @deprecated Use `this.logger.debug()`, `info()`, `warn()` or `error()`
+   */
   protected log(...message: any[]) {
-    this.logger?.log(...message)
+    this.logger.log(...message)
   }
 
   destroy() {
-    this.log('Destroyed')
+    this.logger.debug('Destroyed')
     this.removeAllListeners()
     this.cancel()
   }
+}
+
+/**
+ * The tool has not returned yet, and the answer stopped waiting for it: past
+ * its timeout, or because the answer was cancelled
+ */
+class ToolLateError extends Error {}
+
+/**
+ * Waits for a tool, no longer than its timeout nor past the cancel of the
+ * answer that called it
+ */
+function raceTool<T>(
+  execution: Promise<T>,
+  tool: Tool,
+  signal: AbortSignal | undefined
+): Promise<T> {
+  if (!tool.timeout && !signal) return execution
+  return new Promise<T>((resolve, reject) => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const onAbort = () =>
+      settle(() =>
+        reject(
+          new ToolLateError(
+            'The answer was interrupted before the tool returned, its result is not known yet'
+          )
+        )
+      )
+    const settle = (finish: () => void) => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', onAbort)
+      finish()
+    }
+    if (signal?.aborted) return onAbort()
+    signal?.addEventListener('abort', onAbort)
+    if (tool.timeout) {
+      timer = setTimeout(
+        () =>
+          settle(() =>
+            reject(
+              new ToolLateError(
+                `The tool took longer than ${tool.timeout} ms, its result is not known yet`
+              )
+            )
+          ),
+        tool.timeout
+      )
+    }
+    execution.then(
+      (output) => settle(() => resolve(output)),
+      (error) => settle(() => reject(error))
+    )
+  })
 }

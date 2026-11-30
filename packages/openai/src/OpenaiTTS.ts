@@ -162,7 +162,7 @@ export class OpenaiTTS extends TTS {
           reasoningEffort: options.reasoningEffort,
           connectionTimeout: options.connectionTimeout,
         },
-        (...message) => this.log(...message)
+        () => this.logger
       )
     } else {
       this.openai =
@@ -214,7 +214,7 @@ export class OpenaiTTS extends TTS {
     // A stream that fails never ends, and the text it carried up to there is
     // still said, the last words included
     textStream.on('error', (error) => {
-      this.log('Error in text stream', error)
+      this.logger.warn('Error in text stream', { error })
       flush()
     })
 
@@ -223,7 +223,7 @@ export class OpenaiTTS extends TTS {
 
   cancel() {
     this.generation++
-    this.log('Cancel')
+    this.logger.debug('Cancel')
     // Increment counter to ignore in-flight and queued work
     this.counter++
     this.splitter.reset()
@@ -358,7 +358,7 @@ export class OpenaiTTS extends TTS {
   private async speakItem(item: PendingItem) {
     try {
       if (item.counter !== this.counter) return
-      this.log(`Synthesizing: "${item.text}"`)
+      this.logger.debug('Synthesizing', { text: item.text })
       for await (const chunk of item.synthesis.audio) {
         if (item.counter !== this.counter) break
         this.emitAudio(chunk)
@@ -367,7 +367,8 @@ export class OpenaiTTS extends TTS {
       // A cancel stops the audio being read, which is expected. Anything else
       // is logged rather than left unhandled, where it would stop the server.
       if (item.counter === this.counter) {
-        this.log('Error synthesizing speech:', error)
+        this.logger.error('Error synthesizing speech', { error })
+
         this.emit('Failed', [item.text])
       }
     } finally {

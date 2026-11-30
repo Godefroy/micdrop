@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { VolumeVAD } from '@micdrop/vad'
+import { VolumeVAD } from '@micdrop/core'
 import { MicdropPipelineConfig, MicdropServer, MockAgent } from '../src/index'
-import { FakeTurnDetector } from '../../vad/tests/fakes'
+import { FakeTurnDetector } from '../../core/tests/fakes'
 import { CountingSTT, FakeTransport, ToneTTS, waitFor } from './helpers'
 
 function startCall(

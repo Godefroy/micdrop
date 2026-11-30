@@ -1,0 +1,249 @@
+---
+title: 'Pipecat for TypeScript Developers: Options and Concept Map'
+h1: 'Pipecat for TypeScript developers: your options, and how the concepts map'
+summary: 'Pipecat runs its server in Python. Here are the three ways a TypeScript team can work with it or around it, and a map from Pipecat concepts to their TypeScript equivalents.'
+date: 2026-11-29
+update: 2026-11-29
+author: godefroy
+keywords:
+  - 'pipecat typescript'
+  - 'pipecat javascript'
+  - 'pipecat node'
+  - 'pipecat nodejs'
+  - 'pipecat js'
+  - 'pipecat for javascript developers'
+similarPosts:
+  - 'alternative-to-pipecat'
+  - 'pipecat-vs-livekit-agents'
+  - 'alternative-to-livekit-agents'
+takeaways:
+  - 'Pipecat''s server framework is Python, version 3.11 to 3.14. Its JavaScript, React and React Native packages are clients that connect to that Python process.'
+  - 'A TypeScript team has three options: run a Python Pipecat service next to its app, use LiveKit Agents in Node, or use a TypeScript library such as Micdrop inside its existing Node server.'
+  - 'Most Pipecat concepts have a direct TypeScript counterpart in Micdrop: the transport, Silero, Smart Turn, the context, function calling, interruptions. The frame pipeline itself has none, by design.'
+  - 'Pipecat keeps clear advantages: a much larger catalog of services, video, SIP, embedded clients, a managed cloud and a large community.'
+---
+
+[Pipecat](https://pipecat.ai) is one of the most used open source frameworks
+for voice agents, with around 17,500 GitHub stars in November 2026. A
+TypeScript developer who reads its quickstart meets Python on the first line.
+This article explains what that means for a TypeScript team, the three
+options it has, and how Pipecat's concepts translate when the agent lives in
+Node.js.
+
+We publish [Micdrop](/), one of the TypeScript options, so read the
+comparison with that in mind. Every fact about Pipecat links to its
+documentation or repository, as read on 29 November 2026.
+
+## Where TypeScript fits in Pipecat
+
+Pipecat's server framework is Python. Its
+[README](https://github.com/pipecat-ai/pipecat) describes it as "an
+open-source Python framework for building real-time voice and multimodal
+conversational agents", running on Python 3.11 through 3.14. The pipeline,
+the speech to text, the LLM, the voice, the turn detection and the telephony
+all run in that Python process.
+
+TypeScript enters on the client. Pipecat publishes
+[client SDKs](https://docs.pipecat.ai) for JavaScript, React and React Native,
+next to Swift, Kotlin, C++ and ESP32. They implement RTVI, Pipecat's protocol
+between a client and a bot, and connect through a transport package, Daily or
+small WebRTC for instance. They manage the devices and the connection, and
+play the bot's audio. The agent itself stays on the Python side.
+
+So "Pipecat in TypeScript" means a TypeScript frontend talking to a Python
+backend. There is no official Node.js server for Pipecat.
+
+## Three options for a TypeScript team
+
+### 1. Run Pipecat as a Python service
+
+Keep your web app in TypeScript and add a Python service for the voice agent.
+Your frontend uses `@pipecat-ai/client-js` or its React package, and your
+backend starts a Pipecat bot for each session.
+
+This gives you all of Pipecat: its catalog of services, its transports, its
+telephony and Pipecat Cloud. The cost is a second language and a second
+deployment. Your tools, which usually query your database or call your
+internal APIs, live in the Python service, so they either duplicate code from
+your main backend or call it over HTTP. Pipecat's maintainers have
+[recommended one bot process per call](https://github.com/pipecat-ai/pipecat/issues/764)
+and scaling by adding processes, which shapes how you host it, and what
+Pipecat Cloud handles for you.
+
+### 2. Use LiveKit Agents in Node
+
+[LiveKit Agents](https://github.com/livekit/agents-js) has a Node.js
+distribution, `@livekit/agents`, which its README calls "a Node.js
+distribution of the LiveKit Agents framework, originally written in Python".
+The whole agent then runs in TypeScript. It joins a LiveKit room as a
+participant, so you run a LiveKit server or use LiveKit Cloud. The Node side
+has fewer plugins than the Python side, and some features reach Node later:
+in May 2026 a LiveKit community answer stated that
+[EndCallTool, WarmTransferTask and the MCP server integration were Python only](https://community.livekit.io/t/agent-node-sdk-features-eta-endcalltool-warmtransfertask-mcp-server/1290),
+and the Node README has since listed MCP support. Micdrop has each of the
+three in TypeScript: [`endCallTool()`](/docs/server/auto-end-call), a
+[warm transfer](/blog/ai-phone-call-transfer-nodejs) of a phone call to a
+person, and [`@micdrop/mcp`](/docs/agents/mcp). We compare the two
+frameworks in [Pipecat vs LiveKit Agents](/blog/pipecat-vs-livekit-agents).
+
+### 3. Use a TypeScript library inside your Node server
+
+Micdrop takes the third route: the browser client and the Node server are one
+TypeScript library, designed together. The server attaches to a WebSocket
+your app already serves, so the agent runs in the same process as your
+database connection and your auth, with no media server. WebRTC and phone
+calls through Twilio, Vonage, Telnyx and Plivo are optional transports on the
+same server.
+
+```typescript
+import { MicdropServer } from '@micdrop/server'
+import { OpenaiAgent } from '@micdrop/openai'
+import { GladiaSTT } from '@micdrop/gladia'
+import { ElevenLabsTTS } from '@micdrop/elevenlabs'
+
+new MicdropServer(socket, {
+  agent: new OpenaiAgent({
+    apiKey: process.env.OPENAI_API_KEY || '',
+    systemPrompt: 'You are a helpful voice assistant.',
+  }),
+  stt: new GladiaSTT({ apiKey: process.env.GLADIA_API_KEY || '' }),
+  tts: new ElevenLabsTTS({
+    apiKey: process.env.ELEVENLABS_API_KEY || '',
+    voiceId: process.env.ELEVENLABS_VOICE_ID || '',
+  }),
+})
+```
+
+## Pipecat concepts in TypeScript
+
+If you have read Pipecat's documentation, most of what you learned carries
+over. This table maps each Pipecat concept to its counterpart in Micdrop.
+
+| Pipecat | Micdrop | Notes |
+|---|---|---|
+| Python bot process | A `MicdropServer` per call, in your Node process | Many calls share one process and one copy of each local model |
+| Pipeline of frame processors | The `stt`, `agent` and `tts` options | The order is fixed: transcription, answer, voice |
+| Custom frame processor | A custom [agent](/docs/agents/custom), [STT](/docs/speech-to-text/custom) or [TTS](/docs/text-to-speech/custom) class, or an [answer transform](/docs/server/extract) | Each one is a class with a small interface |
+| Transport (Daily, small WebRTC, WebSocket) | [Transport](/docs/transports): WebSocket by default, WebRTC, telephony | The WebRTC transport is answered by your Node server |
+| Telephony serializers | [`@micdrop/telephony`](/docs/transports/telephony) | Twilio, Vonage, Telnyx, Plivo media streams, with transfers, keypad and outbound calls |
+| Silero VAD analyzer | [Silero VAD](/docs/client/vad) in the client, or [on the server](/docs/server/vad) | Runs in the browser by default, so silences never leave the device |
+| Smart Turn analyzer | [`@micdrop/smart-turn`](/docs/client/turn-detection) | The same model, ported to TypeScript, in the browser or in Node |
+| LLM context and aggregators | The conversation of the [agent](/docs/agents) | Saved and restored with [your own storage](/docs/server/save-messages) |
+| Function calling | [Tools](/docs/server/tools) with zod schemas | Typed parameters, run in your server |
+| Interruptions | On by default, with echo handling in the client | `disableInterruption` turns them off |
+| Speech to speech services | The [`realtime` option](/docs/realtime) | OpenAI Realtime, Gemini Live and Grok Voice |
+| MCP client | [`@micdrop/mcp`](/docs/agents/mcp) | The tools of an MCP server, with a spoken confirmation before risky ones |
+| Whisker debugger | [Devtools panel](/docs/client/devtools) | A timeline of each turn in the page, with a latency waterfall |
+| OpenTelemetry tracing | [`@micdrop/otel`](/docs/server/opentelemetry) | A span per call, turn and step, on the GenAI conventions |
+| Pipecat Evals | [`@micdrop/testing`](/docs/server/testing) | Text, simulated callers and audio, in any Node test runner |
+| RTVI client SDKs | [`@micdrop/web`](/docs/client), [`@micdrop/react`](/docs/client/react-hooks), [`@micdrop/react-native`](/docs/react-native) | The client also runs VAD and turn detection |
+| Pipecat Cloud | Your existing Node hosting, or [Cloudflare Workers](/docs/server/cloudflare-workers) | No managed offer. On Workers, each call runs in a Durable Object |
+
+The frame pipeline has no counterpart, and that is a design choice rather
+than a gap. Pipecat lets you reorder and insert processors anywhere in the
+chain, which is what makes it suited to video, multimodal input and unusual
+pipelines. Micdrop fixes the chain of a voice call and exposes typed
+interfaces at each step, which leaves fewer decisions to make and fewer
+places for a frame to get lost.
+
+## Debugging in each world
+
+Pipecat built tools for its pipeline: Whisker, a real-time debugger, and
+OpenTelemetry tracing. In the
+[thread that announced Whisker](https://news.ycombinator.com/item?id=45017947),
+a commenter listed the three questions that take time when debugging a
+pipeline: where latency creeps in, what context actually reached the model,
+and whether each processor got data in the format it expected.
+
+Micdrop answers the same three questions with its own tools. Every turn
+reports its [metrics](/docs/server/metrics): the milliseconds of transcription,
+model and voice in the silence the user heard, and the tokens and characters
+it consumed. [`@micdrop/otel`](/blog/opentelemetry-voice-agent-nodejs) sends
+each call to Langfuse, Jaeger or any OTLP backend as a trace, and with
+`recordContent` the answer span holds the messages the model read. The
+[devtools panel](/docs/client/devtools) draws the turns as a timeline in the
+page while you develop.
+
+The call also runs in your Node process, so the usual tools apply: a
+breakpoint in a tool or an agent, the debugger of your editor, the WebSocket
+frames in the browser's DevTools, and [logs](/docs/server/logging) tagged with
+the call and the piece of the server that wrote them. To catch a regression
+before it reaches a call, [`@micdrop/testing`](/blog/testing-voice-agent-simulated-callers)
+plays a role close to Pipecat Evals.
+
+## What Pipecat does better
+
+A fair choice weighs what you would give up.
+
+- **Catalog.** Pipecat integrates far more speech, LLM and voice services
+  than Micdrop, plus video and vision models.
+- **Telephony.** Pipecat covers SIP and PSTN with Daily, and WebSocket media
+  streams for Twilio, Telnyx, Plivo and Exotel, among
+  [others](https://docs.pipecat.ai/guides/telephony/overview). Micdrop covers
+  the media streams of four providers and leaves SIP aside.
+- **Clients.** Native Swift and Kotlin SDKs, C++ and ESP32 for embedded
+  devices.
+- **Hosting.** Pipecat Cloud runs the agents for you, in Daily's regions or
+  in your own VPC.
+- **Community.** A large community, many examples, and the backing of Daily,
+  which [Deepgram announced it is acquiring](https://techcrunch.com/2026/10/29/deepgram-acquires-pipecat-maker-daily-to-bolster-its-voice-ai-infrastructure/)
+  on 29 October 2026, with a stated commitment to keep Pipecat open source.
+
+For a balanced outside view,
+[Thoughtworks placed Pipecat in "Assess"](https://www.thoughtworks.com/radar/languages-and-frameworks/pipecat)
+on its April 2026 Technology Radar, noting "a strong engineering-facing
+foundation" while warning that "significant platform engineering work is
+required before it can be relied on for business-critical production
+workloads". That warning applies to any self-hosted voice stack, Micdrop
+included.
+
+## How to choose
+
+- Your backend is Python, or you need video, SIP or embedded clients: use
+  Pipecat.
+- Your backend is Node and you want rooms, several participants or LiveKit's
+  ecosystem: use LiveKit Agents.
+- Your product is a TypeScript web or React Native app and the voice call
+  belongs inside it: Micdrop keeps the whole call in one language and one
+  server.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Is there a TypeScript version of Pipecat?">
+    No official one for the server. Pipecat's framework is Python, and its
+    JavaScript, React and React Native packages are clients that connect to a
+    Python bot. LiveKit Agents has a Node.js distribution, and Micdrop is a
+    TypeScript library for both the client and the server.
+  </FaqItem>
+  <FaqItem question="Can I use Pipecat with Next.js?">
+    Your Next.js frontend can use Pipecat's JavaScript or React client SDK,
+    connected to a Pipecat bot that runs as a separate Python service. With
+    Micdrop, the voice server runs in Node, in a custom server or a separate
+    Node service next to your Next.js app.
+  </FaqItem>
+  <FaqItem question="Can I use Smart Turn in JavaScript?">
+    Yes. Smart Turn is an open model under the BSD 2-Clause license, and
+    `@micdrop/smart-turn` runs it in the browser, in Node.js and in React
+    Native. The [Smart Turn tutorial](/blog/smart-turn-javascript) shows
+    how.
+  </FaqItem>
+  <FaqItem question="Is Pipecat still open source after the Deepgram acquisition?">
+    Pipecat is BSD 2-Clause licensed. When Deepgram announced it is acquiring
+    Daily, on 29 October 2026, both companies said they will keep Pipecat
+    open source, according to TechCrunch.
+  </FaqItem>
+  <FaqItem question="How long does it take to move a Pipecat bot to Micdrop?">
+    A simple bot, a system prompt, a few functions and a choice of providers,
+    takes a few hours: the prompt carries over, each function becomes a tool
+    with a zod schema, and the providers map to Micdrop packages. Custom frame
+    processors take longer, since each one becomes a custom agent, STT, TTS or
+    answer transform.
+  </FaqItem>
+</FaqList>
+
+## Getting started
+
+[Getting Started](/docs/getting-started) sets up a first call in five
+minutes. The full head to head with Pipecat, feature by feature, is in
+[Micdrop as a Pipecat alternative](/blog/alternative-to-pipecat).

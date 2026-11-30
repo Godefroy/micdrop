@@ -1,4 +1,5 @@
 import { CartesiaLanguage, CartesiaTTS } from '@micdrop/cartesia'
+import { DeepgramTTS } from '@micdrop/deepgram'
 import { ElevenLabsTTS, ElevenLabsTTSOptions } from '@micdrop/elevenlabs'
 import { GeminiTTS } from '@micdrop/gemini'
 import { GradiumTTS } from '@micdrop/gradium'
@@ -79,7 +80,6 @@ function getPhononModel(voice?: string): string | undefined {
   ].model
 }
 
-
 // Where the Piper voices were downloaded, see the README of @micdrop/piper
 const PIPER_VOICES_DIR =
   process.env.PIPER_VOICES_DIR || path.join(__dirname, '../../voices')
@@ -99,7 +99,6 @@ async function isQwenServerUp(): Promise<boolean> {
     return false
   }
 }
-
 
 const text2speech: ProviderRegistry<TTS> = {
   mock: {
@@ -190,6 +189,25 @@ const text2speech: ProviderRegistry<TTS> = {
       }),
   },
 
+  // Each Aura-2 voice speaks one language, given at the end of its name
+  deepgram: {
+    label: 'Deepgram',
+    requiredEnv: ['DEEPGRAM_API_KEY'],
+    voices: async (_model, lang) =>
+      toVoiceOptions(
+        await DeepgramTTS.listVoices({
+          apiKey: process.env.DEEPGRAM_API_KEY || '',
+          language: lang,
+        })
+      ),
+    defaultVoice: 'aura-2-thalia-en',
+    create: ({ voice }) =>
+      new DeepgramTTS({
+        apiKey: process.env.DEEPGRAM_API_KEY || '',
+        voice: voice || 'aura-2-thalia-en',
+      }),
+  },
+
   // The voices of the account and the Gradium catalog, GRADIUM_VOICE_ID picks
   // the default
   gradium: {
@@ -216,7 +234,8 @@ const text2speech: ProviderRegistry<TTS> = {
     label: 'Mistral',
     requiredEnv: ['MISTRAL_API_KEY'],
     models: listedModels(
-      () => MistralTTS.listModels({ apiKey: process.env.MISTRAL_API_KEY || '' }),
+      () =>
+        MistralTTS.listModels({ apiKey: process.env.MISTRAL_API_KEY || '' }),
       ['voxtral-mini-tts-3-0']
     ),
     defaultModel: 'voxtral-mini-tts-3-0',
@@ -316,7 +335,9 @@ const text2speech: ProviderRegistry<TTS> = {
       const languages = getPhononLanguages()
       return toVoiceOptions(
         (await PhononTTS.listVoices({ language: lang })).filter((voice) =>
-          voice.languages?.some((code) => languages.includes(code.split('-')[0]))
+          voice.languages?.some((code) =>
+            languages.includes(code.split('-')[0])
+          )
         ),
         { setsLanguage: true }
       )

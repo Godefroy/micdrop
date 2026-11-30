@@ -304,7 +304,7 @@ export class WebRtcTransport extends MicdropTransport {
 
   private onConnectionState() {
     const state = this.pc.connectionState
-    this.log(`Connection ${state}`)
+    this.logger.debug('Connection state', { state })
     if (state === 'connected') {
       if (this.disconnectTimer) clearTimeout(this.disconnectTimer)
       this.disconnectTimer = undefined
@@ -322,7 +322,10 @@ export class WebRtcTransport extends MicdropTransport {
   private onText(text: string) {
     const preroll = decodeStartSpeaking(text)
     if (preroll !== undefined) {
-      this.log(`Command: StartSpeaking, ${preroll} ms before`)
+      this.logger.debug('Command', {
+        command: 'StartSpeaking',
+        prerollMs: preroll,
+      })
       this.emit('Command', { type: 'StartSpeaking', preroll })
       // The beginning of the turn, which the track sent before the command
       const audio = this.takePreroll(preroll)
@@ -331,14 +334,14 @@ export class WebRtcTransport extends MicdropTransport {
     }
     const command = decodeClientMessage(text)
     if (command) {
-      this.log(`Command: ${text}`)
+      this.logger.debug('Command', { command: text })
       this.emit('Command', command)
       return
     }
     try {
       this.receiveParams(JSON.parse(text))
     } catch {
-      this.log(`Unknown message: ${text.substring(0, 100)}`)
+      this.logger.warn('Unknown message', { message: text.substring(0, 100) })
     }
   }
 
@@ -364,7 +367,7 @@ export class WebRtcTransport extends MicdropTransport {
     try {
       this.receiveAudio(this.codec.decode(rtp.payload))
     } catch (error) {
-      this.log('Undecodable packet:', error)
+      this.logger.trace('Undecodable packet', { error })
     }
   }
 
@@ -413,7 +416,7 @@ export class WebRtcTransport extends MicdropTransport {
     try {
       payload = this.codec.encode(frame ?? SILENCE)
     } catch (error) {
-      this.log('Encoding failed:', error)
+      this.logger.warn('Encoding failed', { error })
       return
     }
     const header = new RtpHeader({

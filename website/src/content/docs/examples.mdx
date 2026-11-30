@@ -34,12 +34,21 @@ example to `.env` with your API keys, then run its command from the root.
 
   <Video videoId="iVbsAlBMOSo" title="The advanced example on local models" />
 
+- The [testing example](https://github.com/Godefroy/micdrop/tree/main/examples/testing)
+  (`pnpm --filter @micdrop/testing-example test`) [tests](./server/testing) a
+  support agent with its tools and its handoff: offline with a scripted
+  model, and live with a simulated caller and a judge.
+
 ## Other transports
 
 - The [WebRTC example](https://github.com/Godefroy/micdrop/tree/main/examples/webrtc)
   (`pnpm dev:webrtc`) is the basic example over [WebRTC](./transports/webrtc):
   the page posts its offer to the Node server, and the call runs on Opus
   tracks.
+- The [Cloudflare example](https://github.com/Godefroy/micdrop/tree/main/examples/cloudflare)
+  (`pnpm dev:cloudflare`) is the basic example on
+  [Cloudflare Workers](./server/cloudflare-workers): the Worker serves the page
+  and runs each call in a Durable Object of its own.
 - The [phone example](https://github.com/Godefroy/micdrop/tree/main/examples/phone)
   (`pnpm dev:phone`) answers a phone number through Twilio, Vonage, Telnyx or
   Plivo, with the turns of the caller [found on the server](./server/vad). It

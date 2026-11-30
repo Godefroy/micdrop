@@ -2,7 +2,8 @@ import { EventEmitter } from 'eventemitter3'
 import type { Readable } from 'stream'
 import type { Agent } from '../agent'
 import type { Classifier } from '../classifier'
-import { Logger } from '../Logger'
+import { ComponentLogger, Logger, type MicdropLoggerInput } from '../Logger'
+import { MetricsCollector } from '../metrics/MetricsCollector'
 import {
   type MicdropClassifierOptions,
   TurnClassification,
@@ -17,6 +18,8 @@ export interface PipelineEvents {
   Transcript: [string]
   /** Nothing will be said, so the client can stop waiting for an answer */
   SkipAnswer: []
+  /** Another agent took over the call, from the first one given */
+  Handoff: [Agent<any, any>, Agent<any, any>]
 }
 
 export interface PipelineOptions {
@@ -34,7 +37,45 @@ export interface PipelineOptions {
  * the pipeline does the rest the same way for both.
  */
 export abstract class Pipeline extends EventEmitter<PipelineEvents> {
-  public logger?: Logger
+  /** Gives this component its logger, see `logger` */
+  protected readonly componentLogger = new ComponentLogger(
+    'pipeline',
+    () => this.constructor.name
+  )
+
+  /**
+   * Logs what the pipeline does. `MicdropServer` attaches it to the logger of the
+   * call, with the call id and the component in every line.
+   */
+  get logger(): Logger {
+    return this.componentLogger.logger
+  }
+
+  /**
+   * Sets the logger by hand, which wins over the one of the call
+   * @deprecated Pass `logger` to `MicdropServer`, which gives every component
+   * its own, or call `attachLogger()` on a component used on its own
+   */
+  set logger(input: MicdropLoggerInput | undefined) {
+    this.componentLogger.set(input)
+  }
+
+  /**
+   * Logs under a parent logger, adding the component and provider to its
+   * fields. `MicdropServer` calls it with the logger of the call.
+   */
+  attachLogger(parent: Logger) {
+    this.componentLogger.attach(parent)
+    this.callLogger = parent
+    this.classification.attachLogger(parent)
+    this.attachComponentLoggers(parent)
+  }
+
+  /** The logger of the call, once attached, for the components handed over later */
+  protected callLogger?: Logger
+
+  /** Logs what the pipeline chains under the call */
+  protected abstract attachComponentLoggers(parent: Logger): void
 
   /** Holds the conversation, and answers when something generates answers */
   abstract readonly agent: Agent
@@ -51,6 +92,9 @@ export abstract class Pipeline extends EventEmitter<PipelineEvents> {
   /** Whether the turn that just ended can be answered now */
   abstract get isTurnReady(): boolean
 
+  /** Times the turns, which the server and the pipeline both mark */
+  readonly metrics = new MetricsCollector({ voiced: false, spontaneous: false })
+
   protected classification: TurnClassification
   protected isDestroyed = false
 
@@ -64,7 +108,7 @@ export abstract class Pipeline extends EventEmitter<PipelineEvents> {
       options.classifier,
       options.classifierOptions ?? {},
       () => this.agent.conversation,
-      (...message) => this.log(...message)
+      () => this.logger
     )
   }
 
@@ -76,6 +120,15 @@ export abstract class Pipeline extends EventEmitter<PipelineEvents> {
 
   /** Drops the turn under way, without answering it */
   discardTurn() {}
+
+  /** The turn that just ended carried no speech, and goes unanswered */
+  dropEmptyTurn() {}
+
+  /**
+   * Stops waiting for what the turns already ended still have to deliver, a
+   * transcript that never came for instance
+   */
+  forgetPendingTranscripts() {}
 
   /** Generates an answer to the conversation and speaks it */
   protected abstract generateAnswer(): Promise<void>
@@ -117,14 +170,19 @@ export abstract class Pipeline extends EventEmitter<PipelineEvents> {
     this.agent.destroy()
     this.destroyComponents()
     this.classification.destroy()
+    this.metrics.destroy()
     this.removeAllListeners()
   }
 
   /** Releases what the pipeline chains, besides the agent and classifier */
   protected destroyComponents() {}
 
+  /**
+   * Logs at `debug` level
+   * @deprecated Use `this.logger.debug()`, `info()`, `warn()` or `error()`
+   */
   protected log(...message: any[]) {
-    this.logger?.log(...message)
+    this.logger.log(...message)
   }
 
   private enqueue(operation: () => Promise<void>) {
@@ -141,7 +199,7 @@ export abstract class Pipeline extends EventEmitter<PipelineEvents> {
       try {
         await operation()
       } catch (error) {
-        this.log('Error processing queued operation:', error)
+        this.logger.error('Answer failed', { error })
       }
     }
     this.isProcessingQueue = false

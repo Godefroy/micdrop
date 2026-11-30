@@ -13,6 +13,8 @@ export const redirects: Redirects = {
   '/search': '/',
   // The blog index lists every post, so it stands in for the old archive.
   '/blog/archive': '/blog',
+  // Moved next to the upgrade guides, out of the first chapter.
+  '/docs/migrate-from-vapi': '/docs/migration/from-vapi',
   // Posts are no longer classified by tag. The per-tag URLs need a wildcard,
   // which lives in public/_redirects.
   '/blog/tags': '/blog',

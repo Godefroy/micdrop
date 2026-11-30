@@ -1,15 +1,36 @@
 ---
-title: 'Gemini Live API in Node.js'
+title: 'Gemini Live API in Node.js and the Browser, with TypeScript'
 sidebarLabel: 'Gemini Live'
-description: 'Run a whole voice call on the Gemini Live API from your Node server with GeminiLive: it hears the user and answers with its own voice, with tools, long sessions and reconnection.'
+description: 'Talk to the Gemini Live API from a browser or a phone through your Node.js server, in TypeScript: a complete voice call example, tools, sessions longer than 15 minutes and reconnection.'
 order: 49.1
 ---
 
-# Gemini Live API in Node.js
+# Gemini Live API in Node.js and the browser
 
-`GeminiLive` is a [realtime model](.) running on the
-Gemini Live API. It hears the user and answers with its own voice, in place of a speech to text, an
-agent and a text to speech.
+The [Gemini Live API](https://ai.google.dev/gemini-api/docs/live) is Google's
+speech to speech API. A single WebSocket session takes the user's audio in and
+streams the model's voice back, with tool calls and transcripts along the way,
+so one model replaces a speech to text, an LLM and a text to speech.
+
+`GeminiLive` is a [realtime model](.) running on that API. It lives on your
+Node.js server, which holds the API key and the tools, while the browser or the
+phone app only captures the microphone and plays the answer through the
+Micdrop client.
+
+## Why go through your server
+
+Google lets a browser open a Live session directly with an ephemeral token.
+That suits a demo. A product usually wants the session on its own server:
+
+- The API key, the system prompt and the tools stay out of the browser, and
+  each tool runs next to your database.
+- The conversation is saved where your other data lives, as it happens.
+- The same server answers a browser, a [React Native app](../react-native) or
+  a [phone call](../transports/telephony), and can switch a call to a
+  [cascade of speech to text, LLM and text to speech](../providers) with the
+  same client code.
+- The Micdrop client detects speech and turns on the device, handles echo,
+  interruptions and reconnection, and shows the call state to your UI.
 
 Gemini 3.8 Live costs about a quarter of GPT-Realtime-2.1 per minute. It also
 [differs from OpenAI's realtime models in session length and reasoning](/blog/gpt-live-vs-gpt-realtime-vs-gemini-live).
@@ -47,6 +68,57 @@ new MicdropServer(socket, {
 The Micdrop client detects when the user speaks, so `GeminiLive` turns off the
 automatic activity detection of Gemini. Each turn is sent between an `activityStart`
 and an `activityEnd`, and the model answers once the turn ends.
+
+## A complete example
+
+The server below answers each browser call with Gemini Live. Get an API key in
+[Google AI Studio](https://aistudio.google.com/apikey) and set it as
+`GEMINI_API_KEY`.
+
+```bash
+npm install @micdrop/server @micdrop/gemini ws
+```
+
+```typescript title="server.ts"
+import { GeminiLive } from '@micdrop/gemini'
+import { endCallTool, MicdropServer } from '@micdrop/server'
+import { WebSocketServer } from 'ws'
+
+const wss = new WebSocketServer({ port: 8081 })
+
+wss.on('connection', (socket) => {
+  new MicdropServer(socket, {
+    realtime: new GeminiLive({
+      apiKey: process.env.GEMINI_API_KEY || '',
+      systemPrompt: 'You are a friendly voice assistant. Keep answers short.',
+      voice: 'Puck',
+      tools: [endCallTool()],
+    }),
+    firstMessage: { generate: true },
+  })
+})
+```
+
+Run it with `npx tsx server.ts`. In the browser, start the call and follow
+its state:
+
+```bash
+npm install @micdrop/web
+```
+
+```typescript title="client.ts"
+import { Micdrop } from '@micdrop/web'
+
+await Micdrop.start({ url: 'ws://localhost:8081' })
+
+Micdrop.on('StateChange', (state) => {
+  console.log(state.isAssistantSpeaking ? 'Gemini speaks' : 'Listening')
+  console.log(state.conversation)
+})
+```
+
+React apps can use the hooks of [@micdrop/react](../client/react-hooks), and a
+phone app the same calls from [@micdrop/react-native](../react-native).
 
 ## Tools
 
@@ -117,6 +189,15 @@ once Gemini announces the end of the current one. `GeminiLive` also turns on
 context window compression, which lifts the fifteen minute limit of an audio
 session.
 
+## Gemini Live or a cascade
+
+Gemini Live answers sooner than a chain of three providers and hears the tone
+of the voice. A cascade lets you pick each provider, a European speech to text
+or a cheaper voice for instance, and read the transcript before the LLM
+answers. [Realtime models](.) compares the two, and
+[Gemini Live against OpenAI's realtime models](/blog/gpt-live-vs-gpt-realtime-vs-gemini-live)
+compares price, session length and reasoning.
+
 ## Listing models
 
 `GeminiLive.listModels()` returns the Live models.
@@ -128,3 +209,34 @@ const models = await GeminiLive.listModels({
 ```
 
 It returns `MicdropModel` objects: `id`, the value the `model` option takes, then when the provider says it `name`, `description`, `aliases`, `languages`, `reasoning` for a model that can reason, and `deprecated` with its `shutdownDate`. The list is fetched once, then shared by every call of the process for a day. Pass `refresh: true` to fetch it again.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Can I use the Gemini Live API from Node.js?">
+    Yes. `@micdrop/gemini` opens the Live WebSocket session from your Node.js
+    server, streams the user's audio to it and the model's voice back to the
+    caller. It is written in TypeScript and typed end to end.
+  </FaqItem>
+  <FaqItem question="Can the browser talk to Gemini Live directly?">
+    It can, with an ephemeral token minted by your server. Going through the
+    server with Micdrop keeps the key, the prompt and the tools on your side,
+    saves the conversation as it happens, and lets the same server answer
+    phone calls and mobile apps.
+  </FaqItem>
+  <FaqItem question="How long can a Gemini Live session last?">
+    A single connection lasts a few minutes, and an audio session stops at 15
+    minutes without context compression. `GeminiLive` resumes the session on
+    a new connection at the first silence and turns compression on, so a call
+    can go on as long as the user wants.
+  </FaqItem>
+  <FaqItem question="Does Gemini Live support function calling?">
+    Yes. Tools declared on `GeminiLive` run on your server, with a zod schema
+    for their parameters, and the model speaks about the result once it has
+    it.
+  </FaqItem>
+  <FaqItem question="Which voices does Gemini Live offer?">
+    A set of prebuilt voices, such as `Kore`, `Puck` or `Charon`, passed as
+    `voice`.
+  </FaqItem>
+</FaqList>

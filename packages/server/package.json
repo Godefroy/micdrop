@@ -1,6 +1,6 @@
 {
   "name": "@micdrop/server",
-  "version": "2.14.0",
+  "version": "2.15.0",
   "description": "🖐️🎤 Micdrop: Real-Time Voice Conversations with AI",
   "author": "Godefroy de Compreignac",
   "license": "MIT",
@@ -13,7 +13,7 @@
     "clean": "rm -rf dist",
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "npm run build",
-    "test": "node --import tsx --test tests/*.test.ts"
+    "test": "node --import tsx --test tests/*.test.ts tests/scenarios/*.test.ts"
   },
   "files": [
     "dist"
@@ -34,7 +34,7 @@
     "conversation"
   ],
   "dependencies": {
-    "@micdrop/vad": "^0.1.0",
+    "@micdrop/core": "^0.1.0",
     "eventemitter3": "^5.0.4",
     "ws": "^8.19.0"
   },

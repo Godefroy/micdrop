@@ -7,7 +7,7 @@ import fastifyWebsocket from '@fastify/websocket'
 import fastify from 'fastify'
 import call from './call'
 // Loads Silero for the calls that find their turns on the server
-import '@micdrop/vad/node'
+import '@micdrop/silero/node'
 
 const PORT = process.env.PORT || 8081
 

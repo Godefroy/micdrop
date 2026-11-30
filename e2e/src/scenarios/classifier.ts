@@ -1,7 +1,7 @@
 import type { Classifier, MicdropTurnInput } from '@micdrop/server'
 import { afterEach, describe, expect, it } from 'vitest'
 import { hasKeys, INVALID_KEY } from '../env.js'
-import { captureLogs } from '../logs.js'
+import { captureLogs, collectLogs } from '../logs.js'
 import { sleep } from '../wait.js'
 
 /**
@@ -128,10 +128,8 @@ export function describeClassifier<C extends Classifier>(
 
     it('resolves to nothing on a refused key, and logs why', async () => {
       const classifier = create({ apiKey: INVALID_KEY })
-      const logs: string[] = []
-      classifier.logger = {
-        log: (...m: any[]) => logs.push(m.join(' ')),
-      } as any
+      const { logger, messages: logs } = collectLogs()
+      classifier.attachLogger(logger)
       let emitted = 0
       classifier.on('Classification', () => emitted++)
 

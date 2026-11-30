@@ -175,7 +175,7 @@ export class PiperTTS extends TTS {
       options.configPath ?? defaultConfigPath(options.modelPath)
     )
     this.config.catch((error) => {
-      console.error('[PiperTTS] Failed to read voice config:', error)
+      this.logger.error('Failed to read voice config', { error })
     })
     // Load the voice now rather than on the first sentence of the call. A
     // sentence arriving before the config is read spawns the process itself,
@@ -211,7 +211,7 @@ export class PiperTTS extends TTS {
     })
 
     textStream.on('error', (error) => {
-      this.log('Error in text stream', error)
+      this.logger.warn('Error in text stream', { error })
     })
 
     textStream.on('end', () => {
@@ -222,7 +222,7 @@ export class PiperTTS extends TTS {
   }
 
   cancel() {
-    this.log('Cancel')
+    this.logger.debug('Cancel')
     this.generation++
     this.counter++
     this.splitter.reset()
@@ -256,7 +256,7 @@ export class PiperTTS extends TTS {
     if (!child) return
 
     for (const sentence of sentences) {
-      this.log(`Synthesizing: "${sentence}"`)
+      this.logger.debug('Synthesizing', { text: sentence })
       // Piper reads one utterance per line, so the sentence has to be flat
       child.stdin.write(`${sentence.replace(/\s+/g, ' ').trim()}\n`)
     }
@@ -276,7 +276,7 @@ export class PiperTTS extends TTS {
         stdio: ['pipe', 'pipe', 'pipe'],
       })
     } catch (error) {
-      console.error(`[PiperTTS] Cannot run "${binary}":`, error)
+      this.logger.error('Cannot run binary', { binary, error })
       return undefined
     }
 
@@ -314,7 +314,9 @@ export class PiperTTS extends TTS {
     // Writing to a process that just died fails with EPIPE, which would
     // otherwise be thrown as an unhandled error. The exit is handled below.
     child.stdin.on('error', (error) => {
-      if (this.isCurrent(child)) this.log('Piper stdin error:', error.message)
+      if (this.isCurrent(child)) {
+        this.logger.warn('Piper stdin error', { error: error.message })
+      }
     })
 
     const errors: string[] = []
@@ -322,7 +324,7 @@ export class PiperTTS extends TTS {
 
     child.on('error', (error: NodeJS.ErrnoException) => {
       if (!this.isCurrent(child)) return
-      console.error(`[PiperTTS] Cannot run "${binary}":`, error.message)
+      this.logger.error('Cannot run binary', { binary, error: error.message })
       this.clearQuietTimer()
       if (error.code && FATAL_SPAWN_ERRORS.includes(error.code)) {
         // Every sentence of the call would fail the same way, so it is said
@@ -340,10 +342,8 @@ export class PiperTTS extends TTS {
       this.clearQuietTimer()
       this.state = { status: 'none' }
       if (code === 0) return
-      console.error(
-        `[PiperTTS] Piper exited with code ${code}`,
-        errors.join('')
-      )
+      this.logger.error('Piper exited', { code, stderr: errors.join('') })
+
       this.emit('Failed', [])
     })
 

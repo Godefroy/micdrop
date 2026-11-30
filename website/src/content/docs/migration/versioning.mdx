@@ -1,0 +1,106 @@
+---
+title: 'Versioning, Stability and Supported Runtimes'
+sidebarLabel: 'Versioning and stability'
+description: 'How Micdrop packages are versioned: semantic versioning rules, what counts as public API, how deprecations work, which runtimes are supported and which packages are stable.'
+order: 68.5
+---
+
+# Versioning, Stability and Supported Runtimes
+
+## Semantic versioning
+
+Every package follows [semantic versioning](https://semver.org) on its own
+schedule, so a release of one package never forces a release of the others.
+
+| Version | What it may contain |
+| --- | --- |
+| Patch, `2.14.1` | Bug fixes, documentation, dependency updates that change no behavior you rely on |
+| Minor, `2.15.0` | New features, new options, new exports, deprecations. Code that worked keeps working |
+| Major, `3.0.0` | Breaking changes, each listed in an [upgrade guide](/docs/migration) |
+
+A package below `1.0.0` is still taking shape. A minor release of a `0.x`
+package may break its API, and its patch releases stay compatible. Pin these
+to a patch range (`~0.2.1`) when you want no surprise, and read the changes
+before you move to the next minor.
+
+## What counts as public API
+
+The public API of a package is what its documentation describes:
+
+- The exports of its entry points and their documented options, methods,
+  events and types
+- The [Micdrop protocol](../server/protocol) between client and server, which
+  a client and a server of the same major version always speak
+- The environment variables and files the templates of `create-micdrop`
+  generate, for the projects you create from them
+
+These are not part of it, and may change in any release:
+
+- Anything marked `@internal`, any member that is `protected` or `private`
+  (except the protected methods documented for custom providers), and files
+  reached through deep imports into `dist/`
+- Log messages, the wording of errors, and the text a tool sends the model
+- Defaults tuned for quality, such as timeouts, VAD thresholds or the models a
+  provider picks when you name none. Set them explicitly when you depend on
+  them
+- The behavior of the AI providers themselves: a provider that changes its
+  API or retires a model can force a change in its package
+
+## Deprecations
+
+An API is deprecated in a minor release, and removed in a major one at the
+earliest. Deprecated APIs keep working for at least one full major version
+after the one that deprecated them was released:
+
+- The documentation marks the API as deprecated and names its replacement
+- Its type carries a `@deprecated` tag, which your editor strikes through
+- Using it logs a warning once per process, with what to use instead
+
+The upgrade guide of the major version that removes an API says how to move
+off it.
+
+## Supported runtimes
+
+| Runtime | Packages | Support |
+| --- | --- | --- |
+| Node.js 22 and 24 | Server, AI providers, telephony, local models | Tested on every pull request. Node versions follow the maintenance schedule of Node.js, and a version leaves this table once Node.js stops maintaining it |
+| Cloudflare Workers | `@micdrop/server` and the cloud providers | With the `nodejs_compat` flag, as [Cloudflare Workers](../server/cloudflare-workers) explains, local models excluded |
+| Browsers | `@micdrop/web`, `@micdrop/react`, `@micdrop/client` | Browsers with `getUserMedia`, `AudioWorklet` and WebAssembly, as current versions of Chrome, Edge, Firefox and Safari are, on desktop and mobile. The microphone needs a secure context, `https` or `localhost` |
+| React Native | `@micdrop/react-native` | React Native 0.76 and later, on iOS and Android, with or without Expo |
+| Bun, Deno | Server and cloud providers | Not tested. The packages rely on Node.js APIs (`Buffer`, `node:events`, `node:stream`, `node:crypto`) that both implement |
+
+Some packages ask for more than the server does, such as Node.js 22 for the
+packages built on the AI SDK, Mastra or the OpenAI Agents SDK. Their
+`engines` field says so, and npm warns at install.
+
+## Stable and experimental packages
+
+Packages at `1.0.0` or above are stable: they follow the rules above strictly.
+Packages below `1.0.0` are experimental: they work and are tested, and their
+API may still change in a minor release.
+
+| Stability | Packages |
+| --- | --- |
+| Stable | `@micdrop/server`, `@micdrop/client`, `@micdrop/web`, `@micdrop/react`, every speech to text, text to speech, agent and realtime provider, `@micdrop/ai-sdk`, `@micdrop/typesafe` |
+| Experimental | `@micdrop/react-native`, `@micdrop/core`, `@micdrop/silero`, `@micdrop/smart-turn`, `@micdrop/telephony`, `@micdrop/webrtc`, `@micdrop/rnnoise`, `@micdrop/otel`, `@micdrop/devtools`, `@micdrop/mcp`, `@micdrop/mastra`, `@micdrop/openai-agents`, `create-micdrop` |
+
+The [providers page](../providers) lists every package and what it does.
+
+## How releases are published
+
+Each package carries its own version in its `package.json`. When a change to
+the version of a package reaches the `main` branch, a GitHub workflow builds
+the packages whose version is not on npm yet and publishes them:
+
+- Packages go out through npm trusted publishing, with
+  [provenance](https://docs.npmjs.com/generating-provenance-statements), so npm
+  shows the commit and the workflow each version was built from
+- A version with a prerelease suffix, such as `3.0.0-beta.1`, goes to the
+  `next` tag, and `npm install` keeps giving you the latest stable one
+- Every pull request runs the unit tests of all packages, the robustness
+  scenarios of the server, a typecheck of each template and a build of this
+  site, without calling any paid API
+
+A package always declares the lowest version of `@micdrop/server` or
+`@micdrop/client` it needs as a peer dependency, so npm tells you when one of
+them has to move with it.

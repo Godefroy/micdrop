@@ -76,9 +76,9 @@ export class ClientTurns extends Turns {
     let complete = true
     try {
       ;({ complete } = await this.detector.predict())
-      this.log(`Turn sounds ${complete ? 'finished' : 'unfinished'}`)
+      this.logger.debug(`Turn sounds ${complete ? 'finished' : 'unfinished'}`)
     } catch (error) {
-      this.log(`Turn detection failed: ${error}`)
+      this.logger.warn('Turn detection failed, ending the turn', { error })
     }
     // The speaker started again, or muted, while it was thinking
     if (round !== this.closeRound) return
@@ -90,11 +90,11 @@ export class ClientTurns extends Turns {
     // Leave the turn open, and close it if the sentence never comes back.
     // Without the deadline, a detector that hears an unfinished sentence
     // where there is none leaves the call silent for good.
-    this.log('Waiting for the rest of the sentence')
+    this.logger.debug('Waiting for the rest of the sentence')
     this.emit('Hold')
     this.holdTimer = setTimeout(() => {
       this.holdTimer = undefined
-      this.log('Nothing more came, answering')
+      this.logger.debug('Nothing more came, answering')
       this.endTurn()
     }, this.maxWait)
   }

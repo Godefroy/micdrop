@@ -11,8 +11,8 @@ A realtime model hears the user and answers with its own voice, over a single
 connection. The answer starts sooner, and the model understands the tone of the
 voice as well as the words.
 
-Micdrop ships two of them, [`GeminiLive`](./gemini-live)
-and [`OpenaiRealtime`](./openai-realtime).
+Micdrop ships three of them, [`GeminiLive`](./gemini-live),
+[`OpenaiRealtime`](./openai-realtime) and [`GrokVoice`](./grok-voice).
 Gemini Live and the OpenAI Realtime API [differ in price per minute, session length and reasoning](/blog/gpt-live-vs-gpt-realtime-vs-gemini-live).
 A pipeline of speech to text, an agent and a voice loses the tone of the voice,
 but it [lets you pick each provider and often costs less per minute](/blog/openai-realtime-api-vs-pipeline).
@@ -51,6 +51,21 @@ new MicdropServer(socket, {
 })
 ```
 
+`GrokVoice` too, with the voices and server tools of xAI:
+
+```typescript
+import { GrokVoice } from '@micdrop/grok'
+
+new MicdropServer(socket, {
+  firstMessage: { generate: true },
+  realtime: new GrokVoice({
+    apiKey: process.env.XAI_API_KEY || '',
+    systemPrompt: 'You are a helpful assistant',
+    reasoningEffort: 'none',
+  }),
+})
+```
+
 On the browser side, the [client](../client) connects to this server like to
 any other. A React Native app connects the same way, which lets a phone
 [talk to the OpenAI Realtime API without WebRTC](/blog/openai-realtime-api-react-native).
@@ -64,6 +79,13 @@ Every realtime model accepts these options, next to the ones of its provider
 | ------------------------------------------ | ------------------- | -------- | ---------------------------------------------------------------- |
 | `systemPrompt`                             | `string`            | Required | Instructions of the model                                        |
 | `tools`                                    | `Tool[]`            | `[]`     | [Tools](../server/tools) the model can call, such as the built-in [`endCallTool()`](../server/auto-end-call), [`semanticTurnTool()`](../server/semantic-turn-detection) and [`ignoreNoiseTool()`](../server/noise-filtering) |
+| `stallTimeout`                             | `number`            | `10000`  | How long an answer may go without a word, a sound or a tool, in ms, before it counts as over |
+
+The server waits for the model to finish its answer, tools included, before
+an action that ends it, such as a [transfer](../transports/call-transfer), and
+the [idle timeout](../server/idle-timeout) leaves the call alone meanwhile. A
+model that loses its connection mid answer never says the answer ended:
+`stallTimeout` closes it, so the call carries on.
 
 ## How a turn runs
 
@@ -80,8 +102,8 @@ off, so the call behaves the same whatever the model.
    and the answer after it.
 
 When the user speaks over the answer, the model stops, and the server opens the
-next turn. `OpenaiRealtime` also cuts its own memory of the answer where the
-user most likely stopped hearing it.
+next turn. `OpenaiRealtime` and `GrokVoice` also cut their own memory of the
+answer where the user most likely stopped hearing it.
 
 [Turn detection in the client](../client/turn-detection) and the
 [server-side turn detector](../server/semantic-turn-detection) hold the turn open while

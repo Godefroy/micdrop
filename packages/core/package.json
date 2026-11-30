@@ -1,0 +1,57 @@
+{
+  "name": "@micdrop/core",
+  "version": "0.1.0",
+  "description": "🖐️🎤 Micdrop: what the client and the server share, in the browser and in Node: the protocol, the conversation, turn taking, voice activity detection, audio filters and the logger",
+  "author": "Godefroy de Compreignac",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Godefroy/micdrop.git",
+    "directory": "packages/core"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "voice",
+    "protocol",
+    "logger",
+    "vad",
+    "voice activity detection",
+    "turn taking",
+    "silero",
+    "voice",
+    "conversation"
+  ],
+  "dependencies": {
+    "eventemitter3": "^5.0.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.13",
+    "esbuild": "^0.28.2",
+    "tsup": "^8.5.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  }
+}

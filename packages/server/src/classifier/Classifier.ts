@@ -1,5 +1,5 @@
 import { EventEmitter } from 'eventemitter3'
-import { Logger } from '../Logger'
+import { ComponentLogger, Logger, type MicdropLoggerInput } from '../Logger'
 import { MicdropClassification } from '../types'
 
 /** What a classifier reads: a text, or JSON with named fields */
@@ -24,7 +24,36 @@ export abstract class Classifier<
   Result = any,
   Input extends ClassifierInput = ClassifierInput,
 > extends EventEmitter<ClassifierEvents<Result, Input>> {
-  public logger?: Logger
+  /** Gives this component its logger, see `logger` */
+  protected readonly componentLogger = new ComponentLogger(
+    'classifier',
+    () => this.constructor.name
+  )
+
+  /**
+   * Logs what the classifier does. `MicdropServer` attaches it to the logger of the
+   * call, with the call id and the component in every line.
+   */
+  get logger(): Logger {
+    return this.componentLogger.logger
+  }
+
+  /**
+   * Sets the logger by hand, which wins over the one of the call
+   * @deprecated Pass `logger` to `MicdropServer`, which gives every component
+   * its own, or call `attachLogger()` on a component used on its own
+   */
+  set logger(input: MicdropLoggerInput | undefined) {
+    this.componentLogger.set(input)
+  }
+
+  /**
+   * Logs under a parent logger, adding the component and provider to its
+   * fields. `MicdropServer` calls it with the logger of the call.
+   */
+  attachLogger(parent: Logger) {
+    this.componentLogger.attach(parent)
+  }
 
   /** The last classification */
   public lastClassification?: MicdropClassification<Result, Input>
@@ -72,12 +101,16 @@ export abstract class Classifier<
     this._pending = undefined
   }
 
+  /**
+   * Logs at `debug` level
+   * @deprecated Use `this.logger.debug()`, `info()`, `warn()` or `error()`
+   */
   protected log(...message: any[]) {
-    this.logger?.log(...message)
+    this.logger.log(...message)
   }
 
   destroy() {
-    this.log('Destroyed')
+    this.logger.debug('Destroyed')
     this.cancel()
     this.removeAllListeners()
   }
@@ -96,15 +129,17 @@ export abstract class Classifier<
         result,
         duration: Date.now() - start,
       }
-      this.log(
-        `Classified in ${classification.duration} ms:`,
-        JSON.stringify(input)
-      )
+      this.logger.debug('Classified', {
+        durationMs: classification.duration,
+        result,
+      })
       this.lastClassification = classification
       this.emit('Classification', classification)
       return classification
     } catch (error) {
-      if (!signal.aborted) this.log('Classification failed:', error)
+      if (!signal.aborted) {
+        this.logger.warn('Classification failed', { error })
+      }
       return
     }
   }

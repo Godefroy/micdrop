@@ -1,11 +1,11 @@
 ---
-title: 'Piper TTS in Node.js'
+title: 'Piper TTS in Node.js and TypeScript: Offline Voices in 53 Languages'
 sidebarLabel: 'Piper'
-description: 'Run offline text to speech in a Node voice agent with Piper. Install the binary, download a voice in one of 53 languages and hear it in about 390 ms.'
+description: 'Run Piper TTS offline from Node.js and TypeScript, and play it in the browser. Install the binary, download a voice in one of 53 languages and hear it in about 390 ms.'
 order: 47.7
 ---
 
-# Piper TTS in Node.js
+# Piper TTS in Node.js and TypeScript
 
 Piper TTS is an open source text to speech engine that runs offline on a CPU.
 Each voice is a small VITS model of a few dozen megabytes, for one language and
@@ -23,6 +23,34 @@ Phonon models for those languages are free for non-commercial use only.
 [Kokoro](./kokoro) sounds better in English, the only language it speaks in
 Micdrop. Piper only reads text aloud, so pair it with [Whisper](../speech-to-text/whisper) to
 transcribe the user's speech locally as well.
+
+## What Piper TTS is
+
+Piper started in the [Rhasspy](https://rhasspy.readthedocs.io) project as the
+voice of offline home assistants, and is now maintained by the Open Home
+Foundation, the organization behind Home Assistant. A Piper voice is a
+[VITS](https://arxiv.org/abs/2106.06103) model exported to ONNX. Piper turns
+the text into phonemes with espeak-ng, then the model turns the phonemes into
+audio, sentence by sentence. Nothing leaves the machine and no GPU is needed,
+which is why it runs on a Raspberry Pi as well as on a server.
+
+Piper itself is a command line program and a Python library. There is no
+official Node.js binding, so `@micdrop/piper` keeps one Piper process per call,
+writes each sentence to it and streams the raw audio it prints back to the
+browser.
+
+## When to use Piper
+
+- The audio has to stay on your servers, for privacy or regulation.
+- The call runs offline, on a kiosk, a robot or a laptop without a network.
+- The language is outside English, and a commercial license matters: Piper
+  covers 53 languages, and several voices allow commercial use.
+- The volume of calls makes a per character bill add up.
+
+Pick [Kokoro](./kokoro) for the most natural English voice that runs locally,
+[Phonon](./phonon) for the fastest first word in five European languages, and
+a hosted voice such as [ElevenLabs](./elevenlabs) or
+[Cartesia](./cartesia) when expressiveness matters more than cost.
 
 ## Installation
 
@@ -91,6 +119,58 @@ tts.on('Failed', (texts) => console.error('Failed:', texts))
 
 tts.speak(Readable.from(['Hello! ', 'What can I do for you?']))
 ```
+
+## A complete local voice agent
+
+This server answers a browser call with no API key at all: Whisper transcribes
+the user, a model served by [Ollama](../local-models/agent) writes the answer
+and Piper speaks it. Pull the model first with `ollama pull qwen3:4b-instruct`.
+
+```bash
+npm install @micdrop/server @micdrop/piper @micdrop/whisper @micdrop/ai-sdk @ai-sdk/openai ws
+```
+
+```typescript title="server.ts"
+import { createOpenAI } from '@ai-sdk/openai'
+import { AiSdkAgent } from '@micdrop/ai-sdk'
+import { PiperTTS } from '@micdrop/piper'
+import { MicdropServer } from '@micdrop/server'
+import { WhisperSTT } from '@micdrop/whisper'
+import { WebSocketServer } from 'ws'
+
+// Ollama serves the OpenAI protocol on /v1
+const ollama = createOpenAI({
+  baseURL: 'http://localhost:11434/v1',
+  apiKey: 'ollama',
+})
+
+const wss = new WebSocketServer({ port: 8081 })
+
+wss.on('connection', (socket) => {
+  new MicdropServer(socket, {
+    firstMessage: 'Bonjour, que puis-je faire pour vous ?',
+    agent: new AiSdkAgent({
+      model: ollama.chat('qwen3:4b-instruct'),
+      systemPrompt: 'Tu es un assistant vocal. Réponds en une ou deux phrases.',
+      providerOptions: { openai: { reasoningEffort: 'none' } },
+    }),
+    stt: new WhisperSTT({ model: 'french', language: 'fr' }),
+    tts: new PiperTTS({ modelPath: './voices/fr_FR-siwis-medium.onnx' }),
+  })
+})
+```
+
+Run it with `npx tsx server.ts`, then start the call from any web page:
+
+```typescript title="client.ts"
+import { Micdrop } from '@micdrop/web'
+
+await Micdrop.start({ url: 'ws://localhost:8081' })
+```
+
+The browser plays the Piper audio as it arrives, at the sample rate of the
+voice. To speak English, download an English voice such as
+`en_US-lessac-medium` and switch Whisper to `base` with `language: 'en'`.
 
 ## Events
 
@@ -209,6 +289,39 @@ when its quality matters more to your users than the cost. You can compare
 Piper with
 [every text to speech provider Micdrop supports](/docs/text-to-speech#comparison)
 on latency, voices and price.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Can I use Piper TTS from Node.js?">
+    Yes. Piper has no official Node.js binding, so `@micdrop/piper` runs the
+    Piper binary as a child process and streams its raw PCM output. Install
+    the binary with `pip install piper-tts`, download a voice, and
+    `new PiperTTS({ modelPath })` gives you a text to speech that plugs into a
+    Micdrop server or runs on its own.
+  </FaqItem>
+  <FaqItem question="Can Piper TTS run in the browser?">
+    The Piper binary runs on the server. The browser receives its audio over
+    the call and plays it as it streams, so a web page hears Piper with no
+    model to download. Community ports of Piper to WebAssembly exist, which
+    Micdrop does not use.
+  </FaqItem>
+  <FaqItem question="Does Piper TTS need a GPU?">
+    No. Piper voices are small VITS models that generate much faster than real
+    time on a CPU. On a MacBook Pro M2 the first sound arrives about 390 ms
+    after the sentence.
+  </FaqItem>
+  <FaqItem question="Which languages does Piper TTS speak?">
+    The voice repository lists 178 voices in 53 languages, among them English,
+    French, German, Spanish, Italian, Portuguese, Dutch, Polish, Russian,
+    Arabic and Chinese. Each voice speaks one language.
+  </FaqItem>
+  <FaqItem question="Can I use Piper TTS commercially?">
+    The engine is GPL-3.0, and Micdrop runs it as a separate process. Each
+    voice has its own license, given on its model card, and several allow
+    commercial use. Check the card of the voice you ship.
+  </FaqItem>
+</FaqList>
 
 ## Documentation
 

@@ -6,11 +6,13 @@ fullWidth: true
 ---
 
 <HomeHeader
-  title="Let your users talk to your app"
-  description="Micdrop streams your users’ speech to your Node server and plays the answer from the AI models you choose. Write the agent once, then reach it from a web app, an iOS or Android app, or a phone call through Twilio, Vonage, Telnyx or Plivo."
+  title="Voice AI agents in TypeScript, for web apps, mobile apps and phone calls"
+  description="Micdrop is an open source SDK that runs the call inside the Node server you already deploy. Write the agent once, with your tools and the AI models you choose, and reach it from a web app, an iOS or Android app, or a phone call through Twilio, Vonage, Telnyx or Plivo."
   primaryLabel="Start building"
   primaryHref="/docs/getting-started"
   secondaryLabel="View on GitHub"
+  command="npm create micdrop@latest"
+  commandHref="/docs/templates"
 />
 
 <HomeMain>
@@ -66,7 +68,7 @@ fullWidth: true
 
 <TurnSection
   title="Micdrop handles what happens between two sentences"
-  intro="A voice agent feels slow or rude when it cuts you off mid-thought, waits too long to answer, or talks over you."
+  intro="A voice agent feels slow or rude when it cuts the user off mid-thought, waits too long to answer, or talks over them."
 >
 
 <TurnLine slot="lines" who="user" from="2" to="20" text="Can you move my dentist appointment to…" />
@@ -78,13 +80,13 @@ fullWidth: true
 
 <TurnStep
   at="2"
-  title="The browser hears you"
-  text="Voice activity detection runs in the browser, which streams the audio to your server while you are still talking."
+  title="Micdrop hears the user"
+  text="Voice activity detection runs in the browser, in the app, or on the server for a phone call, and the audio reaches your server while the user is still talking."
 />
 <TurnStep
   at="22"
   title="The agent waits through a pause"
-  text="Turn detection sees that the sentence is unfinished, so the agent waits for you to say the day."
+  text="Turn detection sees that the sentence is unfinished, so the agent waits for the user to say the day."
 />
 <TurnStep
   at="33"
@@ -98,8 +100,8 @@ fullWidth: true
 />
 <TurnStep
   at="63"
-  title="You can interrupt the assistant"
-  text="Playback stops as soon as you talk. Echo cancellation keeps the assistant’s voice out of your microphone."
+  title="The user can interrupt the assistant"
+  text="Playback stops as soon as the user talks. Echo cancellation keeps the assistant’s voice out of the microphone."
 />
 
 </TurnSection>
@@ -271,7 +273,7 @@ new MicdropServer(socket, {
 />
 <CompareRow
   label="Phone calls and dashboard"
-  us="Calls through Twilio, Vonage, Telnyx or Plivo, on a number you rent from them. The dashboard is yours to build."
+  us="Calls through Twilio, Vonage, Telnyx or Plivo, with transfers to a person, keypad and voicemail detection. Traces go to your OpenTelemetry tools, and the dashboard is yours to build."
   platforms="Included, with compliance certifications and an SLA"
   frameworks="Telephony through SIP or Twilio"
 />
@@ -300,6 +302,7 @@ new MicdropServer(socket, {
 >
 
 <CapabilityGroup
+  size="half"
   title="In the browser and on the phone"
   variant="accent"
 >
@@ -316,10 +319,12 @@ new MicdropServer(socket, {
 </CapabilityGroup>
 
 <CapabilityGroup
+  size="half"
   title="On the server"
   variant="plain"
 >
   <CapabilityLink label="Tool calls" href="/docs/server/tools" />
+  <CapabilityLink label="Idle timeout" href="/docs/server/idle-timeout" />
   <CapabilityLink label="Intent classification" href="/docs/classifiers" />
   <CapabilityLink label="Data extraction" href="/docs/server/extract" />
   <CapabilityLink label="Dictation" href="/docs/server/dictation" />
@@ -332,6 +337,7 @@ new MicdropServer(socket, {
 </CapabilityGroup>
 
 <CapabilityGroup
+  size="narrow"
   title="Over any connection"
   description="A WebSocket by default, WebRTC for networks that lose packets, and the media streams of phone providers. The server can detect the turns itself when no browser does."
   variant="plain"
@@ -343,24 +349,60 @@ new MicdropServer(socket, {
   <CapabilityLink label="Vonage" href="/docs/transports/vonage" />
   <CapabilityLink label="Telnyx" href="/docs/transports/telnyx" />
   <CapabilityLink label="Plivo" href="/docs/transports/plivo" />
+  <CapabilityLink label="Phone keypad" href="/docs/transports/phone-keypad" />
   <CapabilityLink label="Turn detection on the server" href="/docs/server/vad" />
   <CapabilityLink label="Custom transport" href="/docs/transports/custom" />
 </CapabilityGroup>
 
 <CapabilityGroup
+  size="wide"
+  title="Ready for production"
+  description="See where each turn spends its time, test the agent before it takes a call, and deploy it on your Node servers or on Cloudflare Workers."
+  variant="accent"
+>
+  <CapabilityLink label="Latency and usage metrics" href="/docs/server/metrics" />
+  <CapabilityLink label="OpenTelemetry traces" href="/docs/server/opentelemetry" />
+  <CapabilityLink label="Logging" href="/docs/server/logging" />
+  <CapabilityLink label="Devtools panel" href="/docs/client/devtools" />
+  <CapabilityLink label="Reliability" href="/docs/server/reliability" />
+  <CapabilityLink label="Testing with simulated callers" href="/docs/server/testing" />
+  <CapabilityLink label="Call transfer" href="/docs/transports/call-transfer" />
+  <CapabilityLink label="Outbound calls" href="/docs/transports/outbound-calls" />
+  <CapabilityLink label="Noise suppression" href="/docs/server/audio-filters" />
+  <CapabilityLink label="Cloudflare Workers" href="/docs/server/cloudflare-workers" />
+</CapabilityGroup>
+
+<CapabilityGroup
+  size="wide"
   title="Any provider, with a fallback"
-  description="Micdrop ships integrations for OpenAI, Gemini, Mistral, Gladia, ElevenLabs, Cartesia, Gradium and local models. You can plug any other provider into the same interfaces. When a provider fails, a fallback takes over."
+  description="Micdrop ships integrations for OpenAI, Gemini, Mistral, Grok, Gladia, Deepgram, AssemblyAI, Speechmatics, ElevenLabs, Cartesia, Inworld, Gradium and local models. You can plug any other provider into the same interfaces. When a provider fails, a fallback takes over."
   variant="grid"
 >
   <CapabilityLink label="Provided integrations" href="/docs/providers" />
   <CapabilityLink label="Local models" href="/docs/local-models" />
   <CapabilityLink label="Sovereign voice AI" href="/docs/providers/sovereign-voice-ai" />
   <CapabilityLink label="Custom agent" href="/docs/agents/custom" />
+  <CapabilityLink label="Project templates" href="/docs/templates" />
   <CapabilityLink label="Custom speech to text" href="/docs/speech-to-text/custom" />
   <CapabilityLink label="Custom text to speech" href="/docs/text-to-speech/custom" />
   <CapabilityLink label="Agent fallback" href="/docs/agents/fallback" />
   <CapabilityLink label="Speech to text fallback" href="/docs/speech-to-text/fallback" />
   <CapabilityLink label="Text to speech fallback" href="/docs/text-to-speech/fallback" />
+</CapabilityGroup>
+
+<CapabilityGroup
+  size="narrow"
+  title="Your agent, with the framework you already use"
+  description="Write the agent as a class in your codebase, or bring one built with the Vercel AI SDK, Mastra or the OpenAI Agents SDK. Give it the tools of any MCP server, let it hand the call to another agent, and ask the caller to confirm before an action."
+  variant="plain"
+>
+  <CapabilityLink label="Agents" href="/docs/agents" />
+  <CapabilityLink label="Vercel AI SDK" href="/docs/agents/ai-sdk" />
+  <CapabilityLink label="Mastra" href="/docs/agents/mastra" />
+  <CapabilityLink label="OpenAI Agents SDK" href="/docs/agents/openai-agents" />
+  <CapabilityLink label="MCP tools" href="/docs/agents/mcp" />
+  <CapabilityLink label="Handoff between agents" href="/docs/agents/handoff" />
+  <CapabilityLink label="Confirmation before an action" href="/docs/server/tools#asking-the-user-to-confirm" />
 </CapabilityGroup>
 
 </CapabilitiesSection>

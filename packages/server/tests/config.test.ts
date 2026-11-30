@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { VolumeVAD } from '@micdrop/vad'
+import { VolumeVAD } from '@micdrop/core'
 import { resolveConfig } from '../src/config'
 import { MockAgent, MockSTT } from '../src/index'
-import { FakeTurnDetector } from '../../vad/tests/fakes'
+import { FakeTurnDetector } from '../../core/tests/fakes'
 
 describe('resolveConfig', () => {
   it('reads the grouped options', () => {

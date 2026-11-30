@@ -88,16 +88,22 @@ export class OpenaiAgent extends Agent<OpenaiAgentOptions> {
           if (error instanceof StepInterruptedError) {
             // Text already reached the stream or tools already ran: a retry
             // would say or do it again, so the step keeps what it got
-            console.error('[OpenaiAgent] Answer interrupted:', error.reason)
+            this.logger.warn('Answer interrupted', { error: error.reason })
             outcome = error.outcome
             break
           }
-          console.error('[OpenaiAgent] Error answering:', error)
           if (tryCount >= maxRetry) {
-            this.log('Max retries reached, giving up')
+            this.logger.error('Answer failed, no retry left', {
+              error,
+              attempt: tryCount + 1,
+            })
             this.emit('Failed')
             return
           }
+          this.logger.warn('Answer failed, retrying', {
+            error,
+            attempt: tryCount + 1,
+          })
           await new Promise((resolve) =>
             setTimeout(resolve, this.options.retryDelay ?? DEFAULT_RETRY_DELAY)
           )
@@ -117,7 +123,7 @@ export class OpenaiAgent extends Agent<OpenaiAgentOptions> {
       // Query again when the model called a tool without answering, so the
       // turn still produces something to say
     }
-    console.error('[OpenaiAgent] Max steps reached')
+    this.logger.error('Max steps reached')
   }
 
   /**
@@ -161,7 +167,8 @@ export class OpenaiAgent extends Agent<OpenaiAgentOptions> {
             // Ignore extra outputs, we keep the first answer only
             if (outcome.recorded) break
 
-            this.log(`Answer chunk: "${event.delta}"`)
+            this.logger.trace('Answer chunk', { text: event.delta })
+
             outcome.text += event.delta
             produced = true
             write(event.delta)
@@ -182,6 +189,20 @@ export class OpenaiAgent extends Agent<OpenaiAgentOptions> {
             // one output item at a time, so a function call the model made
             // alongside its answer is only announced after the text is done.
             // Returning dropped every tool call that came with an answer.
+            break
+          }
+
+          case 'response.completed': {
+            const usage = event.response.usage
+            if (usage) {
+              // Optional, so the package still runs on a server older than 2.15.0
+              this.reportUsage?.({
+                model: event.response.model,
+                inputTokens: usage.input_tokens,
+                outputTokens: usage.output_tokens,
+                cachedInputTokens: usage.input_tokens_details?.cached_tokens,
+              })
+            }
             break
           }
 

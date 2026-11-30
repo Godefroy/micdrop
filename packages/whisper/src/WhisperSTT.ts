@@ -87,12 +87,12 @@ export class WhisperSTT extends STT {
     // loads again instead of failing forever on this rejection.
     const transcriberOptions = this.getTranscriberOptions()
     loadTranscriber(transcriberOptions).catch((error) => {
-      console.error('[WhisperSTT] Failed to load model:', error)
+      this.logger.error('Failed to load model', { error })
     })
 
     if (options.warmup !== false) {
       warmupTranscriber(transcriberOptions)
-        .then(() => this.log('Model warmed up'))
+        .then(() => this.logger.debug('Model warmed up'))
         .catch(() => {})
     }
   }
@@ -106,7 +106,7 @@ export class WhisperSTT extends STT {
     })
 
     audioStream.on('error', (error) => {
-      this.log('Error in audio stream', error)
+      this.logger.warn('Error in audio stream', { error })
     })
 
     audioStream.on('end', () => {
@@ -118,7 +118,7 @@ export class WhisperSTT extends STT {
           if (generation === this.generation) emitOutcome()
         })
         .catch((error) => {
-          console.error('[WhisperSTT] Error emitting transcript:', error)
+          this.logger.error('Error emitting transcript', { error })
         })
     })
   }
@@ -139,7 +139,9 @@ export class WhisperSTT extends STT {
 
     if (durationMs < minDuration) {
       return () => {
-        this.log(`Utterance too short (${Math.round(durationMs)}ms), skipping`)
+        this.logger.debug('Utterance too short, skipping', {
+          durationMs: Math.round(durationMs),
+        })
         this.emit('Transcript', '')
       }
     }
@@ -147,12 +149,12 @@ export class WhisperSTT extends STT {
     try {
       const transcript = await this.run(audio, durationMs)
       return () => {
-        this.log(`Transcript: "${transcript}"`)
+        this.logger.debug('Transcript', { text: transcript })
         this.emit('Transcript', transcript)
       }
     } catch (error) {
       return () => {
-        console.error('[WhisperSTT] Transcription error:', error)
+        this.logger.error('Transcription error', { error })
         this.emit('Failed', chunks)
       }
     }
@@ -164,7 +166,7 @@ export class WhisperSTT extends STT {
     const chunkDurationMs =
       this.options.chunkDurationMs ?? DEFAULT_CHUNK_DURATION_MS
 
-    this.log(`Transcribing ${Math.round(durationMs)}ms of audio`)
+    this.logger.debug('Transcribing', { durationMs: Math.round(durationMs) })
 
     const result = await transcriber(samples, {
       language: this.options.language,

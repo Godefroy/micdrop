@@ -11,19 +11,18 @@ The `MicdropRecorder` class enables recording of audio messages during voice cal
 ## Basic Usage
 
 ```typescript
-import { MicdropServer, MicdropRecorder, Logger } from '@micdrop/server'
+import { MicdropServer, MicdropRecorder } from '@micdrop/server'
 
 const server = new MicdropServer(socket, { agent, stt, tts })
 
-// Create recorder
+// Create recorder, which logs under the call
 const recorder = new MicdropRecorder(server)
-recorder.logger = new Logger('MicdropRecorder')
 
 // Listen for audio messages
 recorder.on('AudioMessage', (audioMessage) => {
   console.log('Audio recorded:', {
     role: audioMessage.role,
-    messageIndex: audioMessage.messageIndex,
+    content: audioMessage.content,
     bufferSize: audioMessage.buffer.length,
   })
 })
@@ -42,11 +41,13 @@ Each `AudioMessage` contains:
 interface AudioMessage {
   buffer: Buffer // Raw audio data, PCM 16 bits mono
   sampleRate: number // Rate of buffer in Hz: 16000 for the user, the voice's for the assistant
-  messageIndex: number // Index in agent.conversation
-  message: string // The message content
+  message: MicdropConversationMessage // The message of the conversation
+  content: string // Its text
   role: 'user' | 'assistant' // Speaker role
 }
 ```
+
+`message` is the very object the agent holds in its conversation, so you can store the audio next to the message wherever you save it. It stays the same object when an [agent hands the call over](../agents/handoff), even when a `history` filter changes the conversation of the next agent. `server.conversation.indexOf(audioMessage.message)` gives its position in the current conversation, or `-1` once a `history` filter left it out.
 
 ## Saving to File
 
@@ -59,8 +60,7 @@ const audioMessages: object[] = []
 
 recorder.on('AudioMessage', (audioMessage) => {
   const data = {
-    messageIndex: audioMessage.messageIndex,
-    message: audioMessage.message,
+    content: audioMessage.content,
     role: audioMessage.role,
     buffer: audioMessage.buffer.toString('base64'),
     timestamp: new Date().toISOString(),

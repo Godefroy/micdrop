@@ -78,7 +78,7 @@ The loudest frequency separates speech from room noise much better than the
 overall energy. A voice puts its power into a few frequencies while a fan
 spreads it over all of them, so this measure puts about 25 dB between a voice
 and a fan, where an RMS of the overall energy puts 7 dB. The same calculation
-runs in a browser and on a phone, which keeps the [VAD](../vad) thresholds valid on both.
+runs in a browser and on a phone, which keeps the [VAD](../core) thresholds valid on both.
 
 `Mic.volume` goes back to `-Infinity` at each start and stop.
 
@@ -165,6 +165,13 @@ Lists the inputs the system offers, each with an `id`, a `label` to show and its
 Records through
 [another audio library](../../react-native/custom-audio).
 
+#### `setFilters(filters: AudioFilter[]): void`
+
+Runs the captured audio through
+[audio filters](../../server/audio-filters#on-the-client), one after the other,
+before the level, the VAD and the transport hear it. An empty list removes
+them. The filters stay yours to destroy.
+
 ### Properties
 
 #### `isStarted: boolean`
@@ -190,12 +197,12 @@ The last level measured, in decibels between -Infinity and 0.
 
 The level of the captured audio, about ten times a second. It measures the
 loudest frequency rather than the overall energy, which lets
-[voice activity detection](../vad) tell a voice from room noise.
+[voice activity detection](../core) tell a voice from room noise.
 
 #### `Frames: [Float32Array, number]`
 
 A batch of mono samples in the -1..1 range, with their sample rate. This is the
-raw capture, before any chunking.
+capture before any chunking, after the filters given to `setFilters()`.
 
 #### `DeviceChange: []`
 

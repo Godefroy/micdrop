@@ -40,7 +40,7 @@ most, and the transport hands them to `waitForParams`.
 ```typescript
 import { MicdropServer, waitForParams } from '@micdrop/server'
 import { VonageTransport } from '@micdrop/telephony'
-import '@micdrop/vad/node'
+import '@micdrop/silero/node'
 
 app.get('/vonage/stream', { websocket: true }, async (socket) => {
   const transport = new VonageTransport(socket)
@@ -72,3 +72,18 @@ played.
 Set `authorization: { type: 'vonage' }` on the endpoint, by editing the NCCO,
 and Vonage signs the WebSocket request with a JWT you can verify with the
 Vonage SDK.
+
+## Transfers, keys and outbound calls
+
+Give the transport the ID and the private key of the application, which sign
+the requests to the Voice API:
+
+```typescript
+new VonageTransport(socket, {
+  applicationId: process.env.VONAGE_APPLICATION_ID,
+  privateKey: readFileSync('private.key', 'utf8'),
+})
+```
+
+See [call transfer](./call-transfer), [keypad](./phone-keypad) and
+[outbound calls](./outbound-calls).

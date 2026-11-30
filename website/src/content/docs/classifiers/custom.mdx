@@ -32,7 +32,8 @@ export abstract class Classifier<
   Result = any,
   Input extends ClassifierInput = ClassifierInput,
 > extends EventEmitter<ClassifierEvents<Result, Input>> {
-  public logger?: Logger
+  // Scoped with the call and the component once the server runs the classifier
+  readonly logger: Logger
 
   // The last classification
   public lastClassification?: MicdropClassification<Result, Input>
@@ -54,7 +55,7 @@ export abstract class Classifier<
 ```
 
 `classify()` resolves with the classification, or with `undefined` when it was
-cancelled or failed. A failure goes to the logger, and the call carries on
+cancelled or failed. A failure is logged as a warning, and the call carries on
 without it.
 
 The `signal` of `evaluate()` is aborted once the result is no longer wanted:
@@ -110,11 +111,15 @@ classifier.on('Classification', ({ input, result, duration }) => {
 
 ## Debug Logging
 
+A classifier the server runs logs under the call. At `debug` level, set with `logger: 'debug'` in the config or `MICDROP_LOG=debug`, each classification is logged with its result and duration. A classifier used on its own takes a logger with `attachLogger()`:
+
 ```typescript
-classifier.logger = new Logger('Classifier')
+import { Logger } from '@micdrop/server'
+
+classifier.attachLogger(new Logger({ level: 'debug' }))
 ```
 
-Each classification is then logged with its input and duration.
+See [Logging](../server/logging) for the levels and where the lines go.
 
 ## Custom Classifier Implementation
 

@@ -1,9 +1,9 @@
-import { pcm16ToArrayBuffer } from '@micdrop/vad'
+import { pcm16ToArrayBuffer } from '@micdrop/core'
 import {
   decodeServerMessage,
   encodeClientMessage,
-} from '../../../server/src/transport/protocol'
-import { DEFAULT_SAMPLE_RATE } from '../types'
+} from '@micdrop/core'
+import { DEFAULT_SAMPLE_RATE } from '@micdrop/core'
 import {
   MicdropClientMessage,
   MicdropClientTransport,
@@ -82,7 +82,7 @@ export class WebSocketClientTransport extends MicdropClientTransport {
       return
     }
     if (typeof data !== 'string') {
-      console.warn(`[MicdropClient] Unknown message type: ${data}`)
+      this.logger.warn('Unknown message type', { type: typeof data })
       return
     }
 
@@ -90,7 +90,7 @@ export class WebSocketClientTransport extends MicdropClientTransport {
     try {
       message = decodeServerMessage(data)
     } catch (error) {
-      console.error('[MicdropClient] Error parsing message:', data, error)
+      this.logger.error('Unreadable message', { message: data, error })
       return
     }
     if (!message) return

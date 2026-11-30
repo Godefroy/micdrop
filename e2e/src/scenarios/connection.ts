@@ -1,5 +1,7 @@
+import type { Logger } from '@micdrop/server'
 import { expect, it } from 'vitest'
 import { INVALID_KEY } from '../env.js'
+import { collectLogs } from '../logs.js'
 import { once, sleep } from '../wait.js'
 
 /** What a test may change in how a provider connects */
@@ -14,7 +16,7 @@ interface Provider {
   on(event: 'Failed', listener: (...args: any[]) => void): unknown
   once(event: 'Failed', listener: (...args: any[]) => void): unknown
   destroy(): void
-  logger?: { log(...message: any[]): void }
+  attachLogger(parent: Logger): void
 }
 
 /**
@@ -55,8 +57,8 @@ export function connectionScenarios<P extends Provider>(
 
   it('never connects again once destroyed while connecting', async () => {
     const provider = create({})
-    const logs: string[] = []
-    provider.logger = { log: (...message) => logs.push(message.join(' ')) }
+    const { logger, messages: logs } = collectLogs()
+    provider.attachLogger(logger)
     await sleep(20)
     provider.destroy()
     const destroyedAt = logs.length

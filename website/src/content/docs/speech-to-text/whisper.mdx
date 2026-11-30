@@ -1,11 +1,11 @@
 ---
-title: 'Run Whisper locally in Node'
+title: 'Whisper in Node.js and TypeScript: Local Speech to Text'
 sidebarLabel: 'Whisper (local)'
-description: 'Keep speech-to-text audio on your machine with a TypeScript integration that runs Whisper through Transformers.js and ONNX in Node.'
+description: 'Run OpenAI Whisper locally in Node.js with TypeScript, no Python and no API key, and transcribe what the browser microphone hears. Models, latency and a complete example.'
 order: 46.6
 ---
 
-# Run local Whisper speech-to-text in Node.js
+# Whisper in Node.js and TypeScript: local speech to text
 
 Run Whisper locally in a Node.js and TypeScript app with `@micdrop/whisper`.
 It runs through Transformers.js and ONNX Runtime in the Node process, so the
@@ -42,6 +42,20 @@ sherpa-onnx](/blog/local-speech-to-text-node).
 
 Run it on the server without an agent or a voice to get
 [dictation that stays on the machine](../server/dictation).
+
+## When to use local Whisper
+
+- The audio must not leave your servers, for privacy, health data or a
+  customer contract.
+- The call runs offline, or the volume makes a per minute transcription bill
+  add up.
+- The language has a fine-tuned Whisper checkpoint, which often beats a
+  generic hosted model on proper nouns and numbers.
+
+Whisper transcribes an utterance once it ends, so it adds a few hundred
+milliseconds after the user stops speaking. A streaming API such as
+[Gladia](./gladia) or [OpenAI](./openai) writes the words while the user talks,
+which saves that time on long sentences.
 
 ## Installation
 
@@ -84,6 +98,58 @@ stt.on('Failed', (chunks) => console.error('Failed:', chunks.length, 'chunks'))
 // Audio is raw PCM, 16 bits, 16 kHz, mono
 stt.transcribe(createReadStream('speech.pcm'))
 ```
+
+## A complete local voice agent
+
+This server transcribes the browser microphone with Whisper, writes the answer
+with a model served by [Ollama](../local-models/agent) and speaks it with
+[Kokoro](../text-to-speech/kokoro), all on your machine. Pull the model first
+with `ollama pull qwen3:4b-instruct`.
+
+```bash
+npm install @micdrop/server @micdrop/whisper @micdrop/kokoro @micdrop/ai-sdk @ai-sdk/openai ws
+```
+
+```typescript title="server.ts"
+import { createOpenAI } from '@ai-sdk/openai'
+import { AiSdkAgent } from '@micdrop/ai-sdk'
+import { KokoroTTS } from '@micdrop/kokoro'
+import { MicdropServer } from '@micdrop/server'
+import { WhisperSTT } from '@micdrop/whisper'
+import { WebSocketServer } from 'ws'
+
+// Ollama serves the OpenAI protocol on /v1
+const ollama = createOpenAI({
+  baseURL: 'http://localhost:11434/v1',
+  apiKey: 'ollama',
+})
+
+const wss = new WebSocketServer({ port: 8081 })
+
+wss.on('connection', (socket) => {
+  new MicdropServer(socket, {
+    firstMessage: 'Hi! What can I do for you?',
+    agent: new AiSdkAgent({
+      model: ollama.chat('qwen3:4b-instruct'),
+      systemPrompt: 'You are a voice assistant. Answer in one or two sentences.',
+      providerOptions: { openai: { reasoningEffort: 'none' } },
+    }),
+    stt: new WhisperSTT({ model: 'base', language: 'en' }),
+    tts: new KokoroTTS({ voice: 'af_heart' }),
+  })
+})
+```
+
+Run it with `npx tsx server.ts`, then start the call from any web page:
+
+```typescript title="client.ts"
+import { Micdrop } from '@micdrop/web'
+
+await Micdrop.start({ url: 'ws://localhost:8081', vad: 'silero' })
+```
+
+The browser detects speech with [Silero VAD](../client/vad) and sends audio
+only while the user speaks, so Whisper never transcribes the silences.
 
 ## Events
 
@@ -202,6 +268,33 @@ set up.
 
 The first run of a given model downloads it, so that run takes much longer than
 the ones after it.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Can I run Whisper in Node.js without Python?">
+    Yes. `@micdrop/whisper` runs ONNX exports of Whisper through
+    Transformers.js and ONNX Runtime inside the Node process, so `npm install`
+    is the whole setup: the weights download on first use.
+  </FaqItem>
+  <FaqItem question="Which Whisper model should I use?">
+    `base` for English on a CPU, about 440 ms on a three second sentence.
+    `small` reads accents and noise better for about a second. For another
+    language, a `whisper-small` fine-tuned on it beats `turbo` at a third of
+    its latency, as the `french` checkpoint shows.
+  </FaqItem>
+  <FaqItem question="Can Whisper transcribe the browser microphone in real time?">
+    The browser records and detects speech, the server transcribes each
+    utterance when it ends. With `base`, the transcript is ready a few hundred
+    milliseconds after the user stops speaking, which is fast enough for a
+    voice conversation.
+  </FaqItem>
+  <FaqItem question="Does local Whisper need a GPU?">
+    No. Every latency on this page was measured on the CPU of a MacBook Pro
+    M2. A GPU helps the larger checkpoints, through `cuda` on Linux or `dml`
+    on Windows.
+  </FaqItem>
+</FaqList>
 
 ## Documentation
 

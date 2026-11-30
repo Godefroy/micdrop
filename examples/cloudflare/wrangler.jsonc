@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "micdrop-voice-agent",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-01",
+  // Buffer, node:stream and node:events, which @micdrop/server uses
+  "compatibility_flags": ["nodejs_compat"],
+
+  // The page of the call, built by Vite into dist/
+  "assets": { "directory": "dist" },
+
+  // One Durable Object per call: it holds the socket of the browser and the
+  // sockets to the AI providers for as long as the call lasts
+  "durable_objects": {
+    "bindings": [{ "name": "VOICE_CALL", "class_name": "VoiceCall" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VoiceCall"] }],
+
+  // CPU time each incoming message may use, 30 s by default
+  "limits": { "cpu_ms": 30000 }
+}

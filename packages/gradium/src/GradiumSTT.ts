@@ -68,7 +68,7 @@ export class GradiumSTT extends STT {
       // The server opens the connection before checking the setup, so the
       // connection only counts as open once it answers ready
       handshake: this.handshake,
-      log: (...message) => this.log(...message),
+      logger: () => this.logger,
     })
     this.socket.on('Open', this.onOpen)
     this.socket.on('Message', this.onMessage)
@@ -94,7 +94,7 @@ export class GradiumSTT extends STT {
       utterance.audio.push(chunk)
       // Without a connection the audio waits, and goes out whole on open
       if (this.sendAudioChunk(chunk)) {
-        this.log(`Sent audio chunk (${chunk.byteLength} bytes)`)
+        this.logger.trace('Sent audio chunk', { bytes: chunk.byteLength })
       }
     })
 
@@ -110,7 +110,7 @@ export class GradiumSTT extends STT {
       // Timeout transcription if no "flushed" confirmation is received
       current.timeout = setTimeout(() => {
         current.timeout = undefined
-        this.log('Transcription timeout')
+        this.logger.warn('Transcription timeout')
         this.emitTranscript(current)
       }, this.options.transcriptionTimeout || DEFAULT_TRANSCRIPTION_TIMEOUT)
     })
@@ -142,21 +142,21 @@ export class GradiumSTT extends STT {
           json_config: this.buildJsonConfig(),
         } satisfies GradiumASRSetupMessage)
       )
-      this.log('Sent setup')
+      this.logger.debug('Sent setup')
     },
     read: (data) => {
       let message: GradiumASRResponse
       try {
         message = JSON.parse(data.toString())
       } catch {
-        this.log('Error parsing message', data)
+        this.logger.warn('Error parsing message', { text: data.toString() })
         return false
       }
       if (message.type === 'error') {
         throw new Error(`Setup refused: ${message.message}`)
       }
       if (message.type !== 'ready') return false
-      this.log('Server ready')
+      this.logger.debug('Server ready')
       if (typeof message.delay_in_frames === 'number') {
         this.delayInFrames = message.delay_in_frames
       }
@@ -199,7 +199,7 @@ export class GradiumSTT extends STT {
     this.socket.send(
       JSON.stringify({ type: 'flush', flush_id: utterance.flushId })
     )
-    this.log(`Sent flush (flush_id=${utterance.flushId})`)
+    this.logger.debug('Sent flush', { flushId: utterance.flushId })
   }
 
   private emitTranscript(utterance: Utterance) {
@@ -212,7 +212,7 @@ export class GradiumSTT extends STT {
     // land in the next one
     utterance.audio = []
     const transcript = utterance.transcript.replace(/\s+/g, ' ').trim()
-    this.log(`Received transcript: "${transcript}"`)
+    this.logger.debug('Received transcript', { text: transcript })
     this.emit('Transcript', transcript)
   }
 
@@ -223,7 +223,7 @@ export class GradiumSTT extends STT {
     // A new session never confirms the flushes of the previous one
     this.utterances = this.utterances.filter((utterance) => !utterance.done)
     if (this.utterances.length === 0) return
-    this.log('Sending audio chunks again')
+    this.logger.debug('Sending audio chunks again')
     for (const utterance of this.utterances) {
       utterance.transcript = ''
       if (utterance.flushId === undefined) {
@@ -243,7 +243,7 @@ export class GradiumSTT extends STT {
     try {
       message = JSON.parse(data.toString())
     } catch {
-      this.log('Error parsing message', data)
+      this.logger.warn('Error parsing message', { text: data.toString() })
       return
     }
 
@@ -253,7 +253,7 @@ export class GradiumSTT extends STT {
         if (typeof message.text === 'string' && utterance) {
           utterance.transcript +=
             (utterance.transcript ? ' ' : '') + message.text
-          this.log(`Received text segment: "${message.text}"`)
+          this.logger.trace('Received text segment', { text: message.text })
         }
         break
       }
@@ -279,11 +279,14 @@ export class GradiumSTT extends STT {
         break
 
       case 'end_of_stream':
-        this.log('End of stream')
+        this.logger.debug('End of stream')
         break
 
       case 'error':
-        this.log('Error:', message.message, message.code)
+        this.logger.warn('Provider error', {
+          error: message.message,
+          code: message.code,
+        })
         break
     }
   }

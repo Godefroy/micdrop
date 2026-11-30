@@ -1,5 +1,7 @@
 export * from './Agent'
+export * from './confirm'
 export * from './FallbackAgent'
+export * from './handoff'
 export * from './MockAgent'
 export * from './tools'
 export * from './transforms'
