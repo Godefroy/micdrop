@@ -109,7 +109,7 @@ The rates come from [OpenAI API pricing](https://developers.openai.com/api/docs/
 
 OpenAI bills GPT-Live-1 per second of session, whoever is speaking. The backend model is billed on top at its own rate. OpenAI's example is a 90-second session at $0.075 plus $0.02 of backend usage, $0.095 in total.
 
-Every model except GPT-Live-1 is billed per token. Reasoning tokens are billed as output. OpenAI also bills the conversation so far again on each turn, as cached audio at $0.40 per million tokens. Google documents the same for Gemini on Vertex AI, where every turn is billed for all the tokens in the session context. The history grows with the call, so wherever it is billed again on each turn, a thirty-minute call costs more than thirty separate one-minute calls.
+Every model except GPT-Live-1 is billed per token. Reasoning tokens are billed as output. OpenAI also bills the conversation so far again on each turn, as cached audio at $0.40 per million tokens. Google documents the same for Gemini on Vertex AI, where every turn is billed for all the tokens in the session context. The history grows with the call, so wherever it is billed again on each turn, a thirty-minute call costs more than thirty separate one-minute calls. Once the history is counted, a 10-minute call on GPT-Realtime-2.1 comes to about $0.57, as the [line-by-line cost of an OpenAI Realtime call](/blog/openai-realtime-api-pricing) shows.
 
 Gemini also has a free tier for the Live API, where Google uses your data to improve its products. Keep it for prototypes.
 

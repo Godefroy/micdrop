@@ -9,7 +9,6 @@ image: ./thumbnail.jpg
 keywords:
   - 'openai realtime api'
   - 'openai realtime api alternative'
-  - 'openai realtime api pricing'
   - 'openai realtime voice api'
   - 'openai realtime api webrtc'
   - 'openai realtime api websocket'
@@ -71,7 +70,7 @@ Provider choice collapses to one. Hearing, reasoning and speaking come from the 
 
 The voice list is short. The realtime models ship ten voices, and OpenAI recommends two of them, `marin` and `cedar`. [ElevenLabs](https://elevenlabs.io) publishes a library of more than ten thousand community voices and [Cartesia](https://cartesia.ai) around five hundred, both with cloning. If your product needs a recognisable brand voice, or a specific accent in a language OpenAI's voices pronounce unnaturally, you need a text-to-speech provider of your own. An ElevenLabs voice on Eleven v4 Turbo also [acts out the laughs and whispers the LLM writes](/blog/eleven-v4-turbo-voice-agent).
 
-Everything is billed as audio. OpenAI's [pricing page](https://developers.openai.com/api/docs/pricing) lists the full-size realtime models at $32 per million audio input tokens and $64 per million audio output tokens, with a mini tier at $10 and $20, as of November 2026.
+Everything is billed as audio. OpenAI's [pricing page](https://developers.openai.com/api/docs/pricing) lists the full-size realtime models at $32 per million audio input tokens and $64 per million audio output tokens, with a mini tier at $10 and $20, as of November 2026. Those rates [come to about $0.05 a minute of conversation on GPT-Realtime-2.1](/blog/openai-realtime-api-pricing), before the history resent on every turn and the reasoning tokens.
 
 Data residency gets harder. OpenAI offers regional processing in Europe for eligible projects, with zero data retention, and its own data controls guide notes that tracing is not currently EU data residency compliant for the realtime endpoint. Beyond the endpoint itself, a single-provider architecture rules out a fully European stack, transcription, model and voice included.
 
@@ -231,7 +230,7 @@ You can [get a browser talking to a Node server in about five minutes](/docs/get
     It is a speech-to-speech endpoint. You open a session, stream audio in as the user speaks, and receive audio back for immediate playback, with JSON events for function calls and session control. The model hears the audio directly instead of reading a transcript, and it answers in a synthesised voice instead of returning text. It also supports a transcription-only session for applications that want text without a spoken answer.
   </FaqItem>
   <FaqItem question="How much does the OpenAI Realtime API cost?">
-    Billing is per token, with audio priced separately from text. OpenAI's pricing page lists the full-size realtime models at $32 per million audio input tokens and $64 per million audio output tokens, with a mini tier at $10 and $20, and cached audio input far cheaper. Since audio tokens track duration, a talkative agent costs more than a listening one. Those figures move with each model generation, so check the page before you budget.
+    OpenAI's pricing page lists the full-size realtime models at $32 per million audio input tokens and $64 per million audio output tokens, with a mini tier at $10 and $20. A minute split evenly between the user and the agent comes to about $0.048 on GPT-Realtime-2.1, and the [cost of a full call, history and transcription included](/blog/openai-realtime-api-pricing) grows with its length.
   </FaqItem>
   <FaqItem question="What are the alternatives to the OpenAI Realtime API?">
     You can move to another speech to speech API or to a pipeline. Gemini Live costs about a quarter of GPT-Realtime-2.1 per minute, and Grok Voice accepts the Realtime API's events. A pipeline chains speech-to-text, a language model and text-to-speech from providers you pick, run by a framework on your servers (LiveKit Agents, Pipecat, Micdrop) or by a hosted platform such as Vapi or Retell. Micdrop runs both behind the same browser client, with [a realtime model taking the place of the three pipeline stages](/docs/realtime).
