@@ -9,6 +9,7 @@ import Breadcrumb from '../components/Breadcrumb.astro'
 import JsonLd from '../components/JsonLd.astro'
 import { mdxComponents } from '../components'
 import config from '../../website.config'
+import socialPreview from '../assets/social-preview.png'
 import { getCanonicalPath } from '../utils/getCanonicalPath'
 import { formatDate, getAuthor, postSlug, type Post } from '../utils/blog'
 
@@ -38,7 +39,9 @@ const articleSchema = {
   description: post.data.summary,
   inLanguage: post.data.lang,
   mainEntityOfPage: new URL(getCanonicalPath(Astro.url.pathname), Astro.site).href,
-  ...(post.data.image && { image: new URL(post.data.image.src, Astro.site).href }),
+  // Google requires `image` for the rich result. A post without a thumbnail
+  // falls back to the site card, as its social preview does.
+  image: new URL((post.data.image ?? socialPreview).src, Astro.site).href,
   ...(post.data.date && { datePublished: post.data.date.toISOString() }),
   // Freshness signal. An article that was never updated still needs a
   // `dateModified`, so it falls back to the publication date.
