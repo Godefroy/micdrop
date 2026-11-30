@@ -1,0 +1,295 @@
+---
+title: 'Best Text to Speech APIs for Voice Agents in 2026'
+h1: 'The best text to speech APIs for voice agents in 2026'
+summary: 'The best text to speech API for a voice agent in 2026, ranked: eleven streaming TTS APIs compared on time to first audio, voice quality, price and free tier.'
+date: 2026-11-30
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'best text to speech api'
+  - 'text to speech api'
+  - 'tts api'
+  - 'best tts api'
+  - 'low latency tts api'
+  - 'free tts api'
+  - 'best free tts api'
+  - 'best text to speech ai'
+  - 'text to speech api comparison'
+  - 'best voice cloning api'
+similarPosts:
+  - 'top-speech-to-text-apis-voice-agents'
+  - 'cartesia-vs-elevenlabs'
+  - 'streaming-text-to-speech-llm'
+takeaways:
+  - 'A voice agent needs a TTS API that starts speaking fast and accepts the answer while the language model is still writing it. Most streaming APIs now take text in pieces over a WebSocket. Gemini TTS still expects a whole sentence per request.'
+  - 'Gradium had the fastest first audio of the ranked APIs on the Coval benchmark, 64 ms on average over the 30 days to 28 October 2026, followed by Inworld TTS-2 Flash at 81 ms and Speechify Simba 3.2 at 122 ms. ElevenLabs Eleven v4 Turbo took 194 ms and Cartesia Sonic 3.6 292 ms.'
+  - 'ElevenLabs Eleven v4 Turbo had the best voice quality score of the ranked APIs in the Artificial Analysis arena in November 2026, 1345, close behind an Alibaba Qwen model that tops the whole board.'
+  - 'Entry plan prices run from $10 per million characters on Speechify Simba 3.2 and Murf Falcon to $65 on Cartesia. At 45,000 characters per hour of speech, that is $0.45 to about $2.90 an hour.'
+  - 'Speechify gives 500,000 free characters a month with commercial use. ElevenLabs, Cartesia and Gradium give 20,000 or fewer, without a commercial license on ElevenLabs and Gradium.'
+---
+
+The best text to speech API for a voice agent in 2026 is ElevenLabs Eleven v4 Turbo when the voice matters most, and Inworld Realtime TTS-2 when you want a voice that starts sooner for less money. Eleven v4 Turbo had the best voice quality score of the ranked APIs in the Artificial Analysis arena in November 2026 and starts speaking in under 200 ms on the Coval benchmark. Inworld's faster model, TTS-2 Flash, starts in 81 ms and costs $15 per million characters. Speechify Simba 3.2 shares the lowest price of the fast APIs with Murf Falcon, $10 per million characters. Gradium had the fastest first audio of the ranked APIs that Coval measured. AssemblyAI TTS-1, Murf Falcon, Deepgram Flux TTS, Cartesia Sonic 3.6, Google Gemini 3.8 Flash TTS, Smallest.ai Lightning and Mistral Voxtral Speech 3 complete the ranking.
+
+Micdrop publishes this ranking. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. It sells no voice and leaves speech synthesis to the APIs it connects to, so it stays out of the ranking. It ships ready integrations for OpenAI and for five of the ranked APIs, namely ElevenLabs, Gradium, Cartesia, Gemini and Mistral. Any other API plugs in through one interface.
+
+Latency and voice quality scores come from independent benchmarks, unless the text marks a figure as the vendor's own. Prices, free tiers, languages and regions come from each vendor's pages, read on 30 November 2026. Vendors release a new model every few weeks, so check the numbers again before you commit.
+
+## How the text to speech APIs were ranked
+
+In a voice agent, the voice is the last step before the user hears anything. Every millisecond the TTS API takes before its first sound adds to the wait after each question, on top of [speech recognition](/blog/top-speech-to-text-apis-voice-agents) and [the language model](/blog/top-llms-voice-agents). The ranking weighs these criteria:
+
+- the time to first audio, from the request to the first audible sound
+- the voice quality, as listeners rate it in blind comparisons
+- whether the API accepts the text in pieces while the language model writes it, and lets you cancel an answer when the user interrupts
+- the languages it speaks, French included, and whether it clones a voice
+- the price per million characters, and what the free tier gives
+- where the audio can be generated, including a European region
+
+The time to first audio comes from the [Coval TTS latency benchmark](https://www.coval.ai/blog/tts-latency-benchmark-2026/), published on 28 October 2026. Coval sends requests from AWS us-east-1 and stops the clock at the first sample loud enough to hear, so silence at the start of the audio counts. It reports a 30-day average across 32 models, with a median of 245 ms. Voice quality comes from the [Artificial Analysis TTS arena](https://artificialanalysis.ai/text-to-speech/leaderboard), where listeners pick the better of two clips and each model gets an Elo score.
+
+The order is our judgement, with no weighted score behind it. The time to first audio weighs most, since the caller waits through it after every question. The seven APIs at the top start speaking faster than the Coval median, in order of arena score. For Speechify, that score is Simba 3.2's, the model Coval measured. The four below are slower than that median or missing from Coval, and they also go in order of arena score. Every ranked API publishes a price, streams its audio, and appears in at least one of the two benchmarks.
+
+## The comparison at a glance
+
+| API and model | First audio on Coval | Arena score | Text streamed in | Languages | Price per 1M characters | Free tier | EU processing |
+|---|---|---|---|---|---|---|---|
+| **ElevenLabs** Eleven v4 Turbo, Flash v2.5 | 194 ms, 198 ms | 1345 | Yes | 90+ (v4), 32 (Flash) | $40 | 20,000 characters, no commercial use | Enterprise only |
+| **Inworld** Realtime TTS-2, TTS-2 Flash | 166 ms, 81 ms | 1273, 1216 | Yes, with cancel | 15, plus 90+ experimental | $25, $15 | Up to 70 minutes | Enterprise only |
+| **Speechify** Simba 3.2, Simba 3.5 | 122 ms (3.2) | 1257, 1298 | Yes | English (3.2), 48 (3.5) | $10 (3.2), $15 (3.5) | 500,000 characters (3.2) | Synthesis host in the Netherlands |
+| **AssemblyAI** TTS-1 | 232 ms | 1207 | Yes, with cancel | 6 | $15 | None published | EU endpoint |
+| **Gradium** TTS | 64 ms | 1175 | Yes | 5 | $30 to $44 | 20,000 credits, no commercial use | EU on paid plans |
+| **Murf** Falcon 2, Falcon 2.1 | 200 ms (Falcon 2) | 1160, 1153 | Yes | Several, switching mid-sentence | $10 | 100,000 characters | EU endpoint |
+| **Deepgram** Flux TTS | 203 ms | 1052 | Yes, with interrupt | English, more in early access | $45 | $200 credit | EU endpoint |
+| **Cartesia** Sonic 3.6 | 292 ms | 1297 | Yes, with cancel | 44 | $38 to $65 | 20,000 credits | Enterprise only |
+| **Google** Gemini 3.8 Flash TTS | Not measured | 1286 | One request per text | 130+ | About $16.49 | Free tier on the Gemini API | None for 3.8 |
+| **Smallest.ai** Lightning v3.1 Pro | 393 ms | 1279 | Yes | 31 | $19.50 | $10 credit | None published |
+| **Mistral** Voxtral Speech 3 | Not measured | 1211 | Yes, realtime WebSocket | 35+ | $13 | None published | EU endpoint |
+
+For Cartesia and Gradium, the price range runs from the volume plan to the entry plan. Inworld and Speechify show one price per model on demand or on the entry plan, and both go lower on volume plans. The Gemini price is the conversion Artificial Analysis makes from Google's price per token.
+
+## The ranking
+
+### 1. ElevenLabs Eleven v4 Turbo
+
+![Screenshot of the ElevenLabs text to speech API page, presenting ultra-realistic and low latency speech generation](./elevenlabs.png)
+
+[ElevenLabs](https://elevenlabs.io/text-to-speech-api) released Eleven v4 and Eleven v4 Turbo on 28 September 2026. In the Artificial Analysis arena, v4 Turbo scores 1345 and v4 1340, the two best hosted voices after Alibaba's Qwen-Audio-3.1-TTS-Plus at 1349. Coval measures v4 Turbo at 194 ms to first audio and Flash v2.5, the older fast model, at 198 ms. ElevenLabs gives both models about 100 ms of median inference, network excluded, on its [models page](https://elevenlabs.io/docs/models).
+
+Eleven v4 Turbo speaks more than 90 languages and performs [audio tags written by the language model](/blog/elevenlabs-audio-tags-voice-agent), such as `[laughs]` or `[whispers]`. It streams over the Text to Dialogue WebSocket only, which waits for about 40 characters before it starts unless you flush. In our launch-day test, [Eleven v4 Turbo started speaking 138 ms after the first word](/blog/eleven-v4-turbo-voice-agent) with a flush at the end of each sentence. That WebSocket has no message to stop an answer, so an interruption means closing the connection and opening a new one. Flash v2.5 keeps the classic WebSocket and 32 languages.
+
+The [API price](https://elevenlabs.io/pricing/api) is $40 per million characters for v4 Turbo and Flash, and $80 for v4, the same on every plan. The $299 Scale plan runs 30 Flash generations or 105 dialogue sessions at once. ElevenLabs holds SOC 2 and signs HIPAA agreements. It keeps its isolated EU environment for Enterprise contracts and offers no self-hosting. Micdrop's [ElevenLabs integration](/docs/text-to-speech/elevenlabs) picks the right WebSocket from the model ID.
+
+### 2. Inworld Realtime TTS-2
+
+![Screenshot of the Inworld text to speech page, presenting realtime voice AI with first audio in as little as 50 ms](./inworld.png)
+
+[Inworld](https://inworld.ai/tts) made Realtime TTS-2 generally available on 31 August 2026, after TTS-2 Flash on 9 August. Coval measures Flash at 81 ms to first audio, with a 90th percentile of 84 ms, and TTS-2 at 166 ms. Inworld's own figures are 20 ms and 100 ms at the 90th percentile on its servers, network excluded. In the arena, TTS-2 scores 1273 and Flash 1216.
+
+The bidirectional WebSocket holds up to five contexts on one connection and cancels a context when the user interrupts. TTS-2 takes steering tags such as `[say excitedly]`, plus `[laugh]` and `[sigh]`. Flash skips them. Inworld supports 15 languages in production and more than 90 as experimental, and [clones a voice](https://docs.inworld.ai/tts/voice-cloning) from 3 seconds of audio.
+
+The [price](https://inworld.ai/pricing) is $25 per million characters for TTS-2 and $15 for Flash on demand, falling to $12.50 and $7 on the Growth plan. The free tier covers up to 70 minutes of speech. On demand, Inworld allows five requests at once, and 500 on Growth. It holds SOC 2 Type II, adds HIPAA from Growth, processes data in the EU or India on Enterprise contracts, and sells on-premises deployment. The Node SDK is `@inworld/tts`. Inworld bought the speech to speech company Ultravox on 30 September 2026.
+
+### 3. Speechify Simba
+
+![Screenshot of the Speechify AI text to speech API page, presenting Simba 3.5 in 48 languages with 500K free characters](./speechify.png)
+
+[Speechify](https://speechify.ai/text-to-speech-api) sells two Simba models to developers. Simba 3.2 speaks English only and starts fast: Coval measures it at 122 ms to first audio. Speechify gives 56 ms at the median and 102 ms at the 90th percentile on its servers in US East. Breeze Blue, itself a voice vendor, published a latency table where Simba 3.2 started first of ten models, at 82.5 ms. Simba 3.5, recommended since 18 October 2026, speaks 48 languages and scores 1298 in the arena, against 1257 for 3.2. Coval has not measured 3.5 yet.
+
+Speechify matches Murf for the lowest entry price of the fast APIs, and goes lower on volume. On the [$10 Starter plan](https://speechify.ai/pricing), Simba 3.2 costs $10 per million characters and Simba 3.5 $15. The $499 Scale plan brings them to $6 and $10. The free plan gives 500,000 characters a month on Simba 3.2, or 333,000 on 3.5, with commercial use allowed.
+
+The WebSocket takes text in pieces with a flush, but has no cancel message. To stop an answer, you close the socket, and Speechify bills the segment in progress in full. Speechify clones a voice from 10 to 30 seconds of audio with the speaker's spoken consent. Simba 3 accepts emotion styles without applying them. Speechify has a synthesis host in the Netherlands but states that a region is not data residency. SOC 2 Type II comes with Enterprise plans. The TypeScript SDK is `@speechify/api`.
+
+### 4. AssemblyAI TTS-1
+
+![Screenshot of the AssemblyAI text to speech documentation, presenting streaming speech generation](./assemblyai.png)
+
+[AssemblyAI](https://www.assemblyai.com/docs/text-to-speech), known for its speech recognition, launched TTS-1 on 27 October 2026. Coval measured it at 232 ms to first audio, with a word error rate of 1.5% when its audio is transcribed back, among the lowest on the board. AssemblyAI launched the model the day before the Coval report closed its 30-day window, so that average may rest on a few days of data. It scores 1207 in the arena, lower than ElevenLabs, Inworld and Speechify, higher than Gradium.
+
+TTS-1 speaks six languages, English, Spanish, German, Italian, Portuguese and French. Each voice sounds best in the language it was recorded in. The client streams text in as the language model writes, flushes at the end of a request, and calls `cancel()` when the user interrupts, which drops everything queued. The voice can start before the flush once the server holds enough complete sentences. TTS-1 takes a voice cloned in the dashboard, and documents no emotion tags yet.
+
+TTS-1 costs [$15 per million characters](https://www.assemblyai.com/pricing). Processing stays in the EU when you point the client at `tts.eu.assemblyai.com`. The TTS-1 documentation mentions no free tier. The JavaScript SDK supports it from version 4.42.0. A temporary token lets a browser connect without exposing the API key.
+
+### 5. Gradium
+
+![Screenshot of the Gradium homepage, presenting real-world voice models with a text to speech demo](./gradium.png)
+
+[Gradium](https://gradium.ai) had the fastest first audio of the ranked APIs on Coval, 64 ms on average over the 30 days to 28 October 2026, second on the whole board behind Fluxions' vui. The Paris company, founded in September 2025 by researchers from the Kyutai lab, gives a median of 50 ms on its [text to speech page](https://gradium.ai/text-to-speech). A beta model opened on 24 November.
+
+Gradium speaks five languages, English, French, German, Spanish and Portuguese, and switches between them within a sentence. Its arena score, 1175 for the October model, is lower than those of ElevenLabs, Inworld, Speechify and AssemblyAI. Gradium clones a voice from about 10 seconds of audio and trains a professional clone from 30 minutes or more. It documents no emotion tags.
+
+The [plans](https://gradium.ai/pricing) bill one credit per character, from $8 a month for 180,000 credits to $667 for 22 million, which is $44 down to $30 per million characters. The free plan gives 20,000 credits a month for testing, without commercial use. Paid plans keep data in the EU or the US with zero retention. Gradium holds SOC 2 Type 2, ISO 27001 and the French HDS certification for health data, and offers self-hosted deployment. The bidirectional WebSocket takes text in pieces with a flush between sentences. Micdrop's [Gradium integration](/docs/text-to-speech/gradium) connects to the EU endpoint by default.
+
+### 6. Murf Falcon
+
+![Screenshot of the Murf AI API page, presenting Falcon as a text to speech API for building voice agents](./murf.png)
+
+[Murf](https://murf.ai/api) built Falcon for voice agents. Coval measures Falcon 2 at 200 ms to first audio. Murf gives 55 ms of model inference and 130 ms end to end on its homepage. Falcon 2 scores 1160 in the arena and Falcon 2.1, the latest version, 1153.
+
+Falcon costs [1 cent per 1,000 characters](https://murf.ai/api/docs/text-to-speech-models/falcon-2-1), $10 per million, the lowest list price in this ranking along with Speechify Simba 3.2 on its entry plan. The free tier gives 100,000 characters with no time limit. The WebSocket takes text in chunks, with a `context_id` per answer. Falcon switches language within a sentence. Murf does not publish the number of languages on its Falcon 2.1 page.
+
+Murf runs regional endpoints, including EU Central and the UK. It allows five requests at once on US East and two elsewhere, a low limit for an agent with many simultaneous calls. Murf holds SOC 2 Type II and ISO 27001. Instant voice cloning, from up to 30 seconds of audio, is reserved for Enterprise accounts. Since 13 November 2026, Falcon 2.1 also runs on premises through the AWS Marketplace.
+
+### 7. Deepgram Flux TTS
+
+![Screenshot of the Deepgram text to speech documentation, listing Flux TTS and Aura](./deepgram.png)
+
+[Deepgram](https://developers.deepgram.com/docs/text-to-speech) released Flux TTS on 12 August 2026, on a new `/v2/speak` endpoint. Coval measures it at 203 ms to first audio, against 300 ms for Aura-2, the previous model. Deepgram announces first audio in as little as 80 ms. Its own [latency guide](https://developers.deepgram.com/docs/text-to-speech-latency) shows why connections should stay open: an Aura-2 request took 616 ms to its first byte with DNS, TCP and TLS, and 277 ms without the TLS handshake.
+
+Flux TTS was built for agents that get interrupted. The client streams the language model's tokens in, flushes at the end of the turn, and sends `Interrupt` with a `playback_offset` that tells Deepgram how much of the answer the user heard. Flux TTS speaks English at launch, with 41 other languages listed in early access. It has no voice cloning, and its arena score, 1052, is the lowest of the ranked APIs.
+
+Flux TTS costs [$45 per million characters](https://deepgram.com/pricing) pay as you go and $40.50 on Growth, against $30 for Aura-2. New accounts get a $200 credit. Deepgram runs an EU endpoint, holds SOC 2 and HIPAA, and sells self-hosting on a dedicated GPU.
+
+### 8. Cartesia Sonic 3.6
+
+![Screenshot of the Cartesia Sonic page, presenting first audio in under 90 ms in 44 languages](./cartesia.png)
+
+[Cartesia](https://cartesia.ai/sonic) released Sonic 3.6 on 27 August 2026. It scores 1297 in the arena, sixth of all hosted models, just behind Speechify Simba 3.5. Cartesia announces first audio in under 90 ms. Coval measures Sonic 3.6 at 292 ms, above the Coval median of 245 ms. Coval split the time of Sonic 3.5 into 160 ms to the first byte and 131 ms of silence at the start of the audio, so almost half of the wait was silence.
+
+Sonic 3.6 speaks 44 languages. One WebSocket carries every answer, each with its own `context_id`, and one message cancels an answer when the user interrupts. Cartesia clones a voice from 10 seconds of audio and steers speed, volume and emotion. Cartesia and ElevenLabs [differ on latency, cloning and price](/blog/cartesia-vs-elevenlabs), so the right pick depends on which of the three limits your agent.
+
+[Plans](https://cartesia.ai/pricing) bill one credit per character, from $5 a month for 100,000 credits to $299 for 8 million, with extra characters at $65 down to $38 per million. The free plan gives 20,000 credits a month. Concurrency stays low on self-serve plans, 15 generations at once on Scale. Cartesia holds SOC 2 Type II, HIPAA and PCI, runs a dedicated EU deployment for Enterprise customers, and sells self-hosting. ServiceNow, Retell and Quora appear on its homepage. Micdrop has a [Cartesia integration](/docs/text-to-speech/cartesia).
+
+### 9. Google Gemini 3.8 Flash TTS
+
+![Screenshot of the Gemini API text to speech documentation, presenting Gemini 3.8 Flash TTS and Flash-Lite TTS](./gemini.png)
+
+[Google](https://ai.google.dev/gemini-api/docs/speech-generation) released Gemini 3.8 Flash TTS and Flash-Lite TTS on 23 September 2026. Flash TTS scores 1286 in the arena and speaks more than 130 languages, the most of any ranked API. Flash-Lite speaks more than 100. Both have 30 prebuilt voices and take a delivery style in plain words, plus tags such as `<laugh>` or `<sigh>`. Gemini designs a voice from a description, or replicates one from 30 seconds of audio with the speaker's consent.
+
+Gemini TTS needs the whole text before it speaks. Google recommends one request per sentence as the language model writes, and streams the audio back. Google publishes no latency, and Coval has not measured the 3.8 models. In October, Micdrop's maintainer measured [about 1 to 3 seconds before the first audio](/blog/french-text-to-speech-voice-agent) on earlier Gemini TTS models, from a laptop through Micdrop.
+
+On the Gemini API, [Flash TTS costs](https://ai.google.dev/gemini-api/docs/pricing) $0.50 per million text tokens and $9 per million audio tokens until 31 December 2026, then twice as much. Artificial Analysis converts the current price to $16.49 per million characters. The free tier covers both models. The 3.8 models run on the Gemini API only, outside Google Cloud's EU endpoint. Every clip carries a SynthID watermark. Micdrop's [Gemini TTS integration](/docs/text-to-speech/gemini) sends each sentence as soon as it is complete.
+
+### 10. Smallest.ai Lightning v3.1 Pro
+
+![Screenshot of the Smallest.ai homepage, presenting Lightning v3.1 Pro text to speech](./smallest.png)
+
+[Smallest.ai](https://smallest.ai) scores 1279 in the arena with Lightning v3.1 Pro, just behind Gemini. Coval measures it at 393 ms to first audio, the slowest of the ranked APIs that Coval measured. Smallest.ai gives about 200 ms from a client in the same AWS region and warns that a distant laptop sees 500 to 800 ms. Its servers run in the US and India, with no EU region.
+
+The [model card](https://docs.smallest.ai/waves/model-cards/text-to-speech/lightning-v-3-1-pro) lists 31 languages and voice cloning. The WebSocket takes text in pieces, one context per answer. Lightning v3.1 Pro costs [$19.50 per million characters](https://smallest.ai/pricing/models) pay as you go, with $10 of free credit to start. Smallest.ai holds SOC 2, GDPR and HIPAA compliance, and charges $1,000 a month extra for zero data retention under HIPAA on pay as you go.
+
+### 11. Mistral Voxtral Speech 3
+
+![Screenshot of the Mistral documentation for Voxtral Mini TTS 3, priced at $13 per million characters](./mistral.png)
+
+[Mistral](https://docs.mistral.ai/models/voxtral-mini-tts-3-0) released Voxtral Speech 3, `voxtral-mini-tts-3-0`, with the Voxtral 3 family on 20 October 2026. It is still in public preview. It scores 1211 in the arena, and Coval has not measured it yet.
+
+Its price, $13 per million characters, is lower than the entry price of every ranked API except Speechify and Murf. It speaks more than 35 languages and 50 dialects, with preset voices in 18 languages. It clones a voice from a few seconds of audio and takes 34 emotion tags and two pace tags. Mistral serves it from the EU endpoint `api.eu.mistral.ai`. Mistral publishes no free tier for it.
+
+The streaming endpoint reads a whole text per request. Micdrop's [Mistral integration](/docs/text-to-speech/mistral) uses it one sentence at a time. In our measurements, the first audio of a sentence arrived after about 0.5 to 0.6 seconds, with generation about four times faster than real time. Mistral has since documented a [realtime WebSocket](https://docs.mistral.ai/studio/audio/text-to-speech/speak-in-realtime) that takes the text in pieces, which should start the voice sooner.
+
+## Which TTS API has the lowest latency?
+
+Gradium, Inworld TTS-2 Flash and Speechify Simba 3.2 started speaking fastest on Coval in October 2026. Vendors publish lower figures than independent benchmarks because most leave out the network, the connection and the silence at the start of the audio. Compare figures measured the same way:
+
+| Model | Coval, perceived first audio, 30-day average | Vendor figure and what it measures |
+|---|---|---|
+| Gradium TTS | 64 ms | 50 ms median, until the caller hears sound |
+| Inworld TTS-2 Flash | 81 ms | 20 ms at the 90th percentile, on the server |
+| Speechify Simba 3.2 | 122 ms | 56 ms median to the first byte, on the server |
+| Inworld Realtime TTS-2 | 166 ms | 100 ms at the 90th percentile, on the server |
+| ElevenLabs Eleven v4 Turbo | 194 ms | About 100 ms median inference, network excluded |
+| ElevenLabs Flash v2.5 | 198 ms | About 100 ms median inference, network excluded |
+| Murf Falcon 2 | 200 ms | 55 ms of inference, 130 ms end to end |
+| Deepgram Flux TTS | 203 ms | As low as 80 ms |
+| AssemblyAI TTS-1 | 232 ms | None published |
+| Cartesia Sonic 3.6 | 292 ms | Under 90 ms |
+| Smallest.ai Lightning v3.1 Pro | 393 ms | About 200 ms from the same AWS region |
+
+Coval runs from AWS us-east-1, so add the trip across the Atlantic to every figure in the table when your server runs in Europe. The total wait also depends on how the text reaches the API. An API that waits for 40 characters before it starts, as Eleven v4 Turbo does without a flush, can lose more time than the gap between two models. We explain how to [stream text from the language model into the voice](/blog/streaming-text-to-speech-llm) and how to measure the whole path, from the end of the user's sentence to the first sound at the speaker.
+
+## Free text to speech APIs
+
+Every ranked API except Mistral and AssemblyAI publishes a free tier, read on 30 November 2026:
+
+- Speechify gives 500,000 characters a month on Simba 3.2, or 333,000 on Simba 3.5, with commercial use allowed.
+- Murf gives 100,000 characters, with no time limit.
+- Inworld covers up to 70 minutes of speech.
+- ElevenLabs gives 10,000 credits a month, which is 20,000 characters on Flash or v4 Turbo, with attribution and without a commercial license.
+- Cartesia gives 20,000 credits a month, and Gradium 20,000 credits for non-commercial testing.
+- Deepgram gives a $200 credit at sign-up, and Smallest.ai $10.
+- Google's Gemini API has a free tier for both Gemini 3.8 TTS models, with rate limits.
+
+The large clouds have free tiers too. Google Cloud's Chirp 3 HD voices give 1 million characters a month, Azure's free tier 500,000 neural characters a month, and Amazon Polly 100,000 generative characters a month during the first year.
+
+A voice with no bill at all runs on your own machine. The [ten leading open source text to speech models](/blog/top-open-source-text-to-speech-models) differ a lot in first audio, hardware and license. Phonon, Kokoro, Piper and Pocket TTS also show very different [local text to speech latency in Node](/blog/local-tts-node-kokoro-vs-piper). In the browser, the built-in [`speechSynthesis` API](/blog/text-to-speech-javascript) costs nothing, but each device reads with its own voices.
+
+## Other text to speech APIs worth knowing
+
+[Rime](https://rime.ai) bills per minute, from $0.03 for Mist v3, and can run on your own servers. It has no EU region. It retired its Arcana model from the cloud on 15 August 2026. [Fish Audio](https://fish.audio) scores 1280 with Drama 3. Alibaba's Qwen-Audio-3.1-TTS-Plus tops the whole arena at 1349, though Coval measured 729 ms for Alibaba's realtime Qwen model.
+
+The large clouds suit teams already running there. Azure AI Speech sells neural voices at $15 per million characters and HD voices at $22, with Microsoft's MAI-Voice voices in preview. Its text streaming WebSocket works from C#, C++ and Python, outside the JavaScript SDK. Amazon Polly's generative voices cost $30 per million characters and stream text both ways since March 2026, including in Frankfurt. Google Cloud's Chirp 3 HD voices cost $30 and take streamed text, but Coval measures them at 588 ms, with 402 ms of silence at the start.
+
+OpenAI deprecated `gpt-4o-mini-tts`, `tts-1` and `tts-1-hd`, which [shut down on 6 January 2027](https://developers.openai.com/api/docs/deprecations). OpenAI names `gpt-realtime-2.1-mini` on the Realtime API as their replacement. Micdrop's [OpenAI integration](/docs/text-to-speech/openai) runs the old models and their replacement, one sentence at a time. Several voices have left the market. PlayHT stopped its API after Meta bought it in 2025. Hume retired its Octave voice API on 13 November 2026, a change we cover with the [alternatives to Hume EVI](/blog/hume-evi-alternatives). LMNT has shut down, and Resemble AI stopped selling voice generation.
+
+## How to choose between them
+
+Start from the language of your calls. An English agent can use any ranked API. For French, Gradium, AssemblyAI TTS-1 and Voxtral Speech 3 can generate the audio in Europe, while ElevenLabs and Cartesia have the largest French voice libraries. Gradium, Voxtral, ElevenLabs and Cartesia differ on [French voices, latency and where the audio is generated](/blog/french-text-to-speech-voice-agent), local models included. Gemini covers the most languages, and Speechify needs Simba 3.5 for anything beyond English.
+
+Then look at the first audio, measured from where your server runs. Gradium, Inworld and Speechify start fastest on Coval. Check how each API handles an interruption too. Inworld, AssemblyAI, Cartesia and Deepgram cancel an answer with one message on the open connection. ElevenLabs v4 Turbo and Speechify need a new connection, and Speechify bills the segment that was cut off.
+
+Price matters at volume. Gradium counts about 45,000 characters per hour of speech, so 1,000 hours of agent speech cost about $450 on Speechify Simba 3.2 or Murf Falcon, $585 on Voxtral Speech 3, $675 on Inworld TTS-2 Flash or AssemblyAI TTS-1, $1,125 on Inworld TTS-2, $1,800 on ElevenLabs and $2,025 on Deepgram Flux TTS. On Cartesia and Gradium, the bill depends on the plan.
+
+European teams can narrow the list by where the audio is generated. Gradium, Mistral, AssemblyAI, Murf and Deepgram run EU endpoints, while ElevenLabs, Inworld and Cartesia keep EU processing for Enterprise contracts. You can [keep every step of the pipeline in Europe](/docs/providers/sovereign-voice-ai) with Mistral, Gladia and Gradium.
+
+Plan for outages, since an agent without its voice falls silent mid-answer. In Micdrop, every voice implements the same `TTS` interface, so switching from ElevenLabs to Cartesia means replacing one line. [`FallbackTTS`](/docs/text-to-speech/fallback) moves to a second voice when the first fails and speaks the words the first never said. An API without a ready integration, such as Inworld, Speechify, AssemblyAI or Deepgram, plugs in through a [custom `TTS` class](/docs/text-to-speech/custom).
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="What is the best text to speech API in 2026?">
+    For a real-time voice agent, ElevenLabs Eleven v4 Turbo had the best voice quality score of the ranked APIs in the Artificial Analysis arena in November 2026, 1345, and starts speaking in 194 ms on the Coval benchmark. Inworld Realtime TTS-2 starts sooner and costs less, at $25 per million characters. Speechify Simba 3.2 costs $10 per million characters, and Gradium had the fastest first audio on Coval, 64 ms.
+  </FaqItem>
+  <FaqItem question="Which text to speech API has the lowest latency for a voice agent?">
+    On the Coval benchmark, which counts the network from AWS us-east-1 and the silence at the start of the audio, Gradium started speaking in 64 ms on average over the 30 days to 28 October 2026. Inworld TTS-2 Flash took 81 ms, Speechify Simba 3.2 122 ms, ElevenLabs Eleven v4 Turbo 194 ms and Cartesia Sonic 3.6 292 ms. Vendor figures run lower because most leave out the network.
+  </FaqItem>
+  <FaqItem question="Is there a free TTS API?">
+    Speechify gives 500,000 free characters a month on Simba 3.2, with commercial use allowed. Murf gives 100,000 characters, Inworld up to 70 minutes, and ElevenLabs 20,000 Flash characters a month without a commercial license. Google's Gemini API has a free tier for its TTS models. Open source engines such as Kokoro, Piper or Phonon run on your own machine with no bill.
+  </FaqItem>
+  <FaqItem question="What is the cheapest text to speech API with high quality?">
+    Speechify Simba 3.5 scores 1298 in the Artificial Analysis arena, close to Cartesia Sonic 3.6, and costs $15 per million characters on the Starter plan, down to $10 on Scale. Simba 3.2, in English, costs $10 per million characters, like Murf Falcon. Mistral Voxtral Speech 3 costs $13 and speaks more than 35 languages.
+  </FaqItem>
+  <FaqItem question="What is a TTS API?">
+    A TTS API is a hosted service that turns text into spoken audio. Your server sends the text with an API key and receives audio, billed by the character or by the minute. A streaming TTS API sends the first audio before the whole text is synthesized, and the best ones for voice agents accept the text in pieces while the language model writes it. We explain [how text to speech works](/blog/what-is-text-to-speech) in more detail.
+  </FaqItem>
+  <FaqItem question="Which TTS APIs can generate audio in the EU?">
+    Gradium keeps data in the EU on its paid plans, Mistral serves Voxtral Speech 3 from api.eu.mistral.ai, and AssemblyAI, Murf and Deepgram run EU endpoints. ElevenLabs, Inworld and Cartesia offer EU processing on Enterprise contracts. Speechify can synthesize in the Netherlands without promising data residency. Gemini 3.8 TTS and Smallest.ai have no EU region.
+  </FaqItem>
+  <FaqItem question="Which TTS API is best for voice cloning?">
+    Inworld clones a voice from 3 seconds of audio, Gradium and Cartesia from about 10 seconds, and Mistral Voxtral Speech 3 from a few seconds. AssemblyAI TTS-1 takes a voice cloned in its dashboard. ElevenLabs recommends one to two minutes for an instant clone. Speechify and Gemini ask for the speaker's consent with the sample. Murf reserves cloning for Enterprise accounts, and Deepgram Flux TTS has none.
+  </FaqItem>
+  <FaqItem question="Is OpenAI TTS still a good choice?">
+    OpenAI deprecated gpt-4o-mini-tts, tts-1 and tts-1-hd, which shut down on 6 January 2027. OpenAI names gpt-realtime-2.1-mini on the Realtime API as their replacement. That model is a voice model rather than a reader, so it can reword a sentence now and then. A new agent is better off with one of the ranked APIs.
+  </FaqItem>
+  <FaqItem question="Can I use two TTS APIs in the same voice agent?">
+    Yes. In Micdrop, every voice implements the same TTS interface, so you can pick one per call from an environment variable, or list two in FallbackTTS so the second takes over when the first fails in the middle of an answer.
+  </FaqItem>
+</FaqList>
+
+## Getting started
+
+Pick ElevenLabs Eleven v4 Turbo when the voice itself sells your product, Inworld when you want a fast voice at a lower price, and Speechify when the bill matters most. Gradium suits a European agent that needs the fastest start, and Voxtral Speech 3 a European team on a budget.
+
+Whichever you choose, test it on your agent's own sentences, from the region your server runs in. Micdrop lets you swap the voice without touching the browser or the rest of the pipeline:
+
+```bash
+npm install @micdrop/server @micdrop/web @micdrop/elevenlabs @micdrop/cartesia
+```
+
+You can [compare the transcription, agent and voice integrations](/docs/providers) and [the text to speech providers Micdrop supports](/docs/text-to-speech), then [run a first voice call in about five minutes](/docs/getting-started).
+
+<RankingJsonLd
+  name="Best text to speech APIs for voice agents in 2026"
+  description="Streaming text to speech APIs ranked for real-time voice agents in November 2026."
+>
+  <RankingEntry name="ElevenLabs Eleven v4 Turbo" url="https://elevenlabs.io/text-to-speech-api" />
+  <RankingEntry name="Inworld Realtime TTS-2" url="https://inworld.ai/tts" />
+  <RankingEntry name="Speechify Simba" url="https://speechify.ai/text-to-speech-api" />
+  <RankingEntry name="AssemblyAI TTS-1" url="https://www.assemblyai.com/docs/text-to-speech" />
+  <RankingEntry name="Gradium" url="https://gradium.ai" />
+  <RankingEntry name="Murf Falcon" url="https://murf.ai/api" />
+  <RankingEntry name="Deepgram Flux TTS" url="https://developers.deepgram.com/docs/text-to-speech" />
+  <RankingEntry name="Cartesia Sonic 3.6" url="https://cartesia.ai/sonic" />
+  <RankingEntry name="Google Gemini 3.8 Flash TTS" url="https://ai.google.dev/gemini-api/docs/speech-generation" />
+  <RankingEntry name="Smallest.ai Lightning v3.1 Pro" url="https://smallest.ai" />
+  <RankingEntry name="Mistral Voxtral Speech 3" url="https://docs.mistral.ai/models/voxtral-mini-tts-3-0" />
+</RankingJsonLd>
