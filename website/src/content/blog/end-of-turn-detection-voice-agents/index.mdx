@@ -110,7 +110,7 @@ The tool costs a full round trip to the model and its tokens on every pause. Tha
 
 ## Running Smart Turn in the browser and in Node
 
-Pipecat runs Smart Turn from Python. Micdrop publishes `@micdrop/smart-turn`, which runs the same model in TypeScript, on the ONNX runtime of the browser, of React Native and of Node. The package computes the Whisper audio features itself, eighty frequency bands every ten milliseconds, and depends on no other Micdrop package. The [Smart Turn tutorial](/blog/smart-turn-javascript) builds it up step by step, on its own and inside a call.
+Pipecat runs Smart Turn from Python. Micdrop publishes `@micdrop/smart-turn`, which runs the same model in TypeScript, on the ONNX runtime of the browser, of React Native and of Node. The package computes the Whisper audio features itself, eighty frequency bands every ten milliseconds, and only relies on `@micdrop/core`, a small library that runs on every platform. The [Smart Turn tutorial](/blog/smart-turn-javascript) builds it up step by step, on its own and inside a call.
 
 In a Micdrop call, hand it to the client:
 

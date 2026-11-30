@@ -54,8 +54,8 @@ then decides whether that silence ends the turn.
 
 ## Step 1: Smart Turn on its own in a web page
 
-The package carries no dependency on the rest of Micdrop, so any JavaScript
-app can call it. Feed it the audio of the turn with `push()`, and ask
+The package works without the rest of Micdrop, with the small `@micdrop/core`
+as its only Micdrop dependency, so any JavaScript app can call it. Feed it the audio of the turn with `push()`, and ask
 `predict()` when the speaker pauses:
 
 ```bash
@@ -205,7 +205,8 @@ without the browser's penalty.
   </FaqItem>
   <FaqItem question="Can I use Smart Turn without Pipecat or Micdrop?">
     Yes. The model is published on its own under the BSD 2-Clause license,
-    and `@micdrop/smart-turn` depends on no other Micdrop package. Feed it
+    and `@micdrop/smart-turn` works without the rest of Micdrop, with
+    `@micdrop/core` as its only Micdrop dependency. Feed it
     audio with `push()` and ask `predict()`.
   </FaqItem>
   <FaqItem question="What is the difference between Smart Turn and Silero VAD?">

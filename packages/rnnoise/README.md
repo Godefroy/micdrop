@@ -40,7 +40,7 @@ The server runs the filters on the audio it receives, before everything else, an
 
 ## On its own
 
-`RnnoiseFilter` depends on no other Micdrop package. Feed it mono samples in the range from -1 to 1, at any sample rate:
+`RnnoiseFilter` only relies on `@micdrop/core`, a small library that runs anywhere, and works without the rest of Micdrop. Feed it mono samples in the range from -1 to 1, at any sample rate:
 
 ```typescript
 import { RnnoiseFilter, loadRnnoise } from '@micdrop/rnnoise'
