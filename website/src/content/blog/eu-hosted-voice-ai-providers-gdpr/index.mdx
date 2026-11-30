@@ -1,0 +1,445 @@
+---
+title: 'GDPR Compliant Voice AI: EU-Hosted STT, LLM and TTS in 2026'
+h1: 'EU-hosted speech to text, LLM and text to speech providers for a GDPR voice agent in 2026'
+summary: 'Pick the European speech to text API, language model and voice that keep a voice agent in the EU. We rank 15 providers on region, retention, plan and price.'
+date: 2026-11-30
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'gdpr compliant voice ai'
+  - 'gdpr voice ai'
+  - 'european speech to text api'
+  - 'eu hosted speech to text'
+  - 'eu hosted llm'
+  - 'gdpr compliant llm'
+  - 'european text to speech'
+  - 'eu data residency voice ai'
+  - 'best eu hosted voice ai providers'
+  - 'top european voice ai providers'
+similarPosts:
+  - 'agent-vocal-ia-souverain'
+  - 'top-speech-to-text-apis-voice-agents'
+  - 'top-text-to-speech-apis-voice-agents'
+takeaways:
+  - 'A voice agent keeps the conversation in Europe only when its speech to text, its language model, its voice and your own server all process the data in Europe. One stage processing it elsewhere is enough to send the audio or the transcript abroad.'
+  - 'GDPR compliance and EU processing are two different promises. A provider can comply with GDPR while transferring data outside the EU under contract, so read where each provider processes, stores and logs the data.'
+  - 'European companies cover every stage in Europe. Reson8, Gradium and Gladia transcribe. Mistral, OVHcloud, IONOS and Scaleway run the language model. Gradium and KugelAudio generate the voice.'
+  - 'The defaults matter as much as the region. Deepgram keeps requests to improve its models unless you opt out. AWS may use Transcribe and Polly content to improve its services unless your organisation opts out. Gladia''s pricing page and compliance hub disagree on whether it trains on self-serve data. Mistral keeps prompts for 30 days unless it grants zero retention.'
+  - 'An EU region rarely covers the account and billing data. AssemblyAI and Deepgram keep them in the US. Soniox and Mistral may handle them outside the EU.'
+  - 'An EU region often needs a step on your side: a separate host name, a project created in the right region, a residency mode in the dashboard, or a request in the console.'
+---
+
+A voice agent keeps its data in Europe when your server and its three providers all process it in the EU. Those providers are the speech to text that hears the user, the language model that writes the answer, and the text to speech that speaks it. In November 2026, European companies cover every stage. Reson8, Gradium and Gladia transcribe in the EU. Mistral, OVHcloud, IONOS and Scaleway run the language model in Europe. Gradium and KugelAudio generate the voice. Soniox, Speechmatics, Microsoft, AssemblyAI, Deepgram, Amazon and Google complete the rankings with EU regions, each under its own conditions.
+
+GDPR compliance and EU processing are different promises. A provider can comply with GDPR and still transfer data outside the EU under standard contractual clauses. If you need the audio and the transcripts to stay in Europe, check every place the data goes at each provider: inference, storage, logs, backups, support access and subprocessors. Your server sits in the middle: it receives all the audio and sends the whole conversation to the language model.
+
+Micdrop publishes this ranking. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI, made in France. It sells no model and no hosting, so it stays out of the ranking. It ships ready integrations for Gradium, Gladia and Mistral, and connects to any other provider through one interface per stage.
+
+Regions, retention terms, plans and prices come from each provider's own documentation, pricing or legal pages, read on 30 November 2026. Latency and voice quality figures come from the independent benchmarks named where they appear. Regions, plans and prices change often. This article reports what each provider documents and certifies no one's compliance. Have your data protection officer read each provider's data processing agreement (DPA) before you send real conversations.
+
+## How the providers were ranked
+
+We read each provider's documentation to find where it processes and stores the data of a live conversation, and what it takes to keep that data in the EU. A provider enters a ranking when it documents an EU region for a generally available streaming model and opens that region to self-serve customers, a request in the console included. Providers that miss one of these conditions, such as those keeping the region for an Enterprise contract or a sales conversation, follow each ranking in a short section. The criteria are:
+
+- whether the company is based in the EU, since a US company stays under US laws such as the CLOUD Act even on a European server
+- what stays in the EU once the region is on: inference, storage, logs, and the account and billing data
+- what the provider keeps by default, and whether it trains its models on your conversations
+- what an auditor can check: a published DPA, ISO 27001, SOC 2, and the French HDS certification for health data
+- how you get the region: a setting on a self-serve plan, an Enterprise contract, or a request to sales
+- the list price for a voice agent, and the languages the model covers
+
+Each stage has its own ranking. Companies based in the EU come first, then those based outside it, the UK included. Within each group, the order is our judgement, with no weighted score behind it. A provider moves up when it keeps nothing by default, trains on nothing, publishes its DPA and backs its promises with audited certifications. A promise the provider only declares weighs less than an audit. For language models, the models a host serves can outweigh its retention defaults, since a voice agent needs a recent, fast model that calls tools reliably. Whether Micdrop has an integration for a provider played no part in its position.
+
+## The providers at a glance
+
+### Speech to text
+
+| Provider | Based in | EU option | How you get it | Default retention and training | List price |
+|---|---|---|---|---|---|
+| **Reson8** | Netherlands | Everything runs in the Netherlands | Every plan | Zero retention, no training | €0.24 an hour |
+| **Gradium** | France | `eu.api.gradium.ai` with a residency mode | Paid plan from S up | Zero retention as a setting | About $0.22 to $0.32 an hour |
+| **Gladia** | France | `region=eu-west` on each session | Self-serve | Its pricing page and compliance hub disagree on training | €0.68 an hour |
+| **Soniox** | US | `stt-rt.eu.soniox.com`, chosen per project | On request in the console | Not stored, no training | $0.12 an hour |
+| **Speechmatics** | UK | `eu.rt.speechmatics.com` | Self-serve | Real-time audio never stored, no training by default, DPA under NDA | $0.30 an hour, introductory price |
+| **Azure AI Speech** | US | Speech resource in an EU region | Self-serve | Real-time audio not stored | About $1 an hour |
+| **AssemblyAI** | US | `streaming.eu.assemblyai.com` | Self-serve | Not published | $0.30 to $0.45 an hour |
+| **Deepgram** | US | `api.eu.deepgram.com` | Self-serve | Kept to improve its models unless you opt out | $0.0048 a minute, promotional price |
+| **Amazon Transcribe** | US | Frankfurt or Ireland region | Self-serve | May be used to improve the service unless your organisation opts out | About $0.60 an hour |
+
+### Language models
+
+| Provider | Based in | EU option | How you get it | Default retention and training | Fast model price per 1M tokens, in and out |
+|---|---|---|---|---|---|
+| **Mistral** | France | `api.eu.mistral.ai`, 10% extra | Self-serve | 30 days for abuse monitoring, zero retention on request | Ministral 3 8B $0.15 and $0.15 |
+| **OVHcloud AI Endpoints** | France | Hosted in the EU | Self-serve | Zero retention, no training | Mistral Small 3.2 $0.10 and $0.31 |
+| **IONOS AI Model Hub** | Germany | German data centres | Self-serve | Prompts and outputs never logged, no training | Mistral Small 24B $0.11 and $0.33 |
+| **Scaleway Generative APIs** | France | Hosted in Paris | Self-serve | Zero retention outside abuse checks and batch, no training | Mistral Small 3.2 €0.15 and €0.35 |
+| **Azure AI Foundry** | US | EU Data Zone deployment | Self-serve | Abuse monitoring data kept in your geography, no training | GPT-6 Luna $0.12 and $0.60 |
+| **Amazon Bedrock** | US | `eu.` inference profiles, or one EU region | Self-serve | Zero retention as an account setting | Ministral 3 8B $0.18 and $0.18 in Ireland |
+| **Google Vertex AI** | US | `eu` multi-region endpoint | Self-serve | Not stated on its residency page | Gemini 3.1 Flash-Lite $0.275 and $1.65 |
+
+### Text to speech
+
+| Provider | Based in | EU option | How you get it | Default retention and training | List price |
+|---|---|---|---|---|---|
+| **Gradium** | France | `eu.api.gradium.ai` with a residency mode | Paid plan from S up | Zero retention as a setting | About $30 to $44 per 1M characters |
+| **KugelAudio** | Germany | EU hosting by default | Self-serve | Processed in memory, deleted after the request | From €0.035 a minute |
+| **Azure AI Speech** | US | Speech resource in an EU region | Self-serve | Real-time synthesis not stored | $15 per 1M characters |
+| **Soniox** | US | `tts-rt.eu.soniox.com`, chosen per project | On request in the console | No training | $0.70 an hour of audio |
+| **AssemblyAI TTS-1** | US | `tts.eu.assemblyai.com` | Self-serve | Not published | $15 per 1M characters |
+| **Deepgram Aura-2 and Flux TTS** | US | `api.eu.deepgram.com` | Self-serve | Kept to improve its models unless you opt out | $30 and $45 per 1M characters |
+| **Amazon Polly** | US | Frankfurt region | Self-serve | May be used to improve Amazon services unless your organisation opts out | $30 per 1M generative characters |
+
+Prices are pay as you go list prices before tax. Volume plans go lower. The Mistral price leaves out its 10% EU surcharge, while the Azure and Google prices are their EU prices. The Bedrock price is the in-region price in Ireland. Both Gradium ranges come from its credit price, about $30 to $44 per million depending on the plan.
+
+## The speech to text providers
+
+### 1. Reson8
+
+![Screenshot of the Reson8 home page, presenting speech recognition that adapts to custom language](./reson8.png)
+
+[Reson8](https://reson8.dev) is Resonate Labs B.V., a company based in Amsterdam. It runs its models on its own GPUs in the Netherlands, so you have no region to switch on. According to its site, every plan has zero data retention and Reson8 never trains on customer audio. Its [DPA is public](https://reson8.dev/dpa). Reson8 holds ISO 27001 and lists no SOC 2 or HIPAA.
+
+The real-time model, Rumble-2, costs [€0.24 an hour](https://reson8.dev/pricing), or €0.21 on the €100 Scale plan. Reson8 published the weights of Rumble-2-Flash under Apache 2.0, so you can start on its API and move the same family onto your own servers later. Rumble-2 also runs on premises or in your cloud on Enterprise contracts. Reson8 adapts to your vocabulary from a text upload.
+
+The catch is coverage. Reson8 transcribes European languages only, English, Dutch, French, German, Italian, Polish, Portuguese and Spanish among them.
+
+### 2. Gradium
+
+![Screenshot of the Gradium home page, presenting voice models with a text to speech demo](./gradium.png)
+
+[Gradium](https://gradium.ai) is a Paris company founded in September 2025 by researchers from the Kyutai lab. Its EU option takes two steps. You call `eu.api.gradium.ai`, then an administrator chooses a residency mode in Studio, under Organization, Data controls, Data residency. In Strict mode, Gradium refuses any session it cannot run in the EU, with an HTTP 403 or a WebSocket close code 1008, and never falls back elsewhere. Each response carries an `x-gradium-residency` header you can log as a record. The account data, custom voices and dictionaries stay in the EU for every customer, according to its [EU data residency guide](https://docs.gradium.ai/guides/eu-data-residency).
+
+Residency needs a paid plan from S up. Paid plans also have a switch for zero data retention. Transcription costs two credits per second of audio, about $0.22 to $0.32 an hour depending on the [Gradium plan](https://gradium.ai/pricing). Gradium lists SOC 2 Type II and ISO 27001, offers HDS hosting for health data on Enterprise, and deploys on premises for Enterprise customers too. It transcribes five languages, English, French, German, Spanish and Portuguese.
+
+Micdrop's [Gradium speech to text integration](/docs/speech-to-text/gradium) connects to the EU host by default. You still choose the Strict mode yourself, in Gradium Studio.
+
+### 3. Gladia
+
+![Screenshot of the Gladia home page, presenting audio infrastructure with EU data residency](./gladia.png)
+
+[Gladia](https://www.gladia.io) is a Paris company founded in 2022 that the OVH group [bought on 31 July 2026](https://corporate.ovhcloud.com/en/newsroom/news/ovh-group-gladia-closing-acquisition-voice-ai/). Its real-time API recognises more than 100 languages and switches between them during a call. You pick the region per session with the `region=eu-west` parameter of [the live session request](https://docs.gladia.io/api-reference/v2/live/init). The Gladia help centre names the EU as the default server, but the API reference states no default, so set the parameter yourself. Gladia runs its EU and US regions on separate infrastructure.
+
+Real-time transcription costs [€0.68 an hour](https://www.gladia.io/pricing) on self-serve, with €50 of free credit. Gladia publishes two different answers on training. Its pricing page says it trains on self-serve data unless you opt out and keeps zero retention for Enterprise, while its [compliance hub](https://gladia.io/compliance-hub) says it never trains on data without your agreement. Ask Gladia which one binds your plan before you send real calls. Gladia holds ISO 27001, SOC 2 Type 2 and HIPAA.
+
+Micdrop's [Gladia integration](/docs/speech-to-text/gladia) opens its sessions without the region parameter, so it runs on Gladia's default server.
+
+### 4. Soniox
+
+![Screenshot of the Soniox for Europe page, presenting voice AI built for EU residency, languages and compliance](./soniox.png)
+
+[Soniox](https://soniox.com/europe) is a company from Foster City, California, with an office in Ljubljana. You choose the region when you create a project and cannot change it afterwards. The EU hosts are `stt-rt.eu.soniox.com` and `api.eu.soniox.com`. Soniox processes the audio and stores any transcripts in the EU region, with no fallback to the US, according to its [data residency page](https://soniox.com/docs/data-residency). The account, usage and billing data can leave the region.
+
+You request the EU region from the security and compliance section of the console. Soniox charges the same price in the EU as in the US. Real-time transcription with stt-rt-v6 costs [$0.12 an hour](https://soniox.com/pricing), speaker labels and language detection included, the lowest price in this ranking. According to its [privacy policy](https://soniox.com/policies/privacy-policy), Soniox processes real-time audio without storing it and never trains on customer content. Its DPA is self-serve in the console. It holds ISO 27001, SOC 2 Type 2 and HIPAA. It recognises more than 60 languages and switches between them mid-sentence.
+
+### 5. Speechmatics
+
+![Screenshot of the Speechmatics home page, presenting speech APIs for voice AI in regulated industries](./speechmatics.png)
+
+[Speechmatics](https://www.speechmatics.com) is a British company from Cambridge, so it falls under UK law rather than EU law. Its real-time EU host is `eu.rt.speechmatics.com`. The global host can route a request to any region, so name the EU host to keep the audio there, as its [authentication guide](https://docs.speechmatics.com/get-started/authentication) explains. You can choose the processing region on self-serve plans.
+
+According to its [pricing page](https://www.speechmatics.com/pricing), Speechmatics never stores real-time audio or transcripts and logs nothing for training unless you opt in, which earns a 33% discount. The real-time Linden 1 model costs $0.30 an hour at its introductory price, and Melia 1 $0.40. Speechmatics covers more than 55 languages and labels speakers at no extra cost. It holds ISO 27001, SOC 2 Type II and HIPAA.
+
+Speechmatics runs cloud regions in the EU, the US and Australia, and also deploys in containers on your own servers, as a virtual appliance, or on device. Its DPA sits in a trust center you access after signing an NDA.
+
+### 6. Azure AI Speech
+
+![Screenshot of the Azure Speech documentation on supported regions, noting that speech data stays in the resource region](./azure-speech-regions.png)
+
+[Azure AI Speech](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/regions) stores and processes speech data in the region where you create the Speech resource. Real-time transcription runs in West Europe, North Europe, France Central, Germany West Central, Italy North and Sweden Central, among other European regions. Norway and Switzerland have regions too, outside the EU. Voice Live, the speech to speech service, has separate processing scopes and may run outside your region.
+
+Microsoft processes real-time audio in memory with [no data stored at rest](https://learn.microsoft.com/en-us/azure/ai-foundry/responsible-ai/speech-service/speech-to-text/data-privacy-security). Real-time transcription costs about $1 an hour in West Europe on pay as you go, with 5 free hours a month. The Microsoft DPA covers the service. Azure also sells connected and disconnected containers for your own servers. Microsoft is a US company.
+
+### 7. AssemblyAI
+
+![Screenshot of the AssemblyAI home page, presenting speech AI models](./assemblyai.png)
+
+[AssemblyAI](https://www.assemblyai.com) is a US company. Its streaming EU host is `streaming.eu.assemblyai.com`, which processes the audio in AWS regions in the EU and stores audio, transcripts and prompts in the region you select. The account and usage data stay in the US. File names also pass through US subprocessors. Support staff outside the region may access your data when you open a debugging request. AssemblyAI lists these exceptions on its [streaming data zones page](https://www.assemblyai.com/docs/streaming/endpoints-and-data-zones).
+
+The EU host works on self-serve at the US price. The real-time model built for agents costs [$0.45 an hour](https://www.assemblyai.com/pricing), and the standard real-time model $0.30. AssemblyAI bills the whole length of the WebSocket session, idle time included, so close the stream during long silences. It holds SOC 2 Type 2, ISO 27001 and HIPAA, and signs a HIPAA agreement without a sales call. AssemblyAI does not publish its default retention for streaming, so ask for it in writing.
+
+### 8. Deepgram
+
+![Screenshot of the Deepgram home page, presenting its voice AI platform](./deepgram.png)
+
+[Deepgram](https://deepgram.com) is a US company. Its EU endpoint takes one change, the host name `api.eu.deepgram.com`, with the same keys and the same price. Requests there are processed in the EU and fail rather than fall back to another region, according to its [regional endpoints reference](https://developers.deepgram.com/reference/regional-endpoints). The EU endpoint serves Nova and Flux, and leaves out Whisper. Deepgram asks you to contact it before you move production traffic, since each region has its own concurrency limits.
+
+By default, Deepgram keeps requests for its Model Improvement Program and [may process that data outside your region](https://developers.deepgram.com/trust-security/your-data). Send `mip_opt_out=true` with every request, or arrange an account-wide opt-out, to keep the audio in the EU. Account and billing data stay in the US either way.
+
+Deepgram currently [promotes streaming at $0.0048 a minute](https://deepgram.com/pricing) for Nova-3 in one language and $0.0065 for Flux in English. New accounts get $200 of credit. Deepgram holds SOC 2 and HIPAA, and sells self-hosting on your own GPUs with an Enterprise licence.
+
+### 9. Amazon Transcribe
+
+![Screenshot of the Amazon Transcribe documentation introducing the speech recognition service](./amazon-transcribe.png)
+
+[Amazon Transcribe](https://docs.aws.amazon.com/transcribe/latest/dg/what-is.html) streams from Frankfurt and Ireland inside the EU, and from Zurich and London outside it. Paris and Stockholm handle batch jobs only. Streaming costs about [$0.60 an hour](https://aws.amazon.com/transcribe/pricing/) in Frankfurt.
+
+AWS may use the content you send to Transcribe to improve the service. To stop it, your AWS organisation has to set an [AI services opt-out policy](https://docs.aws.amazon.com/transcribe/latest/dg/opt-out.html) in AWS Organizations, since Transcribe takes no opt-out parameter on the request. Transcribe is HIPAA eligible. AWS is a US company.
+
+### Other speech to text options
+
+Google Cloud lists Chirp 3 on its `eu` multi-region endpoint but does not say whether streaming works there, so check with its Locations API. OpenAI processes transcription in Europe on `eu.api.openai.com` for organisations its sales team approves, at 10% extra on recent models. ElevenLabs reserves its EU environment for Enterprise contracts.
+
+Mistral, a French company, sells Voxtral Realtime 3 at $0.008 a minute. The model is still in public preview, so Mistral's zero data retention and training opt-out do not cover it. Its model card names no region either. Wait for the general release, or run the open weights of the first Voxtral Realtime on your own GPU.
+
+## The language model providers
+
+### 1. Mistral
+
+![Screenshot of the Mistral home page, presenting Mistral as a sovereign AI company](./mistral.png)
+
+[Mistral](https://mistral.ai), based in Paris, hosts customer data in the European Economic Area (EEA) by default. Where the model runs depends on the endpoint. On the global `api.mistral.ai`, Mistral commits to no inference location. On `api.eu.mistral.ai`, inference runs in data centres in the EU and in the countries of the European Free Trade Association (EFTA), at 1.1 times the list price, according to its [regional inference page](https://docs.mistral.ai/inference/regional-inference). You switch by changing the base URL, or with `server="eu"` in its SDK.
+
+The EU endpoint supports function calling, which is what a voice agent needs, but not Agents, Batch or the Files API. Calling an unsupported feature voids the regional guarantee. Mistral may handle keys, billing and usage analytics outside the EU. Mistral keeps inputs and outputs for 30 days to monitor abuse. On pay as you go, you can request [zero data retention](https://docs.mistral.ai/admin/monitor-comply/zero-data-retention) with a reason. Mistral approves or refuses each request.
+
+Mistral serves the models it makes, which are more recent than what the other European hosts run. The EU endpoint does not serve every model, so list them with a models request on `api.eu.mistral.ai`. [Ministral 3 8B costs $0.15](https://mistral.ai/cloud/inference/) per million tokens in and out, and Mistral Small 4 $0.15 and $0.60, before the 10% EU surcharge. Mistral lists SOC 2 Type II and ISO 27001, and lets you opt out of training in the privacy settings of its console.
+
+### 2. OVHcloud AI Endpoints
+
+![Screenshot of the OVHcloud AI Endpoints page, presenting an OpenAI compatible API hosted in the European Union](./ovhcloud.png)
+
+[OVHcloud AI Endpoints](https://www.ovhcloud.com/en/public-cloud/ai-endpoints/) belongs to the French cloud provider from Roubaix. According to the product page, OVHcloud hosts and runs the service in the EU, keeps zero data retention apart from billing data, and never trains on your prompts. The API follows the OpenAI format, so most clients only need a new base URL and key. OVHcloud lists ISO 27001, SOC 2 Type II and HDS on the same page.
+
+The catalogue holds more than 20 open weight models, among them Mistral Small 3.2 at [$0.10 per million tokens in and $0.31 out](https://www.ovhcloud.com/en/public-cloud/prices/), Mistral Nemo at $0.14 and $0.14, and gpt-oss-120b at $0.09 and $0.47. These are earlier model generations, so test the tool calls of your agent on them before production. OVHcloud does not name the data centre on the product page.
+
+### 3. IONOS AI Model Hub
+
+![Screenshot of the IONOS Cloud AI Model Hub page, presenting a multimodal AI platform with token based pricing](./ionos.png)
+
+[IONOS AI Model Hub](https://docs.ionos.com/cloud/ai/ai-model-hub/governance-and-compliance/data-handling) processes prompts only in the data centres of IONOS in Germany, according to its data handling page. IONOS writes neither the prompts nor the outputs to a log or to persistent storage, logs only metadata, and never trains on your data. The API follows the OpenAI format.
+
+Mistral Small 24B costs [$0.11 per million tokens in and $0.33 out](https://cloud.ionos.com/managed/ai-model-hub), Qwen3.5-9B $0.11 and $0.17, gpt-oss-120b $0.17 and $0.71, and Llama 3.3 70B $0.71 and $0.71. IONOS shows an ISO 27001 certificate on the product page. IONOS also displays a certificate from the BSI, the German Federal Office for Information Security, that reads valid until 13 September 2025, so ask IONOS for the current one.
+
+### 4. Scaleway Generative APIs
+
+![Screenshot of the Scaleway home page, presenting European cloud and AI](./scaleway.png)
+
+[Scaleway](https://www.scaleway.com/en/generative-apis/), the cloud provider of the French Iliad group, hosts its Generative APIs in Paris. Its [data privacy page](https://www.scaleway.com/en/docs/generative-apis/reference-content/data-privacy/) describes zero data retention and no training on customer data. Retention has two exceptions: temporary storage when traffic looks abusive, and batch jobs. The API follows the OpenAI format.
+
+Mistral Small 3.2 costs [€0.15 per million tokens in and €0.35 out](https://www.scaleway.com/en/pricing/model-as-a-service/), gpt-oss-120b €0.15 and €0.60, and Llama 3.3 70B €0.90 and €0.90. The first million tokens are free. Scaleway also rents GPUs in Paris, which suits a team that wants to move to its own model server later without changing country. Scaleway lists no certification on the product and privacy pages of this service, so ask before you sign.
+
+### 5. Azure AI Foundry
+
+![Screenshot of the Microsoft Foundry catalogue of OpenAI models hosted by Microsoft](./azure-openai.png)
+
+[Azure AI Foundry](https://learn.microsoft.com/en-us/azure/ai-foundry/foundry-models/concepts/deployment-types) runs OpenAI models in three ways. A Global deployment may process the data anywhere. A Data Zone EU deployment stays within the Azure EU Data Boundary, which can include EFTA countries such as Norway and Switzerland. A regional deployment stays in the geography you choose, but new models reach it last.
+
+Microsoft stores data at rest, the abuse monitoring store included, in the geography you designate. For EEA deployments, its human reviewers are located in the EEA, according to its [data privacy page](https://learn.microsoft.com/en-us/azure/ai-foundry/responsible-ai/openai/data-privacy). Microsoft never trains the models on your prompts. Approved customers can get [modified abuse monitoring](https://learn.microsoft.com/en-us/azure/ai-foundry/openai/concepts/abuse-monitoring), which keeps their prompts out of that store. On 17 November 2026, Microsoft announced that this exemption will end for models released on or after 1 November 2026, from a date it has not set yet.
+
+GPT-6 Luna costs [$0.12 per million tokens in and $0.60 out](https://azure.microsoft.com/en-us/blog/gpt-6-astra-sol-and-luna-for-production-agents-in-microsoft-foundry/) on the EU Data Zone, 20% above the Global price. Microsoft is a US company.
+
+### 6. Amazon Bedrock
+
+![Screenshot of the Amazon Bedrock documentation listing the supported regions and models for inference profiles](./amazon-bedrock.png)
+
+[Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html) keeps a request in the EU when you call a model through its `eu.` inference profile. Bedrock routes Claude Haiku 5.5 and Amazon Nova 2 Lite only between Frankfurt, Stockholm, Milan, Spain, Ireland and Paris. According to AWS, the regions of an `eu.` profile will never change, but AWS still advises checking a profile with `GetInferenceProfile`. Avoid the `global.` profiles, which route to any commercial region.
+
+You switch zero retention on yourself with the `data_retention_mode: none` setting, for the account or a project. Once it is on, Bedrock shares no content with the model maker, according to its [data retention guide](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html). Ministral 3 8B runs inside one EU region, such as Ireland or Milan, at [$0.18 per million tokens in and out](https://aws.amazon.com/bedrock/pricing/) in both. Claude Haiku 5.5 lists at $0.10 per million tokens in and $0.50 out, before the 10% that [Anthropic's price list](https://platform.claude.com/docs/en/about-claude/pricing) adds on regional and multi-region endpoints. Haiku 5.5 thinks by default, so turn thinking off for a voice agent. AWS is a US company.
+
+### 7. Google Vertex AI
+
+![Screenshot of the Google Cloud Gemini platform page, presenting enterprise agents built on Gemini](./vertex-ai.png)
+
+Google Cloud's [Vertex AI](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/data-residency), now presented as the Gemini platform, serves Gemini from the `eu` multi-region endpoint `aiplatform.eu.rep.googleapis.com`. That endpoint covers the EU member states only, so the UK and Switzerland fall outside it. The global endpoint gives no residency guarantee. Google lists EU machine learning processing for the Gemini 3.x Flash and Flash-Lite models and for the Gemini 2.5 Flash Live native audio model.
+
+Google has added 10% on non-global endpoints since 1 July 2026, so [Gemini 3.1 Flash-Lite costs $0.275](https://cloud.google.com/vertex-ai/generative-ai/pricing) per million tokens in and $1.65 out in the EU. Gemini 3.5 Flash-Lite, which starts at minimal thinking, costs $0.33 and $2.75. The residency page says nothing about retention or abuse logging, so read those terms in your contract. Google is a US company.
+
+### Other language model options
+
+OpenAI processes data in the EEA and Switzerland for organisations its sales team approves, on `eu.api.openai.com`, with zero retention as a separate approval. Anthropic's own API offers no EU region, so in this ranking, Bedrock is how you get Claude in Europe.
+
+Mistral publishes Ministral 3 and Mistral Small 4 under Apache 2.0. Like gpt-oss and Qwen, these open weight models also run on GPUs you rent in Europe. That keeps the prompts on your machines, in exchange for the GPU bill and the work of keeping the server fast.
+
+## The text to speech providers
+
+### 1. Gradium
+
+![Screenshot of the Gradium text to speech page, presenting its text to speech voices](./gradium-tts.png)
+
+[Gradium](https://gradium.ai/text-to-speech) uses the same EU host and residency modes for its voice as for transcription. Call `eu.api.gradium.ai` and set Strict mode in Studio to have Gradium refuse any session it cannot run in the EU. Gradium writes session data in the EU. The account data, custom voices and dictionaries stay there for every customer.
+
+Gradium had the fastest first audio of the [text to speech APIs we compared for voice agents](/blog/top-text-to-speech-apis-voice-agents), 64 ms on the [Coval benchmark](https://www.coval.ai/blog/tts-latency-benchmark-2026/) over the 30 days to 28 October 2026. It speaks five languages, English, French, German, Spanish and Portuguese, switches between them mid-sentence, and clones a voice from about 10 seconds of audio. Its October model scores 1175 for voice quality in the [Artificial Analysis arena](https://artificialanalysis.ai/text-to-speech/leaderboard), below most of the voices in our comparison.
+
+Gradium bills one credit per character, about $30 to $44 per million characters depending on the [plan](https://gradium.ai/pricing). EU residency needs a paid plan from S up. On paid plans, one switch turns on zero retention for both transcription and voice. Gradium lists SOC 2 Type II and ISO 27001 and offers HDS hosting on Enterprise. One contract with Gradium covers both ends of the pipeline. Micdrop's [Gradium text to speech integration](/docs/text-to-speech/gradium) connects to the EU host by default.
+
+### 2. KugelAudio
+
+![Screenshot of the KugelAudio home page, presenting voice models under the elbic brand](./kugelaudio.png)
+
+[KugelAudio](https://www.kugelaudio.com) is KugelAudio GmbH, a Berlin company whose developer platform now carries the elbic name. KugelAudio hosts every model in the EU by default. According to its [DPA](https://www.kugelaudio.com/AVV-DPA%20-%20KugelAudio%20-%20EU%20-%202026-08-19.pdf), it processes the text in memory on servers in Germany, Finland and France and deletes it when the request ends. Logging needs your express consent. Its [trust center](https://www.kugelaudio.com/en/trust) states that it uses no provider based outside the EU or owned from outside it.
+
+KugelAudio bills per minute of audio, before VAT: €0.035 for kugel-2-turbo, €0.0525 for kugel-3.5 and €0.07 for kugel-3. New accounts get €5 of credit. It speaks French and at least 23 other languages, and runs on premises on Enterprise contracts. It also published an open 7 billion parameter model under the MIT licence.
+
+KugelAudio holds no third-party certification. Its trust center describes its controls as self-declared. Ask for its security documentation before you sign. Its documentation does not name the API host for the EU, so confirm it with KugelAudio too.
+
+### 3. Azure AI Speech
+
+![Screenshot of the Azure Speech page, presenting prebuilt and customizable multilingual speech models](./azure-speech.png)
+
+[Azure AI Speech](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/regions?tabs=tts) stores and processes speech data in the region where you create the Speech resource. Neural voices run in North Europe, West Europe, France Central, Germany West Central, Italy North and Sweden Central. HD voices run in France Central, West Europe and Sweden Central only. Voice Live, the speech to speech service, is the exception and may synthesise HD voices outside the region.
+
+For real-time synthesis, Microsoft [stores neither the text nor the audio](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/speech-service/text-to-speech/data-privacy-security). Batch jobs stay stored until you delete them, and so do custom voice training files. Neural voices cost $15 per million characters in France Central, and HD voices $22. Azure also sells the voices as containers for your own servers. Microsoft is a US company.
+
+### 4. Soniox
+
+![Screenshot of the Soniox text to speech page, presenting streaming speech in more than 60 languages at $0.70 an hour](./soniox-tts.png)
+
+[Soniox](https://soniox.com/text-to-speech) generates voices on `tts-rt.eu.soniox.com` in the same EU project as its transcription, with processing and storage in the region and no fallback to the US, according to its [data residency page](https://soniox.com/docs/data-residency). You request the region in the console when you create the project. The account, usage and billing data can leave the region.
+
+Its streaming model, tts-rt-v2, speaks more than 60 languages, clones a voice and takes tags such as `[warm]` or `[sighs]`. Its text to speech page lists $0.70 per hour of generated audio, the same in the EU as in the US. Soniox does not say how long it keeps generated speech. It never trains on customer content, publishes a self-serve DPA in the console, and lists ISO 27001, SOC 2 Type 2 and HIPAA. Soniox is a US company from Foster City, California.
+
+### 5. AssemblyAI TTS-1
+
+![Screenshot of the AssemblyAI documentation on text to speech endpoints and data residency](./assemblyai-tts.png)
+
+AssemblyAI has offered [TTS-1](https://www.assemblyai.com/docs/tts/endpoints-and-data-zones) since 27 October 2026. Its EU host, `tts.eu.assemblyai.com`, runs in AWS Stockholm and stores the text and the audio in that region. The account and usage data stay in the US. Support staff outside the region may access your text or audio when you ask for help debugging. A cloned voice stays in the zone where you created it.
+
+TTS-1 costs [$15 per million characters](https://www.assemblyai.com/pricing), the same in the EU as in the US, on self-serve. It speaks six languages, English, Spanish, French, German, Italian and Portuguese, and cancels an answer with one call when the user interrupts. AssemblyAI holds SOC 2 Type 2 and ISO 27001 at account level. It does not publish its default retention for TTS-1, so ask for it in writing.
+
+### 6. Deepgram Aura-2 and Flux TTS
+
+![Screenshot of the Deepgram documentation on regional endpoints](./deepgram-tts.png)
+
+[Deepgram](https://developers.deepgram.com/reference/regional-endpoints) serves its voices from the same `api.eu.deepgram.com` host as transcription, at the same price as its global host, and never falls back outside the EU. As with transcription, Deepgram keeps the text and the audio for model improvement by default and may process that data outside your region. According to the same documentation, adding `mip_opt_out=true` to every request keeps the text and the audio in the EU, and Deepgram stores neither after the response.
+
+Aura-2 costs [$30 per million characters](https://deepgram.com/pricing) pay as you go, and Flux TTS, built for agents that get interrupted, $45. Aura-2 has [French voices](https://developers.deepgram.com/docs/tts-models), Agathe and Hector, among seven languages. Deepgram holds SOC 2 and sells self-hosted voices on your own GPUs.
+
+### 7. Amazon Polly
+
+![Screenshot of the Amazon Polly documentation on generative voices](./amazon-polly.png)
+
+[Amazon Polly](https://docs.aws.amazon.com/polly/latest/dg/generative-voices.html) runs its generative voices and its bidirectional streaming API in the Frankfurt region. Streaming needs an AWS SDK that supports HTTP/2 event streams.
+
+Generative voices cost [$30 per million characters](https://aws.amazon.com/polly/pricing/), and neural voices $16. Polly stores content in the region you use. According to its [FAQ](https://aws.amazon.com/polly/faqs/), AWS may store your text and use it to improve Polly and other Amazon services, unless your AWS organisation sets an opt-out policy. Polly is HIPAA eligible. AWS is a US company.
+
+### Other text to speech options
+
+Mistral's Voxtral Speech 3 costs $13 per million characters and speaks more than 35 languages. Mistral announced it on its EU-hosted API. Micdrop's [Mistral text to speech integration](/docs/text-to-speech/mistral) accepts `https://api.eu.mistral.ai` as its `baseUrl` option. The model is still in public preview, though, so Mistral's zero retention and training opt-out do not cover it.
+
+Google Cloud Text-to-Speech serves Chirp 3 HD voices from `eu-texttospeech.googleapis.com` and logs no text or audio, but does not say whether streaming works on that host. ElevenLabs, Cartesia and Inworld keep their EU environments for Enterprise contracts. According to ElevenLabs, even its EU environment may process data outside the EU unless you turn on its Zero Retention Mode. Speechify can synthesise in Europe, though by its own account this is not data residency.
+
+## How to combine the three stages in one voice agent
+
+Start from your strictest requirement and apply it to every stage.
+
+When the rule is a European company at every stage, the shortest pipeline is Gradium for transcription and voice, with Mistral on `api.eu.mistral.ai` for the answers. That makes two contracts. Swap Gradium's transcription for Reson8 when you want zero retention without touching a setting, or for Gladia when your users speak more than Gradium's five languages. Take OVHcloud, IONOS or Scaleway for the language model when zero retention by default matters more than the newest models.
+
+When an EU region at a provider based outside the EU is acceptable, the choice widens. Soniox costs the least for transcription, Speechmatics deploys in its cloud or on your own servers, and Azure or Bedrock give you GPT or Claude models in the EU. Azure may also process the data in EFTA countries, as Mistral's EU endpoint does. At each provider, set what its EU region needs: the opt-out parameter at Deepgram, the right project at Soniox, the `eu.` profile at Bedrock, the opt-out policy for Transcribe and Polly.
+
+Then check what no region covers. AssemblyAI and Deepgram keep your account and billing data in the US, while Soniox and Mistral may handle it outside the EU. Your own server, your logs and the place you store transcripts also count. If they run at a US cloud provider, the conversation comes under US law despite your European providers.
+
+## Building it with Micdrop
+
+Micdrop runs the browser side and the server side of the conversation, and leaves each stage to the provider you pick. This server combines Gradium and Mistral in an [EU-hosted voice AI stack](/docs/providers/sovereign-voice-ai):
+
+```typescript
+import { createMistral } from '@ai-sdk/mistral'
+import { AiSdkAgent } from '@micdrop/ai-sdk'
+import { GradiumSTT, GradiumTTS } from '@micdrop/gradium'
+import { MicdropServer } from '@micdrop/server'
+
+// Mistral's EU endpoint, inference in the EU and EFTA
+const mistralEu = createMistral({
+  apiKey: process.env.MISTRAL_API_KEY,
+  baseURL: 'https://api.eu.mistral.ai/v1',
+})
+
+new MicdropServer(socket, {
+  stt: new GradiumSTT({
+    apiKey: process.env.GRADIUM_API_KEY || '',
+    language: 'fr',
+    region: 'eu',
+  }),
+  agent: new AiSdkAgent({
+    model: mistralEu('mistral-small-latest'),
+    systemPrompt: 'You are a voice assistant. Answer briefly.',
+  }),
+  tts: new GradiumTTS({
+    apiKey: process.env.GRADIUM_API_KEY || '',
+    voiceId: 'YOUR_VOICE_ID',
+    region: 'eu',
+  }),
+})
+```
+
+Micdrop's `MistralAgent` calls Mistral's global endpoint, so the agent goes through [`AiSdkAgent`](/docs/agents/ai-sdk) here. That integration takes any model of the Vercel AI SDK, whose providers also cover Amazon Bedrock, Azure, Google Vertex AI and any OpenAI-compatible host, OVHcloud and Scaleway included. A provider without an integration, such as Reson8, Soniox, IONOS or KugelAudio, plugs in through a [custom speech to text class](/docs/speech-to-text/custom) or a [custom text to speech class](/docs/text-to-speech/custom).
+
+A [fallback transcription](/docs/speech-to-text/fallback) keeps the call going when one provider fails, so list a second European provider rather than a US one if the rule must hold during an outage too. For a pipeline where no audio leaves your machines, Micdrop also runs [local models](/docs/local-models) such as Whisper, Kokoro, Piper and Phonon. If you read French, we go further into the CLOUD Act and self-hosting for [a sovereign voice agent](/blog/agent-vocal-ia-souverain).
+
+Micdrop is a library that runs inside your own app, with no hosted server, call history or dashboard on its side. You deploy your server where your data must stay. Since the code is open source, you can check that it sends the conversation nowhere else.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Is a voice agent GDPR compliant if all its providers are in the EU?">
+    EU hosting alone does not make it compliant. GDPR asks for a legal basis, a notice to the caller, data processing agreements and limits on retention, wherever the servers are. When every stage runs in the EU, the transfers left to check are what each provider still sends abroad, such as account data or support access. Check where each provider processes, stores and logs the data, sign its DPA, and ask your data protection officer to review the whole pipeline, your own server included.
+  </FaqItem>
+  <FaqItem question="Which speech to text APIs process audio in the EU?">
+    Reson8 runs everything in the Netherlands. Gradium uses eu.api.gradium.ai with a residency mode. Gladia takes region=eu-west on each session. Soniox, Speechmatics, AssemblyAI and Deepgram have EU hosts too, Soniox on request and Deepgram with mip_opt_out=true. Azure AI Speech and Amazon Transcribe run in EU regions, Transcribe with an opt-out policy to stop AWS using your audio. OpenAI and ElevenLabs reserve theirs for approved or Enterprise customers.
+  </FaqItem>
+  <FaqItem question="Which LLM APIs keep prompts in the EU?">
+    Mistral runs inference in the EU and EFTA on api.eu.mistral.ai, for 10% extra, and keeps prompts for 30 days unless it grants zero retention. OVHcloud AI Endpoints, IONOS AI Model Hub and Scaleway Generative APIs host open weight models in Europe with zero retention. Scaleway makes two exceptions, for traffic that looks abusive and for batch jobs. Amazon Bedrock keeps Claude Haiku 5.5 and Nova 2 Lite in the EU through its eu. profiles, Azure runs GPT models in an EU Data Zone, and Google Vertex AI serves Gemini from its eu endpoint.
+  </FaqItem>
+  <FaqItem question="Which text to speech APIs generate audio in the EU?">
+    Gradium generates voices on eu.api.gradium.ai. KugelAudio hosts every model in the EU by default. Azure AI Speech, Soniox, AssemblyAI TTS-1 on tts.eu.assemblyai.com, Deepgram on api.eu.deepgram.com and Amazon Polly in Frankfurt run EU regions as well. Mistral serves Voxtral Speech 3 from its EU API, though the model is still in public preview. ElevenLabs, Cartesia and Inworld keep EU processing for Enterprise contracts.
+  </FaqItem>
+  <FaqItem question="Does a US provider's EU region protect the data from the CLOUD Act?">
+    No. The CLOUD Act lets US authorities ask a US company for data it controls, even when that data sits on a server in Europe. An EU region changes where the servers run, while the company running them stays under US law. Teams that rule out this risk pick European companies for every stage, or host open weight models themselves.
+  </FaqItem>
+  <FaqItem question="Can one provider cover the whole voice pipeline in the EU?">
+    Yes. Among US companies, Microsoft covers all three stages in EU regions with Azure AI Speech and Azure AI Foundry. AWS does the same with Transcribe, Bedrock and Polly. Soniox covers transcription and voice in its EU region, with the language model left to another provider. Among European companies, Mistral sells all three stages, transcription, language models and a voice, but its Voxtral speech models are still in public preview, without zero retention or a training opt-out. Gradium covers transcription and voice, so Gradium plus Mistral covers every stage with two contracts.
+  </FaqItem>
+  <FaqItem question="What should I check besides the EU region?">
+    Start with where the account, billing and usage data go, since AssemblyAI and Deepgram keep them in the US, while Soniox and Mistral may process them outside the EU. Check the default retention, whether the provider trains on your data, and how to opt out. Read the subprocessor list, then find out who can access your data for support and whether the provider falls back to another region during an outage. Then apply the same checks to your own server and logs.
+  </FaqItem>
+  <FaqItem question="Can I host the models myself in Europe?">
+    Yes. Reson8 and Mistral publish open weights under Apache 2.0, Rumble-2-Flash for transcription and Ministral 3 and Mistral Small 4 for the language model. Reson8, Gradium, KugelAudio, Speechmatics and Deepgram sell on-premises deployment. Azure also sells its speech services as containers. Open source engines such as Whisper, Kokoro or Piper run on your own servers through Micdrop. You keep full control of the data, in exchange for the GPU bill and the latency tuning.
+  </FaqItem>
+</FaqList>
+
+## Getting started
+
+When every provider must be a European company, pick Reson8 or Gradium to transcribe, Mistral on its EU endpoint to answer, and Gradium or KugelAudio to speak. Add Soniox, Speechmatics, Azure or Bedrock when an EU region at a provider outside the EU is enough, and set the option each one needs.
+
+Micdrop lets you combine these providers in one TypeScript server and swap any of them without touching the browser. Start from the [EU-hosted stack with Gradium and Mistral](/docs/providers/sovereign-voice-ai), then [run a first voice call in about five minutes](/docs/getting-started).
+
+<RankingJsonLd
+  name="EU-hosted speech to text providers for a GDPR voice agent in 2026"
+  description="Streaming speech to text APIs with an EU processing option, ranked in November 2026."
+>
+  <RankingEntry name="Reson8" url="https://reson8.dev" />
+  <RankingEntry name="Gradium" url="https://gradium.ai" />
+  <RankingEntry name="Gladia" url="https://www.gladia.io" />
+  <RankingEntry name="Soniox" url="https://soniox.com/europe" />
+  <RankingEntry name="Speechmatics" url="https://www.speechmatics.com" />
+  <RankingEntry name="Azure AI Speech" url="https://learn.microsoft.com/en-us/azure/ai-services/speech-service/regions" />
+  <RankingEntry name="AssemblyAI" url="https://www.assemblyai.com" />
+  <RankingEntry name="Deepgram" url="https://deepgram.com" />
+  <RankingEntry name="Amazon Transcribe" url="https://docs.aws.amazon.com/transcribe/latest/dg/what-is.html" />
+</RankingJsonLd>
+
+<RankingJsonLd
+  name="EU-hosted LLM providers for a GDPR voice agent in 2026"
+  description="Language model APIs with an EU processing option, ranked in November 2026."
+>
+  <RankingEntry name="Mistral" url="https://mistral.ai" />
+  <RankingEntry name="OVHcloud AI Endpoints" url="https://www.ovhcloud.com/en/public-cloud/ai-endpoints/" />
+  <RankingEntry name="IONOS AI Model Hub" url="https://docs.ionos.com/cloud/ai/ai-model-hub/governance-and-compliance/data-handling" />
+  <RankingEntry name="Scaleway Generative APIs" url="https://www.scaleway.com/en/generative-apis/" />
+  <RankingEntry name="Azure AI Foundry" url="https://learn.microsoft.com/en-us/azure/ai-foundry/foundry-models/concepts/deployment-types" />
+  <RankingEntry name="Amazon Bedrock" url="https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html" />
+  <RankingEntry name="Google Vertex AI" url="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/data-residency" />
+</RankingJsonLd>
+
+<RankingJsonLd
+  name="EU-hosted text to speech providers for a GDPR voice agent in 2026"
+  description="Streaming text to speech APIs with an EU processing option, ranked in November 2026."
+>
+  <RankingEntry name="Gradium" url="https://gradium.ai/text-to-speech" />
+  <RankingEntry name="KugelAudio" url="https://www.kugelaudio.com" />
+  <RankingEntry name="Azure AI Speech" url="https://learn.microsoft.com/en-us/azure/ai-services/speech-service/regions?tabs=tts" />
+  <RankingEntry name="Soniox" url="https://soniox.com/text-to-speech" />
+  <RankingEntry name="AssemblyAI TTS-1" url="https://www.assemblyai.com/docs/tts/endpoints-and-data-zones" />
+  <RankingEntry name="Deepgram Aura-2 and Flux TTS" url="https://developers.deepgram.com/reference/regional-endpoints" />
+  <RankingEntry name="Amazon Polly" url="https://docs.aws.amazon.com/polly/latest/dg/generative-voices.html" />
+</RankingJsonLd>
