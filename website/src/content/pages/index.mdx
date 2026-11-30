@@ -302,6 +302,7 @@ new MicdropServer(socket, {
 >
 
 <CapabilityGroup
+  size="half"
   title="In the browser and on the phone"
   variant="accent"
 >
@@ -318,6 +319,7 @@ new MicdropServer(socket, {
 </CapabilityGroup>
 
 <CapabilityGroup
+  size="half"
   title="On the server"
   variant="plain"
 >
@@ -335,6 +337,7 @@ new MicdropServer(socket, {
 </CapabilityGroup>
 
 <CapabilityGroup
+  size="narrow"
   title="Over any connection"
   description="A WebSocket by default, WebRTC for networks that lose packets, and the media streams of phone providers. The server can detect the turns itself when no browser does."
   variant="plain"
@@ -352,6 +355,7 @@ new MicdropServer(socket, {
 </CapabilityGroup>
 
 <CapabilityGroup
+  size="wide"
   title="Ready for production"
   description="See where each turn spends its time, test the agent before it takes a call, and deploy it on your Node servers or on Cloudflare Workers."
   variant="accent"
@@ -369,20 +373,7 @@ new MicdropServer(socket, {
 </CapabilityGroup>
 
 <CapabilityGroup
-  title="Your agent, with the framework you already use"
-  description="Write the agent as a class in your codebase, or bring one built with the Vercel AI SDK, Mastra or the OpenAI Agents SDK. Give it the tools of any MCP server, let it hand the call to another agent, and ask the caller to confirm before an action."
-  variant="plain"
->
-  <CapabilityLink label="Agents" href="/docs/agents" />
-  <CapabilityLink label="Vercel AI SDK" href="/docs/agents/ai-sdk" />
-  <CapabilityLink label="Mastra" href="/docs/agents/mastra" />
-  <CapabilityLink label="OpenAI Agents SDK" href="/docs/agents/openai-agents" />
-  <CapabilityLink label="MCP tools" href="/docs/agents/mcp" />
-  <CapabilityLink label="Handoff between agents" href="/docs/agents/handoff" />
-  <CapabilityLink label="Confirmation before an action" href="/docs/server/tools#asking-the-user-to-confirm" />
-</CapabilityGroup>
-
-<CapabilityGroup
+  size="wide"
   title="Any provider, with a fallback"
   description="Micdrop ships integrations for OpenAI, Gemini, Mistral, Grok, Gladia, Deepgram, AssemblyAI, Speechmatics, ElevenLabs, Cartesia, Inworld, Gradium and local models. You can plug any other provider into the same interfaces. When a provider fails, a fallback takes over."
   variant="grid"
@@ -397,6 +388,21 @@ new MicdropServer(socket, {
   <CapabilityLink label="Agent fallback" href="/docs/agents/fallback" />
   <CapabilityLink label="Speech to text fallback" href="/docs/speech-to-text/fallback" />
   <CapabilityLink label="Text to speech fallback" href="/docs/text-to-speech/fallback" />
+</CapabilityGroup>
+
+<CapabilityGroup
+  size="narrow"
+  title="Your agent, with the framework you already use"
+  description="Write the agent as a class in your codebase, or bring one built with the Vercel AI SDK, Mastra or the OpenAI Agents SDK. Give it the tools of any MCP server, let it hand the call to another agent, and ask the caller to confirm before an action."
+  variant="plain"
+>
+  <CapabilityLink label="Agents" href="/docs/agents" />
+  <CapabilityLink label="Vercel AI SDK" href="/docs/agents/ai-sdk" />
+  <CapabilityLink label="Mastra" href="/docs/agents/mastra" />
+  <CapabilityLink label="OpenAI Agents SDK" href="/docs/agents/openai-agents" />
+  <CapabilityLink label="MCP tools" href="/docs/agents/mcp" />
+  <CapabilityLink label="Handoff between agents" href="/docs/agents/handoff" />
+  <CapabilityLink label="Confirmation before an action" href="/docs/server/tools#asking-the-user-to-confirm" />
 </CapabilityGroup>
 
 </CapabilitiesSection>

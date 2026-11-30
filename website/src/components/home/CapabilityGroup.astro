@@ -5,15 +5,24 @@
  *
  * `variant` picks the surface, so the cells read as separate places rather
  * than one card repeated: an emerald wash, the elevated surface, and the ruled
- * grid of the hero.
+ * grid of the hero. `size` picks the share of a row on a wide screen: half of
+ * it, or a wide and a narrow cell that pair up, so the rows do not all split
+ * the same way. Every cell takes the full width on a narrow screen.
  */
 interface Props {
   title: string
   description?: string
   variant?: 'accent' | 'plain' | 'grid'
+  size?: 'half' | 'wide' | 'narrow'
 }
 
-const { title, description, variant = 'plain' } = Astro.props
+const { title, description, variant = 'plain', size = 'half' } = Astro.props
+
+const spans = {
+  half: 'lg:col-span-3',
+  wide: 'lg:col-span-4',
+  narrow: 'lg:col-span-2',
+}
 
 const surfaces = {
   accent:
@@ -27,6 +36,7 @@ const surfaces = {
   class:list={[
     'reveal relative flex flex-col overflow-hidden rounded-xl border p-6 md:p-8',
     surfaces[variant],
+    spans[size],
   ]}
 >
   {

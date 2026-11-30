@@ -1,9 +1,9 @@
 ---
 /**
- * The rest of what a call needs, as a bento of `CapabilityGroup`: the client
- * and the server side by side, then the transports, the production tools, the
- * agents and the integrations each across the full width, since they are what
- * a reader looks for last.
+ * The rest of what a call needs, as a bento of `CapabilityGroup` on six
+ * columns: the client and the server in two halves, then rows that pair a
+ * wide cell with a narrow one, alternating sides so the eye zigzags down the
+ * section. Each group sets its own `size`.
  */
 import HomeSection from './HomeSection.astro'
 
@@ -16,7 +16,7 @@ const { title, intro } = Astro.props
 ---
 
 <HomeSection title={title} intro={intro} band>
-  <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:[&>*:nth-child(n+3)]:col-span-2">
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-6">
     <slot />
   </div>
 </HomeSection>
