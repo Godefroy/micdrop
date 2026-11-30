@@ -1,0 +1,320 @@
+---
+title: 'Voice Agent Fallback Across STT, LLM and TTS'
+h1: 'How to switch a voice agent to a backup provider when an API goes down'
+summary: 'Detect a failing speech to text, LLM or text to speech API, switch to a backup provider mid-call, and keep the caller talking while the primary recovers.'
+date: 2026-11-30
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'voice agent fallback'
+  - 'voice agent failover'
+  - 'llm fallback'
+  - 'tts fallback'
+  - 'stt fallback'
+  - 'backup tts provider'
+  - 'voice ai provider outage'
+similarPosts:
+  - 'openai-realtime-api-vs-pipeline'
+  - 'cartesia-vs-elevenlabs'
+  - 'top-llms-voice-agents'
+takeaways:
+  - 'Give speech to text, the language model and text to speech each their own ordered list of providers, so when one vendor goes down, only its stage moves to a backup while the call goes on.'
+  - 'Each stage hands different work to its backup: the audio of the current utterance for speech to text, the conversation history for the language model, the unspoken text for text to speech.'
+  - 'Switching text to speech providers changes the voice, sometimes in the middle of an answer. Callers hear the change, but a new voice is still better than silence.'
+  - 'Timeouts and retries set how long the caller waits. With five second timeouts, one second pauses and three retries, a provider that hangs leaves 23 seconds of dead air before the backup starts.'
+  - 'Put a local engine last in the provider list when the call must go on whatever happens, since it depends on no third party API.'
+---
+
+To make a voice agent switch to a backup provider when an API goes down, give each stage of the pipeline its own ordered list of providers: one for speech to text, one for the language model, one for text to speech. Detect the failure from connection errors, error responses and timeouts, keep the retry budget short, then hand the work in progress to the next provider. The work in progress is the audio of the current utterance for speech to text, the conversation history for the language model, and the text not spoken yet for text to speech. What the caller notices depends on the stage. This article goes through the three stages one by one, with code for a [Node.js voice server](/docs/getting-started).
+
+You can apply the method in any framework. The examples use [Micdrop](/), an open source TypeScript library for real-time voice conversations, which ships one fallback class per stage. The article also compares how LiveKit Agents, Pipecat and Vapi handle the same problem.
+
+## Why the call goes silent when one provider fails
+
+A cascaded voice agent calls three APIs on every turn. The user's audio goes to a speech to text service, the transcript goes to a language model, and the answer goes to a text to speech engine. The caller hears nothing as soon as one of the three stops answering, since the turn goes no further than that stage.
+
+Even the largest providers have outages of several hours. OpenAI reports that its API, ChatGPT and Sora [were unavailable from 3:16 pm to 7:38 pm Pacific time](https://status.openai.com/incidents/ctrsv3lwd797/write-up) on December 11, 2024, after a new telemetry service overloaded its Kubernetes control plane. A voice agent running only on OpenAI's API stayed silent for more than four hours.
+
+A speech to speech model, such as the OpenAI Realtime API, handles hearing, reasoning and speaking at one provider. When that provider goes down, the agent loses all three at once and has to open a new session at another provider. A [pipeline of separate stages](/blog/openai-realtime-api-vs-pipeline) lets you put a second provider behind each one.
+
+## How to tell that a provider is failing
+
+Most failures come with an error the agent can read. A stalled provider sends nothing at all, so the agent needs a timer to notice it.
+
+| Signal | What it usually means | Switch to the backup? |
+|---|---|---|
+| Connection refused, DNS error, socket closed | Provider unreachable, or a network problem on your side | Yes, after a short retry |
+| HTTP 500, 502, 503 | Provider outage | Yes, after a short retry |
+| HTTP 429 | Rate limit or concurrency cap reached | Yes. The backup has its own quota |
+| HTTP 401, 403 | Wrong key, expired key, billing problem | Yes for the call, and alert someone, since the primary will stay broken |
+| HTTP 400 | The request itself is wrong | Fix the code. The backup will likely refuse the same request |
+| Connection open, no audio or tokens coming | Provider stalled | Yes, once a time to first byte limit runs out |
+
+The retry budget sets how long the caller waits before the backup starts. It is made of three settings: the connection timeout, the pause between attempts and the number of retries. Micdrop's WebSocket integrations wait up to 5,000 ms for a connection, then 1,000 ms between attempts, and give up after three retries. A server that hangs instead of refusing the connection uses the whole budget: four attempts of five seconds plus three pauses of one second add up to 23 seconds of dead air before the switch. The worst case drops to five seconds with `connectionTimeout: 2000` and `maxRetry: 1`, which leaves two attempts of two seconds and one pause of one second.
+
+With a short budget, a brief network blip is enough to move the call to the backup. That is usually the right trade in a conversation, where a few seconds of silence already feel like a dropped call.
+
+The stalled provider is the hardest case, because nothing fails. The socket stays open and no audio arrives. Micdrop's fallback classes, like most retry logic, switch when a provider gives up after its retries. A provider that keeps the connection open without sending anything never gives up, so it never triggers the switch. If one of your vendors stalls this way, add a watchdog that measures the time between the end of a request and the first chunk of the response (the first audio for text to speech, the first token for the language model), and treat a wait past your limit as a failure.
+
+## What switching mid-call changes at each stage
+
+### Speech to text: replay the audio of the utterance
+
+The partial transcripts of the first provider are lost when it fails. Keep the audio of every utterance still waiting for its final transcript and send it again to the backup. When the user is still speaking, the rest of the utterance streams to the backup as well.
+
+Everything the caller said reaches the backup. They wait a little longer for the answer, the time the backup needs to transcribe the replayed audio. The backup may also handle the language or the vocabulary of the call less well. Configure it with its own language and custom words, since each provider takes them in its own format.
+
+### Language model: keep the history and the tools
+
+The caller is least likely to notice a model switch. The conversation history is plain text, so the backup model answers from exactly the same context. Give it the same system prompt and the same tool definitions, or a prompt adapted to that model.
+
+A model can fail after it has streamed part of its answer to the voice engine. Retrying the whole answer would make the agent repeat itself, so Micdrop's OpenAI agent keeps the part already produced and ends the answer there.
+
+A model can also fail after it has called a tool. A booking or a payment must run only once. Micdrop's OpenAI agent handles this case like streamed text: once a tool has run, the agent keeps the result and skips the retry. With this agent, Micdrop switches to the backup only when the model fails before any text or tool call. If you write your own agent, record the tool result in the conversation before switching, so the backup sees that the action is done.
+
+A smaller, faster model often makes the better backup. It keeps the call responsive while the primary is down. Its reasoning is weaker, though that rarely shows on short spoken turns. Choose it for its tool calling more than for its raw quality, since [language models for voice agents differ a lot on tool calling](/blog/top-llms-voice-agents).
+
+### Text to speech: replay the unspoken text, accept the new voice
+
+When the voice engine fails, keep the text it has not spoken yet and send it to the backup engine. If the language model is still writing the answer, the rest of it streams to the backup as well. Drop the text of an answer the user interrupted.
+
+The caller hears the voice change, sometimes in the middle of a sentence. The only way to soften the change is a backup voice close to the primary in gender, accent and pace.
+
+The sample rate can change too. ElevenLabs and Cartesia stream 48 kHz in Micdrop by default, while Kokoro produces 24 kHz. The audio player needs to know when the rate changes, or the voice plays at the wrong speed. Micdrop sends each chunk at the rate its provider produced and tells the client when the rate changes. [Sample rate mismatches](/blog/audio-sample-rate-voice-agent) cause other bugs of the same kind elsewhere in the pipeline.
+
+Some engines act out [audio tags](/blog/elevenlabs-audio-tags-voice-agent) such as `[laughs]`, while others read them out loud. Strip the tags before the text reaches a backup engine that does not support them.
+
+| Stage | What moves to the backup | What the caller notices | What to watch |
+|---|---|---|---|
+| Speech to text | The audio of every utterance waiting for its transcript | A longer wait before the answer | Language and custom vocabulary settings of the backup |
+| Language model | The conversation history, the system prompt and the tools | Usually nothing | Text already spoken, tools already run |
+| Text to speech | The text not spoken yet | A different voice, possibly mid-sentence | Sample rate, audio tags, pronunciation |
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Three tall vertical cards side by side on a dark surface, each card connected at the top to a small glowing emerald node, the three nodes linked left to right by a thin line like a pipeline. Card headers in a modern clean bold sans-serif: 'Speech to text', 'Language model', 'Text to speech'. Under each header, a small label 'Hands over' followed by one line: 'The audio of the utterance' / 'The conversation history' / 'The unspoken text'. Below that, a small label 'The caller notices' followed by one line: 'A longer wait' / 'Usually nothing' / 'A different voice'. At the bottom of each card, a small sky blue tag: 'Replay the audio' / 'Keep prompt and tools' / 'Match the sample rate'. Generous spacing, flat geometric icons: a waveform on the first card, connected nodes on the second, a speaker on the third. No other text."
+    Infographic only: regenerate if the fallback behaviour of a stage changes. Last data sync: 2026-11-30. */}
+![What each stage hands to its backup provider when it fails, and what the caller notices](./what-each-stage-hands-over.jpg)
+
+## Keep the call alive when every provider is down
+
+Two providers can fail together. This happens when a cloud region goes down with several vendors hosted there, or when both your providers resell the same underlying model. Plan for it in three ways:
+
+- Pick your backups from other companies. Two models from the same vendor share its outages. Vapi, for instance, [only accepts backup models from the same provider as the primary](https://docs.vapi.ai/customization/model-fallback-plan), so a vendor-wide outage takes down both.
+- End each list with a local engine. An engine running on your own server depends on no third party API. Kokoro or Piper for the voice, Whisper for the transcription and a model served by Ollama for the answers can keep a degraded call going. A [voice agent built only on local models](/blog/local-voice-agent-ollama-whisper-piper) answers in about a second on a recent laptop and faster on a dedicated server.
+- Decide what the caller hears when nothing answers. Micdrop skips the answer when every agent of the list fails on it. A short apology spoken by the local voice, then a clean end of call, is better than a caller left waiting in silence.
+
+## Bring the primary back once it recovers
+
+Fallback within a call and fallback across calls are two separate problems. Once a call has switched, it stays on the backup, which avoids going back and forth between providers on every turn. Each new call starts again from the first provider of the list, so during a four hour outage, every new call spends its retry budget on the dead primary before reaching the backup.
+
+A circuit breaker shared by all calls fixes that. It remembers which provider failed recently and puts it last in the list for the calls that start during a cooldown period. Each provider in Micdrop emits a `Failed` event when it gives up, so a few lines of server code are enough:
+
+```typescript
+import { FallbackTTS, TTS } from '@micdrop/server'
+import { ElevenLabsTTS } from '@micdrop/elevenlabs'
+import { CartesiaTTS } from '@micdrop/cartesia'
+
+const COOLDOWN_MS = 5 * 60 * 1000
+const lastFailure = new Map<string, number>()
+
+// Records the failure of a provider, shared by every call on this server
+function watch(name: string, tts: TTS) {
+  tts.on('Failed', () => lastFailure.set(name, Date.now()))
+  return tts
+}
+
+const providers = [
+  {
+    name: 'elevenlabs',
+    create: () =>
+      watch(
+        'elevenlabs',
+        new ElevenLabsTTS({
+          apiKey: process.env.ELEVENLABS_API_KEY || '',
+          voiceId: process.env.ELEVENLABS_VOICE_ID || '',
+          connectionTimeout: 2000,
+          maxRetry: 1,
+        })
+      ),
+  },
+  {
+    name: 'cartesia',
+    create: () =>
+      watch(
+        'cartesia',
+        new CartesiaTTS({
+          apiKey: process.env.CARTESIA_API_KEY || '',
+          modelId: 'sonic-3.6',
+          voiceId: process.env.CARTESIA_VOICE_ID || '',
+          connectionTimeout: 2000,
+          maxRetry: 1,
+        })
+      ),
+  },
+]
+
+// Called for each new call: providers that failed recently go last
+export function createTts() {
+  const now = Date.now()
+  const cooling = (name: string) =>
+    now - (lastFailure.get(name) ?? 0) < COOLDOWN_MS
+  const ordered = [
+    ...providers.filter((p) => !cooling(p.name)),
+    ...providers.filter((p) => cooling(p.name)),
+  ]
+  return new FallbackTTS({ factories: ordered.map((p) => p.create) })
+}
+```
+
+The cooldown is the simplest recovery check there is: after five minutes, new calls try the primary again. LiveKit Agents goes further and probes a failed language model in the background until it answers. With a server running several instances, keep the failure timestamps in a store they share, such as Redis, so every instance sees the failures the others recorded.
+
+## How LiveKit Agents, Pipecat and Vapi handle failover
+
+[LiveKit Agents](https://docs.livekit.io/agents/logic/fallback-strategies/) has a `FallbackAdapter` for each stage: the language model, the transcription and the voice. Its language model adapter refuses to switch once text or tool calls have been streamed, unless you set `retry_on_chunk_sent`. Its voice adapter ends the utterance early when a voice engine fails after audio has reached the speaker. It converts every voice to the highest sample rate among the engines and probes failed instances to bring them back.
+
+[Pipecat](https://docs.pipecat.ai/server/utilities/service-switchers/service-switcher) puts the services in a `ServiceSwitcher` with a failover strategy, which moves to the next service when the active one reports an error it cannot recover from. Your code decides when a failed service becomes usable again. Pipecat runs in Python, LiveKit Agents in Python and Node.js. The two frameworks [differ on much more than failover](/blog/pipecat-vs-livekit-agents).
+
+Vapi, a hosted voice platform, takes fallback plans in the assistant's configuration: a list of backup voices, a list of backup transcribers, and backup models from the same provider. Vapi [warns that some failures can end a call before a backup voice starts](https://docs.vapi.ai/voice-fallback-plan).
+
+| | LiveKit Agents | Pipecat | Vapi | Micdrop |
+|---|---|---|---|---|
+| Language | Python, Node.js | Python | Hosted, configured by API | TypeScript |
+| Stages covered | Transcription, model, voice | Any service in the switcher | Transcription, model, voice | Transcription, model, voice |
+| Voice failing mid-answer | Utterance ends early | Not documented | Not documented | Unspoken text goes to the backup |
+| Backup model from another vendor | Yes | Yes | No, same provider only | Yes |
+| Recovery of the primary | Background probes | Your code re-enables it | Not documented | Next call starts on the primary, or your circuit breaker |
+
+## Failover on all three stages with Micdrop
+
+Micdrop gives each stage its own fallback class: [`FallbackSTT` for speech to text](/docs/speech-to-text/fallback), [`FallbackAgent` for the language model](/docs/agents/fallback) and [`FallbackTTS` for the voice](/docs/text-to-speech/fallback). Each takes a list of factory functions, starts with the first, and moves to the next when the current provider gives up after its retries. Here is a complete server with a backup on every stage and a local voice at the end of the list:
+
+```typescript
+import {
+  FallbackAgent,
+  FallbackSTT,
+  FallbackTTS,
+  MicdropServer,
+} from '@micdrop/server'
+import { GladiaSTT } from '@micdrop/gladia'
+import { OpenaiAgent, OpenaiSTT } from '@micdrop/openai'
+import { MistralAgent } from '@micdrop/mistral'
+import { ElevenLabsTTS } from '@micdrop/elevenlabs'
+import { CartesiaTTS } from '@micdrop/cartesia'
+import { KokoroTTS } from '@micdrop/kokoro'
+
+const systemPrompt =
+  'You book appointments. Answer in one or two short spoken sentences.'
+
+const stt = new FallbackSTT({
+  factories: [
+    () =>
+      new GladiaSTT({
+        apiKey: process.env.GLADIA_API_KEY || '',
+        connectionTimeout: 2000,
+        maxRetry: 1,
+      }),
+    () =>
+      new OpenaiSTT({
+        apiKey: process.env.OPENAI_API_KEY || '',
+        connectionTimeout: 2000,
+        maxRetry: 1,
+      }),
+  ],
+})
+
+const agent = new FallbackAgent({
+  factories: [
+    () =>
+      new OpenaiAgent({
+        apiKey: process.env.OPENAI_API_KEY || '',
+        systemPrompt,
+        maxRetry: 1,
+      }),
+    () =>
+      new MistralAgent({
+        apiKey: process.env.MISTRAL_API_KEY || '',
+        systemPrompt,
+        maxRetry: 2,
+      }),
+  ],
+})
+
+const tts = new FallbackTTS({
+  factories: [
+    () =>
+      new ElevenLabsTTS({
+        apiKey: process.env.ELEVENLABS_API_KEY || '',
+        voiceId: process.env.ELEVENLABS_VOICE_ID || '',
+        connectionTimeout: 2000,
+        maxRetry: 1,
+      }),
+    () =>
+      new CartesiaTTS({
+        apiKey: process.env.CARTESIA_API_KEY || '',
+        modelId: 'sonic-3.6',
+        voiceId: process.env.CARTESIA_VOICE_ID || '',
+        connectionTimeout: 2000,
+        maxRetry: 1,
+      }),
+    // Runs on this server, so it keeps speaking when both APIs are down
+    () => new KokoroTTS({ voice: 'britishFemale' }),
+  ],
+})
+
+new MicdropServer(socket, { stt, agent, tts })
+```
+
+`FallbackSTT` keeps the audio of every utterance waiting for its transcript and replays it to the next provider, one stream per utterance, so each still gets its own transcript. `FallbackAgent` shares one conversation between its agents and swaps in the system prompt of the new one. `FallbackTTS` hands the unspoken text to the next engine, continues an answer still being written, and lets the client know when the sample rate changes. Raconte, an AI interview product built by Micdrop's maintainer, runs an OpenAI model first with Mistral Large as its fallback.
+
+Without these classes, you would write the buffering, the replay and the event forwarding of the three stages yourself. Micdrop itself costs nothing per minute and accepts backups from any vendor. Micdrop leaves three things to your code: the stall watchdog, the circuit breaker shared across calls, and the alerting. Listen to the `Failed` event of each provider to send that alert, since callers keep talking to the backup and nobody would notice a broken key for days. Cartesia and ElevenLabs make a natural pair in `FallbackTTS`. Compare [their prices and concurrency limits](/blog/cartesia-vs-elevenlabs) to decide which one goes first.
+
+## How to test failover before production
+
+You only know a fallback works once you have triggered it. Run these four tests on a staging server, each on a real call:
+
+1. Put a wrong API key on the primary. The provider refuses every connection, the retries run out, and the backup takes over. This test checks the switch and the alert you send on `Failed`.
+2. Make the primary unreachable. Point the provider's host name at a non-routable address in `/etc/hosts`. The connection hangs instead of failing, which lets you measure the dead air your timeouts allow.
+3. Fail the primary mid-answer. Cut the network to the voice provider while the agent speaks a long answer and listen to the voice change and the end of the sentence on the backup.
+4. Take every cloud provider down. Check what the caller hears when nothing answers, whether the local voice takes over or the call ends cleanly.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A vertical flow of four rounded steps on a dark surface, connected top to bottom by a glowing emerald line, each step with a flat geometric icon on the left and text on the right. Title at the top in a modern clean bold sans-serif: 'Before production: test your fallback', with no subtitle under it. Step 1, icon of a broken key: 'Wrong API key on the primary' with smaller text 'Checks the switch and your alert'. Step 2, icon of an hourglass: 'Primary host unreachable' with smaller text 'Measures the dead air before the backup'. Step 3, icon of a speech waveform cut in half: 'Primary fails mid-answer' with smaller text 'Listen to the voice change'. Step 4, icon of two crossed plugs: 'Every provider down' with smaller text 'Hear what the caller gets'. Sky blue numbers 1 to 4 in small circles next to each step. No other text."
+    Infographic only: regenerate if the test list changes. Last data sync: 2026-11-30. */}
+![Four tests to run on a staging server before trusting a voice agent fallback in production](./failover-test-checklist.jpg)
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="What is a voice agent fallback?">
+    A voice agent fallback is a backup provider that takes over one stage of
+    the pipeline (speech to text, the language model or text to speech) when
+    the primary provider fails. The backup picks up the work in progress so
+    the call goes on. That work is the audio of the current utterance, the
+    conversation history or the unspoken text, depending on the stage.
+  </FaqItem>
+  <FaqItem question="Should the backup LLM come from another provider?">
+    Yes. Two models from the same vendor usually go down together, since they
+    share its infrastructure and its API. A backup from another company, or a
+    model you run yourself, keeps answering during a vendor-wide outage.
+  </FaqItem>
+  <FaqItem question="Does the voice change when text to speech fails over?">
+    Yes. The backup engine speaks with its own voice, sometimes from the middle
+    of a sentence. Pick a backup voice close to the primary in gender, accent
+    and pace, and make sure the player handles a change of sample rate.
+  </FaqItem>
+  <FaqItem question="How long does a switch to the backup provider take?">
+    It depends on the retry budget. A provider that refuses the connection
+    fails within a few seconds. A provider that hangs makes the caller wait
+    through every timeout and pause. With five second timeouts, one second
+    pauses and three retries, the wait reaches 23 seconds. Two second timeouts
+    and a single retry bring it down to five.
+  </FaqItem>
+  <FaqItem question="Can I fall back from a speech to speech model?">
+    Yes, by opening a new session at another provider, since a speech to
+    speech model such as the OpenAI Realtime API or Gemini Live hears, reasons
+    and speaks at one provider. A pipeline of three separate services switches
+    one stage at a time and leaves the other two running.
+  </FaqItem>
+</FaqList>
+
+## A backup on every stage
+
+A voice agent with its own provider list on each stage keeps the call going through an outage at one vendor. The caller notices a longer wait after a speech to text switch, a different voice after a text to speech switch, and usually nothing after a model switch. Keep the retry budgets short, pick backups from other companies, end the voice list with a local engine, and test the four failure cases before your callers find them. To set it up in TypeScript, [run a first voice call in about five minutes](/docs/getting-started), then put [a backup voice behind the first one](/docs/text-to-speech/fallback) and do the same for the transcription and the model.
