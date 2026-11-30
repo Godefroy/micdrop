@@ -1,5 +1,5 @@
 import { getLoadedRnnoise, loadRnnoise, RnnoiseWasmSource } from './load'
-import { FloatResampler } from '@micdrop/core'
+import { Resampler } from '@micdrop/core'
 import {
   RNNOISE_FRAME_SIZE,
   RNNOISE_SAMPLE_RATE,
@@ -47,8 +47,8 @@ export class RnnoiseFilter {
   private isDestroyed = false
 
   private sampleRate = 0
-  private upsampler?: FloatResampler
-  private downsampler?: FloatResampler
+  private upsampler?: Resampler
+  private downsampler?: Resampler
   // Samples at 48 kHz waiting for a full frame, in the 16 bits range
   private pending = new Float32Array(RNNOISE_FRAME_SIZE * 4)
   private pendingLength = 0
@@ -145,10 +145,10 @@ export class RnnoiseFilter {
     const same = sampleRate === RNNOISE_SAMPLE_RATE
     this.upsampler = same
       ? undefined
-      : new FloatResampler(sampleRate, RNNOISE_SAMPLE_RATE)
+      : new Resampler(sampleRate, RNNOISE_SAMPLE_RATE)
     this.downsampler = same
       ? undefined
-      : new FloatResampler(RNNOISE_SAMPLE_RATE, sampleRate)
+      : new Resampler(RNNOISE_SAMPLE_RATE, sampleRate)
   }
 
   /** Adds samples at 48 kHz, scaled to the 16 bits range */

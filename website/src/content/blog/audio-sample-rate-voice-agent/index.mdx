@@ -127,7 +127,7 @@ If the voice sounds normal, the rate is right. If it sounds too slow or too fast
 
 ## What a resampling step costs
 
-Converting audio from one rate to another computes new samples between the old ones. The simplest method, linear interpolation, reads two neighbouring samples and takes a weighted average. Going from 16 to 24 kHz that means 24,000 small calculations a second per call, a negligible load for a server. The delay is just as small. A streaming resampler keeps only the last sample of a chunk to compute the next one, which holds back 62.5 microseconds of audio at 16 kHz.
+Converting audio from one rate to another computes new samples between the old ones. The simplest method, linear interpolation, reads two neighbouring samples and takes a weighted average, but it lets through what the new rate cannot hold: a voice brought down from 48 to 16 kHz keeps its sibilants above 8 kHz, which fold back into the band as a hiss the speech to text has to ignore. Micdrop filters them out first with a windowed sinc, and computes only the samples it keeps. That costs a few dozen multiplications per sample, a negligible load even on a phone, and holds back 1.5 ms of audio at 16 kHz, far below what the network adds.
 
 The hard part is keeping track of the position. Audio arrives in chunks, sometimes with a 16 bit sample cut in two by the network, so the resampler has to carry its position between two samples over from one chunk to the next. A resampler that starts from zero on each chunk adds a tiny jump every 100 ms, which you hear as a regular crackle. Micdrop's server package exports `Pcm16Resampler`, which keeps that state between chunks, so feeding it a stream chunk by chunk gives the same audio as converting it all at once:
 

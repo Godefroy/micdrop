@@ -2,6 +2,7 @@ import { EventEmitter } from 'eventemitter3'
 import {
   pcm16ToFloat,
   resample,
+  Resampler,
   VOLUME_SAMPLE_RATE,
   VolumeMeter,
 } from '@micdrop/core'
@@ -59,6 +60,10 @@ export class Pcm16AudioStream extends EventEmitter<Pcm16AudioStreamEvents> {
   private holdTimer?: ReturnType<typeof setTimeout>
   private warmUpAudio?: ScheduledAudio
 
+  // Brings the voice to the rate of the speaker as one stream, so the chunks
+  // of an utterance join seamlessly
+  private resampler?: Resampler
+
   constructor(private sink: AudioSink) {
     super()
   }
@@ -70,11 +75,18 @@ export class Pcm16AudioStream extends EventEmitter<Pcm16AudioStreamEvents> {
    */
   playAudio(pcm: Int16Array, sampleRate: number) {
     if (pcm.length === 0) return
-    const samples = resample(
-      pcm16ToFloat(pcm),
-      sampleRate,
-      this.sink.sampleRate
-    )
+    let samples = pcm16ToFloat(pcm)
+    if (sampleRate !== this.sink.sampleRate) {
+      const resampler = this.resampler
+      if (
+        resampler?.inRate !== sampleRate ||
+        resampler.outRate !== this.sink.sampleRate
+      ) {
+        this.resampler = new Resampler(sampleRate, this.sink.sampleRate)
+      }
+      samples = this.resampler!.process(samples)
+      if (samples.length === 0) return
+    }
     this.handleSamples(samples)
   }
 
@@ -173,6 +185,8 @@ export class Pcm16AudioStream extends EventEmitter<Pcm16AudioStreamEvents> {
   }
 
   private resetPrebuffer() {
+    // The next utterance does not follow this one
+    this.resampler?.reset()
     if (this.quietTimer !== undefined) {
       clearTimeout(this.quietTimer)
       this.quietTimer = undefined

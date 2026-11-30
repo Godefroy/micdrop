@@ -6,35 +6,6 @@
  */
 
 /**
- * Resamples mono float samples with linear interpolation.
- * @param input - Mono samples, in the -1..1 range
- * @param inputRate - Sample rate of `input`, in Hz
- * @param outputRate - Wanted sample rate, in Hz
- * @returns The resampled samples, or `input` itself when both rates match
- */
-export function resample(
-  input: Float32Array,
-  inputRate: number,
-  outputRate: number
-): Float32Array {
-  if (inputRate === outputRate || input.length === 0) return input
-
-  const ratio = inputRate / outputRate
-  const outputLength = Math.round(input.length / ratio)
-  const output = new Float32Array(outputLength)
-
-  for (let i = 0; i < outputLength; i++) {
-    const position = i * ratio
-    const index = Math.floor(position)
-    const nextIndex = Math.min(index + 1, input.length - 1)
-    const fraction = position - index
-    output[i] = input[index] * (1 - fraction) + input[nextIndex] * fraction
-  }
-
-  return output
-}
-
-/**
  * Converts float samples to signed 16 bits PCM
  * @param input - Mono samples, in the -1..1 range
  * @returns The same samples as 16 bits integers

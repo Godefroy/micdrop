@@ -1,5 +1,6 @@
 import { MicdropStorageKeys, storage } from '../storage'
-import { concatFloat32, resample } from '../pcm'
+import { concatFloat32 } from '../pcm'
+import { Resampler } from '../resampler'
 import { AudioSource } from '../types'
 import { VAD, VADStatus } from './VAD'
 
@@ -91,9 +92,12 @@ export class SileroVAD extends VAD {
   private model: SileroModel | undefined
   private mic: AudioSource | undefined
   private _isPaused = false
+  // Audio at the rate of the model, waiting for a whole window
   private buffer: Float32Array[] = []
   private bufferLength = 0
-  private bufferRate = SILERO_SAMPLE_RATE
+  // Rate of the source, brought to the rate of the model as one stream
+  private sourceRate = SILERO_SAMPLE_RATE
+  private resampler?: Resampler
   private speaking = false
   private speechFrames = 0
   private silenceFrames = 0
@@ -198,14 +202,20 @@ export class SileroVAD extends VAD {
   private onFrames = (frames: Float32Array, sampleRate: number) => {
     if (this._isPaused || !this.model) return
 
-    if (sampleRate !== this.bufferRate) {
+    if (sampleRate !== this.sourceRate) {
       this.buffer = []
       this.bufferLength = 0
-      this.bufferRate = sampleRate
+      this.sourceRate = sampleRate
+      this.resampler =
+        sampleRate === SILERO_SAMPLE_RATE
+          ? undefined
+          : new Resampler(sampleRate, SILERO_SAMPLE_RATE)
     }
 
-    this.buffer.push(frames)
-    this.bufferLength += frames.length
+    const samples = this.resampler ? this.resampler.process(frames) : frames
+    if (samples.length === 0) return
+    this.buffer.push(samples)
+    this.bufferLength += samples.length
     this.drain()
   }
 
@@ -216,24 +226,19 @@ export class SileroVAD extends VAD {
     this.processing = true
 
     try {
-      const needed = Math.ceil(
-        (SILERO_FRAME_SAMPLES * this.bufferRate) / SILERO_SAMPLE_RATE
-      )
-
-      while (this.bufferLength >= needed && this.model && !this._isPaused) {
+      while (
+        this.bufferLength >= SILERO_FRAME_SAMPLES &&
+        this.model &&
+        !this._isPaused
+      ) {
         const gathered = concatFloat32(this.buffer)
-        const window = gathered.subarray(0, needed)
-        const rest = gathered.subarray(needed)
+        const frame = gathered.slice(0, SILERO_FRAME_SAMPLES)
+        const rest = gathered.subarray(SILERO_FRAME_SAMPLES)
         this.buffer = rest.length ? [rest] : []
         this.bufferLength = rest.length
 
-        const frame = resample(window, this.bufferRate, SILERO_SAMPLE_RATE)
         const round = this.round
-        const probability = await this.model.process(
-          frame.length === SILERO_FRAME_SAMPLES
-            ? frame
-            : fit(frame, SILERO_FRAME_SAMPLES)
-        )
+        const probability = await this.model.process(frame)
         // Stopped or paused while the window was being scored. Its speech would
         // put the VAD back in a turn nobody listens to any more, and that stale
         // status would keep the next call from ever going silent.
@@ -291,16 +296,9 @@ export class SileroVAD extends VAD {
     this.model?.reset()
     this.buffer = []
     this.bufferLength = 0
+    this.resampler?.reset()
     this.speaking = false
     this.speechFrames = 0
     this.silenceFrames = 0
   }
-}
-
-/** Pads or trims a window to the exact length the model wants */
-function fit(frame: Float32Array, length: number): Float32Array {
-  if (frame.length === length) return frame
-  const fitted = new Float32Array(length)
-  fitted.set(frame.subarray(0, length))
-  return fitted
 }

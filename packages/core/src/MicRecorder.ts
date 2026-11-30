@@ -1,5 +1,6 @@
 import { EventEmitter } from 'eventemitter3'
-import { concatFloat32, floatToPcm16, resample } from './pcm'
+import { concatFloat32, floatToPcm16 } from './pcm'
+import { Resampler } from './resampler'
 import { TurnDetector } from './types'
 import { AudioSource } from './types'
 import { equalVADConfig, getVAD, VADConfig } from './vad/getVAD'
@@ -86,6 +87,8 @@ export class MicRecorder extends EventEmitter<MicRecorderEvents> {
   private isRecording = false
   private speakingConfirmed = false
   private sourceSampleRate = SAMPLE_RATE
+  // Brings the speech to 16 kHz as one stream, so the chunks join seamlessly
+  private resampler?: Resampler
   private reserve: Float32Array[] = []
   private reserveLength = 0
   private buffer: Float32Array[] = []
@@ -518,6 +521,7 @@ export class MicRecorder extends EventEmitter<MicRecorderEvents> {
   }
 
   private stopRecording() {
+    this.resampler?.reset()
     this.isRecording = false
     this.speakingConfirmed = false
     this.buffer = []
@@ -545,8 +549,8 @@ export class MicRecorder extends EventEmitter<MicRecorderEvents> {
     }
 
     const rest = merged.subarray(offset)
-    if (final && rest.length > 0) {
-      this.emitChunk(rest)
+    if (final) {
+      this.emitChunk(rest, true)
       this.buffer = []
       this.bufferLength = 0
       return
@@ -555,12 +559,27 @@ export class MicRecorder extends EventEmitter<MicRecorderEvents> {
     this.bufferLength = rest.length
   }
 
-  private emitChunk(samples: Float32Array) {
-    const pcm = floatToPcm16(
-      resample(samples, this.sourceSampleRate, SAMPLE_RATE)
-    )
-
-    this.emit('Chunk', pcm)
+  /**
+   * Sends speech on, at 16 kHz
+   * @param final - The turn ends with these samples: the resampler hands over
+   * the last millisecond it holds back, and the next turn starts afresh
+   */
+  private emitChunk(samples: Float32Array, final = false) {
+    let output = samples
+    if (this.sourceSampleRate !== SAMPLE_RATE) {
+      if (this.resampler?.inRate !== this.sourceSampleRate) {
+        this.resampler = new Resampler(this.sourceSampleRate, SAMPLE_RATE)
+      }
+      const input = final
+        ? concatFloat32([
+            samples,
+            new Float32Array(Math.ceil(this.sourceSampleRate / 250)),
+          ])
+        : samples
+      output = this.resampler.process(input)
+      if (final) this.resampler.reset()
+    }
+    if (output.length > 0) this.emit('Chunk', floatToPcm16(output))
   }
 
   private async startVad(mic: AudioSource) {
@@ -585,6 +604,7 @@ export class MicRecorder extends EventEmitter<MicRecorderEvents> {
   }
 
   private resetBuffers() {
+    this.resampler?.reset()
     this.isRecording = false
     this.speakingConfirmed = false
     this.turnOpen = false

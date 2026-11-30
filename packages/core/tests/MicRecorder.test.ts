@@ -45,6 +45,45 @@ describe('MicRecorder', () => {
   }
 
   describe('streaming, when the server detects the turns', () => {
+    /** Streams a continuous tone of `seconds`, in 10 ms frames at 44.1 kHz */
+    function feedTone(seconds: number, frequency: number) {
+      const rate = 44100
+      const frame = 441
+      for (let start = 0; start < seconds * rate; start += frame) {
+        const samples = new Float32Array(frame)
+        for (let i = 0; i < frame; i++) {
+          samples[i] =
+            0.4 * Math.sin((2 * Math.PI * frequency * (start + i)) / rate)
+        }
+        mic.emit('Frames', samples, rate)
+      }
+    }
+
+    function joined(): Float32Array {
+      return pcm16ToFloat(Int16Array.from(chunks.flatMap((c) => Array.from(c))))
+    }
+
+    it('joins the chunks of a 44.1 kHz microphone without a click', () => {
+      recorder.setStreaming(true)
+      feedTone(1, 1000)
+      const samples = joined()
+      // A 1 kHz sine at 16 kHz moves by 0.157 at most from one sample to the next
+      let jump = 0
+      for (let i = 1; i < samples.length; i++) {
+        jump = Math.max(jump, Math.abs(samples[i] - samples[i - 1]))
+      }
+      assert.ok(jump < 0.17, `jumps by ${jump.toFixed(3)}`)
+    })
+
+    it('filters out what 16 kHz cannot hold, so no hiss folds into the band', () => {
+      recorder.setStreaming(true)
+      feedTone(1, 10000)
+      const samples = joined().subarray(1600)
+      const peak = samples.reduce((max, s) => Math.max(max, Math.abs(s)), 0)
+      // -40 dB below the 0.4 of the tone
+      assert.ok(peak < 0.004, `peak ${peak.toFixed(4)}`)
+    })
+
     it('sends everything, silences included, in 100 ms chunks', () => {
       recorder.setStreaming(true)
       feed(0.5, false)

@@ -1,5 +1,6 @@
 import { EventEmitter } from 'eventemitter3'
-import { concatFloat32, pcm16ToFloat, resample } from './pcm'
+import { concatFloat32, pcm16ToFloat } from './pcm'
+import { resample } from './resampler'
 import { AudioSource, AudioSourceEvents } from './types'
 import { VOLUME_SAMPLE_RATE, VolumeMeter } from './volume'
 

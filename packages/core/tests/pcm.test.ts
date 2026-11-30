@@ -5,43 +5,8 @@ import {
   floatToPcm16,
   pcm16ToArrayBuffer,
   pcm16ToFloat,
-  resample,
 } from '../src/pcm'
 import { sine } from './fakes'
-
-describe('resample', () => {
-  it('leaves the samples alone when both rates match', () => {
-    const input = new Float32Array([0, 0.5, -0.5, 1])
-    assert.equal(resample(input, 16000, 16000), input)
-  })
-
-  it('halves the length when halving the rate', () => {
-    const input = new Float32Array([0, 1, 0, -1, 0, 1, 0, -1])
-    const output = resample(input, 48000, 24000)
-    assert.equal(output.length, 4)
-  })
-
-  it('triples the length when tripling the rate', () => {
-    const input = new Float32Array([0, 1, 0])
-    assert.equal(resample(input, 16000, 48000).length, 9)
-  })
-
-  it('interpolates between two samples', () => {
-    const output = resample(new Float32Array([0, 1]), 1000, 2000)
-    assert.equal(output.length, 4)
-    assert.ok(Math.abs(output[0] - 0) < 1e-6)
-    assert.ok(Math.abs(output[1] - 0.5) < 1e-6)
-  })
-
-  it('keeps a sine recognizable through a downsample', () => {
-    const input = sine(0.1, { frequency: 200, sampleRate: 48000 })
-    const output = resample(input, 48000, 16000)
-    assert.equal(output.length, 1600)
-    // Amplitude survives, so the wave was not mangled
-    assert.ok(Math.max(...output) > 0.45)
-    assert.ok(Math.min(...output) < -0.45)
-  })
-})
 
 describe('floatToPcm16', () => {
   it('maps the full scale to the full range', () => {

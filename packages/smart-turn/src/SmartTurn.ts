@@ -1,3 +1,4 @@
+import { resample, Resampler } from '@micdrop/core'
 import { extractFeatures, TurnFeatures } from './features'
 import { loadSmartTurnModel, SmartTurnModel } from './model'
 import { SAMPLE_RATE } from './mel'
@@ -66,6 +67,8 @@ export class SmartTurn {
   public options: Required<Omit<SmartTurnOptions, 'model'>>
 
   private features = new TurnFeatures()
+  // Brings what is pushed to 16 kHz, as one stream per turn
+  private resampler?: Resampler
   private state: ModelState
 
   constructor(options: SmartTurnOptions = {}) {
@@ -107,14 +110,21 @@ export class SmartTurn {
    * @param sampleRate - Rate of `samples`, resampled to 16 kHz when it differs
    */
   push(samples: Float32Array, sampleRate = SAMPLE_RATE) {
-    this.features.push(
-      sampleRate === SAMPLE_RATE ? samples : resample(samples, sampleRate)
-    )
+    if (sampleRate === SAMPLE_RATE) {
+      this.features.push(samples)
+      return
+    }
+    // One stream for the whole turn, so the frames join seamlessly
+    if (this.resampler?.inRate !== sampleRate) {
+      this.resampler = new Resampler(sampleRate, SAMPLE_RATE)
+    }
+    this.features.push(this.resampler.process(samples))
   }
 
   /** Starts a new turn, forgetting the previous one */
   reset() {
     this.features.reset()
+    this.resampler?.reset()
   }
 
   /**
@@ -134,7 +144,9 @@ export class SmartTurn {
     sampleRate = SAMPLE_RATE
   ): Promise<SmartTurnResult> {
     const audio =
-      sampleRate === SAMPLE_RATE ? samples : resample(samples, sampleRate)
+      sampleRate === SAMPLE_RATE
+        ? samples
+        : resample(samples, sampleRate, SAMPLE_RATE)
     return this.run(extractFeatures(audio))
   }
 
@@ -191,20 +203,4 @@ export class SmartTurn {
   private isLoading(promise: Promise<SmartTurnModel>): boolean {
     return this.state.status === 'loading' && this.state.promise === promise
   }
-}
-
-/** Resamples mono float samples to 16 kHz with linear interpolation */
-function resample(input: Float32Array, inputRate: number): Float32Array {
-  if (input.length === 0) return input
-  const ratio = inputRate / SAMPLE_RATE
-  const length = Math.round(input.length / ratio)
-  const output = new Float32Array(length)
-  for (let i = 0; i < length; i++) {
-    const position = i * ratio
-    const index = Math.floor(position)
-    const next = Math.min(index + 1, input.length - 1)
-    const fraction = position - index
-    output[i] = input[index] * (1 - fraction) + input[next] * fraction
-  }
-  return output
 }

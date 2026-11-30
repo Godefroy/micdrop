@@ -32,6 +32,11 @@ function speech(): Buffer {
   ])
 }
 
+// The two resamplers delay the voice by 3 ms each. Taken back, so the windows
+// of 32 ms cut the speech at the same place as in the original: shifting the
+// original alone by 4 ms moves a soft onset across the threshold.
+const LINE_DELAY = 96 // samples at 16 kHz
+
 /** The voice as the caller of a phone line sends it to the server */
 function throughPhone(pcm: Buffer, codec: 'mulaw' | 'alaw'): Buffer {
   const line = new Pcm16Resampler(16000, 8000).process(pcm)
@@ -39,7 +44,9 @@ function throughPhone(pcm: Buffer, codec: 'mulaw' | 'alaw'): Buffer {
     codec === 'mulaw'
       ? mulawToPcm16(pcm16ToMulaw(line))
       : alawToPcm16(pcm16ToAlaw(line))
-  return new Pcm16Resampler(8000, 16000).process(decoded)
+  return new Pcm16Resampler(8000, 16000)
+    .process(decoded)
+    .subarray(LINE_DELAY * 2)
 }
 
 async function probabilities(pcm: Buffer): Promise<number[]> {

@@ -83,11 +83,12 @@ describe('Pcm16Resampler', () => {
 
   it('changes the length by the ratio of the rates', () => {
     const input = tone(440, 16000, 1)
-    // Upsampling holds back the 32 input samples its interpolation looks ahead
+    // Between rates that do not divide each other, the interpolation holds
+    // back the 24 input samples it looks ahead, 36 at 24 kHz
     assert.ok(
       Math.abs(
         new Pcm16Resampler(16000, 24000).process(input).length / 2 -
-          (24000 - 48)
+          (24000 - 36)
       ) <= 2
     )
     assert.ok(
