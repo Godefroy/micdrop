@@ -246,6 +246,12 @@ importers:
       onnxruntime-node:
         specifier: ^1.31.1
         version: 1.31.1
+      onnxruntime-web:
+        specifier: ^1.31.1
+        version: 1.31.1
+      opusscript:
+        specifier: ^0.1.1
+        version: 0.1.1
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -255,6 +261,9 @@ importers:
       react-icons:
         specifier: ^5.5.0
         version: 5.7.0(react@19.3.1)
+      werift:
+        specifier: ^0.29.0
+        version: 0.29.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -411,6 +420,9 @@ importers:
       fastify:
         specifier: ^5.12.7
         version: 5.12.8
+      onnxruntime-web:
+        specifier: ^1.31.1
+        version: 1.31.1
       postprocessing:
         specifier: ^6.39.5
         version: 6.39.5(three@0.186.1)
@@ -490,6 +502,9 @@ importers:
       fastify:
         specifier: ^5.12.7
         version: 5.12.8
+      onnxruntime-web:
+        specifier: ^1.31.1
+        version: 1.31.1
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -600,6 +615,9 @@ importers:
       fastify:
         specifier: ^5.12.7
         version: 5.12.8
+      onnxruntime-web:
+        specifier: ^1.31.1
+        version: 1.31.1
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -670,6 +688,9 @@ importers:
       fastify:
         specifier: ^5.12.7
         version: 5.12.8
+      onnxruntime-web:
+        specifier: ^1.31.1
+        version: 1.31.1
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -810,6 +831,9 @@ importers:
       '@micdrop/web':
         specifier: '*'
         version: link:../../packages/web
+      onnxruntime-web:
+        specifier: ^1.31.1
+        version: 1.31.1
       ws:
         specifier: ^8.19.0
         version: 8.22.0
@@ -954,6 +978,9 @@ importers:
       onnxruntime-node:
         specifier: ^1.31.1
         version: 1.31.1
+      opusscript:
+        specifier: ^0.1.1
+        version: 0.1.1
       react-dom:
         specifier: 19.3.0
         version: 19.3.0(react@19.3.0)
@@ -963,6 +990,9 @@ importers:
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
+      werift:
+        specifier: ^0.29.0
+        version: 0.29.0
       ws:
         specifier: ^8.19.0
         version: 8.22.0
@@ -1012,6 +1042,12 @@ importers:
       '@micdrop/webrtc':
         specifier: '*'
         version: link:../../packages/webrtc
+      opusscript:
+        specifier: ^0.1.1
+        version: 0.1.1
+      werift:
+        specifier: ^0.29.0
+        version: 0.29.0
     devDependencies:
       '@types/node':
         specifier: ^22.19.13
@@ -1224,9 +1260,6 @@ importers:
 
   packages/elevenlabs:
     dependencies:
-      '@elevenlabs/elevenlabs-js':
-        specifier: ^2.74.0
-        version: 2.76.0
       '@micdrop/server':
         specifier: '>=2.11.0'
         version: link:../server
@@ -1890,9 +1923,6 @@ importers:
       '@micdrop/silero':
         specifier: ^0.1.0
         version: link:../silero
-      onnxruntime-web:
-        specifier: ^1.31.1
-        version: 1.31.1
     devDependencies:
       '@types/node':
         specifier: ^22.19.13
@@ -1900,6 +1930,9 @@ importers:
       esbuild-raw-plugin:
         specifier: ^0.3.1
         version: 0.3.1
+      onnxruntime-web:
+        specifier: ^1.31.1
+        version: 1.31.1
       tsup:
         specifier: ^8.5.1
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.33)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -1911,13 +1944,6 @@ importers:
         version: 8.3.5(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/webrtc:
-    dependencies:
-      opusscript:
-        specifier: ^0.1.1
-        version: 0.1.1
-      werift:
-        specifier: ^0.29.0
-        version: 0.29.0
     devDependencies:
       '@micdrop/client':
         specifier: '*'
@@ -1931,6 +1957,9 @@ importers:
       '@types/node':
         specifier: ^22.19.13
         version: 22.20.5
+      opusscript:
+        specifier: ^0.1.1
+        version: 0.1.1
       react-native-webrtc:
         specifier: ^124.0.7
         version: 124.0.8(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.1))
@@ -1943,6 +1972,9 @@ importers:
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
+      werift:
+        specifier: ^0.29.0
+        version: 0.29.0
 
   packages/whisper:
     dependencies:
@@ -3319,10 +3351,6 @@ packages:
         optional: true
       search-insights:
         optional: true
-
-  '@elevenlabs/elevenlabs-js@2.76.0':
-    resolution: {integrity: sha512-XMWRR19xCgRst+63b7EOArJRZOjCxLDo2nsAr/eE2JRxdYirIOIUIfdiM0aCb6lY7ydPgQfC95c20Hacc2Oqww==}
-    engines: {node: '>=18.0.0'}
 
   '@emmetio/abbreviation@2.3.3':
     resolution: {integrity: sha512-mgv58UrU3rh4YgbE/TzgLQwJ3pFsHHhCLqY20aJq+9comytTXUDNGG/SMtSeMJdkpxgXSXunBGLD8Boka3JyVA==}
@@ -7056,9 +7084,6 @@ packages:
 
   comma-separated-tokens@2.0.3:
     resolution: {integrity: sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg==}
-
-  command-exists@1.2.9:
-    resolution: {integrity: sha512-LTQ/SGc+s0Xc0Fu5WaKnR0YiygZkm9eKFvyS+fRsU7/ZWFF8ykFM6Pc9aCVf1+xasOOZpO3BAVgVrKvsqKHV7w==}
 
   commander@11.1.0:
     resolution: {integrity: sha512-yPVavfyCcRhmorC7rWlkHn15b4wDVgVmBA7kV4QVBsF7kv/9TKJAbAXVTxvTnwP8HHKjRCJDClKbciiYS7p0DQ==}
@@ -13264,16 +13289,6 @@ snapshots:
     transitivePeerDependencies:
       - '@algolia/client-search'
 
-  '@elevenlabs/elevenlabs-js@2.76.0':
-    dependencies:
-      command-exists: 1.2.9
-      node-fetch: 2.7.0
-      ws: 8.22.0
-    transitivePeerDependencies:
-      - bufferutil
-      - encoding
-      - utf-8-validate
-
   '@emmetio/abbreviation@2.3.3':
     dependencies:
       '@emmetio/scanner': 1.0.4
@@ -17476,8 +17491,6 @@ snapshots:
       delayed-stream: 1.0.0
 
   comma-separated-tokens@2.0.3: {}
-
-  command-exists@1.2.9: {}
 
   commander@11.1.0: {}
 

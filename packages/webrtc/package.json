@@ -34,14 +34,12 @@
     "voice",
     "conversation"
   ],
-  "dependencies": {
-    "opusscript": "^0.1.1",
-    "werift": "^0.29.0"
-  },
   "peerDependencies": {
     "@micdrop/client": "^3.8.0",
     "@micdrop/server": "^2.12.0",
-    "react-native-webrtc": ">=124.0.0"
+    "opusscript": "^0.1.1",
+    "react-native-webrtc": ">=124.0.0",
+    "werift": "^0.29.0"
   },
   "peerDependenciesMeta": {
     "@micdrop/client": {
@@ -50,19 +48,27 @@
     "@micdrop/server": {
       "optional": true
     },
+    "opusscript": {
+      "optional": true
+    },
     "react-native-webrtc": {
+      "optional": true
+    },
+    "werift": {
       "optional": true
     }
   },
   "devDependencies": {
     "@micdrop/client": "*",
-    "@micdrop/server": "*",
     "@micdrop/core": "*",
+    "@micdrop/server": "*",
     "@types/node": "^22.19.13",
+    "opusscript": "^0.1.1",
     "react-native-webrtc": "^124.0.7",
     "tsup": "^8.5.1",
     "tsx": "^4.20.6",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "werift": "^0.29.0"
   },
   "exports": {
     ".": {

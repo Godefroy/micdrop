@@ -1,4 +1,3 @@
-import type { VoiceSettings } from '@elevenlabs/elevenlabs-js/api'
 import { Readable } from 'stream'
 import {
   ElevenLabsConnection,
@@ -11,6 +10,7 @@ import {
   getOutputFormat,
   ElevenLabsWebSocketAudioOutputMessage,
   ElevenLabsWebSocketMessage,
+  VoiceSettings,
 } from './types'
 
 // API Reference: https://elevenlabs.io/docs/api-reference/text-to-speech/v-1-text-to-speech-voice-id-stream-input

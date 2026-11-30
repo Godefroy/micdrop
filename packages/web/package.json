@@ -35,13 +35,16 @@
   ],
   "dependencies": {
     "@micdrop/client": "^3.6.0",
-    "@micdrop/silero": "^0.1.0",
-    "onnxruntime-web": "^1.31.1"
+    "@micdrop/silero": "^0.1.0"
   },
   "peerDependencies": {
+    "onnxruntime-web": ">=1.20.0",
     "vite": ">=5.0.0"
   },
   "peerDependenciesMeta": {
+    "onnxruntime-web": {
+      "optional": true
+    },
     "vite": {
       "optional": true
     }
@@ -49,6 +52,7 @@
   "devDependencies": {
     "@types/node": "^22.19.13",
     "esbuild-raw-plugin": "^0.3.1",
+    "onnxruntime-web": "^1.31.1",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",
     "vite": "^8.3.5"
