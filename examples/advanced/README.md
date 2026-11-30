@@ -142,6 +142,21 @@ about twice as fast as Qwen3 in English. The demo asks every Ollama model to
 answer without reasoning, which Ollama maps to its `think` flag and a model
 without a reasoning mode ignores.
 
+A model Ollama cannot load yet runs on [llama.cpp](https://llama.app) instead,
+which the demo lists as a second local agent while `llama-server` is up:
+
+```bash
+brew install llama.cpp
+llama-server -hf LiquidAI/LFM3-1.7B-GGUF:Q4_K_M --reasoning off -c 8192
+```
+
+The demo looks for it on port 9931, the default of `llama-server` 1.1. Set
+`LLAMA_CPP_URL` when it listens elsewhere, an older version using 8080. The demo ends
+an answer of this agent at `</think>`, a tag LFM3-1.7B writes after a draft in
+French although reasoning is off. The
+[LFM3-1.7B page](https://micdrop.dev/docs/local-models/explorations/lfm3) has
+its measurements.
+
 For a voice in another language than English, install Piper and download a voice
 into `examples/advanced/server/voices`, where the demo looks for them:
 

@@ -49,6 +49,11 @@ but its 15.5 GB of weights slowed a 24 GB machine down to several seconds per
 turn. Its 1B sibling answers fastest of all and never calls a tool. The
 [MiniCPM-V 4.7 page](./explorations/minicpm-v) has the numbers.
 
+LFM3-1.7B answers an English call as fast as MiniCPM5-2B with 1.1 GB of
+weights. It needs llama.cpp, since Ollama 0.32 refuses its architecture, and
+its French needs a stop sequence and still slips. The
+[LFM3-1.7B page](./explorations/lfm3) has the numbers.
+
 Qwen3 8B Instruct is an option on a machine with more memory, and Ministral 8B
 is worth trying for a French call if its license fits your use. Gemma 3 4B
 writes well, and Llama 3.2 3B is small, but both have limits with tool calls,
@@ -156,7 +161,8 @@ event.
 
 LM Studio and llama.cpp expose the same chat routes as Ollama. Only `baseURL`
 changes: `http://localhost:1234/v1` for LM Studio and
-`http://localhost:8080/v1` for `llama-server`, on their default ports. Compare
+`http://localhost:9931/v1` for `llama-server`, on their default ports. Older
+versions of `llama-server` listen on 8080. Compare
 [local LLM servers for an app](/blog/ollama-vs-llama-cpp-vs-lm-studio-vs-vllm)
 before choosing one.
 

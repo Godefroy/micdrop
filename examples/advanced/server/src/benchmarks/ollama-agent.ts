@@ -4,14 +4,15 @@
 // OLLAMA_MODEL picks the model and OLLAMA_LANG the language, so the same four
 // turns compare two models, or one model in two languages:
 //   OLLAMA_MODEL=hf.co/openbmb/MiniCPM5-2B-GGUF:Q4_K_M OLLAMA_LANG=en-US
-// OLLAMA_URL points it at another server speaking the OpenAI protocol, such as
-// llama-server: OLLAMA_URL=http://localhost:8090/v1
+// LOCAL_PROVIDER=llamacpp runs them on llama-server instead, at LLAMA_CPP_URL,
+// with the model that server was started with.
 import * as dotenv from 'dotenv'
 dotenv.config()
 
 import { createProviders } from '../providers'
 
 const LANG = process.env.OLLAMA_LANG || 'fr-FR'
+const PROVIDER = process.env.LOCAL_PROVIDER || 'ollama'
 
 const TURNS_BY_LANG: Record<string, string[]> = {
   'fr-FR': [
@@ -34,9 +35,12 @@ async function main() {
   const { agent } = await createProviders(
     {
       agent: {
-        provider: 'ollama',
-        model: process.env.OLLAMA_MODEL || 'qwen3:4b-instruct',
+        provider: PROVIDER,
+        model:
+          process.env.OLLAMA_MODEL ||
+          (PROVIDER === 'ollama' ? 'qwen3:4b-instruct' : undefined),
       },
+      stt: { provider: 'mock' },
       tts: { provider: 'mock' },
     },
     LANG

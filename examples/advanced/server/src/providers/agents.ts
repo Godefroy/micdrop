@@ -1,7 +1,7 @@
 import { createGoogleGenerativeAI } from '@ai-sdk/google'
 import { mistral } from '@ai-sdk/mistral'
 import { createOpenAI, openai } from '@ai-sdk/openai'
-import { AiSdkAgent } from '@micdrop/ai-sdk'
+import { AiSdkAgent, AiSdkAgentOptions } from '@micdrop/ai-sdk'
 import { GeminiAgent } from '@micdrop/gemini'
 import { MistralAgent } from '@micdrop/mistral'
 import { OpenaiAgent } from '@micdrop/openai'
@@ -15,14 +15,21 @@ import {
 } from '@micdrop/server'
 import { listedModels } from './models'
 import { autoTools } from './tools'
-import { ModelOption, ProviderRegistry } from './types'
+import { ModelOption, ProviderContext, ProviderRegistry } from './types'
 
 /**
  * Any local server speaking the OpenAI protocol fits here, Ollama being the
- * usual one. LM Studio and llama.cpp answer on the same routes, so pointing
- * this at their port is enough to run them instead.
+ * usual one. LM Studio answers on the same routes, so pointing this at its
+ * port is enough to run it instead.
  */
 const OLLAMA_URL = process.env.OLLAMA_URL || 'http://localhost:11434/v1'
+
+/**
+ * llama.cpp has an address of its own, so it runs next to Ollama: it loads
+ * the architectures Ollama does not know yet. `llama-server` listens on IPv4
+ * only, hence the address rather than `localhost`.
+ */
+const LLAMA_CPP_URL = process.env.LLAMA_CPP_URL || 'http://127.0.0.1:9931/v1'
 
 /**
  * System prompt the demo starts from, and the one the client shows in its
@@ -55,20 +62,48 @@ export function getSystemPrompt(lang: string, prompt?: string) {
   return `${base}\n- Write every message in ${lang} language.\n`
 }
 
-/** Models pulled on the machine, asked to the local server at page load. */
-async function listOllamaModels(): Promise<ModelOption[]> {
-  const response = await fetch(`${OLLAMA_URL}/models`)
+/** Models a local server offers, asked at page load. */
+async function listLocalModels(url: string): Promise<ModelOption[]> {
+  const response = await fetch(`${url}/models`)
   const data = (await response.json()) as { data?: { id: string }[] }
   return (data.data ?? []).map(({ id }) => ({ id, label: id }))
 }
 
-async function isOllamaRunning(): Promise<boolean> {
+async function isLocalServerRunning(url: string): Promise<boolean> {
   try {
-    const response = await fetch(`${OLLAMA_URL}/models`)
+    const response = await fetch(`${url}/models`)
     return response.ok
   } catch {
     return false
   }
+}
+
+/** Agent on a local server, through the AI SDK */
+function createLocalAgent(
+  url: string,
+  model: string,
+  { lang, auto, prompt }: ProviderContext,
+  settings?: AiSdkAgentOptions['settings']
+) {
+  return new AiSdkAgent({
+    settings,
+    // .chat() rather than the provider itself: the default of the OpenAI
+    // provider is the Responses API, which a local server does not serve
+    model: createOpenAI({
+      baseURL: url,
+      apiKey: 'local', // Unused, the SDK refuses to start without one
+    }).chat(model),
+    systemPrompt: getSystemPrompt(lang, prompt),
+    // Several local models reason before answering unless told otherwise,
+    // which delays the first token by a few seconds. Ollama maps this to its
+    // own `think` flag, llama.cpp passes it to the chat template, and a model
+    // without a reasoning mode ignores it.
+    providerOptions: { openai: { reasoningEffort: 'none' } },
+    // A small model answers these less reliably than a large one, and they
+    // run on every turn. Turning them off from the client is the quickest
+    // way to tell which one a model mishandles.
+    tools: autoTools(auto),
+  })
 }
 
 /**
@@ -320,26 +355,29 @@ const agents: ProviderRegistry<Agent> = {
   ollama: {
     label: 'Ollama',
     local: true,
-    isAvailable: isOllamaRunning,
-    models: listOllamaModels,
-    create: ({ lang, model, auto, prompt }) =>
-      new AiSdkAgent({
-        // .chat() rather than the provider itself: the default of the OpenAI
-        // provider is the Responses API, which a local server does not serve
-        model: createOpenAI({
-          baseURL: OLLAMA_URL,
-          apiKey: 'ollama', // Unused, the SDK refuses to start without one
-        }).chat(model || 'qwen3:4b-instruct'),
-        systemPrompt: getSystemPrompt(lang, prompt),
-        // Several local models reason before answering unless told otherwise,
-        // which delays the first token by a few seconds. Ollama maps this to
-        // its own `think` flag, and a model without a reasoning mode ignores
-        // it.
-        providerOptions: { openai: { reasoningEffort: 'none' } },
-        // A small model answers these less reliably than a large one, and they
-        // run on every turn. Turning them off from the client is the quickest
-        // way to tell which one a model mishandles.
-        tools: autoTools(auto),
+    isAvailable: () => isLocalServerRunning(OLLAMA_URL),
+    models: () => listLocalModels(OLLAMA_URL),
+    create: (context) =>
+      createLocalAgent(
+        OLLAMA_URL,
+        context.model || 'qwen3:4b-instruct',
+        context
+      ),
+  },
+
+  // The model `llama-server` was started with, or the ones its router knows.
+  // A server holding a single model answers whatever name it is asked for.
+  llamacpp: {
+    label: 'llama.cpp',
+    local: true,
+    isAvailable: () => isLocalServerRunning(LLAMA_CPP_URL),
+    models: () => listLocalModels(LLAMA_CPP_URL),
+    create: (context) =>
+      createLocalAgent(LLAMA_CPP_URL, context.model || 'default', context, {
+        // With reasoning off, some models still write a draft closed by
+        // `</think>` before their answer, LFM3 in French for one. Ending the
+        // answer there keeps the tag and the second answer out of the voice.
+        stopSequences: ['</think>'],
       }),
   },
 
