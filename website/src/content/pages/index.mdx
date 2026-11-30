@@ -6,8 +6,8 @@ fullWidth: true
 ---
 
 <HomeHeader
-  title="Let your users talk to your app"
-  description="Micdrop streams your users’ speech to your Node server and plays the answer from the AI models you choose. Write the agent once, then reach it from a web app, an iOS or Android app, or a phone call through Twilio, Vonage, Telnyx or Plivo."
+  title="Voice AI agents in TypeScript, from the browser to the phone line"
+  description="Micdrop is an open source SDK that runs the call inside the Node server you already deploy. Write the agent once, with your tools and the AI models you choose, and reach it from a web app, an iOS or Android app, or a phone call through Twilio, Vonage, Telnyx or Plivo."
   primaryLabel="Start building"
   primaryHref="/docs/getting-started"
   secondaryLabel="View on GitHub"
@@ -68,7 +68,7 @@ fullWidth: true
 
 <TurnSection
   title="Micdrop handles what happens between two sentences"
-  intro="A voice agent feels slow or rude when it cuts you off mid-thought, waits too long to answer, or talks over you."
+  intro="A voice agent feels slow or rude when it cuts the user off mid-thought, waits too long to answer, or talks over them."
 >
 
 <TurnLine slot="lines" who="user" from="2" to="20" text="Can you move my dentist appointment to…" />
@@ -80,13 +80,13 @@ fullWidth: true
 
 <TurnStep
   at="2"
-  title="The browser hears you"
-  text="Voice activity detection runs in the browser, which streams the audio to your server while you are still talking."
+  title="Micdrop hears the user"
+  text="Voice activity detection runs in the browser, in the app, or on the server for a phone call, and the audio reaches your server while the user is still talking."
 />
 <TurnStep
   at="22"
   title="The agent waits through a pause"
-  text="Turn detection sees that the sentence is unfinished, so the agent waits for you to say the day."
+  text="Turn detection sees that the sentence is unfinished, so the agent waits for the user to say the day."
 />
 <TurnStep
   at="33"
@@ -100,8 +100,8 @@ fullWidth: true
 />
 <TurnStep
   at="63"
-  title="You can interrupt the assistant"
-  text="Playback stops as soon as you talk. Echo cancellation keeps the assistant’s voice out of your microphone."
+  title="The user can interrupt the assistant"
+  text="Playback stops as soon as the user talks. Echo cancellation keeps the assistant’s voice out of the microphone."
 />
 
 </TurnSection>
