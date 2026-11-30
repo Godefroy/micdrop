@@ -95,8 +95,8 @@ export interface MicdropTurnMetrics {
   usage: MicdropUsage
   /**
    * How many items of the conversation the agent was given for the answer,
-   * the system prompt included. `conversation.slice(0, contextLength)` is
-   * what it read, as long as no message was removed since.
+   * the system prompt included. On the server, the `Metrics` event gives
+   * these items themselves, which stay right after a handoff.
    */
   contextLength?: number
 }

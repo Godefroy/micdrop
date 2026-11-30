@@ -65,7 +65,19 @@ The agents of `@micdrop/openai`, `@micdrop/mistral`, `@micdrop/gemini` and `@mic
 
 `interrupted` is true when the user spoke again, or muted, before the answer was over. A turn that ends with the call while the assistant still speaks counts as interrupted too.
 
-`contextLength` is the number of conversation items the agent was given for the answer, the system prompt included, so `server.conversation.slice(0, turn.contextLength)` is what the model read.
+`contextLength` is the number of conversation items the agent was given for the answer, the system prompt included.
+
+## What the agent read and wrote
+
+The `Metrics` event carries a second argument when the agent generated the answer: `input`, the conversation items it was given, and `output`, what it added, its messages, tool calls and their results. Both hold the objects of the conversation of the agent that answered, so they stay right after an [agent handoff](../agents/handoff) changed the conversation of the call. They stay on the server: `forwardMetrics()` sends the metrics alone.
+
+```typescript
+server.on('Metrics', (turn, content) => {
+  if (!content) return
+  console.log(`Turn ${turn.index} read ${content.input.length} items`)
+  console.log('It wrote', content.output)
+})
+```
 
 ## The whole call
 

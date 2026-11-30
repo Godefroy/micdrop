@@ -241,7 +241,7 @@ export class CascadePipeline extends Pipeline {
     }
     this.lastMessageSpeeched = lastMessage
     const round = this.cancelRound
-    const turn = this.metrics.answerStart(true, conversation.length)
+    const turn = this.metrics.answerStart(true, conversation)
     const handoffs = this.handoffs
 
     try {

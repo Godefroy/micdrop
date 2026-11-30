@@ -2,6 +2,7 @@ import type {
   MicdropCallSummary,
   MicdropConversation,
   MicdropServer,
+  MicdropTurnContent,
   MicdropTurnMetrics,
   MicdropUsage,
 } from '@micdrop/server'
@@ -90,10 +91,15 @@ export function traceCall(
 
   if (options.correlateLogs !== false) correlateLogs(server, callSpan)
 
-  const onMetrics = (turn: MicdropTurnMetrics) => {
+  const onMetrics = (
+    turn: MicdropTurnMetrics,
+    content?: MicdropTurnContent
+  ) => {
     traceTurn(tracer, callContext, turn, {
       isRealtime,
-      conversation: options.recordContent ? server.conversation : undefined,
+      content: options.recordContent
+        ? (content ?? legacyContent(turn, server.conversation))
+        : undefined,
     })
   }
 
@@ -151,8 +157,8 @@ function correlateLogs(server: MicdropServer, span: Span) {
 
 interface TurnTraceOptions {
   isRealtime: boolean
-  /** The conversation of the call, when its content is recorded */
-  conversation?: MicdropConversation
+  /** What the agent read and wrote for the answer, when it is recorded */
+  content?: MicdropTurnContent
 }
 
 /** Creates the span of a turn and of its steps, once the turn is over */
@@ -228,7 +234,7 @@ function traceTurn(
           ...(latency.llm !== undefined
             ? { 'micdrop.latency_ms': latency.llm }
             : {}),
-          ...contentAttributes(turn, options.conversation),
+          ...contentAttributes(options.content),
         },
       },
       context
@@ -311,17 +317,32 @@ function usageAttributes(usage: MicdropUsage): Attributes {
  * `gen_ai.output.messages`
  */
 function contentAttributes(
-  turn: MicdropTurnMetrics,
-  conversation: MicdropConversation | undefined
+  content: MicdropTurnContent | undefined
 ): Attributes {
-  if (!conversation || turn.contextLength === undefined) return {}
-  const input = conversation.slice(0, turn.contextLength)
-  const output = conversation
-    .slice(turn.contextLength)
-    .filter((item) => item.role !== 'user' && item.role !== 'system')
+  if (!content) return {}
   return {
-    'gen_ai.input.messages': JSON.stringify(input.map(toGenAiMessage)),
-    'gen_ai.output.messages': JSON.stringify(output.map(toGenAiMessage)),
+    'gen_ai.input.messages': JSON.stringify(content.input.map(toGenAiMessage)),
+    'gen_ai.output.messages': JSON.stringify(
+      content.output.map(toGenAiMessage)
+    ),
+  }
+}
+
+/**
+ * The content of a turn on a server that does not report it with the
+ * metrics, read from the conversation of the call. It holds as long as no
+ * handoff changed the conversation since the answer.
+ */
+function legacyContent(
+  turn: MicdropTurnMetrics,
+  conversation: MicdropConversation
+): MicdropTurnContent | undefined {
+  if (turn.contextLength === undefined) return undefined
+  return {
+    input: conversation.slice(0, turn.contextLength),
+    output: conversation
+      .slice(turn.contextLength)
+      .filter((item) => item.role !== 'user' && item.role !== 'system'),
   }
 }
 

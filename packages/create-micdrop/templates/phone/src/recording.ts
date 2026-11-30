@@ -21,8 +21,8 @@ export function recordCall(
   recorder.on('Complete', async (messages: AudioMessage[]) => {
     try {
       await mkdir(dir, { recursive: true })
-      for (const message of messages) {
-        const name = `${String(message.messageIndex).padStart(3, '0')}-${message.role}.wav`
+      for (const [index, message] of messages.entries()) {
+        const name = `${String(index).padStart(3, '0')}-${message.role}.wav`
         await writeFile(
           path.join(dir, name),
           toWav(message.buffer, message.sampleRate)
@@ -30,7 +30,7 @@ export function recordCall(
       }
       const transcript = {
         call: transport.call,
-        messages: messages.map(({ role, message }) => ({ role, message })),
+        messages: messages.map(({ role, content }) => ({ role, content })),
       }
       await writeFile(
         path.join(dir, 'transcript.json'),

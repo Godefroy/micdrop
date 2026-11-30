@@ -6,6 +6,7 @@ import { MicdropConfig, ResolvedMicdropConfig, resolveConfig } from './config'
 import type { Agent } from './agent'
 import { float32ToPcm16, Pcm16Aligner, pcm16ToFloat32 } from './audio'
 import { serverLimits } from './limits'
+import type { MicdropTurnContent } from './metrics/MetricsCollector'
 import {
   deprecate,
   getDefaultLogger,
@@ -52,8 +53,12 @@ export interface MicdropServerEvents {
    * A turn is over: the answer was heard, skipped or interrupted. Carries
    * where its time went and what it consumed. `forwardMetrics()` sends it to
    * the client as well.
+   *
+   * The second argument holds what the agent read and wrote for the answer,
+   * when it generated one. It stays on the server: `forwardMetrics()` sends
+   * the metrics alone.
    */
-  Metrics: [MicdropTurnMetrics]
+  Metrics: [MicdropTurnMetrics, MicdropTurnContent | undefined]
   /** A message was added to the conversation, by the agent or by the server */
   Message: [MicdropConversationItem]
   /** Audio of the user, in PCM16 mono at 16 kHz */
@@ -139,7 +144,9 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
     this.pipeline.on('PartialMessage', this.sendPartialAnswer)
     this.pipeline.on('Transcript', this.onTranscript)
     this.pipeline.on('SkipAnswer', () => this.send({ type: 'SkipAnswer' }))
-    this.pipeline.metrics.on('Turn', (metrics) => this.emit('Metrics', metrics))
+    this.pipeline.metrics.on('Turn', (metrics, content) =>
+      this.emit('Metrics', metrics, content)
+    )
 
     // Setup agent, which a realtime model is too, and the ones it hands over to
     this.bindAgent(this.pipeline.agent)

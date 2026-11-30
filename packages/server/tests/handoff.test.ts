@@ -6,7 +6,10 @@ import {
   FallbackAgent,
   handoffConversation,
   handoffTool,
+  type MicdropConversation,
+  MicdropRecorder,
   MicdropServer,
+  type MicdropTurnContent,
   STT,
   TTS,
 } from '../src/index'
@@ -73,10 +76,17 @@ class ScriptedAgent extends Agent {
   }
 }
 
-function startCall(agent: Agent) {
+/** Sends its voice as soon as it gets text, as a streaming voice does */
+class EagerTTS extends TestTTS {
+  speak(textStream: Readable) {
+    textStream.once('data', () => this.emit('Audio', Buffer.alloc(64)))
+    super.speak(textStream)
+  }
+}
+
+function startCall(agent: Agent, tts = new TestTTS()) {
   const transport = new FakeTransport()
   const stt = new TestSTT()
-  const tts = new TestTTS()
   const server = new MicdropServer(transport, { stt, agent, tts })
   return { transport, stt, tts, server }
 }
@@ -244,5 +254,97 @@ describe('Handoff in a call', () => {
   it('refuses a handoff to the agent itself', () => {
     const agent = new ScriptedAgent('A')
     assert.throws(() => agent.handoff(agent))
+  })
+})
+
+/**
+ * A triage agent handing over to a billing agent whose conversation is not
+ * aligned with its own: the history keeps only the last item, and billing
+ * has a second system message at its head
+ */
+function misalignedHandoff(answer: boolean) {
+  const billing = new ScriptedAgent('Billing', 'Billing here.')
+  billing.conversation.push({ role: 'system', content: 'Policy' })
+  const triage = new ScriptedAgent('Route', 'Let me transfer you.', [
+    handoffTool({
+      name: 'billing',
+      to: billing,
+      answer,
+      history: (items) => items.slice(-1),
+    }),
+  ])
+  triage.callTool = 'transfer_to_billing'
+  // Its voice going out before the handoff, the answer of billing opens a
+  // turn of its own
+  return { billing, triage, ...startCall(triage, new EagerTTS()) }
+}
+
+function textOf(conversation: MicdropConversation) {
+  return conversation.map((item) =>
+    'content' in item ? `${item.role}: ${item.content}` : item.role
+  )
+}
+
+describe('Messages after a handoff', () => {
+  it('records the audio of a message on that message', async () => {
+    const { triage, billing, transport, stt, tts, server } =
+      misalignedHandoff(false)
+    const recorder = new MicdropRecorder(server)
+
+    await speak(transport, stt, 'About my invoice')
+    await waitFor(
+      () => server.agent === billing && tts.spoken.length === 1,
+      'the handoff'
+    )
+    // The user speaking again closes the recording of the answer
+    await speak(transport, stt, 'Hello?')
+    await waitFor(
+      () => recorder.getAudioMessages().length === 3,
+      'three recordings'
+    )
+
+    const [question, answer, followUp] = recorder.getAudioMessages()
+    const said = triage.conversation.find((item) => item.role === 'assistant')
+    assert.equal(answer.role, 'assistant')
+    assert.equal(answer.message, said)
+    assert.equal(answer.content, 'Let me transfer you.')
+    assert.equal(question.message.content, 'About my invoice')
+    assert.equal(question.content, 'About my invoice')
+    // The history left the answer out of the conversation of billing
+    assert.equal(server.conversation.indexOf(answer.message), -1)
+    assert.equal(followUp.content, 'Hello?')
+    assert.equal(
+      server.conversation.indexOf(followUp.message),
+      server.conversation.length - 1
+    )
+    recorder.destroy()
+  })
+
+  it('reports what each agent read and wrote for its answer', async () => {
+    const { transport, stt, tts, server } = misalignedHandoff(true)
+    const contents: (MicdropTurnContent | undefined)[] = []
+    server.on('Metrics', (_metrics, content) => contents.push(content))
+
+    await speak(transport, stt, 'About my invoice')
+    await waitFor(() => tts.spoken.length === 2, 'both answers')
+    transport.close()
+    await waitFor(() => contents.length === 2, 'both turns')
+
+    const [triageTurn, billingTurn] = contents
+    assert.deepEqual(textOf(triageTurn!.input), [
+      'system: Route',
+      'user: About my invoice',
+    ])
+    assert.deepEqual(textOf(triageTurn!.output), [
+      'assistant: Let me transfer you.',
+      'tool_call',
+      'tool_result',
+    ])
+    assert.deepEqual(textOf(billingTurn!.input), [
+      'system: Billing',
+      'system: Policy',
+      'tool_result',
+    ])
+    assert.deepEqual(textOf(billingTurn!.output), ['assistant: Billing here.'])
   })
 })

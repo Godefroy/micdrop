@@ -12,8 +12,7 @@ export function record(server: MicdropServer) {
 
   recorder.on('AudioMessage', (audioMessage) => {
     const data = {
-      messageIndex: audioMessage.messageIndex,
-      message: audioMessage.message,
+      message: audioMessage.content,
       role: audioMessage.role,
       buffer: audioMessage.buffer.toString('base64'),
       sampleRate: audioMessage.sampleRate,

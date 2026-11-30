@@ -1,2 +1,2 @@
 export * from './forwardMetrics'
-export { latencyStats } from './MetricsCollector'
+export { latencyStats, type MicdropTurnContent } from './MetricsCollector'

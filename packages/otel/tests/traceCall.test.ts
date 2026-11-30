@@ -3,6 +3,7 @@ import { PassThrough, Readable } from 'node:stream'
 import { describe, it } from 'node:test'
 import {
   Agent,
+  handoffTool,
   type LogEntry,
   Logger,
   MicdropServer,
@@ -82,6 +83,55 @@ function parentOf(span: ReadableSpan) {
   return span.parentSpanContext?.spanId
 }
 
+/** Answers its words, then hands the call over when given a tool */
+class HandingAgent extends Agent {
+  constructor(
+    systemPrompt: string,
+    private words: string,
+    private handoffTo?: Agent
+  ) {
+    super({
+      systemPrompt,
+      tools: handoffTo
+        ? [
+            handoffTool({
+              name: 'billing',
+              to: handoffTo,
+              // Leaves out what was said before the handoff
+              history: (items) => items.slice(-1),
+            }),
+          ]
+        : [],
+    })
+  }
+
+  protected async generateAnswer(stream: PassThrough, signal: AbortSignal) {
+    stream.write(this.words)
+    await sleep(5)
+    if (signal.aborted) return
+    this.reportUsage({ model: 'test-model', inputTokens: 1, outputTokens: 1 })
+    this.addAssistantMessage(this.words)
+    if (!this.handoffTo) return
+    this.handoffTo = undefined
+    await this.executeTool({
+      role: 'tool_call',
+      toolCallId: 'call_1',
+      toolName: 'transfer_to_billing',
+      parameters: '{}',
+    })
+  }
+}
+
+/** Sends its voice as soon as it gets text */
+class EagerTTS extends TTS {
+  speak(textStream: Readable) {
+    textStream.on('data', () => {})
+    textStream.once('data', () => this.emit('Audio', Buffer.alloc(3200)))
+  }
+
+  cancel() {}
+}
+
 describe('traceCall', () => {
   it('nests the steps of each turn under the call', async () => {
     const { tracer, transport, server, named } = setup()
@@ -145,6 +195,54 @@ describe('traceCall', () => {
       JSON.parse(llm.attributes['gen_ai.output.messages'] as string),
       [{ role: 'assistant', parts: [{ type: 'text', content: 'Noon' }] }]
     )
+  })
+
+  it('records what each agent read after a handoff', async () => {
+    const billing = new HandingAgent('Billing', 'Billing here.')
+    billing.conversation.push({ role: 'system', content: 'Policy' })
+    const triage = new HandingAgent('Route', 'Let me transfer you.', billing)
+    const exporter = new InMemorySpanExporter()
+    const provider = new BasicTracerProvider({
+      spanProcessors: [new SimpleSpanProcessor(exporter)],
+    })
+    const transport = new FakeTransport()
+    const server = new MicdropServer(transport, {
+      stt: new SlowSTT(),
+      agent: triage,
+      tts: new EagerTTS(),
+    })
+    traceCall(server, {
+      tracer: provider.getTracer('test'),
+      recordContent: true,
+    })
+
+    speak(transport)
+    await waitFor(() => server.agent === billing && !billing.isAnswering, '')
+    transport.close()
+    const answers = exporter
+      .getFinishedSpans()
+      .filter((span) => span.name === 'chat test-model')
+    assert.equal(answers.length, 2)
+    const read = (index: number, key: string) =>
+      JSON.parse(answers[index].attributes[key] as string).map(
+        (message: any) => message.parts[0].content ?? message.parts[0].type
+      )
+
+    assert.deepEqual(read(0, 'gen_ai.input.messages'), [
+      'Route',
+      'What time is it?',
+    ])
+    assert.deepEqual(read(0, 'gen_ai.output.messages'), [
+      'Let me transfer you.',
+      'tool_call',
+      'tool_call_response',
+    ])
+    assert.deepEqual(read(1, 'gen_ai.input.messages'), [
+      'Billing',
+      'Policy',
+      'tool_call_response',
+    ])
+    assert.deepEqual(read(1, 'gen_ai.output.messages'), ['Billing here.'])
   })
 
   it('refuses a call that is already over', () => {
