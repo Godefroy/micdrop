@@ -1,8 +1,9 @@
 ---
 /**
- * The four surfaces Micdrop runs on, as four tabs named like the files they
- * would live in: React, React Native, the browser without a framework, and
- * the Node server. React comes first since most readers start there. Every panel is rendered at build time and the
+ * The surfaces Micdrop runs on, as tabs named like the files they would live
+ * in: React, React Native, the browser without a framework, the Node server,
+ * and the same server answering a phone call through Twilio. React comes
+ * first since most readers start there. Every panel is rendered at build time and the
  * script only changes which one is visible, so the code is highlighted server
  * side and readable without JavaScript.
  *
@@ -112,6 +113,33 @@ wss.on('connection', (socket) => {
     agent: new OpenaiAgent({ apiKey: OPENAI_KEY, systemPrompt }),
     stt: new GladiaSTT({ apiKey: GLADIA_KEY }),
     tts: new ElevenLabsTTS({ apiKey: TTS_KEY, voiceId: VOICE }),
+  })
+})`,
+  },
+  {
+    id: 'twilio',
+    label: 'twilio.ts',
+    install:
+      'npm install @micdrop/server @micdrop/telephony @micdrop/silero onnxruntime-node',
+    lang: 'typescript',
+    code: `import { MicdropServer } from '@micdrop/server'
+import { TwilioTransport, twilioStreamTwiml } from '@micdrop/telephony'
+import '@micdrop/silero/node'
+
+// The voice webhook of your Twilio number
+app.post('/twilio/voice', (request, reply) => {
+  reply.type('text/xml')
+  return twilioStreamTwiml({ url: 'wss://your-server.com/twilio' })
+})
+
+// The audio of the call, answered by the agent of server.ts
+app.get('/twilio', { websocket: true }, (socket) => {
+  new MicdropServer(new TwilioTransport(socket), {
+    turns: { vad: 'silero' },
+    firstMessage: 'Hello, thanks for calling. How can I help?',
+    agent,
+    stt,
+    tts,
   })
 })`,
   },
