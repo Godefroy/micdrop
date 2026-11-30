@@ -23,7 +23,7 @@ takeaways:
   - 'Ultravox bills $0.05 a minute for its own speech model and a built-in voice, plus half a cent a minute for SIP. With Micdrop, a free npm package, you pay OpenAI, Google or the providers of your pipeline directly.'
   - 'The open Ultravox weights give you a model that hears audio and writes text. Self-host them and you still have to build the voice, the turn-taking, the transport and the tool execution.'
   - 'Micdrop runs a call on the OpenAI Realtime API, on Gemini Live or on a pipeline of speech-to-text, a model and a voice, with the same browser code.'
-  - 'Ultravox includes a console with call history, an outbound call scheduler, knowledge bases, voice cloning and SIP. With Micdrop, you build the history and the dashboard yourself, and connect phone calls through Twilio, Vonage, Telnyx or Plivo.'
+  - 'Ultravox includes a console with call history, an outbound call scheduler, knowledge bases, voice cloning and SIP. With Micdrop, you build the history and the dashboard yourself, and connect phone calls through Twilio, Vonage, Telnyx or Plivo, with transfers and outbound calls.'
 ---
 
 Teams look for an alternative to [Ultravox](https://www.ultravox.ai) for three reasons: they want to choose the model, they want to stop paying a platform fee on every minute, or they want the conversation on their own servers now that Inworld owns the platform. Ultravox is a hosted voice agent platform that bills $0.05 a minute for its own speech-native model. Its open weights look like the way out, yet they give you a model that writes text and leave you the rest of the voice agent to build. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. It runs the call in your Node server, on the OpenAI Realtime API, on Gemini Live or on a pipeline of providers you pick, with your own keys.
@@ -149,8 +149,8 @@ We took the Ultravox prices and features from its pricing page and docs on 30 No
 | **Voices** | Built-in Inworld voices, clones, or your own provider key | The realtime model's voices, or any supported voice provider in a pipeline |
 | **Custom logic** | HTTP tools, client tools, webhooks | Tool functions in your process |
 | **Client SDKs** | JavaScript, React Native, Flutter, Python, Kotlin, Swift | Web, React and React Native |
-| **Phone calls** | Twilio, Telnyx, Plivo, SIP, transfers, outbound scheduler | Twilio, Vonage, Telnyx and Plivo through your server. No SIP stack, transfers or scheduler |
-| **Call history and dashboard** | Console with transcripts, summaries, recordings | Message events, you build the interface |
+| **Phone calls** | Twilio, Telnyx, Plivo, SIP, transfers, outbound scheduler | Twilio, Vonage, Telnyx and Plivo through your server, with transfers, keypad input, outbound calls and voicemail detection. No SIP stack or scheduler |
+| **Call history and dashboard** | Console with transcripts, summaries, recordings | Message events, metrics per turn and OpenTelemetry traces, you build the interface |
 | **Knowledge base** | Hosted corpora from files and crawls | A retrieval tool you write |
 | **Support** | Plan support, SLA on Enterprise | GitHub issues, one maintainer |
 
@@ -178,9 +178,9 @@ Phone carrier minutes and your servers come on top of every column. The Micdrop 
 
 **Choose Ultravox** when your product makes or answers phone calls in volume. Its outbound scheduler, SIP trunking, transfers to a human and keypad handling are built in. It fits a team that wants a model hearing the caller's tone at a flat rate, without running GPUs or managing a provider account per stage. It also fits when the people who review calls work in a console rather than in your codebase, or when you need a vendor that signs a BAA. A long call is easier to budget at a flat rate than in tokens.
 
-**Choose Micdrop** when voice is a screen inside a web or mobile app you already run. It fits best when your backend is Node, when the agent reads your database on every turn, when you want GPT, Gemini or Mistral as the model, or when the transcripts have to stay in your own database. The same server can answer a phone line through Twilio, Vonage, Telnyx or Plivo, as long as you can do without transfers and campaign scheduling.
+**Choose Micdrop** when voice is a screen inside a web or mobile app you already run. It fits best when your backend is Node, when the agent reads your database on every turn, when you want GPT, Gemini or Mistral as the model, or when the transcripts have to stay in your own database. The same server can answer a phone line through Twilio, Vonage, Telnyx or Plivo, with transfers to a human, keypad input and outbound calls, as long as you can do without SIP trunking and campaign scheduling.
 
-If you are evaluating and have built nothing yet, start with Micdrop when the conversation happens in your app, because you can try it for the price of your provider minutes, with your prompt and tools in your repository from the first day. Start with a hosted platform when the conversation happens on a phone line that needs transfers or campaigns. Among those, [Vapi adds a published platform fee to the providers you bring](/blog/alternative-to-vapi) and lets you pick each one, while Ultravox includes its own model in its rate.
+If you are evaluating and have built nothing yet, start with Micdrop when the conversation happens in your app, because you can try it for the price of your provider minutes, with your prompt and tools in your repository from the first day. Start with a hosted platform when the conversation happens on a phone line that needs SIP trunking or scheduled campaigns. Among those, [Vapi adds a published platform fee to the providers you bring](/blog/alternative-to-vapi) and lets you pick each one, while Ultravox includes its own model in its rate.
 
 If you like the Ultravox model and want an open framework around it, Pipecat and LiveKit Agents both document an Ultravox integration. A team with Python servers and telephony needs should also compare them with the [other open source voice agent frameworks](/blog/open-source-voice-agent-frameworks).
 
@@ -205,7 +205,7 @@ You rebuild the agent by hand, but most of it carries over as text and logic.
 - Your Twilio, Telnyx or Plivo number points its webhook at your server, where [`@micdrop/telephony`](/docs/transports/telephony) answers it.
 - An ElevenLabs or Cartesia voice you already use with your own key carries over in pipeline mode. A voice cloned inside Ultravox stays there, so clone it again with your voice provider.
 
-A product built on transfers, SIP trunking or the outbound scheduler can keep Ultravox for phone campaigns and move the in-app voice mode first. Run both behind a feature flag and compare the transcripts of the same scenarios before you move the traffic.
+A product built on SIP trunking or the outbound scheduler can keep Ultravox for phone campaigns and move the in-app voice mode first. Run both behind a feature flag and compare the transcripts of the same scenarios before you move the traffic.
 
 {/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Title at the top in a modern clean bold sans-serif: \"Moving from Ultravox to Micdrop\" Two columns of seven rows, each row a pair of rounded cards joined by a thin emerald arrow pointing from left to right. Left column header: \"Ultravox\" with muted slate grey cards. Right column header: \"Micdrop\" with emerald bordered cards. Rows, exactly as written: Row 1: \"System prompt\" → \"systemPrompt\" Row 2: \"HTTP tools\" → \"addTool functions\" Row 3: \"Client tools\" → \"useMicdropToolCall\" Row 4: \"Call stages\" → \"Prompt and tools in your code\" Row 5: \"call.ended webhook\" → \"Message events\" Row 6: \"joinCall\" → \"Micdrop.start\" Row 7: \"Twilio, Telnyx, Plivo number\" → \"@micdrop/telephony\" The last right card uses a sky blue border instead of emerald. Wide 16:9 layout, flat vector style, monospace font for the card labels, generous spacing."
     Regenerate if Micdrop renames a server option or a client method. Last data sync: 2026-11-30. */}
@@ -233,7 +233,7 @@ A product built on transfers, SIP trunking or the outbound scheduler can keep Ul
     Yes, Ultravox is API-first. Its REST API lets you create agents and calls, configure tools, voices, webhooks and telephony, and list messages and recordings. You connect a call through client SDKs over WebRTC, through a WebSocket from your server, or through a phone provider. Its console sits on top of the same API.
   </FaqItem>
   <FaqItem question="Should I start a new voice project on Ultravox or on Micdrop?">
-    Start on Ultravox when the conversation happens on a phone line in volume, with transfers or outbound campaigns, and you want one flat rate per minute with a console on the first day. Start on Micdrop when the conversation is a voice mode inside your web or mobile app and your backend is Node. While you test, you pay only your providers and can try a realtime model and a pipeline with the same client. The prompt and tools stay in your repository as the feature grows.
+    Start on Ultravox when the conversation happens on a phone line in volume, with SIP trunking or scheduled outbound campaigns, and you want one flat rate per minute with a console on the first day. Start on Micdrop when the conversation is a voice mode inside your web or mobile app and your backend is Node. While you test, you pay only your providers and can try a realtime model and a pipeline with the same client. The prompt and tools stay in your repository as the feature grows.
   </FaqItem>
 </FaqList>
 
