@@ -11,6 +11,8 @@ fullWidth: true
   primaryLabel="Start building"
   primaryHref="/docs/getting-started"
   secondaryLabel="View on GitHub"
+  command="npm create micdrop@latest"
+  commandHref="/docs/templates"
 />
 
 <HomeMain>
@@ -320,6 +322,7 @@ new MicdropServer(socket, {
   variant="plain"
 >
   <CapabilityLink label="Tool calls" href="/docs/server/tools" />
+  <CapabilityLink label="Idle timeout" href="/docs/server/idle-timeout" />
   <CapabilityLink label="Intent classification" href="/docs/classifiers" />
   <CapabilityLink label="Data extraction" href="/docs/server/extract" />
   <CapabilityLink label="Dictation" href="/docs/server/dictation" />
@@ -343,6 +346,7 @@ new MicdropServer(socket, {
   <CapabilityLink label="Vonage" href="/docs/transports/vonage" />
   <CapabilityLink label="Telnyx" href="/docs/transports/telnyx" />
   <CapabilityLink label="Plivo" href="/docs/transports/plivo" />
+  <CapabilityLink label="Phone keypad" href="/docs/transports/phone-keypad" />
   <CapabilityLink label="Turn detection on the server" href="/docs/server/vad" />
   <CapabilityLink label="Custom transport" href="/docs/transports/custom" />
 </CapabilityGroup>
@@ -365,6 +369,20 @@ new MicdropServer(socket, {
 </CapabilityGroup>
 
 <CapabilityGroup
+  title="Your agent, with the framework you already use"
+  description="Write the agent as a class in your codebase, or bring one built with the Vercel AI SDK, Mastra or the OpenAI Agents SDK. Give it the tools of any MCP server, let it hand the call to another agent, and ask the caller to confirm before an action."
+  variant="plain"
+>
+  <CapabilityLink label="Agents" href="/docs/agents" />
+  <CapabilityLink label="Vercel AI SDK" href="/docs/agents/ai-sdk" />
+  <CapabilityLink label="Mastra" href="/docs/agents/mastra" />
+  <CapabilityLink label="OpenAI Agents SDK" href="/docs/agents/openai-agents" />
+  <CapabilityLink label="MCP tools" href="/docs/agents/mcp" />
+  <CapabilityLink label="Handoff between agents" href="/docs/agents/handoff" />
+  <CapabilityLink label="Confirmation before an action" href="/docs/server/tools#asking-the-user-to-confirm" />
+</CapabilityGroup>
+
+<CapabilityGroup
   title="Any provider, with a fallback"
   description="Micdrop ships integrations for OpenAI, Gemini, Mistral, Grok, Gladia, Deepgram, AssemblyAI, Speechmatics, ElevenLabs, Cartesia, Inworld, Gradium and local models. You can plug any other provider into the same interfaces. When a provider fails, a fallback takes over."
   variant="grid"
@@ -373,6 +391,7 @@ new MicdropServer(socket, {
   <CapabilityLink label="Local models" href="/docs/local-models" />
   <CapabilityLink label="Sovereign voice AI" href="/docs/providers/sovereign-voice-ai" />
   <CapabilityLink label="Custom agent" href="/docs/agents/custom" />
+  <CapabilityLink label="Project templates" href="/docs/templates" />
   <CapabilityLink label="Custom speech to text" href="/docs/speech-to-text/custom" />
   <CapabilityLink label="Custom text to speech" href="/docs/text-to-speech/custom" />
   <CapabilityLink label="Agent fallback" href="/docs/agents/fallback" />
