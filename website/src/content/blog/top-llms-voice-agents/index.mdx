@@ -3,6 +3,7 @@ title: 'Best LLMs for Voice Agents in 2026: 9 Models Ranked'
 h1: 'The best LLMs for voice agents in 2026'
 summary: 'Nine LLMs for voice agents, ranked on a multi-turn voice benchmark and compared on tool calls, time to the first word, price, EU processing and open weights.'
 date: 2026-10-17
+update: 2026-11-30
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -23,7 +24,7 @@ takeaways:
   - 'Turn reasoning off, or set it to its lowest level, then check tool calls again. On the same model, reasoning can add a second or more of silence before the first word.'
   - 'GLM-5.2 with reasoning off gets the most voice agent turns right among current models that start their median answer within a second and 95% of their answers within 2.5 seconds, 99.7% on a 900 turn benchmark published in August 2026. Qwen3.8 27B gets 98.2% and starts 95% of its answers within 801 ms.'
   - 'The cheapest models cost between $0.10 and $0.15 per million input tokens in October 2026: Claude Haiku 5.5 on prompts up to 100,000 tokens, GPT-6 Luna, Qwen3.8 Flash, Mistral Small 4 and gpt-oss-120b on Groq. Only gpt-oss has a voice benchmark score yet, 86.3% of turns.'
-  - 'Mistral processes data in Europe by default. OpenAI, Anthropic through Amazon Bedrock, Google through Vertex AI and Alibaba from Frankfurt can keep it in Europe too.'
+  - 'Mistral hosts data in the EEA by default and runs inference in the EU and EFTA on its api.eu.mistral.ai endpoint, for 10% extra. OpenAI, Anthropic through Amazon Bedrock, Google through Vertex AI and Alibaba from Frankfurt can keep it in Europe too.'
 ---
 
 The best language model for a voice agent in October 2026 is GLM-5.2 with reasoning off when tool calls have to be right, and Qwen3.8 27B when every answer has to start fast with a score still above 98%. GLM-5.2 passed 99.7% of the turns of aiewf-eval, the multi-turn voice benchmark run by the team behind Pipecat. Qwen3.8 27B passed 98.2% and started 95% of its answers within 801 ms. Claude Haiku 4.5, OpenAI GPT-5.6 Terra, DeepSeek V4 Pro and Gemini 3.6 Flash complete the top six. This ranking compares nine model families on what the LLM step of a speech to text, LLM and text to speech pipeline needs: correct tool calls and instructions over a long call, the delay before the first word, price, where the data is processed and whether you can host the model yourself.
@@ -164,7 +165,7 @@ gpt-oss reasons at low, medium or high effort, with no off setting. It suits a v
 
 [Mistral Small 4](https://docs.mistral.ai/models/mistral-small-4-0-26-03), released on 16 March 2026 under Apache 2.0, has no aiewf-eval score yet. [Artificial Analysis](https://artificialanalysis.ai/models/mistral-small-4-non-reasoning) measures its first token at 0.91 s on Mistral's API with reasoning off, at about 154 tokens per second. It costs $0.15 per million input tokens and $0.60 per million output tokens. Send `reasoning_effort: "none"` to turn reasoning off.
 
-Mistral, a French company based in Paris, is the only vendor here that processes data in Europe by default, with an opt-in US endpoint. Mistral Medium 3.5 costs [$1.50 and $7.50 per million tokens](https://mistral.ai/pricing). Mistral Large 4, in public preview since 6 October 2026, costs an introductory $0.68 and $2.09 until the preview ends, less than Medium 3.5. Test either model on your own script before production. Vapi offers Mistral Small and Large. LiveKit and Pipecat have Mistral plugins.
+Mistral, a French company based in Paris, hosts data in the EEA by default. Its global endpoint commits to no inference location, while its [EU endpoint](https://docs.mistral.ai/inference/regional-inference), `api.eu.mistral.ai`, runs inference in the EU and EFTA for 10% extra. Mistral Medium 3.5 costs [$1.50 and $7.50 per million tokens](https://mistral.ai/pricing). Mistral Large 4, in public preview since 6 October 2026, costs an introductory $0.68 and $2.09 until the preview ends, less than Medium 3.5. Test either model on your own script before production. Vapi offers Mistral Small and Large. LiveKit and Pipecat have Mistral plugins.
 
 ## Other models worth knowing
 
@@ -235,7 +236,7 @@ Micdrop's Gemini integration defaults to Gemini 3.8 Flash, which [takes several 
     GPT-4.1, which Pipecat's quickstart still uses, passed 96.3% of aiewf-eval turns with a median of 536 ms. OpenAI now marks it deprecated, so plan a move. GPT-5.6 Terra is the highest scoring current OpenAI model on this benchmark, at 97.8%, with a slower median of 927 ms.
   </FaqItem>
   <FaqItem question="Which LLMs can process data in the EU for a voice agent?">
-    Mistral processes data in Europe by default. OpenAI offers an EU endpoint at 10% extra on recent models, Claude runs in EU regions through Amazon Bedrock, Gemini Flash through Vertex AI's EU multi-region, and Alibaba serves Qwen3.8 Flash from Frankfurt. The open weight models, Qwen3.8 27B, Gemma 4, GLM-5.2, DeepSeek V4, Kimi K2.6, gpt-oss and Mistral Small 4, can run on servers you choose.
+    Mistral hosts data in the EEA by default and runs inference in the EU and EFTA on its api.eu.mistral.ai endpoint, for 10% extra. OpenAI offers an EU endpoint at 10% extra on recent models, Claude runs in EU regions through Amazon Bedrock, Gemini Flash through Vertex AI's EU multi-region, and Alibaba serves Qwen3.8 Flash from Frankfurt. The open weight models, Qwen3.8 27B, Gemma 4, GLM-5.2, DeepSeek V4, Kimi K2.6, gpt-oss and Mistral Small 4, can run on servers you choose.
   </FaqItem>
   <FaqItem question="What is the cheapest LLM for a voice agent?">
     Claude Haiku 5.5, on prompts up to 100,000 tokens, and GPT-6 Luna cost $0.10 per million input tokens and $0.50 per million output tokens, Qwen3.8 Flash $0.113 and $0.382 in Frankfurt, and Mistral Small 4 and gpt-oss-120b on Groq $0.15 and $0.60. Of these, only gpt-oss-120b has an aiewf-eval score, 86.3% of turns. A ten minute call sends the model about 100,000 input tokens, so at $0.10 per million the model input costs about a cent.
@@ -247,7 +248,7 @@ Micdrop's Gemini integration defaults to Gemini 3.8 Flash, which [takes several 
 
 ## Getting started
 
-Pick GLM-5.2 when tool calls decide whether the call succeeds, Qwen3.8 27B when every turn has to start fast with a score still above 98%, and Gemini 3.6 Flash when you want the most even delay from a hosted closed model. A team that keeps its data in Europe can run Claude Haiku 4.5 on Bedrock, GPT-5.6 Terra on OpenAI's EU endpoint, Gemini on Vertex AI, or Qwen3.8 27B and the other open weight models on its own servers. Mistral Small keeps the data in Europe by default but has no score yet, so test it first.
+Pick GLM-5.2 when tool calls decide whether the call succeeds, Qwen3.8 27B when every turn has to start fast with a score still above 98%, and Gemini 3.6 Flash when you want the most even delay from a hosted closed model. A team that keeps its data in Europe can run Claude Haiku 4.5 on Bedrock, GPT-5.6 Terra on OpenAI's EU endpoint, Gemini on Vertex AI, or Qwen3.8 27B and the other open weight models on its own servers. Mistral runs inference in the EU and EFTA on `api.eu.mistral.ai` for 10% extra, but Mistral Small has no score yet, so test it first.
 
 Whichever you choose, play your own conversations to it, with real tool calls and a real goodbye. Pair it with a [fast speech to text API](/blog/top-speech-to-text-apis-voice-agents). Micdrop then lets you swap the model without touching the browser:
 

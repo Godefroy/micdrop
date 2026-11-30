@@ -3,7 +3,7 @@ title: 'Best Speech to Text APIs for Voice Agents in 2026'
 h1: 'The best speech to text APIs for voice agents in 2026'
 summary: 'We ranked ten streaming speech recognition APIs for voice agents on accuracy, time to the final transcript, turn detection, languages and price per minute.'
 date: 2026-10-16
-update: 2026-11-12
+update: 2026-11-30
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -61,7 +61,7 @@ An API enters the ranking once it is generally available and documents how it ha
 | **xAI** Grok Voice Transcribe 2.0 | $0.0033 | Not listed | 2.7%, 490 ms | 38+, switching | Yes | None published |
 | **Cartesia** Ink-2 | $0.0065 on Scale | 3.4%, 142 ms | Not verified | 5 | Yes | None published |
 | **OpenAI** gpt-4o-transcribe, gpt-live-transcribe | $0.003 to $0.017 | Not listed for these models | 3.9%, 812 ms (gpt-live-transcribe) | Many, set by a hint | gpt-4o-transcribe only | EU endpoint, 10% extra |
-| **Mistral** Voxtral Realtime 3 | $0.008 | 5.4%, 468 ms (first version) | 3.6%, 755 ms (version 3) | 40+ | Yes, when turned on | Default, or self-hosted |
+| **Mistral** Voxtral Realtime 3 | $0.008 | 5.4%, 468 ms (first version) | 3.6%, 755 ms (version 3) | 40+ | Yes, when turned on | Storage in the EEA, or self-hosted |
 
 The two benchmarks measure on different audio, so compare APIs within one column only. Across every model Coval tracks, the median time to the final transcript is 123 ms.
 
@@ -165,7 +165,7 @@ OpenAI processes data in Europe through `eu.api.openai.com`, at 10% extra for mo
 
 The hosted API costs [$0.008 a minute](https://docs.mistral.ai/models/voxtral-mini-transcribe-realtime-3-0). A streaming delay setting sets how long the model waits before writing a word, from 80 ms to 2.4 seconds, and Mistral charts its error rate on FLEURS at 240, 480, 960 and 2,400 ms. Version 3 detects the end of the turn from sound and meaning when you turn it on. It can also label speakers in streaming, in a session without turn detection, and accepts context biasing. The [Micdrop Mistral integration](/docs/speech-to-text/mistral) uses version 3 by default.
 
-Mistral publishes the weights of the first version, `voxtral-mini-transcribe-realtime-2602`, under Apache 2.0. It is the only ranked model you can download and run on your own GPU, through vLLM with an OpenAI-compatible endpoint, and its 4 billion parameters fit on a single GPU. Coval measures that first version at 5.4% WER and 468 ms to the final transcript. Version 3 runs on Mistral's API, or on your servers through a deal with Mistral. Mistral, based in Paris, processes data in Europe by default.
+Mistral publishes the weights of the first version, `voxtral-mini-transcribe-realtime-2602`, under Apache 2.0. It is the only ranked model you can download and run on your own GPU, through vLLM with an OpenAI-compatible endpoint, and its 4 billion parameters fit on a single GPU. Coval measures that first version at 5.4% WER and 468 ms to the final transcript. Version 3 runs on Mistral's API, or on your servers through a deal with Mistral. Mistral, based in Paris, hosts data in the EEA by default and runs inference in the EU and EFTA on its [EU endpoint](https://docs.mistral.ai/inference/regional-inference), `api.eu.mistral.ai`, for 10% extra. The Voxtral Realtime 3 model card names no region, and the model is in public preview, which Mistral [excludes from zero data retention](https://docs.mistral.ai/admin/monitor-comply/zero-data-retention).
 
 ## Strong newcomers outside the ranking
 
@@ -206,7 +206,7 @@ Built-in turn detection saves code when your stack has none. Deepgram Flux, Asse
 
 Price matters at volume. A thousand hours of calls costs $120 on Soniox, $200 on xAI, $220 on ElevenLabs, $300 on Speechmatics, $450 on AssemblyAI and $1,020 on gpt-live-transcribe.
 
-European teams can narrow the list by where the audio is processed. AssemblyAI, Deepgram, Speechmatics, Soniox, Google and OpenAI can process audio in Europe, Mistral by default. ElevenLabs reserves European residency for Enterprise plans. xAI and Cartesia publish no European region. You can [keep every step of the pipeline in Europe](/docs/providers/sovereign-voice-ai) with Mistral, Gladia and Gradium.
+European teams can narrow the list by where the audio is processed. AssemblyAI, Deepgram, Speechmatics, Soniox, Google and OpenAI can process audio in Europe. Mistral hosts data in the EEA by default and runs inference in the EU and EFTA on `api.eu.mistral.ai`, for 10% extra. ElevenLabs reserves European residency for Enterprise plans. xAI and Cartesia publish no European region. You can [keep every step of the pipeline in Europe](/docs/providers/sovereign-voice-ai) with Mistral, Gladia and Gradium.
 
 Plan for outages too, since a voice agent stops answering when its transcription provider goes down. In Micdrop, every integration implements the same interface, so switching from Gemini to Mistral means replacing one line. [`FallbackSTT`](/docs/speech-to-text/fallback) moves to a second provider when the first one fails, and replays the audio of the sentence in progress. Raconte, a voice interview product built by Micdrop's maintainer, runs Gladia first with OpenAI as its fallback. You can connect an API without a ready integration, such as AssemblyAI or Deepgram, by writing a [custom speech to text class](/docs/speech-to-text/custom) with a single `transcribe()` method.
 
@@ -226,7 +226,7 @@ Plan for outages too, since a voice agent stops answering when its transcription
     Deepgram competes with AssemblyAI, ElevenLabs Scribe, Soniox, Speechmatics, Google Gemini Transcribe, OpenAI's transcription models, Cartesia Ink and xAI Grok Voice Transcribe for streaming speech to text. AssemblyAI and ElevenLabs Scribe v3 Live are the two most accurate ranked APIs on the Coval benchmark. Soniox returns final transcripts faster on Coval and costs less. Speechmatics has more deployment options. Deepgram Flux sends an early end of turn event, which lets the agent prepare its answer sooner.
   </FaqItem>
   <FaqItem question="Which speech to text APIs can process audio in the EU?">
-    AssemblyAI, Deepgram and Speechmatics run EU endpoints. Soniox opens an EU region on request. OpenAI processes data in Europe at 10% extra on recent models. Google offers an EU endpoint for Gemini 3.5 Transcribe on its Gemini Enterprise Agent Platform. Mistral processes data in Europe by default. Outside the ranking, Gladia can store data in Europe and Gradium has an EU endpoint. ElevenLabs reserves EU residency for Enterprise plans. xAI and Cartesia publish no European region.
+    AssemblyAI, Deepgram and Speechmatics run EU endpoints. Soniox opens an EU region on request. OpenAI processes data in Europe at 10% extra on recent models. Google offers an EU endpoint for Gemini 3.5 Transcribe on its Gemini Enterprise Agent Platform. Mistral hosts data in the EEA by default and runs inference in the EU and EFTA on its api.eu.mistral.ai endpoint, for 10% extra, although the Voxtral Realtime 3 model card names no region. Outside the ranking, Gladia can store data in Europe and Gradium has an EU endpoint. ElevenLabs reserves EU residency for Enterprise plans. xAI and Cartesia publish no European region.
   </FaqItem>
   <FaqItem question="Can I self-host a streaming speech to text model?">
     Mistral publishes its first Voxtral Realtime model under Apache 2.0, so you can run it on your own GPU through vLLM. Voxtral Realtime 3 runs on your servers through a deal with Mistral. Speechmatics, Deepgram, AssemblyAI and Cartesia sell self-hosted or on-premises deployments, AssemblyAI from a $20,000 commitment.
