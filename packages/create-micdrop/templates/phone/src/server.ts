@@ -171,7 +171,7 @@ const http = createServer(async (request, response) => {
       console.warn(
         `Refused ${url.pathname}: its signature does not match. Check that PUBLIC_HOST is the host ${telephony.provider} calls.`
       )
-      response.writeHead(403).end()
+      response.writeHead(telephony.refusedStatus).end()
       return
     }
     const answer = await webhook(webhookRequest)

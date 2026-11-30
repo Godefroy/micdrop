@@ -202,6 +202,13 @@ proxy, rebuild it from your public host rather than from the `Host` header.
 Twilio also signs the opening of its Media Stream, with the `wss://` address
 of the stream and no fields.
 
+Vonage signs its answer request too, the `GET` of the answer URL, with an
+empty body. Its signed webhooks are on by default for the applications created
+since it introduced them, and turn on in the Voice settings of an older one
+(*Use signed webhooks*). After an internal error, Vonage may send a callback
+unsigned, and sends it again on a `5xx`: answer a refused Vonage request with
+a `503` rather than a `403`, so the call goes through on the retry.
+
 The stream itself opens on the address your webhook answered with. Make it
 secret, a path that ends with a token only the signed webhooks reveal, and the
 stream is as safe as the webhooks. The [phone template](../templates#phone-agent)

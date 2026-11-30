@@ -53,6 +53,9 @@ export function isSigned({ href, headers, body }: WebhookRequest) {
   })
 }
 
+/** The status a request it did not sign gets */
+export const refusedStatus = 403
+
 /** The webhooks Twilio calls, by path */
 export const webhooks: Record<string, Webhook> = {
   // Voice webhook of the number, HTTP POST

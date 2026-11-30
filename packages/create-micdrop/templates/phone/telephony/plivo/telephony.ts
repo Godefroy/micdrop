@@ -55,6 +55,9 @@ export function isSigned({ href, method, headers, body }: WebhookRequest) {
   })
 }
 
+/** The status a request it did not sign gets */
+export const refusedStatus = 403
+
 /** The webhooks Plivo calls, by path */
 export const webhooks: Record<string, Webhook> = {
   // Answer URL of the application, HTTP POST

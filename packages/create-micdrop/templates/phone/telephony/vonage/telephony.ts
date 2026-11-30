@@ -57,6 +57,13 @@ export function isSigned({ headers, body }: WebhookRequest) {
   })
 }
 
+/**
+ * The status a request it did not sign gets. Vonage may send an unsigned
+ * callback after an internal error, and tries again on a 5xx, signed this time
+ * https://developer.vonage.com/en/voice/voice-api/webhook-reference#signed-webhooks
+ */
+export const refusedStatus = 503
+
 /** The webhooks Vonage calls, by path */
 export const webhooks: Record<string, Webhook> = {
   // Answer URL of the application, HTTP GET

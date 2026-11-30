@@ -55,6 +55,9 @@ export function isSigned({ headers, body }: WebhookRequest) {
   })
 }
 
+/** The status a request it did not sign gets */
+export const refusedStatus = 403
+
 /** The webhooks Telnyx calls, by path */
 export const webhooks: Record<string, Webhook> = {
   // Webhook of the Call Control application
