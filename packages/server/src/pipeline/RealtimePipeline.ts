@@ -44,6 +44,11 @@ export class RealtimePipeline extends Pipeline {
     return this.agent.sampleRate
   }
 
+  /** The model answers on its own, after a tool for instance */
+  get isBusy(): boolean {
+    return super.isBusy || this.agent.isAnswering
+  }
+
   /** The model answers the audio, with no transcript to wait for */
   get isTurnReady(): boolean {
     return true

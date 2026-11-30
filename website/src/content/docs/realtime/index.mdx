@@ -77,6 +77,13 @@ Every realtime model accepts these options, next to the ones of its provider
 | ------------------------------------------ | ------------------- | -------- | ---------------------------------------------------------------- |
 | `systemPrompt`                             | `string`            | Required | Instructions of the model                                        |
 | `tools`                                    | `Tool[]`            | `[]`     | [Tools](../server/tools) the model can call, such as the built-in [`endCallTool()`](../server/auto-end-call), [`semanticTurnTool()`](../server/semantic-turn-detection) and [`ignoreNoiseTool()`](../server/noise-filtering) |
+| `stallTimeout`                             | `number`            | `10000`  | How long an answer may go without a word, a sound or a tool, in ms, before it counts as over |
+
+The server waits for the model to finish its answer, tools included, before
+an action that ends it, such as a [transfer](../transports/call-transfer), and
+the [idle timeout](../server/idle-timeout) leaves the call alone meanwhile. A
+model that loses its connection mid answer never says the answer ended:
+`stallTimeout` closes it, so the call carries on.
 
 ## How a turn runs
 

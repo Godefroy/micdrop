@@ -20,7 +20,14 @@ export type RealtimeOptions = Pick<
   | 'autoEndCall'
   | 'autoSemanticTurn'
   | 'autoIgnoreUserNoise'
->
+> & {
+  /**
+   * How long an answer may go without a word, a sound or a tool before it
+   * counts as over, in ms, 10 s by default. A model that lost its connection
+   * mid answer never says it ended, and the call would wait for it forever.
+   */
+  stallTimeout?: number
+}
 
 export interface RealtimeEvents extends AgentEvents {
   /** Voice of the assistant, in PCM16 mono at `sampleRate` */
@@ -37,6 +44,8 @@ export interface RealtimeEvents extends AgentEvents {
  * answer is recorded anyway, and a transcript arriving later follows it.
  */
 const USER_TRANSCRIPT_TIMEOUT = 3000 // ms
+
+const DEFAULT_STALL_TIMEOUT = 10000 // ms
 
 interface RealtimeAnswer {
   transcript: string
@@ -75,6 +84,9 @@ export abstract class Realtime<
   // Answers asked for while another one was being given
   private queue: Array<() => void> = []
   private answerWaiters: Array<() => void> = []
+  // Tools the model called that are still running
+  private runningTools = 0
+  private stallTimer?: ReturnType<typeof setTimeout>
 
   private userTranscript = ''
   private awaitingUserTranscript = false
@@ -85,6 +97,15 @@ export abstract class Realtime<
     super(options)
     // Logs as a realtime model, which takes the place of stt, agent and tts
     this.componentLogger.component = 'realtime'
+  }
+
+  /**
+   * Whether the model is giving an answer, or running a tool it called. The
+   * server waits for it before an action that ends the answer, a transfer for
+   * instance, and the idle timeout leaves the call alone meanwhile.
+   */
+  get isAnswering(): boolean {
+    return super.isAnswering || !!this.currentAnswer || this.runningTools > 0
   }
 
   /**
@@ -147,6 +168,7 @@ export abstract class Realtime<
     if (!answer) return
     this.logger.debug('Answer cancelled')
     this.currentAnswer = undefined
+    this.clearStallTimer()
     this.discarding = true
     this.cancelAnswer()
     this.recordAnswer(answer)
@@ -198,6 +220,7 @@ export abstract class Realtime<
 
   destroy() {
     super.destroy()
+    this.clearStallTimer()
     this.clearUserTranscriptTimer()
     this.afterUserTranscript = []
     this.resolveAnswerWaiters()
@@ -267,6 +290,7 @@ export abstract class Realtime<
     const answer = this.activeAnswer()
     if (!answer) return
     answer.hasAudio = true
+    this.armStallTimer()
     this.emit('Audio', chunk)
   }
 
@@ -281,6 +305,7 @@ export abstract class Realtime<
       }
     }
     answer.transcript += text
+    this.armStallTimer()
     if (answer.record) this.emit('PartialMessage', answer.transcript)
   }
 
@@ -294,20 +319,22 @@ export abstract class Realtime<
       this.discarding = false
       return
     }
-    const answer = this.currentAnswer
-    if (!answer) return
-    this.currentAnswer = undefined
-    if (!answer.hasAudio) this.emitAgentEvent('SkipAnswer')
-    this.recordAnswer(answer)
-    this.resolveAnswerWaiters()
-    this.queue.shift()?.()
+    this.finishAnswer()
   }
 
   /** Runs a tool the model called, and records it in the conversation */
   protected async runTool(toolCall: MicdropConversationToolCall) {
-    const result = await this.executeTool(toolCall)
-    if (this.currentAnswer) this.currentAnswer.resumed = true
-    return result
+    // A tool takes as long as it takes, its own timeout bounds it
+    this.runningTools++
+    this.clearStallTimer()
+    try {
+      const result = await this.executeTool(toolCall)
+      if (this.currentAnswer) this.currentAnswer.resumed = true
+      return result
+    } finally {
+      this.runningTools--
+      if (this.currentAnswer) this.armStallTimer()
+    }
   }
 
   /** Transcript of the turn of the user, possibly in several pieces */
@@ -339,6 +366,43 @@ export abstract class Realtime<
   private beginAnswer(record: boolean) {
     this.discarding = false
     this.currentAnswer = newAnswer(record)
+    this.armStallTimer()
+  }
+
+  /** The answer is over: it goes in the conversation, and the next one starts */
+  private finishAnswer() {
+    const answer = this.currentAnswer
+    if (!answer) return
+    this.currentAnswer = undefined
+    this.clearStallTimer()
+    if (!answer.hasAudio) this.emitAgentEvent('SkipAnswer')
+    this.recordAnswer(answer)
+    this.resolveAnswerWaiters()
+    this.queue.shift()?.()
+  }
+
+  /** Restarts the wait after which a silent answer counts as over */
+  private armStallTimer() {
+    this.clearStallTimer()
+    if (this.runningTools > 0) return
+    this.stallTimer = setTimeout(() => {
+      this.stallTimer = undefined
+      if (!this.currentAnswer || this.runningTools > 0) return
+      this.logger.warn('The model left its answer open, closing it', {
+        stallTimeout: this.stallTimeout,
+      })
+      this.finishAnswer()
+    }, this.stallTimeout)
+  }
+
+  private clearStallTimer() {
+    if (!this.stallTimer) return
+    clearTimeout(this.stallTimer)
+    this.stallTimer = undefined
+  }
+
+  private get stallTimeout(): number {
+    return this.options.stallTimeout ?? DEFAULT_STALL_TIMEOUT
   }
 
   /**
@@ -349,7 +413,7 @@ export abstract class Realtime<
    */
   private activeAnswer(): RealtimeAnswer | undefined {
     if (this.discarding) return undefined
-    if (!this.currentAnswer) this.currentAnswer = newAnswer(true)
+    if (!this.currentAnswer) this.beginAnswer(true)
     return this.currentAnswer
   }
 

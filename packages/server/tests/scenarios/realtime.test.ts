@@ -21,6 +21,8 @@ class ScriptedRealtime extends Realtime {
   public toolNext?: string
   /** Delay between two words, in ms */
   public wordDelay = 10
+  /** Never says its answers ended, as a model whose connection dropped */
+  public neverEnds = false
   private turns = 0
   private answers = 0
   private timers = new Set<ReturnType<typeof setTimeout>>()
@@ -77,7 +79,7 @@ class ScriptedRealtime extends Realtime {
           this.timers.delete(timer)
           this.emitAudio(Buffer.alloc(640))
           this.addAnswerTranscript(word)
-          if (index === words.length - 1) this.endAnswer()
+          if (index === words.length - 1 && !this.neverEnds) this.endAnswer()
         },
         this.wordDelay * (index + 1)
       )
@@ -213,5 +215,38 @@ describe('Scenario: a speech to speech model', () => {
       messages,
       'no message after the end'
     )
+  })
+
+  it('counts as busy while it answers, and while a tool it called runs', async () => {
+    let finish = () => {}
+    const tool = scriptedTool(
+      'search',
+      () => new Promise<string>((resolve) => (finish = () => resolve('done')))
+    )
+    const call = startCall(new ScriptedRealtime({ tools: [tool] }))
+    call.realtime.toolNext = 'search'
+    call.say()
+    await waitFor(() => tool.calls === 1, 'the tool')
+    await sleep(50)
+    assert.ok(call.server.isBusy, 'busy while the tool runs')
+    finish()
+    await waitFor(() => call.audioBytes() > 0, 'the voice')
+    assert.ok(call.server.isBusy, 'busy while it answers')
+    await waitFor(() => call.conversation().length === 2, 'the answer')
+    assert.equal(call.server.isBusy, false)
+  })
+
+  it('closes an answer the model never ends, after its stall timeout', async () => {
+    const call = startCall(new ScriptedRealtime({ stallTimeout: 100 }))
+    call.realtime.neverEnds = true
+    call.say()
+    await waitFor(() => call.audioBytes() > 0, 'the voice')
+    assert.ok(call.server.isBusy)
+    await waitFor(() => call.conversation().length === 2, 'the answer', 1000)
+    assert.deepEqual(call.conversation(), [
+      'user: Turn 0',
+      'assistant: Answer 0 and a few more words.',
+    ])
+    assert.equal(call.server.isBusy, false)
   })
 })
