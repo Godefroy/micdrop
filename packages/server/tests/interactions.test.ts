@@ -100,6 +100,11 @@ describe('Handoff and metrics', () => {
     triage.callTool = 'transfer_to_billing'
     await speak(transport, stt, 'About my invoice')
     await waitFor(() => tts.spoken.length === 1, 'the answer of billing')
+    // Once the voice has played out, so the turn ends on its own
+    await waitFor(
+      () => turns.some((turn) => turn.trigger === 'user'),
+      'the turn to be measured'
+    )
     server.close()
 
     const userTurns = turns.filter((turn) => turn.trigger === 'user')
