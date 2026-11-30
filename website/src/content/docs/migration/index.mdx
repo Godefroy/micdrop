@@ -1,19 +1,24 @@
 ---
-title: 'Upgrade Guides for Each Major Version'
+title: 'Upgrade Guides and Migrations to Micdrop'
 sidebarLabel: 'Migration'
-description: 'Upgrade guides for Micdrop, with the breaking changes of each major version and what to do about them.'
+description: 'Upgrade guides for Micdrop, with the breaking changes of each major version, and guides to move an agent from a hosted voice platform.'
 order: 68
 ---
 
-# Upgrade Guides for Each Major Version
+# Upgrade Guides and Migrations to Micdrop
 
 Micdrop follows semantic versioning: a major version is the only place a
 breaking change may appear, and each one gets a guide here.
 
-## Guides
+## Upgrade guides
 
 - **August 2026**, [Upgrade to v3](./v3), where the browser code moved to
   `@micdrop/web` so the same call could run on a phone
+
+## Coming from a hosted platform
+
+- [Migrate from Vapi](./from-vapi) maps assistants, tools, transfers, phone
+  numbers and webhooks to TypeScript code on your own server
 
 ## How versions are numbered
 

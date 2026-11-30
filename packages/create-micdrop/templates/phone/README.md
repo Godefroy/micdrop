@@ -66,7 +66,7 @@ curl -X POST https://<PUBLIC_HOST>/call \
 
 The assistant, its tools, its first message and the end of call report all
 live in `src/server.ts`, as code you version and test. The guide
-[Migrate from Vapi](https://micdrop.dev/docs/migrate-from-vapi) maps
+[Migrate from Vapi](https://micdrop.dev/docs/migration/from-vapi) maps
 each concept of Vapi to its place in this project.
 
 ## Before production

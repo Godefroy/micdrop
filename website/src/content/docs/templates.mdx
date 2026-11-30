@@ -86,7 +86,7 @@ telephony provider when creating the project, and the generated
 
 The server finds the turns of the caller itself with Silero, since a phone line
 has no client to do it. See [Telephony](./transports/telephony) for each
-provider, and [Migrate from Vapi](./migrate-from-vapi) to move an assistant
+provider, and [Migrate from Vapi](./migration/from-vapi) to move an assistant
 from a hosted platform to this template.
 
 ### Node server
@@ -151,3 +151,15 @@ pnpm create micdrop my-app --template nextjs --stt gladia --agent mistral --tts 
 
 npm passes flags to the command after `--`, as in the first example. pnpm,
 Yarn and Bun need no separator.
+
+## Build it with a coding agent
+
+To vibe code your Micdrop implementation faster with Cursor, Claude Code or any other agent, [install Context7 MCP](https://github.com/upstash/context7).
+
+Once the MCP is installed, you can prompt like this:
+
+```
+create a turbo monorepo in current folder with a client and a server in a new /apps folder:
+- server: a simple fastify server with Typescript that implements a micdrop server (use context7)
+- client: a simple React webapp with micdrop client. show play/stop/pause buttons and conversation, no other UI. make it beautiful and futuristic.
+```

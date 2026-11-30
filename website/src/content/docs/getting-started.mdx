@@ -1,117 +1,34 @@
 ---
 title: 'Build a Voice AI Agent with Node.js and TypeScript'
 sidebarLabel: 'Getting Started'
-description: 'Get up and running with Micdrop to build real-time voice conversations with AI agents.'
+description: 'Run a first real-time voice AI call in five minutes with Micdrop: start from a template, or set up the Node.js server and the browser client by hand.'
 order: 1
 ---
 
 # Build a Voice AI Agent with Node.js and TypeScript
 
-A real-time voice AI agent needs a browser client that captures the microphone and detects when the user speaks, and a Node.js server that receives the audio over a WebSocket. On that server, speech to text transcribes what the user says, an LLM writes the answer and text to speech streams it back as audio. [Micdrop](/) is an open source TypeScript library for both the browser client and the server. Follow the setup below to get a first call running in five minutes.
-
-## How a real-time voice AI agent works
-
-A call is a loop of turns. Each turn goes through six steps:
-
-1. The browser captures the microphone and runs voice activity detection (VAD) to tell when the user is speaking. Audio leaves the browser only during speech.
-2. A WebSocket carries that audio to your Node.js server. Your provider API keys stay on the server, so the browser never needs a session token.
-3. Speech to text (STT) transcribes the audio as it arrives.
-4. When the user stops speaking, the LLM writes the answer.
-5. Text to speech (TTS) turns the answer into audio while the LLM is still writing it. The server streams that audio to the browser, which plays it.
-6. When the user speaks over the answer, the browser stops playback and the server cancels the LLM and the TTS.
-
-Interruptions need echo cancellation. Without it, the microphone picks up the assistant's voice. If interruptions stayed on, the assistant would answer itself, so Micdrop turns them off. The [browser's echo cancellation](./client/vad#echo-and-interruptions) usually removes the assistant's voice from the microphone signal. With headphones, that voice never reaches the microphone.
-
-A realtime speech to speech model, such as the OpenAI Realtime API or Gemini Live, can replace speech to text, the LLM and text to speech on its own. It answers sooner and hears the tone of the voice. With three separate providers, you choose each one and often pay less per minute. Micdrop lets you [switch a call to a realtime model](./realtime) on the server and keep the same client code.
-
-The OpenAI Realtime API and LiveKit connect the browser over WebRTC. Micdrop connects it over a WebSocket to your own backend by default, so you deploy only the server you already run. The same call can also run over [WebRTC](./transports/webrtc), which holds up better on weak mobile networks, or answer phone calls through a [telephony transport](./transports/telephony), with the server [detecting the turns itself](./server/vad). [Transports](./transports) compares them, and [WebSocket or WebRTC](/blog/websocket-or-webrtc-voice-agent) weighs the two for group calls, video and phone lines.
-
-Micdrop is MIT licensed and runs on your infrastructure with your own provider keys. You build yourself what a hosted platform includes: transcript storage, call history and a dashboard.
-
-## Ready for production
-
-- [Metrics](./server/metrics) time each turn and count what it consumed, [OpenTelemetry traces](./server/opentelemetry) send them to Langfuse, Jaeger or any OTLP backend, [leveled logs](./server/logging) carry the context of the call, and a [devtools panel](./client/devtools) shows each turn in the browser.
-- The [reliability scenarios](./server/reliability) a call survives run on every change, next to a load test of 1000 calls in one process.
-- [Simulated calls](./server/testing) test the agent in text or audio, with simulated callers and judges, in any test runner.
-- Phone calls [transfer to a person](./transports/call-transfer), read the [keypad](./transports/phone-keypad), go [outbound](./transports/outbound-calls) with voicemail detection, and get [noise suppression](./server/audio-filters) on the line.
-- The server runs on any Node host or on [Cloudflare Workers](./server/cloudflare-workers), with one Durable Object per call. [Versioning and stability](./migration/versioning) lists what each package guarantees.
+[Micdrop](/) is an open source TypeScript library for real-time voice
+conversations with AI. A client captures the microphone in the browser or in a
+mobile app, and your Node.js server turns the speech into an answer with the AI
+models you choose. A first call runs in five minutes.
 
 ## Start from a template
 
-`npm create micdrop@latest` writes a project that runs as it is, with the AI
-providers you pick: a Next.js, Vite or Expo app with its server, a phone agent,
-or a server alone. [Templates](./templates) lists them. The setup below builds
-the same call by hand.
+```bash
+npm create micdrop@latest
+```
 
-## Quick Setup
+The command writes a project that runs as it is, with the AI providers you
+pick: a Next.js, Vite or Expo app with its server, a phone agent, or a server
+alone. [Templates](./templates) lists them.
 
-### Client (Browser)
+## Or set it up by hand
 
-Install the browser package and start capturing voice input:
+### Run the server
 
 ```bash
-npm install @micdrop/web
+npm install @micdrop/server @micdrop/openai @micdrop/gladia @micdrop/elevenlabs ws
 ```
-
-If you're using React, you can also install [@micdrop/react](./client/react-hooks) package to get a ready-to-use React hooks.
-
-```typescript
-import { Micdrop } from '@micdrop/web'
-
-// Start a voice conversation
-Micdrop.start({
-  url: 'ws://localhost:8081',
-})
-
-// Listen for events
-Micdrop.on('StateChange', (state) => {
-  console.log('Conversation:', state.conversation)
-  console.log('isAssistantSpeaking:', state.isAssistantSpeaking)
-})
-
-Micdrop.on('EndCall', () => {
-  console.log('Call ended by assistant')
-})
-```
-
-### Client (React Native)
-
-The same call runs on a phone, against the same server:
-
-```bash
-npm install @micdrop/react-native react-native-audio-api
-```
-
-```tsx
-import { Micdrop, useMicdropState } from '@micdrop/react-native'
-
-function Call() {
-  const state = useMicdropState()
-
-  return (
-    <Button
-      title={state.isStarted ? 'Hang up' : 'Start the call'}
-      onPress={() =>
-        state.isStarted
-          ? Micdrop.stop()
-          : Micdrop.start({ url: 'ws://localhost:8081' })
-      }
-    />
-  )
-}
-```
-
-Audio goes through native code there, see [React Native](./react-native) for the setup.
-
-### Server (Node.js)
-
-Install the server package and set up AI integrations:
-
-```bash
-npm install @micdrop/server @micdrop/openai @micdrop/gladia @micdrop/elevenlabs
-```
-
-This example uses OpenAI, Gladia and ElevenLabs. You can use other providers with [provided or custom integrations](./providers).
 
 ```typescript
 import { MicdropServer } from '@micdrop/server'
@@ -144,157 +61,41 @@ wss.on('connection', (socket) => {
 })
 ```
 
-Don't forget to set the API keys in the environment variables.
+Set the four environment variables, then run the file. This example uses
+OpenAI, Gladia and ElevenLabs, and any other
+[provider](./providers) takes their place with one line.
 
-## Examples
+### Connect the browser
 
-To hear Micdrop work, start with the
-[basic example](https://github.com/Godefroy/micdrop/tree/main/examples/basic).
-Every other example app and demo, with the command that runs it, is listed in
-[Examples and demos](./examples).
-
-## Setup Documentation MCP
-
-To vibe code your Micdrop implementation faster with Cursor, Claude Code or any other agent, [install Context7 MCP](https://github.com/upstash/context7).
-
-Once the MCP is installed, you can prompt like this:
-
+```bash
+npm install @micdrop/web
 ```
-create a turbo monorepo in current folder with a client and a server in a new /apps folder:
-- server: a simple fastify server with Typescript that implements a micdrop server (use context7)
-- client: a simple React webapp with micdrop client. show play/stop/pause buttons and conversation, no other UI. make it beautiful and futuristic.
-```
-
-## Troubleshooting
-
-### Turn on the logs first
-
-Both sides only write warnings and errors by default. On the client, `debugLog`
-prints each step of the call: microphone, WebSocket, reconnections.
 
 ```typescript
-Micdrop.start({ url: 'ws://localhost:8081', debugLog: true })
+import { Micdrop } from '@micdrop/web'
 
-Micdrop.on('Error', (error) => {
-  console.error(error.code, error.message)
+// Browsers unlock audio after a click, so the call starts from one
+document.querySelector('#call')!.addEventListener('click', () => {
+  Micdrop.start({ url: 'ws://localhost:8081' })
+})
+
+Micdrop.on('StateChange', (state) => {
+  console.log(state.conversation)
 })
 ```
 
-On the server, errors from the providers (a rejected API key, a wrong model
-name, a quota reached) show up in the logs, which write warnings and errors to
-the console by default. Ask for every step of the call while you set things
-up, with `MICDROP_LOG=debug` or the `logger` option:
-
-```typescript
-const server = new MicdropServer(socket, {
-  agent,
-  stt,
-  tts,
-  logger: 'debug',
-})
-```
-
-Each line carries the id of the call and the piece that wrote it. See
-[Logging](./server/logging) to send them to your own logger.
-
-The error code the client receives tells you where to look next.
-
-### The call stops at once with a `Mic` error
-
-The microphone was refused, and `error.message` carries the browser's reason.
-`NotAllowedError` means the user or the site settings denied access,
-`NotFoundError` means no microphone is plugged in.
-
-Browsers only give the microphone to secure pages, served over HTTPS or from
-`localhost`. Opening your dev server from a phone at `http://192.168.1.20:3000`
-fails for this reason, so go through an HTTPS tunnel instead. On React Native,
-the permission has to be declared in the app, see
-[Installation](./react-native/installation).
-
-### `Connection` errors, or a client that keeps reconnecting
-
-The client gives the server 5 seconds to answer, then retries every second
-with no limit (see the `reconnect` option). The usual causes:
-
-- The URL misses the route. Behind [Fastify](./server/with-fastify) or
-  [NestJS](./server/with-nestjs), the socket lives on a path such as
-  `ws://localhost:8081/call`.
-- An HTTPS page has to connect with `wss://`, browsers block `ws://` from it. A
-  reverse proxy in front of the server must forward the `Upgrade` and
-  `Connection` headers.
-- A phone has its own `localhost`, so it needs your machine's address on the
-  network, as explained in
-  [Reaching the server](./react-native/installation#reaching-the-server).
-
-### `InternalServer`, `Unauthorized`, `BadRequest` or `NotFound`
-
-These come from the server closing the socket. `InternalServer` means your
-connection handler threw: `handleError` prints the error in the server console,
-most often a missing environment variable. The other three are the
-`MicdropError` your own code throws when it checks the
-[parameters and authentication](./server/auth-and-parameters), and the client
-does not retry them.
-
-### The call connects but the assistant stays silent
-
-A provider is failing, and the server logs tell you which one. Follow a turn
-through them:
-
-1. With `firstMessage` set, hearing it proves the speech synthesis and the
-   speakers work.
-2. `Received chunk` lines show the audio arrives. None while you talk means the
-   client never detected your voice, see the next section.
-3. `User transcript` shows speech to text works. Its absence points at the STT
-   key or language.
-4. `Adding assistant message` shows the agent answered. Its absence points at
-   the LLM key, model name or quota.
-5. `Send audio chunk` shows the answer is being spoken. Its absence points at
-   the TTS key or voice ID.
-
-A provider that gives up after its retries emits `Failed`, and the call stays
-open without a word. In production, put a fallback behind each piece:
-[STT](./speech-to-text/fallback),
-[agent](./agents/fallback) and
-[TTS](./text-to-speech/fallback).
-
-### The assistant does not hear you, or never stops listening
-
-Voice detection runs in the browser, and the volume detector used by default
-depends on the room and the microphone. A quiet microphone never crosses the
-threshold, a noisy room never drops below it. Tune it or switch to Silero,
-which recognises human speech, as described in [VAD](./client/vad). Check also
-that the right input is selected with
-[device management](./client/devices-management), and that the call is
-neither muted nor paused.
-
-### The assistant interrupts itself, or you cannot interrupt it
-
-Without echo cancellation, the microphone hears the speakers and the assistant
-would answer its own voice. Micdrop then turns interruptions off
-(`isInterruptionDisabled` in the state), and `debugLog` prints
-`No echo cancellation, interruptions are disabled`. Headphones fix it, and so
-does a microphone the browser can cancel echo on (some USB and Bluetooth
-headsets lose it).
-
-Some browsers report echo cancellation on and hear the assistant anyway. A call
-detects it during the first seconds of the first answer and adapts on its own,
-which can end with interruptions off for that call. `Micdrop.echoStage` tells
-where it stands, see [Echo and interruptions](./client/vad#echo-and-interruptions).
-
-### No sound on Safari or iOS
-
-Browsers keep audio locked until the user interacts with the page. Call
-`Micdrop.start()` from a click or tap handler, never on page load.
-
-### Answers come too late
-
-Most of the delay is the silence the client waits for before it ends your
-turn. [Latency](./client/latency) breaks down a turn and lists the settings
-worth changing.
+Click the button and talk. With React, the [React hooks](./client/react-hooks)
+read the state of the call in your components, and the same call runs on a
+phone with [React Native](./react-native). When the assistant stays silent,
+[Troubleshooting](./troubleshooting) follows a turn through the logs.
 
 ## Next steps
 
+- [How it works](./how-it-works) explains the turns of a call, interruptions,
+  realtime models and the transports, and lists what Micdrop brings to
+  production.
 - Let the agent act in your app with [tool calls on the server](./server/tools), then [show their results in the client](./client/handling-tool-calls).
-- Read the call state, errors and audio levels in your components with the [React hooks](./client/react-hooks).
+- Answer phone calls through Twilio, Vonage, Telnyx or Plivo with the [telephony transports](./transports/telephony).
 - Pick another provider for the LLM, the transcription or the voice among the [AI providers Micdrop integrates](./providers), or [write your own integration](./agents/custom).
+- Run a complete app from [Examples and demos](./examples), starting with the [basic example](https://github.com/Godefroy/micdrop/tree/main/examples/basic).
 - Follow provider rankings, architecture choices and latency measurements on the [real-time voice AI blog](/blog).
