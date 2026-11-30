@@ -1,0 +1,244 @@
+---
+title: 'Ultravox Alternative: Voice AI on Your Own Keys'
+h1: 'Micdrop, an open source Ultravox alternative for TypeScript teams'
+summary: 'Inworld now owns Ultravox, which bills $0.05 a minute for its own model. Micdrop runs GPT Realtime, Gemini Live or a pipeline in your Node server instead.'
+date: 2026-11-30
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'Ultravox alternative'
+  - 'alternative to Ultravox'
+  - 'Ultravox open source alternative'
+  - 'Ultravox vs Micdrop'
+  - 'Ultravox pricing'
+  - 'Ultravox vs Vapi'
+  - 'Ultravox TypeScript'
+  - 'self-hosted voice AI'
+  - 'open source voice agent framework'
+similarPosts:
+  - 'alternative-to-vapi'
+  - 'top-speech-to-speech-apis-voice-agents'
+  - 'openai-realtime-api-vs-pipeline'
+takeaways:
+  - 'Ultravox bills $0.05 a minute for its own speech model and a built-in voice, plus half a cent a minute for SIP. With Micdrop, a free npm package, you pay OpenAI, Google or the providers of your pipeline directly.'
+  - 'The open Ultravox weights give you a model that hears audio and writes text. Self-host them and you still have to build the voice, the turn-taking, the transport and the tool execution.'
+  - 'Micdrop runs a call on the OpenAI Realtime API, on Gemini Live or on a pipeline of speech-to-text, a model and a voice, with the same browser code.'
+  - 'Ultravox includes a console with call history, an outbound call scheduler, knowledge bases, voice cloning and SIP. With Micdrop, you build the history and the dashboard yourself, and connect phone calls through Twilio, Vonage, Telnyx or Plivo.'
+---
+
+Teams look for an alternative to [Ultravox](https://www.ultravox.ai) for three reasons: they want to choose the model, they want to stop paying a platform fee on every minute, or they want the conversation on their own servers now that Inworld owns the platform. Ultravox is a hosted voice agent platform that bills $0.05 a minute for its own speech-native model. Its open weights look like the way out, yet they give you a model that writes text and leave you the rest of the voice agent to build. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. It runs the call in your Node server, on the OpenAI Realtime API, on Gemini Live or on a pipeline of providers you pick, with your own keys.
+
+If you run phone campaigns and want a model that hears the caller's tone at one flat rate, Ultravox is built for that. If voice is a feature of your web or mobile app and your backend speaks TypeScript, start with Micdrop.
+
+![Screenshot of the Ultravox homepage, presenting speech-native voice AI agents under a banner announcing its acquisition by Inworld](./ultravox.png)
+
+## What Ultravox does well
+
+Ultravox started in 2022 as Fixie, a Seattle startup that raised a $17 million seed round led by Redpoint Ventures, according to [GeekWire](https://www.geekwire.com/2026/seattle-voice-ai-startup-ultravox-formerly-known-as-fixie-acquired-by-inworld/). Its model listens to the audio itself instead of reading a transcript, so it keeps the hesitation and the tone that a transcription drops. The default model, Ultravox v0.7, is built on GLM 4.6. The service still runs variants on Llama 3.3 70B and Gemma 27B. The weights are on Hugging Face under the MIT licence. The [Ultravox GitHub repository](https://github.com/fixie-ai/ultravox) has 4,600 stars.
+
+Ultravox ships client SDKs for JavaScript, React Native, Flutter, Python, Kotlin and Swift. It connects to Twilio, Telnyx, Plivo and any SIP trunk, and handles call transfers, keypad input, an outbound call scheduler, knowledge bases built from documents or crawled sites, voice cloning and webhooks. The console, where test calls are free, keeps every call with its transcript, summary and recording. Ultravox [costs $0.05 a minute](https://www.ultravox.ai/pricing), billed in six second steps, with the first 30 minutes free. Ultravox lists 11x, Hiya and Dex among its customers on its homepage. G2 lists almost no reviews of Ultravox, so judge it on a trial rather than on ratings.
+
+## Why teams look for an Ultravox alternative
+
+### Inworld now owns the platform
+
+Inworld, an AI lab in Mountain View, [announced on 1 October 2026](https://finance.yahoo.com/technology/ai/articles/ai-research-lab-inworld-acquires-211500825.html) that it had acquired Ultravox, for an undisclosed sum. The press release says the Ultravox team members who joined Inworld will keep developing the platform, and that the built-in voices move to Inworld's Realtime TTS-2. Billing and data requests in the Ultravox docs now go to an inworld.ai address. Ultravox had about ten employees on LinkedIn at the time, GeekWire reports.
+
+The price has stayed the same so far, but your product now depends on the roadmap of a company that also sells its own [Inworld Realtime API](https://docs.inworld.ai/realtime/overview), with its own transcription, model routing and voice. Work out what leaving would cost now, before Inworld changes the price or the product.
+
+### Every call runs an Ultravox model
+
+Every call, whatever voice you choose, goes through Ultravox's audio adapter into one of its own models, built on GLM 4.6, Llama 3.3 70B or Gemma 27B. If your evaluations favour GPT, Gemini, Claude or Mistral on your domain, or your text product already runs on one of them, the voice mode still runs on an Ultravox model. Threads, the background tasks that run alongside a call, can use other text models, billed per token.
+
+When Ultravox switched its default from Llama 3.3 70B to GLM 4.6 in December 2025, every call with no model set switched too. Ultravox advised teams in its changelog to retest their prompts, since GLM follows instructions more closely than Llama. The switch suited most customers. A team running a regulated script still has to retest on Ultravox's schedule.
+
+### Your own voice adds a bill
+
+Ultravox accepts your own key for ElevenLabs, Cartesia or LMNT, or any provider that answers an HTTP request with audio. You still pay the $0.05 a minute, so the voice provider's bill comes on top of it. Ultravox warns that [with your own voice provider, generation errors are yours to debug](https://docs.ultravox.ai/voices/bring-your-own). A generic provider also answers later, because Ultravox buffers the text before sending it.
+
+### The open weights give you only the model
+
+The open weights make self-hosting look like the exit. What you download is a model that takes audio in and streams text out. The v0.7 weights are built on GLM 4.6, a 355 billion parameter model that needs a server with several data centre GPUs. vLLM ships an Ultravox model class to serve it. Everything Ultravox Realtime adds around the model is still yours to build: the voice, voice activity detection, interruptions, the WebSocket or WebRTC transport, the client SDKs, tool execution and the transcripts. The weights suit a research team or a company already running GPU inference. A product team that wants a voice mode next quarter has a lot left to write.
+
+### Your tools answer over HTTP and Ultravox keeps the call data
+
+Ultravox calls your server tools as HTTP requests, or runs client tools in the browser. A lookup in your database goes through a public endpoint that you protect with an auth token. Transcripts and recordings stay on Ultravox until you delete each call through the API. Automatic deletion after every call and a signed BAA for HIPAA come with the Enterprise plan.
+
+## How Micdrop runs voice in your own app
+
+![Screenshot of the Micdrop homepage, presenting real-time voice conversations with AI for web and React Native apps in TypeScript](../../../assets/screenshots/micdrop-homepage.png)
+
+### You pay your providers and nothing per minute on top
+
+Micdrop is a set of npm packages under the MIT licence. Your server sends the audio straight to the providers you picked, with your keys. Each provider then bills what it processed: audio tokens for a speech-to-speech model, characters for a voice, audio duration for transcription. At ten times the traffic, you pay ten times the provider usage and nothing else. You can [have a first voice call running in about five minutes](/docs/getting-started).
+
+### A model that hears the voice, or a pipeline, behind the same client
+
+A model that hears the user keeps the tone of their voice and starts its answer sooner. Micdrop runs two of them, the OpenAI Realtime API and Gemini Live, passed to the server as [`realtime`](/docs/realtime):
+
+```typescript
+import { GeminiLive } from '@micdrop/gemini'
+import { endCallTool, MicdropServer } from '@micdrop/server'
+
+new MicdropServer(socket, {
+  firstMessage: { generate: true },
+  realtime: new GeminiLive({
+    apiKey: process.env.GEMINI_API_KEY || '',
+    systemPrompt: `You book appointments for ${user.firstName}.`,
+    tools: [endCallTool()],
+  }),
+})
+```
+
+`OpenaiRealtime` from `@micdrop/openai` takes the same place with the same options. The two models [differ in price per minute, session length and reasoning](/blog/gpt-live-vs-gpt-realtime-vs-gemini-live). When you would rather choose each stage, the same server takes a speech-to-text provider, an agent and a voice instead. A pipeline loses the tone of the voice, but it [lets you pick each provider and often costs less per minute](/blog/openai-realtime-api-vs-pipeline). The browser code stays the same in both modes, so you can test a realtime model against a pipeline on real users and keep whichever works better.
+
+### Your tools run next to your database
+
+A tool is a function with a Zod schema, declared on the model and run in your Node process:
+
+```typescript
+import { z } from 'zod'
+
+realtime.addTool({
+  name: 'list_free_slots',
+  description: 'List the free appointment slots for a given day',
+  inputSchema: z.object({
+    date: z.string().describe('Day to check, as YYYY-MM-DD'),
+  }),
+  execute: async ({ date }) => db.slots.findFree(user.id, date),
+})
+```
+
+The function runs inside the session you already authenticated, so it knows who is speaking without a token to check and reads your database without exposing it to the public internet. When a result should appear on screen, as a booking card for example, the browser [receives the tool call and its output](/docs/client/handling-tool-calls) through a `ToolCall` event. [Tools](/docs/server/tools) live in your repository, go through code review with the rest of the feature and run in your test suite.
+
+### The conversation stays on your server
+
+Every message of the call fires a `Message` event on your server, so [saving the conversation to your database](/docs/server/save-messages) takes a listener and a table. [Recording](/docs/server/recording-audio) keeps the audio of each message. The audio goes to the providers you chose and nowhere else. A pipeline of Mistral, Gladia and Gradium keeps [the whole conversation in Europe](/docs/providers/sovereign-voice-ai). You and those providers stay responsible for the compliance of that deployment.
+
+### One TypeScript server for web, mobile and phone
+
+`@micdrop/client` captures the microphone, plays the answer, runs [voice activity detection in the browser](/docs/client/vad) and handles interruptions. `@micdrop/react` adds hooks for the call state and the audio levels, so the voice mode uses your own components. A React Native package connects mobile apps to the same server. That server answers phone calls from Twilio, Vonage, Telnyx or Plivo through [`@micdrop/telephony`](/docs/transports/telephony). Client and server share their types, so a protocol change breaks the build before it reaches a call. `FallbackTTS` and its speech-to-text and agent counterparts switch to a second provider when the first one fails mid-call.
+
+Products already run on Micdrop. [Raconte.ai](https://raconte.ai), built by Micdrop's maintainer, conducts voice interviews. [Cibli](https://cibli.fr), a recruitment platform where candidates answer out loud, is built by a separate team.
+
+```mermaid
+graph TD
+  subgraph Ultravox
+    A[ultravox-client in your page] -->|WebRTC| B[Ultravox cloud: model and voice]
+    B -->|HTTP tool call| C[Your public API]
+    C --> D[(Your database)]
+  end
+  subgraph Micdrop
+    E["@micdrop/client in your page"] -->|WebSocket| F[Your Node server: model session and tools]
+    F --> G[(Your database)]
+    F --> H[OpenAI, Gemini or your pipeline providers]
+  end
+```
+
+## Ultravox vs Micdrop, feature by feature
+
+We took the Ultravox prices and features from its pricing page and docs on 30 November 2026.
+
+| | Ultravox | Micdrop |
+|---|---|---|
+| **What it is** | Hosted voice agent platform, owned by Inworld | MIT library on npm |
+| **Where the conversation runs** | Ultravox's cloud | Your Node server |
+| **Price** | $0.05 a minute, Pro plan at $100 a month | Free, plus your provider bills |
+| **Main model** | Ultravox v0.7 on GLM 4.6, or Llama 3.3 70B and Gemma 27B variants | OpenAI Realtime, Gemini Live, or any model in a pipeline |
+| **Hears the tone of the voice** | Yes, on every call | With a realtime model. A pipeline reads only the transcript |
+| **Voices** | Built-in Inworld voices, clones, or your own provider key | The realtime model's voices, or any supported voice provider in a pipeline |
+| **Custom logic** | HTTP tools, client tools, webhooks | Tool functions in your process |
+| **Client SDKs** | JavaScript, React Native, Flutter, Python, Kotlin, Swift | Web, React and React Native |
+| **Phone calls** | Twilio, Telnyx, Plivo, SIP, transfers, outbound scheduler | Twilio, Vonage, Telnyx and Plivo through your server. No SIP stack, transfers or scheduler |
+| **Call history and dashboard** | Console with transcripts, summaries, recordings | Message events, you build the interface |
+| **Knowledge base** | Hosted corpora from files and crawls | A retrieval tool you write |
+| **Support** | Plan support, SLA on Enterprise | GitHub issues, one maintainer |
+
+Weigh support as heavily as price. Ultravox has a company behind its SLA, while one person maintains Micdrop, a project that started in 2025.
+
+## What each option costs
+
+Ultravox charges $0.05 a minute on both self-serve plans, in six second steps, with the first 30 minutes free. Pay as you go caps you at five simultaneous calls. The Pro plan lifts that cap for $100 a month and adds the outbound scheduler. SIP adds half a cent a minute, the phone carrier bills its own minutes, and your own voice provider bills on top. The per-minute price stays flat however long the call, which makes long calls easy to budget.
+
+With Micdrop, the library costs nothing. You pay the model, the voice and the transcription at list price, plus the share of your server that runs the calls. Our own comparisons count a minute as thirty seconds of speech from the user and thirty from the agent. That minute costs about $0.012 on Gemini 3.8 Live and $0.048 on GPT-Realtime-2.1, two of the [speech to speech APIs we ranked](/blog/top-speech-to-speech-apis-voice-agents). It costs about $0.023 on [a pipeline of small OpenAI models](/blog/openai-realtime-api-vs-pipeline).
+
+| Minutes a month | Ultravox | Micdrop with Gemini 3.8 Live | Micdrop with GPT-Realtime-2.1 | Micdrop with a pipeline on small OpenAI models |
+|---|---|---|---|---|
+| 1,000 | $48.50 on pay as you go | about $12 | about $48 | about $23 |
+| 10,000 | $500, or $600 on Pro beyond five simultaneous calls | about $120 | about $480 | about $230 |
+| 100,000 | $5,100 on Pro, or an Enterprise quote | about $1,200 | about $4,800 | about $2,300 |
+
+Phone carrier minutes and your servers come on top of every column. The Micdrop estimates grow with the length of the call, because a realtime session and a pipeline both send the conversation history again on every turn. [A full OpenAI Realtime call, history included](/blog/openai-realtime-api-pricing), costs more per minute than its first minute. On GPT-Realtime-2.1, a long call can cost more than the same minutes on Ultravox, so the realtime model you pick changes the bill more than leaving Ultravox does. Gemini Live and a pipeline cost less at all three volumes.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Title at the top in a modern clean bold sans-serif: \"Monthly cost at three volumes\" Subtitle: \"Ultravox vs Micdrop with your own keys, November 2026\" Three groups of horizontal bars, one group per volume, labelled on the left: \"1,000 minutes\", \"10,000 minutes\", \"100,000 minutes\". In each group, four thin horizontal bars with their value written at the end of the bar. Bar order and colours in every group: \"Ultravox\" muted slate grey, \"Micdrop + GPT-Realtime-2.1\" sky blue, \"Micdrop + pipeline\" emerald outline, \"Micdrop + Gemini Live\" solid emerald. Values for 1,000 minutes: Ultravox \"$48.50\", GPT-Realtime-2.1 \"$48\", pipeline \"$23\", Gemini Live \"$12\". Values for 10,000 minutes: Ultravox \"$600\", GPT-Realtime-2.1 \"$480\", pipeline \"$230\", Gemini Live \"$120\". Values for 100,000 minutes: Ultravox \"$5,100\", GPT-Realtime-2.1 \"$4,800\", pipeline \"$2,300\", Gemini Live \"$1,200\". Bar lengths are proportional within each group. A small legend under the chart in muted grey: \"Ultravox on Pro from 10,000 minutes. Micdrop figures for a minute split evenly, before servers and phone carrier.\" Wide 16:9 layout, flat vector style, generous spacing."
+    Regenerate if the Ultravox price or the per-minute estimates of the Micdrop posts change. Last data sync: 2026-11-30. */}
+![Monthly cost at 1,000, 10,000 and 100,000 minutes: Ultravox at $48.50, $600 on Pro and $5,100 on Pro, against Micdrop with GPT-Realtime-2.1 at $48, $480 and $4,800, with a pipeline at $23, $230 and $2,300, and with Gemini Live at $12, $120 and $1,200](./ultravox-vs-micdrop-monthly-cost.jpg)
+
+## Who should choose which
+
+**Choose Ultravox** when your product makes or answers phone calls in volume. Its outbound scheduler, SIP trunking, transfers to a human and keypad handling are built in. It fits a team that wants a model hearing the caller's tone at a flat rate, without running GPUs or managing a provider account per stage. It also fits when the people who review calls work in a console rather than in your codebase, or when you need a vendor that signs a BAA. A long call is easier to budget at a flat rate than in tokens.
+
+**Choose Micdrop** when voice is a screen inside a web or mobile app you already run. It fits best when your backend is Node, when the agent reads your database on every turn, when you want GPT, Gemini or Mistral as the model, or when the transcripts have to stay in your own database. The same server can answer a phone line through Twilio, Vonage, Telnyx or Plivo, as long as you can do without transfers and campaign scheduling.
+
+If you are evaluating and have built nothing yet, start with Micdrop when the conversation happens in your app, because you can try it for the price of your provider minutes, with your prompt and tools in your repository from the first day. Start with a hosted platform when the conversation happens on a phone line that needs transfers or campaigns. Among those, [Vapi adds a published platform fee to the providers you bring](/blog/alternative-to-vapi) and lets you pick each one, while Ultravox includes its own model in its rate.
+
+If you like the Ultravox model and want an open framework around it, Pipecat and LiveKit Agents both document an Ultravox integration. A team with Python servers and telephony needs should also compare them with the [other open source voice agent frameworks](/blog/open-source-voice-agent-frameworks).
+
+## What adopting Micdrop involves
+
+### Starting fresh
+
+Install `@micdrop/client` and `@micdrop/server`, give `MicdropServer` a realtime model or a pipeline, and open a WebSocket from the page. Wiring that into an existing application, with your authentication and your interface, takes hours rather than days.
+
+Most of what remains to build is what Ultravox included. You write the storage of transcripts, a call history for whoever reviews conversations, and a dashboard with the metrics you care about. A knowledge base becomes a retrieval tool over your own search index, and outbound campaigns become jobs in your own queue.
+
+### Coming from Ultravox
+
+You rebuild the agent by hand, but most of it carries over as text and logic.
+
+- The system prompt moves into the `systemPrompt` of the realtime model or the agent.
+- Each HTTP tool becomes a tool function, and the request to your own API disappears, since the function can query your database directly.
+- Each client tool becomes a server tool declared with `emitOutput: true`, whose result reaches the browser through `useMicdropToolCall()`.
+- Call stages become prompt instructions, plus tools you add or remove in your code during the call.
+- The `call.ended` webhook becomes a listener on Micdrop's `Message` events.
+- `joinCall()` from `ultravox-client` becomes `Micdrop.start()`, and your call screen keeps its design.
+- Your Twilio, Telnyx or Plivo number points its webhook at your server, where [`@micdrop/telephony`](/docs/transports/telephony) answers it.
+- An ElevenLabs or Cartesia voice you already use with your own key carries over in pipeline mode. A voice cloned inside Ultravox stays there, so clone it again with your voice provider.
+
+A product built on transfers, SIP trunking or the outbound scheduler can keep Ultravox for phone campaigns and move the in-app voice mode first. Run both behind a feature flag and compare the transcripts of the same scenarios before you move the traffic.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Title at the top in a modern clean bold sans-serif: \"Moving from Ultravox to Micdrop\" Two columns of seven rows, each row a pair of rounded cards joined by a thin emerald arrow pointing from left to right. Left column header: \"Ultravox\" with muted slate grey cards. Right column header: \"Micdrop\" with emerald bordered cards. Rows, exactly as written: Row 1: \"System prompt\" → \"systemPrompt\" Row 2: \"HTTP tools\" → \"addTool functions\" Row 3: \"Client tools\" → \"useMicdropToolCall\" Row 4: \"Call stages\" → \"Prompt and tools in your code\" Row 5: \"call.ended webhook\" → \"Message events\" Row 6: \"joinCall\" → \"Micdrop.start\" Row 7: \"Twilio, Telnyx, Plivo number\" → \"@micdrop/telephony\" The last right card uses a sky blue border instead of emerald. Wide 16:9 layout, flat vector style, monospace font for the card labels, generous spacing."
+    Regenerate if Micdrop renames a server option or a client method. Last data sync: 2026-11-30. */}
+![Mapping from Ultravox to Micdrop: the system prompt becomes systemPrompt, HTTP tools become addTool functions, client tools reach the browser through useMicdropToolCall, call stages become prompt and tools in your code, the call.ended webhook becomes Message events, joinCall becomes Micdrop.start, and a Twilio, Telnyx or Plivo number is answered by @micdrop/telephony](./from-ultravox-to-micdrop.jpg)
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Is there an open source alternative to Ultravox?">
+    Yes, there are several. Pipecat (BSD 2-Clause, Python) and LiveKit Agents (Apache 2.0, Python and Node) are code-first frameworks that run a voice agent on your servers. Both can still use the Ultravox model. Dograh (BSD 2-Clause) is a self-hosted platform with a visual workflow builder and telephony. Bolna (MIT) targets phone agents. Micdrop (MIT, TypeScript) runs the conversation in your own Node server, from a browser, a mobile app or a phone call, on the OpenAI Realtime API, Gemini Live or a pipeline. With any of them, you host what Ultravox hosted for you.
+  </FaqItem>
+  <FaqItem question="Is Ultravox open source?">
+    Ultravox is partly open source. Its model weights are published under the MIT licence on Hugging Face. The default version, v0.7, is built on GLM 4.6. The weights take audio in and stream text out, so self-hosting them still calls for a voice, turn detection, a transport and tool execution. Ultravox Realtime, the hosted platform that adds all of that, is a paid service.
+  </FaqItem>
+  <FaqItem question="How much does Ultravox cost?">
+    Ultravox costs $0.05 a minute, billed in six second steps, with the first 30 minutes free. Pay as you go allows five simultaneous calls. The Pro plan costs $100 a month on top of the minutes and removes that cap. SIP adds $0.005 a minute. Threads, the background tasks that run alongside a call, cost $2 per million input tokens and $15 per million output tokens. Enterprise is priced on quote. Those are the rates on its pricing page on 30 November 2026.
+  </FaqItem>
+  <FaqItem question="Who owns Ultravox?">
+    Inworld, an AI lab based in Mountain View, announced on 1 October 2026 that it had acquired Ultravox, formerly Fixie, for an undisclosed sum. The Ultravox team members who joined Inworld keep developing the platform. Its built-in voices move to Inworld's Realtime TTS-2.
+  </FaqItem>
+  <FaqItem question="What is the difference between Ultravox and Vapi?">
+    Ultravox runs its own speech-native model, which hears the audio directly. Its $0.05 a minute includes that model and a built-in voice. Vapi chains transcription, a model and a voice from providers you pick, and charges a $0.05 platform fee per minute on top of their bills. Both host the call and connect to phone numbers. Micdrop differs from both, since it is a library that runs the conversation in your own server.
+  </FaqItem>
+  <FaqItem question="Does Ultravox have an API?">
+    Yes, Ultravox is API-first. Its REST API lets you create agents and calls, configure tools, voices, webhooks and telephony, and list messages and recordings. You connect a call through client SDKs over WebRTC, through a WebSocket from your server, or through a phone provider. Its console sits on top of the same API.
+  </FaqItem>
+  <FaqItem question="Should I start a new voice project on Ultravox or on Micdrop?">
+    Start on Ultravox when the conversation happens on a phone line in volume, with transfers or outbound campaigns, and you want one flat rate per minute with a console on the first day. Start on Micdrop when the conversation is a voice mode inside your web or mobile app and your backend is Node. While you test, you pay only your providers and can try a realtime model and a pipeline with the same client. The prompt and tools stay in your repository as the feature grows.
+  </FaqItem>
+</FaqList>
+
+---
+
+Ultravox and Micdrop answer different needs. Ultravox hosts phone and app voice agents on its own speech-native model, with telephony, a console and a flat price per minute, under Inworld's ownership since October 2026. If your product is a phone operation and that rate suits you, Ultravox remains a solid choice.
+
+[Micdrop](/) fits the team that wants voice inside an app it already runs, on the model it chooses and with the conversation on its own server. You can run GPT Realtime, Gemini Live or a pipeline behind one TypeScript client and pay only your providers. [Start building your first voice call](/docs/getting-started) today.
