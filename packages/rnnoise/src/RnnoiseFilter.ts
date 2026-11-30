@@ -1,5 +1,5 @@
 import { getLoadedRnnoise, loadRnnoise, RnnoiseWasmSource } from './load'
-import { FloatResampler } from './resampler'
+import { FloatResampler } from '@micdrop/core'
 import {
   RNNOISE_FRAME_SIZE,
   RNNOISE_SAMPLE_RATE,

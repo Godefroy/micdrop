@@ -238,6 +238,7 @@ Any other provider plugs into the same interfaces: write a [custom agent](https:
 | [`@micdrop/server`](./packages/server)             | Server orchestrating speech to text, agent and text to speech                         |
 | [`@micdrop/client`](./packages/client)             | Call state and transports shared by both clients, installed for you                   |
 | [`@micdrop/core`](./packages/core)                 | Protocol, turn taking, voice activity detection and logger, shared by both sides      |
+| [`@micdrop/silero`](./packages/silero)             | The Silero voice activity detector on ONNX, in the browser, on a phone or in Node     |
 | [`@micdrop/webrtc`](./packages/webrtc)             | Calls over WebRTC, in the browser, on React Native and on the Node server             |
 | [`@micdrop/telephony`](./packages/telephony)       | Phone calls through Twilio, Vonage, Telnyx and Plivo                                  |
 | [`@micdrop/smart-turn`](./packages/smart-turn)     | Semantic end of turn detection, usable on its own in any voice app                    |

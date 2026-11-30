@@ -38,7 +38,7 @@ look the rest up on your server.
 ```typescript
 import { MicdropServer, waitForParams } from '@micdrop/server'
 import { PlivoTransport } from '@micdrop/telephony'
-import '@micdrop/core/node'
+import '@micdrop/silero/node'
 
 app.get('/plivo/stream', { websocket: true }, async (socket) => {
   const transport = new PlivoTransport(socket, {

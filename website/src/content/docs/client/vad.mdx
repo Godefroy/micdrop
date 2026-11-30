@@ -45,7 +45,7 @@ Micdrop.vad.on('StopSpeaking', () => console.log('Silent'))
 
 The same detector runs on a phone with
 [React Native](/docs/react-native/vad), and on a Node.js server with
-`@micdrop/core`, which [detects the turns of a phone call](/docs/server/vad).
+`@micdrop/silero`, which [detects the turns of a phone call](/docs/server/vad).
 The tutorial on [running Silero VAD in the browser](/blog/silero-vad-browser)
 builds a page around it step by step, and the
 [comparison of Silero, WebRTC VAD and a volume threshold](/blog/voice-activity-detection-browser)
@@ -490,7 +490,7 @@ The demo client gives each VAD its own React settings component, ready to copy i
     `@micdrop/web/silero`.
   </FaqItem>
   <FaqItem question="Can I run Silero VAD in Node.js?">
-    Yes. `@micdrop/core` runs the same model on `onnxruntime-node`. A Micdrop
+    Yes. `@micdrop/silero` runs the same model on `onnxruntime-node`. A Micdrop
     server uses it to find the turns of a phone call, with `turns: { vad:
     'silero' }`, and every call of the process shares one copy of the model.
   </FaqItem>

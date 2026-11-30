@@ -1,14 +1,13 @@
 import {
-  createDownloadCache,
   LazySession,
+  setSileroModelLoader,
   SILERO_SAMPLE_RATE,
   SileroModel,
-} from '@micdrop/client'
+} from '@micdrop/core'
 import { InferenceSession, Tensor } from 'onnxruntime-react-native'
+import { DEFAULT_SILERO_MODEL_URL, fetchSileroModel } from './model'
 
-/** Where the model is fetched from, when the app does not provide it */
-export const DEFAULT_SILERO_MODEL_URL =
-  'https://cdn.jsdelivr.net/npm/@ricky0123/vad-web@0.0.30/dist/silero_vad_v5.onnx'
+export { DEFAULT_SILERO_MODEL_URL } from './model'
 
 export interface OnnxSileroOptions {
   /**
@@ -22,7 +21,7 @@ export interface OnnxSileroOptions {
  * Runs the Silero model on a phone, on the native ONNX runtime.
  *
  * The state machine that turns its answers into turns lives in
- * `@micdrop/client`, this only scores windows of audio. Once released, the
+ * `@micdrop/core`, this only scores windows of audio. Once released, the
  * model is done with: create a new one to load it again.
  */
 export class OnnxSileroModel implements SileroModel {
@@ -51,7 +50,9 @@ export class OnnxSileroModel implements SileroModel {
     }
 
     if (typeof source === 'string') {
-      return InferenceSession.create(await fetchModel(source))
+      return InferenceSession.create(
+        new Uint8Array(await fetchSileroModel(source))
+      )
     }
 
     return InferenceSession.create(source)
@@ -84,19 +85,26 @@ export class OnnxSileroModel implements SileroModel {
   }
 }
 
-// Two megabytes for each address, fetched once and kept for as long as the app
-// runs
-const fetchModel = createDownloadCache(async (url): Promise<Uint8Array> => {
-  const response = await fetch(url)
-  if (!response.ok) {
-    throw new Error(
-      `Could not load the Silero model from ${url} (${response.status})`
-    )
-  }
-  return new Uint8Array(await response.arrayBuffer())
-})
-
 /** The memory the model carries from one window to the next, emptied */
 function newState(): Tensor {
   return new Tensor('float32', new Float32Array(2 * 128), [2, 1, 128])
 }
+
+let options: OnnxSileroOptions = {}
+
+/**
+ * Says where the Silero model comes from, to ship it with the app rather than
+ * fetching it on the first call.
+ * @param next - Address, file or bytes of the model
+ */
+export function setSileroOptions(next: OnnxSileroOptions) {
+  options = next
+}
+
+// The native ONNX runtime adds a good chunk to the app, so it is only linked
+// in when this file is imported
+setSileroModelLoader(async () => {
+  const model = new OnnxSileroModel(options)
+  await model.load()
+  return model
+})

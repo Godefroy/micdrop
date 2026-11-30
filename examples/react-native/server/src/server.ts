@@ -10,7 +10,7 @@ import { MicdropConfig, MicdropServer } from '@micdrop/server'
 import { WebRtcTransport } from '@micdrop/webrtc/server'
 import { WebSocketServer } from 'ws'
 // Loads Silero, which finds the turns of the WebRTC calls on the server
-import '@micdrop/core/node'
+import '@micdrop/silero/node'
 
 const PORT = 8087
 const apiKey = process.env.OPENAI_API_KEY || ''

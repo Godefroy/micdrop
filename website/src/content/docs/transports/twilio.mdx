@@ -49,7 +49,7 @@ travel as `<Parameter>` elements, which the transport hands to
 ```typescript
 import { MicdropServer, waitForParams } from '@micdrop/server'
 import { TwilioTransport } from '@micdrop/telephony'
-import '@micdrop/core/node'
+import '@micdrop/silero/node'
 
 app.get('/twilio/stream', { websocket: true }, async (socket) => {
   const transport = new TwilioTransport(socket)

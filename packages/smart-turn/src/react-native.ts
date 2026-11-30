@@ -1,5 +1,5 @@
 import { InferenceSession, Tensor } from 'onnxruntime-react-native'
-import { createDownloadCache, LazySession } from './lazySession'
+import { createDownloadCache, LazySession } from '@micdrop/core'
 import { FEATURE_SHAPE, setSmartTurnModelLoader, SmartTurnModel } from './model'
 
 const BASE_URL = 'https://huggingface.co/pipecat-ai/smart-turn-v3/resolve/main'

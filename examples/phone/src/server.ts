@@ -51,7 +51,7 @@ import {
 } from '@micdrop/telephony'
 import { WebSocket, WebSocketServer } from 'ws'
 // Loads Silero, which finds the turns of the caller on the server
-import '@micdrop/core/node'
+import '@micdrop/silero/node'
 
 const PORT = 8102
 const env = process.env

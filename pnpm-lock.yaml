@@ -219,6 +219,9 @@ importers:
       '@micdrop/server':
         specifier: '*'
         version: link:../../packages/server
+      '@micdrop/silero':
+        specifier: '*'
+        version: link:../../packages/silero
       '@micdrop/smart-turn':
         specifier: '*'
         version: link:../../packages/smart-turn
@@ -832,9 +835,6 @@ importers:
 
   examples/phone:
     dependencies:
-      '@micdrop/core':
-        specifier: '*'
-        version: link:../../packages/core
       '@micdrop/openai':
         specifier: '*'
         version: link:../../packages/openai
@@ -844,6 +844,9 @@ importers:
       '@micdrop/server':
         specifier: '*'
         version: link:../../packages/server
+      '@micdrop/silero':
+        specifier: '*'
+        version: link:../../packages/silero
       '@micdrop/telephony':
         specifier: '*'
         version: link:../../packages/telephony
@@ -927,15 +930,15 @@ importers:
         specifier: 0.13.0
         version: 0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
     devDependencies:
-      '@micdrop/core':
-        specifier: '*'
-        version: link:../../packages/core
       '@micdrop/openai':
         specifier: '*'
         version: link:../../packages/openai
       '@micdrop/server':
         specifier: '*'
         version: link:../../packages/server
+      '@micdrop/silero':
+        specifier: '*'
+        version: link:../../packages/silero
       '@types/node':
         specifier: ^22.19.13
         version: 22.20.5
@@ -1138,9 +1141,6 @@ importers:
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
-      onnxruntime-node:
-        specifier: ^1.31.1
-        version: 1.31.1
       tsup:
         specifier: ^8.5.1
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.33)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
@@ -1654,6 +1654,9 @@ importers:
       '@micdrop/client':
         specifier: ^3.6.0
         version: link:../client
+      '@micdrop/silero':
+        specifier: ^0.1.0
+        version: link:../silero
       react-native:
         specifier: '>=0.76.0'
         version: 0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.1)
@@ -1672,10 +1675,11 @@ importers:
         version: 5.9.3
 
   packages/rnnoise:
-    devDependencies:
+    dependencies:
       '@micdrop/core':
         specifier: ^0.1.0
         version: link:../core
+    devDependencies:
       '@types/node':
         specifier: ^22.19.13
         version: 22.20.5
@@ -1720,7 +1724,39 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
+  packages/silero:
+    dependencies:
+      '@micdrop/core':
+        specifier: ^0.1.0
+        version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: ^22.19.13
+        version: 22.20.5
+      onnxruntime-node:
+        specifier: ^1.31.1
+        version: 1.31.1
+      onnxruntime-react-native:
+        specifier: ^1.24.3
+        version: 1.24.3(patch_hash=bafbfe99b46cfa31b083962f215a32e105be0cc391f44d1d51624e21144f0bf9)(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.88.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
+      onnxruntime-web:
+        specifier: ^1.31.1
+        version: 1.31.1
+      tsup:
+        specifier: ^8.5.1
+        version: 8.5.1(jiti@2.7.0)(postcss@8.5.33)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
+      tsx:
+        specifier: ^4.20.6
+        version: 4.23.15
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
   packages/smart-turn:
+    dependencies:
+      '@micdrop/core':
+        specifier: ^0.1.0
+        version: link:../core
     devDependencies:
       '@types/node':
         specifier: ^22.19.13
@@ -1851,6 +1887,9 @@ importers:
       '@micdrop/client':
         specifier: ^3.6.0
         version: link:../client
+      '@micdrop/silero':
+        specifier: ^0.1.0
+        version: link:../silero
       onnxruntime-web:
         specifier: ^1.31.1
         version: 1.31.1

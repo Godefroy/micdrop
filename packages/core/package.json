@@ -40,18 +40,9 @@
   "dependencies": {
     "eventemitter3": "^5.0.4"
   },
-  "peerDependencies": {
-    "onnxruntime-node": ">=1.20.0"
-  },
-  "peerDependenciesMeta": {
-    "onnxruntime-node": {
-      "optional": true
-    }
-  },
   "devDependencies": {
     "@types/node": "^22.19.13",
     "esbuild": "^0.28.2",
-    "onnxruntime-node": "^1.31.1",
     "tsup": "^8.5.1",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3"
@@ -61,11 +52,6 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.mjs",
       "require": "./dist/index.js"
-    },
-    "./node": {
-      "types": "./dist/node.d.ts",
-      "import": "./dist/node.mjs",
-      "require": "./dist/node.js"
     }
   }
 }

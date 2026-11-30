@@ -1,6 +1,6 @@
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
-import { queueOnnxRun } from '../src/queue'
+import { queueOnnxRun } from '../src/onnx'
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 

@@ -136,7 +136,7 @@ the TwiML and the Media Stream step by step.
 mkdir phone-agent && cd phone-agent
 npm init -y
 npm pkg set type=module
-npm install @micdrop/server @micdrop/telephony @micdrop/openai @micdrop/core @micdrop/rnnoise onnxruntime-node ws
+npm install @micdrop/server @micdrop/telephony @micdrop/openai @micdrop/silero @micdrop/rnnoise onnxruntime-node ws
 npm install -D tsx typescript @types/node @types/ws
 ```
 
@@ -152,7 +152,7 @@ import {
 } from '@micdrop/telephony'
 import { WebSocket, WebSocketServer } from 'ws'
 // Loads Silero, which finds the turns of the caller on the server
-import '@micdrop/core/node'
+import '@micdrop/silero/node'
 
 const PORT = 8102
 const host = process.env.PUBLIC_HOST || `localhost:${PORT}`

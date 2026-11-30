@@ -66,18 +66,19 @@ jobs:
         run: pnpm install --frozen-lockfile --filter "./packages/**"
 
       # Other packages only declare server and client as peers, which pnpm
-      # ignores when ordering builds, so these go first, after the VAD both of
-      # them depend on. @micdrop/grok extends a class of @micdrop/openai, so
+      # ignores when ordering builds, so these go first, after core, which
+      # both depend on, and silero, which the platform packages re-export. @micdrop/grok extends a class of @micdrop/openai, so
       # openai goes first too. They are left out of the last run: rebuilding
       # them would clean their dist while the others read it.
       - name: Build
         if: steps.pending.outputs.dirs != ''
         run: |
           pnpm --filter @micdrop/core run build
+          pnpm --filter @micdrop/silero run build
           pnpm --filter @micdrop/server run build
           pnpm --filter @micdrop/client run build
           pnpm --filter @micdrop/openai run build
-          pnpm ${{ steps.pending.outputs.filters }} --filter '!@micdrop/core' --filter '!@micdrop/server' --filter '!@micdrop/client' --filter '!@micdrop/openai' run build
+          pnpm ${{ steps.pending.outputs.filters }} --filter '!@micdrop/core' --filter '!@micdrop/silero' --filter '!@micdrop/server' --filter '!@micdrop/client' --filter '!@micdrop/openai' run build
 
       - name: Publish
         if: steps.pending.outputs.dirs != ''

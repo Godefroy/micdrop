@@ -8,12 +8,12 @@ Micdrop is a set of open source Typescript packages to build real-time voice con
 
 What the Micdrop client and server share: the protocol between them, the conversation and the metrics of a call, turn taking, voice activity detection, audio filters and the logger. The browser runs turn taking on its microphone, the server on the audio of a phone line or of a client that streams its whole microphone, and a turn starts and ends at the same place on both sides.
 
-It runs in the browser, in React Native, in Node and on Cloudflare Workers. Its main entry imports nothing from Node and stays small, so it costs nothing to a web bundle. What only Node can do lives under `@micdrop/core/node`.
+It runs in the browser, in React Native, in Node and on Cloudflare Workers. It imports nothing from Node and stays small, so it costs nothing to a web bundle. The ONNX runtimes that run Silero live in [`@micdrop/silero`](../silero), one entry per platform.
 
-You rarely install it yourself: `@micdrop/client` re-exports all of it, and `@micdrop/server` depends on it. Install it on a server to run Silero there.
+You rarely install it yourself: `@micdrop/client` re-exports all of it, and `@micdrop/server` depends on it.
 
 ```bash
-npm install @micdrop/core onnxruntime-node
+npm install @micdrop/core
 ```
 
 ## What lives here
@@ -26,24 +26,14 @@ npm install @micdrop/core onnxruntime-node
 - `AudioFilterChain`: the filters the audio goes through before turn taking, noise suppression for instance
 - `VolumeMeter`, `LevelTracker`: the level the volume VAD and the level meters read
 - `Logger`: levels, call context, and adapters for pino or winston
-- PCM helpers, and the storage of the settings that outlive a call
-
-## Silero on a server
-
-```typescript
-import { MicdropServer } from '@micdrop/server'
-import '@micdrop/core/node'
-
-new MicdropServer(transport, { vad: 'silero', agent, stt, tts })
-```
-
-`@micdrop/core/node` loads the Silero model on onnxruntime-node, one copy for every call of the process. `setSileroOptions({ model: './silero_vad_v5.onnx' })` serves it from your disk, and `preloadSilero()` loads it before the first call.
+- PCM helpers, a streaming resampler, and the storage of the settings that outlive a call
+- The lazy loading and the single run queue the ONNX models of Micdrop share
 
 ## Turns on any audio
 
 ```typescript
 import { AudioInput, MicRecorder } from '@micdrop/core'
-import '@micdrop/core/node'
+import '@micdrop/silero/node'
 
 const input = new AudioInput()
 const recorder = new MicRecorder('silero')

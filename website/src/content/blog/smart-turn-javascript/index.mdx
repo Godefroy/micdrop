@@ -153,14 +153,14 @@ A phone call has no browser to run the model, so the server finds the turns
 itself. The same class runs on `onnxruntime-node`:
 
 ```bash
-npm install @micdrop/server @micdrop/smart-turn @micdrop/core onnxruntime-node
+npm install @micdrop/server @micdrop/smart-turn @micdrop/silero onnxruntime-node
 ```
 
 ```typescript
 import { MicdropServer } from '@micdrop/server'
 import { SmartTurn } from '@micdrop/smart-turn'
 import '@micdrop/smart-turn/node'
-import '@micdrop/core/node'
+import '@micdrop/silero/node'
 
 new MicdropServer(transport, {
   turns: { vad: 'silero', detector: new SmartTurn() },

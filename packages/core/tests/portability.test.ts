@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
 // The main entry runs in the browser, React Native, Node and Workers alike.
-// What only Node can do goes under `@micdrop/core/node`.
+// A runtime of one platform, onnxruntime for instance, goes in a package of
+// its own, such as `@micdrop/silero`.
 const MAX_BYTES = 50_000
 const ALLOWED_PACKAGES = ['eventemitter3']
 

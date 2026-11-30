@@ -1,5 +1,4 @@
 export * from './load'
-export * from './resampler'
 export * from './RnnoiseFilter'
 export {
   RNNOISE_FRAME_SIZE,

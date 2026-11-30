@@ -61,8 +61,8 @@ const globalScope = globalThis as typeof globalThis & {
 
 /**
  * Says how the Silero model is loaded on this platform. Called by
- * `@micdrop/web/silero`, `@micdrop/react-native/silero` and `@micdrop/core/node`
- * when they are imported.
+ * `@micdrop/silero/web`, `@micdrop/silero/node` and
+ * `@micdrop/silero/react-native` when they are imported.
  * @param loader - Loads and returns a ready to use model
  */
 export function setSileroModelLoader(loader: SileroModelLoader) {
@@ -133,7 +133,7 @@ export class SileroVAD extends VAD {
     const loadModel = globalScope.micdropSileroLoader
     if (!loadModel) {
       throw new Error(
-        "No Silero model. Add `import '@micdrop/web/silero'` in a browser, `import '@micdrop/react-native/silero'` on a phone or `import '@micdrop/core/node'` on a server, or call setSileroModelLoader()."
+        "No Silero model. Add `import '@micdrop/silero/web'` in a browser, `import '@micdrop/silero/react-native'` on a phone or `import '@micdrop/silero/node'` on a server, or call setSileroModelLoader()."
       )
     }
 

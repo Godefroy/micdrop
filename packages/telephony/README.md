@@ -16,7 +16,7 @@ Phone calls with a Micdrop voice agent, on your own Node.js server. The transpor
 | Plivo | `PlivoTransport` | μ-law, 8 kHz | `plivoStreamXml()` |
 
 ```bash
-npm install @micdrop/server @micdrop/telephony @micdrop/core onnxruntime-node
+npm install @micdrop/server @micdrop/telephony @micdrop/silero onnxruntime-node
 ```
 
 ## Quick start
@@ -24,7 +24,7 @@ npm install @micdrop/server @micdrop/telephony @micdrop/core onnxruntime-node
 ```typescript
 import { MicdropServer, waitForParams } from '@micdrop/server'
 import { TwilioTransport, twilioStreamTwiml } from '@micdrop/telephony'
-import '@micdrop/core/node'
+import '@micdrop/silero/node'
 
 // The voice webhook of the number
 app.post('/twilio/voice', async (request, reply) => {

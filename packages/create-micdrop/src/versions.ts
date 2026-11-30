@@ -21,6 +21,7 @@ import { version as openaiAgents } from '../../openai-agents/package.json'
 import { version as react } from '../../react/package.json'
 import { version as reactNative } from '../../react-native/package.json'
 import { version as server } from '../../server/package.json'
+import { version as silero } from '../../silero/package.json'
 import { version as speechmatics } from '../../speechmatics/package.json'
 import { version as telephony } from '../../telephony/package.json'
 import { version as web } from '../../web/package.json'
@@ -47,6 +48,7 @@ export const MICDROP_VERSIONS: Record<string, string> = {
   '@micdrop/react': react,
   '@micdrop/react-native': reactNative,
   '@micdrop/server': server,
+  '@micdrop/silero': silero,
   '@micdrop/speechmatics': speechmatics,
   '@micdrop/telephony': telephony,
   '@micdrop/web': web,

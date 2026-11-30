@@ -34,7 +34,7 @@ is a single file of about 70 lines, and the first call works in under half an
 hour.
 
 Everything here uses packages that ship today: `@micdrop/telephony` for the
-Twilio side, `@micdrop/server` for the conversation, `@micdrop/core` for the
+Twilio side, `@micdrop/server` for the conversation, `@micdrop/silero` for the
 turns. The same code runs in the
 [phone example of the repository](https://github.com/Godefroy/micdrop/tree/main/examples/phone),
 which also covers Vonage, Telnyx and Plivo.
@@ -82,7 +82,7 @@ once.
 mkdir phone-agent && cd phone-agent
 npm init -y
 npm pkg set type=module
-npm install @micdrop/server @micdrop/telephony @micdrop/openai @micdrop/core onnxruntime-node ws zod
+npm install @micdrop/server @micdrop/telephony @micdrop/openai @micdrop/silero onnxruntime-node ws zod
 npm install -D tsx typescript @types/node @types/ws
 ```
 
@@ -101,7 +101,7 @@ import { endCallTool, MicdropServer, waitForParams } from '@micdrop/server'
 import { TwilioTransport, twilioStreamTwiml } from '@micdrop/telephony'
 import { WebSocketServer } from 'ws'
 // Loads Silero, which finds the turns of the caller on the server
-import '@micdrop/core/node'
+import '@micdrop/silero/node'
 
 const PORT = 8102
 const host = process.env.PUBLIC_HOST || `localhost:${PORT}`

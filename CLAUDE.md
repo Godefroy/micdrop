@@ -46,7 +46,7 @@ the lowest level its model accepts. The packages leave that level to the model.
 - **@micdrop/client**: Browser library handling microphone input, audio playback, and communication with the server through a transport
 - **@micdrop/server**: Server implementation orchestrating audio streaming and AI integration
 - **@micdrop/core**: what client and server share: the protocol, the conversation and metrics types, VADs and `MicRecorder` (turn taking), audio filters and the `Logger`. The client re-exports it. Build it before server and client.
-  - Its main entry runs in the browser, React Native, Node and Workers: no Node module, no dependency but `eventemitter3`, under 50 kB minified (`tests/portability.test.ts` checks it). Node-only code goes in `src/node.ts` (`@micdrop/core/node`).
+  - Its main entry runs in the browser, React Native, Node and Workers: no Node module, no dependency but `eventemitter3`, under 50 kB minified (`tests/portability.test.ts` checks it). Code tied to one platform's runtime goes in its own package, with one entry per platform (`@micdrop/silero/web`, `/node`, `/react-native`, like `@micdrop/smart-turn`).
 - **Transports**: `MicdropTransport` on the server and `MicdropClientTransport` on the client, WebSocket by default. `@micdrop/webrtc` and `@micdrop/telephony` (Twilio, Vonage, Telnyx, Plivo) add others. The text format of the protocol lives in `packages/core/src/protocol.ts`.
 - **Agent System**: Abstract base class for LLM agents with conversation management and event handling
 - **Modular AI Providers**: Separate packages for OpenAI, ElevenLabs, Cartesia, Mistral, and Gladia integrations

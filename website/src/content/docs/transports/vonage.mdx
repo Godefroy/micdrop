@@ -40,7 +40,7 @@ most, and the transport hands them to `waitForParams`.
 ```typescript
 import { MicdropServer, waitForParams } from '@micdrop/server'
 import { VonageTransport } from '@micdrop/telephony'
-import '@micdrop/core/node'
+import '@micdrop/silero/node'
 
 app.get('/vonage/stream', { websocket: true }, async (socket) => {
   const transport = new VonageTransport(socket)

@@ -1,15 +1,14 @@
 import fs from 'node:fs/promises'
 import { InferenceSession, Tensor } from 'onnxruntime-node'
-import { createDownloadCache, LazySession } from './lazySession'
 import {
+  LazySession,
   setSileroModelLoader,
   SileroModel,
   SILERO_SAMPLE_RATE,
-} from './vad/SileroVAD'
+} from '@micdrop/core'
+import { DEFAULT_SILERO_MODEL_URL, fetchSileroModel } from './model'
 
-/** Where the model is fetched from, when the server does not provide it */
-export const DEFAULT_SILERO_MODEL_URL =
-  'https://cdn.jsdelivr.net/npm/@ricky0123/vad-web@0.0.30/dist/silero_vad_v5.onnx'
+export { DEFAULT_SILERO_MODEL_URL } from './model'
 
 export interface NodeSileroOptions {
   /** Path or address of the Silero v5 model, or the bytes of it */
@@ -18,22 +17,11 @@ export interface NodeSileroOptions {
   threads?: number
 }
 
-// Two megabytes for each address, fetched once per process
-const fetchModel = createDownloadCache(async (url): Promise<ArrayBuffer> => {
-  const response = await fetch(url)
-  if (!response.ok) {
-    throw new Error(
-      `Could not load the Silero model from ${url} (${response.status})`
-    )
-  }
-  return response.arrayBuffer()
-})
-
 async function readModel(
   source: string | ArrayBuffer
 ): Promise<ArrayBuffer | Uint8Array> {
   if (typeof source !== 'string') return source
-  if (/^https?:\/\//.test(source)) return fetchModel(source)
+  if (/^https?:\/\//.test(source)) return fetchSileroModel(source)
   return fs.readFile(source)
 }
 

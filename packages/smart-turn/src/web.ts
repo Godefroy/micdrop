@@ -1,7 +1,6 @@
+import { LazySession, onnxWebWasmPath, queueOnnxRun } from '@micdrop/core'
 import * as ort from 'onnxruntime-web'
-import { LazySession } from './lazySession'
 import { FEATURE_SHAPE, setSmartTurnModelLoader, SmartTurnModel } from './model'
-import { queueOnnxRun } from './queue'
 
 /** Where the checkpoints are published */
 const BASE_URL = 'https://huggingface.co/pipecat-ai/smart-turn-v3/resolve/main'
@@ -16,11 +15,7 @@ export const WEBGPU_MODEL_URL = `${BASE_URL}/smart-turn-v3.2-gpu.onnx`
 /** The quantised checkpoint, eight megabytes, for the WebAssembly path */
 export const WASM_MODEL_URL = `${BASE_URL}/smart-turn-v3.2-cpu.onnx`
 
-// onnxruntime-web is not hosted on jsdelivr (its dist exceeds the CDN size
-// limit), so the WebAssembly backend comes from unpkg instead, at the version
-// of the installed runtime: its JavaScript only loads the WebAssembly files of
-// the same release.
-const DEFAULT_WASM_PATH = `https://unpkg.com/onnxruntime-web@${ort.env.versions.web}/dist/`
+const DEFAULT_WASM_PATH = onnxWebWasmPath(ort.env.versions.web)
 
 export interface OnnxSmartTurnOptions {
   /** Address of the checkpoint, or the bytes of it */

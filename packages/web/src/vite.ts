@@ -4,16 +4,17 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 
-const SILERO_ID = '@micdrop/web/silero'
+// Both names load the same module, `@micdrop/web/silero` re-exports the other
+const SILERO_IDS = ['@micdrop/web/silero', '@micdrop/silero/web']
 const SMART_TURN_ID = '@micdrop/smart-turn/web'
-const VIRTUAL_SILERO = '\0micdrop:silero'
+const VIRTUAL_SILERO = '\0micdrop:silero:'
 const VIRTUAL_SMART_TURN = '\0micdrop:smart-turn'
 
 /**
  * Bundles the files the voice models load at runtime, so a call never depends
  * on a public CDN being reachable.
  *
- * Without it, `@micdrop/web/silero` fetches the Silero model from jsDelivr and
+ * Without it, `@micdrop/web/silero` (or `@micdrop/silero/web`) fetches the Silero model from jsDelivr and
  * the ONNX runtime from unpkg, which an outage, a firewall or an ad blocker
  * can keep from loading. With it, the model ships with the app and the ONNX
  * runtime finds its WebAssembly next to itself, both emitted by Vite.
@@ -66,24 +67,25 @@ export function micdrop(options: MicdropViteOptions = {}): Plugin {
       }
     },
 
-    // The app keeps importing `@micdrop/web/silero`, and gets a module that
+    // The app keeps importing the Silero entry, and gets a module that
     // sets the bundled options before handing over the real one. Imports from
     // dependencies and from the wrappers themselves go through untouched.
     resolveId(id, importer) {
       if (!importer || importer.startsWith('\0')) return null
       if (importer.includes('/node_modules/')) return null
-      if (id === SILERO_ID) return VIRTUAL_SILERO
+      if (SILERO_IDS.includes(id)) return VIRTUAL_SILERO + id
       if (id === SMART_TURN_ID) return VIRTUAL_SMART_TURN
       return null
     },
 
     load(id) {
-      if (id === VIRTUAL_SILERO) {
+      if (id.startsWith(VIRTUAL_SILERO)) {
+        const sileroId = id.slice(VIRTUAL_SILERO.length)
         return [
-          `import { setSileroOptions } from '${SILERO_ID}'`,
+          `import { setSileroOptions } from '${sileroId}'`,
           `import model from ${JSON.stringify(`${sileroModel}?url`)}`,
           `setSileroOptions({ model, wasmPath: false })`,
-          `export * from '${SILERO_ID}'`,
+          `export * from '${sileroId}'`,
         ].join('\n')
       }
       if (id === VIRTUAL_SMART_TURN) {

@@ -18,9 +18,8 @@ type SessionState<S> =
  * and waits for the runs in flight before freeing the runtime under them. A
  * failed load is forgotten, so the next call tries again.
  *
- * Shared by the Silero models of `@micdrop/web` and `@micdrop/react-native`.
- * `@micdrop/smart-turn` holds the same few lines for its own models, as it
- * depends on no other package.
+ * Shared by the ONNX models of Micdrop: Silero and Smart Turn, on every
+ * platform.
  */
 export class LazySession<S extends Releasable> {
   private state: SessionState<S> = { status: 'unloaded' }
