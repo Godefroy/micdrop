@@ -1,0 +1,374 @@
+---
+title: 'getUserMedia Audio: Stream the Mic to a Server'
+h1: 'Stream microphone audio from the browser to a voice agent server'
+summary: 'Capture the browser microphone with an AudioWorklet, convert it to 16 kHz PCM and send it over a WebSocket to Node.js, past the permission and autoplay traps.'
+date: 2026-12-01
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'getusermedia audio'
+  - 'getusermedia'
+  - 'navigator.mediadevices.getusermedia'
+  - 'audioworklet'
+  - 'javascript record audio'
+  - 'request microphone permission javascript'
+  - 'stream microphone audio to server'
+similarPosts:
+  - 'audio-sample-rate-voice-agent'
+  - 'echo-cancellation-browser-voice-agent'
+  - 'websocket-or-webrtc-voice-agent'
+takeaways:
+  - 'A voice agent needs raw PCM chunks it can feed to speech to text as they arrive. An AudioWorklet gives you those chunks, while MediaRecorder hands you slices of one compressed file.'
+  - 'getUserMedia only exists on HTTPS pages and localhost. On plain HTTP, navigator.mediaDevices is undefined.'
+  - 'Browsers record at the rate of the device, usually 44.1 or 48 kHz. Read the real rate in the worklet and resample to 16 kHz before sending.'
+  - 'An AudioContext created before a click starts suspended and delivers silence. Create or resume it inside the click handler that starts the call.'
+  - 'Send 100 ms chunks of 16 bit mono PCM at 16 kHz as binary WebSocket messages: 3,200 bytes each, 32 KB per second while the user speaks.'
+---
+
+To stream the microphone from a browser to a voice agent server, call `getUserMedia` with audio constraints for speech, connect the stream to an `AudioWorklet` that hands you raw samples, convert them to 16 bit PCM at 16 kHz, and send them as binary messages over a WebSocket to your Node.js server. `MediaRecorder` looks simpler but gives you compressed fragments that a speech to text model cannot read one by one. `ScriptProcessorNode` hands you raw samples, but it is deprecated. This post walks through each step with code you can paste, then covers the traps that break a first version: the permission prompt, the sample rate the browser actually delivers, and the audio context that stays silent until a click.
+
+## The path from the microphone to the server
+
+A voice agent processes speech while the user is still talking, so the browser has to send audio in small pieces as it records.
+
+```mermaid
+graph TD
+    A[Microphone] -->|getUserMedia| B[MediaStream, 44.1 or 48 kHz]
+    B -->|MediaStreamAudioSourceNode| C[AudioWorklet on the audio thread]
+    C -->|Float32 frames every 20 ms| D[Main thread]
+    D -->|Resample to 16 kHz, convert to Int16| E[100 ms chunks of PCM]
+    E -->|Binary WebSocket messages| F[Node.js server]
+    F --> G[Speech to text, LLM, text to speech]
+```
+
+The server then hands the chunks to a streaming speech to text service, which starts transcribing before the turn ends.
+
+## How to request the microphone permission in JavaScript
+
+`navigator.mediaDevices.getUserMedia({ audio: true })` is the call that asks for the microphone. The first time a site calls it, the browser shows its permission prompt. The promise resolves with a `MediaStream` once the user accepts.
+
+The call returns a stream only when three conditions hold, as [MDN documents](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia):
+
+- The page has to be a secure context: HTTPS, or `localhost` during development. On a plain HTTP page, `navigator.mediaDevices` is `undefined`, so a test from your phone on `http://192.168.1.20:5173` fails before any prompt appears.
+- An iframe needs the permission from its parent, through `allow="microphone"` on the `<iframe>` tag or a `Permissions-Policy` header.
+- The user has to accept the prompt. Until they answer, the promise stays pending, so keep your interface in a "waiting for the microphone" state rather than treating the call as started.
+
+You can check the state of the permission before asking, to explain the prompt first or show how to unblock a denied microphone. Recent versions of Chrome, Firefox and Safari answer a Permissions API query for the microphone, while older browsers throw a `TypeError`, caught here as `'unknown'`:
+
+```typescript
+async function getMicPermission(): Promise<PermissionState | 'unknown'> {
+  try {
+    const status = await navigator.permissions.query({
+      name: 'microphone' as PermissionName,
+    })
+    return status.state // 'granted', 'prompt' or 'denied'
+  } catch {
+    return 'unknown'
+  }
+}
+```
+
+When `getUserMedia` fails, pick the message from the name of the error:
+
+| Error | What happened | What to show |
+| --- | --- | --- |
+| `NotAllowedError` | The user or a browser setting refused the microphone | How to allow it in the site settings |
+| `NotFoundError` | No input device matches the request | "No microphone found" |
+| `NotReadableError` | Permission was granted, but the system or another app holds the device | Ask the user to close the app using it |
+| `OverconstrainedError` | No device meets a required constraint, often a saved `deviceId` whose device was unplugged | Retry with the default device |
+| `TypeError` | Insecure page, or empty constraints | A developer error, fix the page |
+
+## getUserMedia audio constraints for speech
+
+The constraints you pass to `getUserMedia` ask the browser to clean the signal before your code sees it. For a voice agent, ask for a mono track with the browser's speech processing on:
+
+```typescript
+const stream = await navigator.mediaDevices.getUserMedia({
+  audio: {
+    channelCount: 1,
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true,
+  },
+})
+```
+
+Echo cancellation matters most. Without it, the microphone hears the agent's voice coming out of the laptop speakers, so the agent interrupts itself. Browsers treat these constraints as requests, so read `track.getSettings()` to learn what you got. Check whether [the browser really cancels the echo](/blog/echo-cancellation-browser-voice-agent) as a separate step, since some devices quietly run without it.
+
+The `sampleRate: 16000` constraint looks useful and does nothing in practice. Chrome ignores it and records at the rate of the device, usually 48 kHz, sometimes 44.1 kHz. The rate a Bluetooth headset delivers can also change when it switches to its hands-free profile. Your code has to read the real rate every time, so the worklet that captures the audio sends it with each batch of samples.
+
+To record from a specific microphone, pass `deviceId: { exact: id }`. With `exact`, Chrome uses that device even when the site settings in Chrome pick another one. When that device has been unplugged, the call fails with `OverconstrainedError`, which you catch to fall back on the default device. The labels of `enumerateDevices()` stay empty until the user has granted the permission once, so build your microphone picker after the first successful call.
+
+## AudioWorklet vs MediaRecorder vs ScriptProcessorNode
+
+| | `AudioWorklet` | `MediaRecorder` | `ScriptProcessorNode` |
+| --- | --- | --- | --- |
+| What you receive | Raw float samples, 128 per callback | Compressed blobs (WebM or MP4 depending on the browser) | Raw float samples, in buffers of 256 to 16,384 |
+| Where it runs | The audio rendering thread | Inside the browser's encoder | The main thread |
+| Can each chunk be decoded alone? | Yes, they are plain samples | Usually only the first one, which carries the container header | Yes |
+| Status | The current standard | Standard, built for recording files | Deprecated |
+| Use it for | Streaming speech to a server | Saving a voice note, uploading a file | Old code you have not migrated yet |
+
+Most "JavaScript record audio" tutorials use `MediaRecorder`, which is right for a recording you upload once it is finished. With a `timeslice`, it emits a blob every N milliseconds, but those blobs are slices of one compressed file. A speech to text API that streams expects raw PCM chunks or a stream it decodes from its start, so you end up decoding WebM on the server just to get the samples back.
+
+`ScriptProcessorNode` hands you raw samples, but its callback runs on the main thread, so the audio drops out during a React render or any long task. [MDN marks it deprecated](https://developer.mozilla.org/en-US/docs/Web/API/ScriptProcessorNode) and names `AudioWorklet` as its replacement.
+
+An `AudioWorklet` runs your processing code on the audio thread, receives 128 samples per call, and posts them to the main thread whenever you choose. That makes it the right base for a voice agent.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Three tall cards side by side on a dark surface, each a column comparing one browser audio capture API. Card 1 title 'AudioWorklet', highlighted with a bright emerald border and a small emerald check mark at the top; rows: 'Raw PCM samples', 'Audio thread', 'Every chunk decodable', 'Current standard'; footer label 'Stream to a voice agent'. Card 2 title 'MediaRecorder', neutral slate border; rows: 'Compressed blobs', 'Browser encoder', 'Chunks need the first one', 'Built for files'; footer label 'Save a recording'. Card 3 title 'ScriptProcessorNode', dimmed slate border; rows: 'Raw PCM samples', 'Main thread', 'Drops audio under load', 'Deprecated'; footer label 'Migrate away'. Each text is written once and only once. Title at the top in a modern clean bold sans-serif: 'Getting audio out of the browser microphone'. Generous spacing, flat vector style."
+    Infographic only: regenerate if a browser changes the status of one of these APIs. Last data sync: 2026-12-01. */}
+![AudioWorklet delivers raw PCM on the audio thread for streaming, MediaRecorder delivers compressed blobs built for files, ScriptProcessorNode runs on the main thread and is deprecated](./capture-apis.jpg)
+
+## Capture PCM with an AudioWorklet
+
+The worklet lives in its own file, loaded by the audio context. This processor gathers at least 20 ms of audio before posting it, so the main thread receives about 50 messages a second instead of 375 at 48 kHz. The `sampleRate` global holds the real rate of the context:
+
+```js
+// pcm-capture.worklet.js
+class PcmCapture extends AudioWorkletProcessor {
+  constructor() {
+    super()
+    this.frames = []
+    this.length = 0
+    this.batch = Math.round(sampleRate * 0.02) // 20 ms
+  }
+
+  process(inputs) {
+    const channel = inputs[0]?.[0]
+    if (!channel) return true
+
+    this.frames.push(new Float32Array(channel))
+    this.length += channel.length
+    if (this.length < this.batch) return true
+
+    const samples = new Float32Array(this.length)
+    let offset = 0
+    for (const frame of this.frames) {
+      samples.set(frame, offset)
+      offset += frame.length
+    }
+    this.frames = []
+    this.length = 0
+
+    // Transfer the buffer instead of copying it
+    this.port.postMessage({ samples, sampleRate }, [samples.buffer])
+    return true
+  }
+}
+
+registerProcessor('pcm-capture', PcmCapture)
+```
+
+The browser reuses the `inputs` buffers on the next call, so the processor copies each frame before keeping it.
+
+On the main thread, connect the microphone stream to the worklet:
+
+```typescript
+const context = new AudioContext()
+await context.audioWorklet.addModule('/pcm-capture.worklet.js')
+
+const source = context.createMediaStreamSource(stream)
+const worklet = new AudioWorkletNode(context, 'pcm-capture')
+source.connect(worklet)
+
+worklet.port.onmessage = (event) => {
+  const { samples, sampleRate } = event.data
+  onSamples(samples, sampleRate)
+}
+```
+
+Keep `context.destination` out of the graph, so the user never hears their own voice through the speakers. The worklet runs anyway, as long as a source feeds it. With a bundler, import the worklet file as a URL (`new URL('./pcm-capture.worklet.js', import.meta.url)` with Vite) so it is served next to your app.
+
+## Resample to 16 kHz and convert to 16 bit PCM
+
+Most speech to text models read 16 kHz mono audio, while the worklet delivers 44.1 or 48 kHz floats between −1 and 1. Resample in the browser, so you upload about a third of the samples and the server receives the same format from every device. Each stage of a voice pipeline expects its own [audio sample rate](/blog/audio-sample-rate-voice-agent). A mismatch between two stages makes a voice sound slow and deep, or fast and high.
+
+The resampler has to keep its position between two batches, or every batch boundary adds a click. This linear version does that, and is enough to get a prototype talking:
+
+```typescript
+const TARGET_RATE = 16000
+
+class LinearResampler {
+  private position = 0
+  private last = 0
+
+  constructor(readonly inputRate: number) {}
+
+  process(input: Float32Array): Float32Array {
+    const step = this.inputRate / TARGET_RATE
+    const output: number[] = []
+    // position is measured from the last sample of the previous batch
+    while (this.position < input.length) {
+      const index = Math.floor(this.position)
+      const fraction = this.position - index
+      const before = index === 0 ? this.last : input[index - 1]
+      const after = input[index]
+      output.push(before + (after - before) * fraction)
+      this.position += step
+    }
+    this.position -= input.length
+    this.last = input[input.length - 1]
+    return Float32Array.from(output)
+  }
+}
+
+function floatToPcm16(input: Float32Array): Int16Array {
+  const output = new Int16Array(input.length)
+  for (let i = 0; i < input.length; i++) {
+    const sample = Math.max(-1, Math.min(1, input[i]))
+    output[i] = sample < 0 ? sample * 0x8000 : sample * 0x7fff
+  }
+  return output
+}
+```
+
+Linear interpolation lets some frequencies above 8 kHz fold back into the signal as a faint hiss. For production audio, use a resampler that filters before it decimates, a windowed sinc for instance. Recreate the resampler when the rate in the worklet messages changes, which happens when a headset connects during a call.
+
+Then group the samples into 100 ms chunks, 1,600 samples at 16 kHz:
+
+```typescript
+const CHUNK_SAMPLES = 1600 // 100 ms at 16 kHz
+let resampler: LinearResampler | undefined
+let pending: number[] = []
+
+function onSamples(samples: Float32Array, sampleRate: number) {
+  if (!resampler || resampler.inputRate !== sampleRate) {
+    resampler = new LinearResampler(sampleRate)
+  }
+  pending.push(...resampler.process(samples))
+  while (pending.length >= CHUNK_SAMPLES) {
+    const chunk = Float32Array.from(pending.splice(0, CHUNK_SAMPLES))
+    sendChunk(floatToPcm16(chunk))
+  }
+}
+```
+
+A chunk of 100 ms is a good compromise. Smaller chunks add message overhead without making the transcript arrive sooner, while much larger ones delay the last words of a turn.
+
+## Send the chunks over a WebSocket to Node.js
+
+In the browser, set `binaryType` so incoming audio arrives as an `ArrayBuffer`, then send each chunk as a binary message. Each chunk weighs 3,200 bytes, so the stream uses 32 KB per second:
+
+```typescript
+const socket = new WebSocket('wss://example.com/voice')
+socket.binaryType = 'arraybuffer'
+
+function sendChunk(pcm: Int16Array) {
+  if (socket.readyState === WebSocket.OPEN) socket.send(pcm.buffer)
+}
+```
+
+`socket.bufferedAmount` holds the number of bytes still waiting to leave the browser. When it keeps growing during a call, the connection is slower than 32 KB per second.
+
+`pcm.buffer` holds exactly the chunk here because `floatToPcm16` creates a fresh array. Sending a view on a larger buffer would send the whole buffer, so slice it first when you reuse memory.
+
+On the server, the [`ws` package](https://github.com/websockets/ws) gives you each binary message as a Node `Buffer`. Copy it into an aligned buffer before reading it as 16 bit samples, since a `Buffer` can start at an odd offset of a shared memory pool:
+
+```typescript
+import { WebSocketServer } from 'ws'
+
+const wss = new WebSocketServer({ port: 8081 })
+
+wss.on('connection', (socket) => {
+  socket.on('message', (data: Buffer, isBinary: boolean) => {
+    if (!isBinary) {
+      // Control messages travel as JSON text on the same socket
+      handleControl(JSON.parse(data.toString()))
+      return
+    }
+    const pcm = new Int16Array(
+      data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength)
+    )
+    speechToText.write(pcm) // 1,600 samples, 16 kHz mono
+  })
+})
+```
+
+Text messages on the same socket carry the events around the audio: the user started speaking, the turn ended, the user hung up. Whether this one connection is enough, or the call needs WebRTC, depends on the network your users are on. You can [compare WebSocket and WebRTC for a voice agent](/blog/websocket-or-webrtc-voice-agent) case by case.
+
+## Why the AudioContext stays silent until a click
+
+Browsers block audio that starts on its own. Chrome creates an `AudioContext` in the `suspended` state when no user gesture came before it. [Its autoplay policy](https://developer.chrome.com/blog/autoplay) then expects a call to `resume()` after a gesture. A suspended context runs no worklet, so your microphone code delivers nothing and throws no error.
+
+Start the call from a click, and create or resume the context inside that handler:
+
+```typescript
+button.addEventListener('click', async () => {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+  if (context.state === 'suspended') await context.resume()
+  // connect the stream to the worklet, open the WebSocket
+})
+```
+
+Safari on iOS is the strictest: it keeps a context suspended when your code resumes it outside a touch handler. Since the same context also plays the agent's voice, unlock it during the first tap.
+
+## The pitfalls that break a first version
+
+After the first demo, most bugs come from the browser or the device:
+
+- `navigator.mediaDevices` is undefined when you test on a phone over HTTP. Serve the dev server over HTTPS or through a tunnel.
+- Code that assumes 48 kHz sends audio at the wrong speed from devices that deliver 44.1 kHz, or from a Bluetooth headset in call mode at 16 kHz. Read the rate from the worklet.
+- Firefox needs time to let go of a microphone. A device requested again too soon after its release comes back without echo cancellation or noise suppression, while its settings still report both on. Wait 15 seconds before you reopen the same input.
+- The recording indicator stays on until every track stops. Call `track.stop()` on each track of the stream when the call ends, and disconnect the worklet.
+- A double click opens two streams and two worklets. Keep one start in progress at a time, and release a stream that arrives after the user hung up.
+- Raw PCM costs 256 kbit/s for as long as the stream runs, silence included. Run [voice activity detection in the browser](/blog/voice-activity-detection-browser) and send audio only while the user speaks.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A vertical checklist on a dark surface, six rows, each row a rounded card with an emerald check circle on the left, a short bold label and a grey line of explanation under it. Row 1: 'HTTPS or localhost' / 'navigator.mediaDevices is undefined on HTTP'. Row 2: 'Start from a click' / 'A suspended AudioContext delivers silence'. Row 3: 'Read the real sample rate' / '44.1, 48 or 16 kHz depending on the device'. Row 4: 'Check echo cancellation' / 'Read track.getSettings()'. Row 5: 'Stop every track' / 'The recording indicator stays on otherwise'. Row 6: 'Send only speech' / 'Voice detection in the browser'. Each text is written once and only once. Title at the top in a modern clean bold sans-serif: 'Before the microphone streams', with no subtitle and no other text anywhere. Generous spacing, flat vector style."
+    Infographic only: regenerate if a browser changes its secure context or autoplay rules. Last data sync: 2026-12-01. */}
+![Six checks before streaming the browser microphone: HTTPS or localhost, start from a click, read the real sample rate, check echo cancellation, stop every track, send only speech](./microphone-checklist.jpg)
+
+## How Micdrop streams the browser microphone
+
+[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI agents. Its browser package runs everything this post describes. On the server, its Node package receives the audio and runs speech to text, the agent and text to speech with the providers you choose.
+
+In the browser, one call opens the microphone and the WebSocket:
+
+```typescript
+import { Micdrop } from '@micdrop/web'
+
+button.addEventListener('click', () => {
+  Micdrop.start({
+    url: 'wss://example.com/voice',
+    vad: ['volume', 'silero'],
+  })
+})
+```
+
+Behind that call, the [Micdrop browser client](/docs/client) requests a mono track with echo cancellation and noise suppression, captures it with an `AudioWorklet` in 20 ms batches, and runs a volume detector and the Silero model to tell speech from noise. While the user speaks, it resamples to 16 kHz with a windowed sinc filter that keeps its position between chunks, then sends 100 ms of 16 bit PCM at a time over the WebSocket. The [Micdrop protocol](/docs/server/protocol) frames each turn with control messages on the same socket.
+
+It also handles the pitfalls of a first version:
+
+- It warns in the console when a device delivers another rate than it announces, and follows a rate change during a call.
+- It waits out the Firefox release delay before reopening the same microphone.
+- It serializes starts and stops, so a hang up during the permission prompt releases the microphone as soon as the browser grants it.
+- It falls back to the default device when a saved one is gone.
+- It reads `echoCancellation` from the running track and turns interruptions off when the browser runs without it.
+- It reports a refused microphone as a `Mic` error, with the browser's own error attached.
+
+When you need the microphone on its own, for a level meter before the call, the [`Mic` object](/docs/client/utility-classes/mic) gives you the samples and the level without starting a call. The same Micdrop server also handles the React Native client and phone calls.
+
+Writing this yourself means the worklet, the resampler, the chunking, the WebSocket protocol and each of those cases, then the server that consumes the stream. A hosted platform does it for you and bills by the minute: ElevenLabs Agents charged $0.08 a minute on every plan, with the LLM billed on top, when we read [its pricing](https://elevenlabs.io/pricing/agents) on September 24, 2026. Micdrop is MIT licensed and runs on your own Node server with your own provider keys. In exchange, you host that server and build the call history and the dashboard a platform would give you.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Why is navigator.mediaDevices undefined?">
+    The page is not a secure context. Browsers expose `navigator.mediaDevices` only on HTTPS pages and on `localhost`, so a page served over plain HTTP from a local network address has no `getUserMedia`. Serve your development server over HTTPS, or open it through a tunnel, to test on a phone.
+  </FaqItem>
+  <FaqItem question="Can a website record audio without asking for permission?">
+    No. Every browser asks the user before a site opens the microphone. The user can then revoke the permission at any time in the site settings. For automated tests, you can start Chrome or Firefox with settings that fake a granted permission and a microphone. A real visitor always sees the prompt.
+  </FaqItem>
+  <FaqItem question="How do I record voice audio in the browser to a file?">
+    Use `MediaRecorder` on the stream from `getUserMedia`, collect the blobs from its `dataavailable` events, and join them into one `Blob` when you stop it. The result is a compressed WebM or MP4 file you can upload or play back. For a live conversation with an AI agent, capture raw PCM with an `AudioWorklet` instead.
+  </FaqItem>
+  <FaqItem question="Should I use MediaRecorder or AudioWorklet for speech to text?">
+    Use `AudioWorklet` for streaming speech to text, since it gives you raw samples you can resample to 16 kHz and send in small chunks. `MediaRecorder` suits a transcription API that takes a finished file, where you upload the recording once the user stops talking.
+  </FaqItem>
+  <FaqItem question="How do I turn off the microphone indicator after a call?">
+    Call `stop()` on every track of the `MediaStream` that `getUserMedia` returned, then disconnect the source and worklet nodes. The browser keeps the indicator on as long as one track is live, even when nothing reads it.
+  </FaqItem>
+</FaqList>
+
+## Start from a working client
+
+Streaming the browser microphone to a voice agent comes down to an `AudioWorklet`, 16 kHz PCM and a WebSocket, plus the browser cases that only show up once real users try it. If you would rather build your agent than this plumbing, [add the Micdrop client to your web app](/docs/client) and [run a first voice call in five minutes](/docs/getting-started).
