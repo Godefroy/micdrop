@@ -78,7 +78,7 @@ The loudest frequency separates speech from room noise much better than the
 overall energy. A voice puts its power into a few frequencies while a fan
 spreads it over all of them, so this measure puts about 25 dB between a voice
 and a fan, where an RMS of the overall energy puts 7 dB. The same calculation
-runs in a browser and on a phone, which keeps the [VAD](../core) thresholds valid on both.
+runs in a browser and on a phone, which keeps the [VAD](../vad) thresholds valid on both.
 
 `Mic.volume` goes back to `-Infinity` at each start and stop.
 
@@ -197,7 +197,7 @@ The last level measured, in decibels between -Infinity and 0.
 
 The level of the captured audio, about ten times a second. It measures the
 loudest frequency rather than the overall energy, which lets
-[voice activity detection](../core) tell a voice from room noise.
+[voice activity detection](../vad) tell a voice from room noise.
 
 #### `Frames: [Float32Array, number]`
 

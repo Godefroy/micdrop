@@ -69,7 +69,7 @@ You can pass options to `MicdropClient` constructor or to the `start` method:
 
 - `url`: URL of the WebSocket server (using @micdrop/server)
 - `params`: Parameters (optional) to check auth or provide other data
-- `vad`: VAD configuration (see [VAD](../core) section)
+- `vad`: VAD configuration (see the [VAD](../vad) page)
 - `disableInterruption`: If true, the microphone stops listening while the assistant speaks, so the user cannot interrupt it (default: false). It is forced on when the browser reports that echo cancellation is off, and `isInterruptionDisabled` tells whether it applies. A call can also turn it on by itself, see [Echo and interruptions](../vad#echo-and-interruptions)
 - `logger`: Where the logs of the client go, a level such as `'info'`, your own logger or a function. Warnings and errors go to the console by default, see [Logging](../../server/logging#on-the-client)
 - `debugLog`: Logs each step of the call to the console, as `logger: 'debug'` does
@@ -235,7 +235,7 @@ Starts the microphone with optional device selection and recording control.
 
 It can by usefull if you want to start the microphone before the call starts.
 
-- `vad`: VAD configuration (see [VAD](../core) section)
+- `vad`: VAD configuration (see the [VAD](../vad) page)
 - `deviceId`: Device ID to use for the microphone
 
 ### Devices Control
@@ -265,7 +265,7 @@ See a more complete example in the [DevicesPanel](https://github.com/Godefroy/mi
 
 ## Voice Activity Detection (VAD)
 
-Micdrop uses a VAD (Voice Activity Detection) to detect speech and silence and send chunks of audio to server only when speech is detected. For detailed information about the VAD implementations and configuration options, please refer to the [VAD documentation](../core).
+Micdrop uses a VAD (Voice Activity Detection) to detect speech and silence and send chunks of audio to server only when speech is detected. For detailed information about the VAD implementations and configuration options, please refer to the [VAD documentation](../vad).
 
 ## Error Handling
 
