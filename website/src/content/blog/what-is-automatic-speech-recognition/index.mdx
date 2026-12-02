@@ -3,6 +3,7 @@ title: 'What Is Automatic Speech Recognition? ASR for Voice Agents'
 h1: 'What is automatic speech recognition (ASR), and what does a voice agent need from it?'
 summary: 'Automatic speech recognition turns speech into text. Learn how ASR models work, what word error rate hides and what a live voice agent needs from one.'
 date: 2026-11-10
+update: 2026-12-02
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -11,6 +12,8 @@ keywords:
   - 'automatic speech recognition systems'
   - 'what is asr'
   - 'asr meaning'
+  - 'what does asr stand for'
+  - 'asr software'
   - 'asr model'
   - 'how does speech recognition work'
   - 'word error rate'
@@ -31,7 +34,7 @@ Automatic speech recognition (ASR) is software that turns spoken audio into writ
 
 ## What ASR means
 
-ASR stands for automatic speech recognition. The model receives audio and returns the words spoken in it, usually with punctuation and capitals, sometimes with a timestamp for each word. Speech to text is another name for the same thing, the one most API vendors use.
+ASR stands for automatic speech recognition, software that turns spoken audio into written text. An ASR model usually adds punctuation and capitals to that text, sometimes a timestamp for each word. Speech to text is another name for the same thing, the one most API vendors use.
 
 Three neighbouring terms describe jobs other than ASR:
 
@@ -133,6 +136,8 @@ AssemblyAI Universal-3.6 Pro, the most accurate streaming API on Coval in Octobe
 
 ## Cloud API or an open model in Node
 
+ASR software comes in two forms. A cloud API, such as Deepgram, AssemblyAI, Soniox or Speechmatics, runs the model on the provider's servers. All four [stream the transcript back over a WebSocket](/blog/top-speech-to-text-apis-voice-agents) while the person is still speaking. An open model, such as Whisper, Parakeet or Moonshine, is a set of weights you download and run on your own hardware through a runtime like whisper.cpp, NVIDIA NeMo or Transformers.js. Whisper, Parakeet and the streaming Moonshine models allow commercial use, while some other [open source speech to text models](/blog/top-open-source-speech-to-text-models) are licensed for non-commercial use only.
+
 | | Hosted streaming API | Open model you run |
 | --- | --- | --- |
 | Cost | Per minute of audio, from $0.002 on Soniox to $0.017 on OpenAI gpt-live-transcribe in 2026 | The machine, with no bill per minute |
@@ -194,14 +199,14 @@ Micdrop passes the final transcript of each sentence to your agent, which answer
 
 <FaqList>
   <FaqItem question="What is automatic speech recognition?">
-    Automatic speech recognition (ASR) is software that converts spoken audio into written text.
+    Automatic speech recognition (ASR) is software that turns spoken audio into written text.
     Modern ASR systems are neural networks trained on thousands of hours of transcribed speech.
     They power dictation, subtitles, meeting notes and voice agents, where the transcript of each
     sentence goes to a language model that writes the answer.
   </FaqItem>
   <FaqItem question="What does ASR mean?">
-    ASR stands for automatic speech recognition. It means the same as speech to text (STT): a model
-    that hears audio and returns the words spoken in it. Voice recognition identifies who is
+    ASR stands for automatic speech recognition. It means the same as speech to text (STT), software
+    that turns spoken audio into written text. Voice recognition identifies who is
     speaking rather than what was said.
   </FaqItem>
   <FaqItem question="Is ASR considered AI?">
@@ -227,6 +232,12 @@ Micdrop passes the final transcript of each sentence to your agent, which answer
     benchmark in October 2026. Phone calls with noise and accents get a higher error rate than read speech.
     Compare models on the same benchmark only, then test them on your own recordings, especially on
     names and numbers.
+  </FaqItem>
+  <FaqItem question="What is the difference between ASR and TTS?">
+    ASR turns speech into text. TTS, or text to speech, turns text into a spoken voice. A voice
+    agent uses both: ASR transcribes what the person said, a language model writes the answer, and
+    [text to speech reads the answer out loud](/blog/what-is-text-to-speech). A speech to speech
+    model hears the audio and answers with audio, so both steps happen inside it.
   </FaqItem>
   <FaqItem question="What is the difference between ASR and NLP?">
     ASR turns speech into text. Natural language processing works on that text, to find the intent,
