@@ -3,7 +3,7 @@ title: 'Local Speech to Text in Node: Whisper and Its Alternatives'
 h1: 'Local Speech to Text in Node: Whisper, faster-whisper, Vosk, Parakeet'
 summary: 'Whisper transcribes in Node with no API key but pads every sentence to thirty seconds. Vosk, Moonshine and Parakeet read audio at its real length.'
 date: 2026-09-15
-update: 2026-10-30
+update: 2026-12-03
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -18,6 +18,7 @@ keywords:
   - 'moonshine stt'
   - 'kyutai stt'
   - 'whisperx'
+  - 'ollama whisper'
 similarPosts:
   - 'local-tts-node-kokoro-vs-piper'
   - 'speech-to-text-react-native'
@@ -25,17 +26,18 @@ takeaways:
   - 'Whisper pads every sentence to thirty seconds of audio, so a short sentence costs almost as much to transcribe as a long one.'
   - 'Choose a Whisper checkpoint by the language of the call before its size. A small checkpoint fine-tuned on French is more accurate in French than the much heavier large-v3-turbo.'
   - 'faster-whisper and whisper.cpp run the same Whisper weights with less compute and memory, but by default they still pad every sentence to thirty seconds.'
+  - 'Ollama has no Whisper model and transcribes with its own audio models. To run Whisper itself from Node, use Transformers.js, a whisper.cpp addon or a faster-whisper service.'
   - 'Moonshine and Parakeet skip Whisper''s thirty second padding and run in Node through the sherpa-onnx native addon. Kyutai STT runs outside Node, on PyTorch, MLX or its own Rust server.'
   - 'Hosted transcription costs $0.18 to $0.75 per hour of audio. Running it locally is worth it for privacy, for offline use, or on a server with CPU to spare.'
 ---
 
-To transcribe speech locally in a Node server, with no API key, no bill per minute and no audio leaving the machine, start with Whisper. It installs with one npm command and is accurate enough for a voice call on a laptop CPU. It is slow on short sentences, though, because it reads thirty seconds of audio whatever the length of the sentence. Outside English, a Whisper checkpoint fine-tuned on the language of the call is more accurate than a bigger generic one. Parakeet, Moonshine and Vosk read only the audio the user spoke. Pick Parakeet for the lowest error rate in English, and Moonshine or Vosk for the smallest model. For long recordings where word-level timestamps and batch transcription matter, [WhisperX](https://github.com/m-bain/whisperX) adds voice activity detection and forced alignment to Whisper, though it runs as a Python process alongside Node.
+To transcribe speech locally in a Node server, with no API key, no bill per minute and no audio leaving the machine, start with Whisper. It installs with one npm command and is accurate enough for a voice call on a laptop CPU. It is slow on short sentences, though, because it reads thirty seconds of audio whatever the length of the sentence. Outside English, a Whisper checkpoint fine-tuned on the language of the call is more accurate than a bigger generic one. Parakeet, Moonshine and Vosk read only the audio the user spoke. Pick Parakeet for the lowest error rate in English, and Moonshine or Vosk for the smallest model. For long recordings where word-level timestamps and batch transcription matter, [WhisperX](https://github.com/m-bain/whisperX) adds voice activity detection and forced alignment to Whisper, though it runs as a Python process alongside Node. Ollama has no Whisper model, so a local voice agent uses Ollama for the LLM and one of these models for the transcript.
 
 We measured every `@micdrop/whisper` latency on CPU, with the model already loaded, on a MacBook Pro M2 with 24 GB of memory. The [benchmark of a fully local voice pipeline](/docs/local-models) ran on the same machine.
 
 ## Whisper in Node takes 320 ms to 3.8 s on a short sentence
 
-[`@micdrop/whisper`](/docs/speech-to-text/whisper) runs Whisper inside the Node process through Transformers.js and ONNX Runtime. The weights download on first use, in `q8` by default, then every call in the process shares them.
+[`@micdrop/whisper`](/docs/speech-to-text/whisper) runs Whisper inside the Node process through Transformers.js and ONNX Runtime. The weights download on first use, in `q8` by default, then every call in the process shares them. Transformers.js, published on npm as `@huggingface/transformers`, runs the same Whisper weights in any Node script through its `automatic-speech-recognition` pipeline.
 
 | Checkpoint | Parameters | Download in `q8` | On a 3 second sentence | Word errors in French |
 | ---------- | ---------- | ---------------- | ---------------------- | --------------------- |
@@ -80,14 +82,20 @@ Both projects run OpenAI's weights, so they transcribe as accurately as the orig
 [whisper.cpp](https://github.com/ggml-org/whisper.cpp), also under MIT, rewrites Whisper in C and C++ with no dependency. Its model files weigh 75 MiB for `tiny`, 142 MiB for `base` and 466 MiB for `small`, and use around 273, 388 and 852 MB of memory once loaded. You can call whisper.cpp from Node directly, in three ways:
 
 - The repository ships a Node addon under `examples/addon.node`, built with cmake-js and meant as a reference rather than a published package.
-- `nodejs-whisper` on npm wraps whisper.cpp for Node and was last published in August 2026.
+- `nodejs-whisper` on npm wraps whisper.cpp for Node and was last published in October 2026.
 - `@kutalia/whisper-node-addon` ships prebuilt binaries with GPU support.
 
 Both runtimes pad to thirty seconds by default, like the original, so a short sentence still costs a full window. They make each of those thirty seconds cheaper to encode. A server transcribing many calls at once gains the most. Micdrop already runs ONNX weights quantized to `q8`, so on a laptop expect a smaller gain than the one faster-whisper measured against OpenAI's Python code.
 
+## Ollama transcribes with its own audio models and has no Whisper
+
+Ollama publishes no Whisper model. A few community uploads in its library carry the name, but they fail to load with an `unknown model architecture` error, as [a bug report from November 2026](https://github.com/ollama/ollama-python/issues/823) shows. Ollama does transcribe speech, through an [OpenAI-compatible `/v1/audio/transcriptions` route](https://docs.ollama.com/api/openai-compatibility), with models that accept audio input such as Liquid AI's `lfm3-audio`, Google's `gemma4` and NVIDIA's `nemotron3`. These are multimodal LLMs. `lfm3-audio`, the smallest, has 2B parameters and is a 2 GB download, more than twice the size of Whisper `turbo` in `q8`.
+
+To run Whisper itself next to an Ollama server, use Transformers.js inside the Node process, a whisper.cpp addon, or faster-whisper as a Python service.
+
 ## WhisperX batches long recordings and aligns words to the audio
 
-WhisperX uses faster-whisper for recognition, then adds voice activity detection, batched transcription and forced alignment with a phoneme model. It adds a start and end time to each aligned word. Use WhisperX's VAD and alignment for long recordings and subtitle workflows. Compared with faster-whisper alone, WhisperX adds VAD, batching and alignment models. Compared with whisper.cpp, it needs a Python runtime and separate language-specific alignment models. Researchers evaluated this approach in [a study of time-accurate transcription for long-form audio](https://arxiv.org/abs/2303.00747).
+WhisperX uses faster-whisper for recognition, then adds voice activity detection, batched transcription and forced alignment with a phoneme model. It adds a start and end time to each aligned word. Use WhisperX's VAD and alignment for long recordings and subtitle workflows. Compared with whisper.cpp, it needs a Python runtime and separate language-specific alignment models. WhisperX's authors describe and evaluate the method in [a paper on time-accurate transcription of long-form audio](https://arxiv.org/abs/2303.00747).
 
 {/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Create a clear left-to-right four-stage pipeline infographic for a developer article about WhisperX. Show a local audio waveform entering four connected labeled blocks, then a JSON transcript with word timestamps. Use exactly these labels: "Audio", "Voice activity detection", "Batched Whisper transcription", "Phoneme alignment", "Words + timestamps". Beneath the pipeline, add a small caption: "Python runtime · local models". Each stage should be distinct and legible, with simple geometric audio and model symbols, no other text or numbers. Landscape 16:9 layout." */}
 ![WhisperX processes audio through voice activity detection, batched transcription and phoneme alignment to produce word timestamps](./whisperx-pipeline.jpg)
@@ -111,7 +119,7 @@ const [code] = await once(child, 'close')
 if (code !== 0) throw new Error(`WhisperX exited with code ${code}`)
 ```
 
-WhisperX downloads model weights on the first run and needs a separate alignment model for the recording's language. Its code uses the BSD 2-Clause license, while model weights can have separate terms, so check each model before commercial use. CPU mode works with `--device cpu`. GPU acceleration needs a compatible CUDA setup. Its batched decoding uses VAD segments, and its CLI offers options for carrying context between segments. Words missing from the alignment model's vocabulary may lack timestamps, and WhisperX can have trouble with overlapping speech or mislabel speakers. Diarization also needs the optional speaker model, a Hugging Face access token and acceptance of that model's terms. For a short live call, Whisper in Node or whisper.cpp avoids the Python runtime and alignment stages. For long recordings where word timing or speaker labels matter, WhisperX adds those stages at the cost of extra models and setup.
+WhisperX downloads model weights on the first run and needs a separate alignment model for the recording's language. Its code uses the BSD 2-Clause license, while model weights can have separate terms, so check each model before commercial use. CPU mode works with `--device cpu`. GPU acceleration needs a compatible CUDA setup. Its batched decoding works on VAD segments. Its CLI has options to carry context from one segment to the next. Words missing from the alignment model's vocabulary may lack timestamps. WhisperX can have trouble with overlapping speech or mislabel speakers. Diarization also needs the optional speaker model, a Hugging Face access token and acceptance of that model's terms. For a short live call, Whisper in Node or whisper.cpp skips the Python runtime and the alignment stages. For long recordings where word timing or speaker labels matter, WhisperX adds those stages at the cost of extra models and setup.
 
 ## Vosk, Moonshine, Parakeet and Kyutai STT read audio at its real length
 
@@ -119,15 +127,15 @@ WhisperX downloads model weights on the first run and needs a separate alignment
 
 [Moonshine](https://github.com/moonshine-ai/moonshine), from Moonshine AI, was trained without the thirty second padding. Its paper reports five times less compute than Whisper `tiny.en` on a ten second segment, at the same word error rate. The current streaming models also cache the encoder and decoder state between chunks. The English model comes in three sizes, Tiny at 34M parameters, Small at 123M and Medium at 245M. Streaming models cover Arabic, German, Japanese, Mandarin, Spanish, Tagalog and Vietnamese. Moonshine publishes the English and streaming models under MIT, and the older non-English models under a non-commercial community license.
 
-[NVIDIA Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) is the most accurate open model of the four in English. `parakeet-tdt-0.6b-v2` covers English and `v3` covers 25 European languages with automatic detection. Both have 600M parameters and are published under CC-BY 4.0. `v2` averages 4.70% word errors on the Hugging Face Open ASR leaderboard, against 5.78% for Whisper large-v3, and processes audio more than ten times faster on the leaderboard's GPU.
+[NVIDIA Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) is the most accurate open model of the four in English. `parakeet-tdt-0.6b-v2` covers English and `v3` covers 25 European languages with automatic detection. Both have 600M parameters and are published under CC-BY 4.0. `v2` averages 6.91% word errors on the Hugging Face Open ASR leaderboard of November 2026, against 8.18% for Whisper large-v3, and processes audio more than ten times faster on the leaderboard's GPU.
 
 [Kyutai STT](https://github.com/kyutai-labs/delayed-streams-modeling), from the Kyutai lab, was designed for streaming from the start. `stt-1b-en_fr` handles English and French with half a second of delay. The larger `stt-2.6b-en` handles English alone, with 2.5 seconds of delay. Kyutai publishes the weights of both under CC-BY 4.0.
 
-A [ranking of open source speech to text models](/blog/top-open-source-speech-to-text-models) compares them with newer open models such as Qwen3-ASR, Cohere Transcribe and NVIDIA's Nemotron family on streaming, word error rate and license.
+Newer open models such as Qwen3-ASR, Cohere Transcribe and NVIDIA's Nemotron family also run locally. They differ from these four in [streaming, word error rate and license](/blog/top-open-source-speech-to-text-models).
 
 All four take more work to set up in Node than Whisper, which installs with one npm command:
 
-- Moonshine and Parakeet run through [`sherpa-onnx-node`](https://github.com/k2-fsa/sherpa-onnx), a native addon under Apache 2.0 with examples for both, Silero VAD included. Transformers.js lists both architectures too, with an ONNX export of Moonshine published on Hugging Face.
+- Moonshine and Parakeet run through [`sherpa-onnx-node`](https://github.com/k2-fsa/sherpa-onnx), a native addon under Apache 2.0 with examples for both, Silero VAD included. The same addon runs streaming models, such as Zipformer transducers and Paraformer, which write words while the user is still speaking. Transformers.js lists both architectures too, with an ONNX export of Moonshine published on Hugging Face.
 - Vosk runs through its `vosk` npm package, once you get `ffi-napi` to build.
 - Kyutai STT has no ONNX export, so it runs outside Node, on PyTorch, on MLX on Apple Silicon, or in Kyutai's Rust `moshi-server`. Your Node server talks to `moshi-server` over a WebSocket.
 
@@ -163,11 +171,11 @@ The generic Whisper checkpoints learned around a hundred languages at once, so t
 const stt = new WhisperSTT({ model: 'french', language: 'fr' })
 ```
 
-For another language, search the Hugging Face hub for a `whisper-small` fine-tuned on it and exported to ONNX, then pass its repository id as `model`. Try that before a larger generic checkpoint, which slows down every sentence, short ones included. The [local STT page of the docs](/docs/local-models/speech-to-text) sums up which checkpoint to run for each language.
+For another language, search the Hugging Face hub for a `whisper-small` fine-tuned on it and exported to ONNX, then pass its repository id as `model`. Try that before a larger generic checkpoint, which slows down every sentence, short ones included. The docs list [which checkpoint to run for each language](/docs/local-models/speech-to-text).
 
 ## Hosted transcription costs $0.18 to $0.75 per hour of audio
 
-Use a hosted API when the server is short on CPU, or when the call switches between languages no local checkpoint covers. Micdrop ships integrations for [OpenAI](/docs/speech-to-text/openai), [Gemini](/docs/speech-to-text/gemini), [Mistral](/docs/speech-to-text/mistral) and [Gladia](/docs/speech-to-text/gladia), and each one replaces `WhisperSTT` while the agent and the voice stay as they are. They cost between $0.18 and $0.75 an hour of audio in September 2026, and they differ in [languages, accuracy and time to the final transcript](/blog/gpt-4o-transcribe-vs-gemini-vs-voxtral). Mistral and Gladia fit a [sovereign voice pipeline](/docs/providers/sovereign-voice-ai).
+Use a hosted API when the server is short on CPU, or when the call switches between languages no local checkpoint covers. Micdrop ships integrations for [OpenAI](/docs/speech-to-text/openai), [Gemini](/docs/speech-to-text/gemini), [Mistral](/docs/speech-to-text/mistral) and [Gladia](/docs/speech-to-text/gladia). Each one replaces `WhisperSTT` and leaves the agent and the voice as they are. They cost between $0.18 and $0.75 an hour of audio in September 2026. Their [languages, accuracy and time to the final transcript](/blog/gpt-4o-transcribe-vs-gemini-vs-voxtral) differ too. Mistral and Gladia fit a [sovereign voice pipeline](/docs/providers/sovereign-voice-ai).
 
 ## The models compared on latency, size, license and Node support
 
@@ -199,8 +207,8 @@ To switch models, replace the transcription class. The agent and the voice stay 
     second sentence with one npm install. For another language, a Whisper
     checkpoint fine-tuned on it is more accurate than a larger generic one: the
     French `whisper-small` makes 2% word errors where large-v3-turbo makes 17%.
-    On a server, pick NVIDIA Parakeet TDT 0.6B v2, which averages 4.70% word errors
-    in English on the Open ASR leaderboard, against 5.78% for Whisper large-v3.
+    On a server, pick NVIDIA Parakeet TDT 0.6B v2, which averages 6.91% word errors
+    in English on the Open ASR leaderboard, against 8.18% for Whisper large-v3.
   </FaqItem>
   <FaqItem question="Is there a free alternative to Whisper?">
     Yes, four models run on your own hardware at no cost per minute. Vosk and
@@ -235,5 +243,27 @@ To switch models, replace the transcription class. The agent and the voice stay 
     and reaches Node through an addon. Both keep Whisper's thirty second window by
     default, so pick by where your code runs: faster-whisper for a Python
     service, whisper.cpp to stay inside a Node or native process.
+  </FaqItem>
+  <FaqItem question="Can Ollama run Whisper?">
+    No. Ollama publishes no Whisper model. The community uploads named
+    after it fail to load. Ollama transcribes with its own audio models, such as
+    `lfm3-audio` and `gemma4`, through an OpenAI-compatible route. To run Whisper
+    locally from Node, use Transformers.js, a whisper.cpp addon or faster-whisper
+    as a Python service, and keep Ollama for the LLM.
+  </FaqItem>
+  <FaqItem question="What is Vosk used for?">
+    Vosk transcribes speech offline on small devices such as a Raspberry Pi or a
+    phone, and streams words while the user is speaking. Its small models weigh
+    around 50 MB per language, 40 MB in English. You can change its vocabulary
+    to recognise a fixed list of commands. Newer open models make
+    [fewer errors than Vosk](/blog/top-open-source-speech-to-text-models),
+    so pick Vosk when the model has to stay tiny.
+  </FaqItem>
+  <FaqItem question="What is WhisperX?">
+    WhisperX is an open source Python tool that runs Whisper through
+    faster-whisper, then adds voice activity detection, batched transcription and
+    forced alignment with a phoneme model. It gives each word a start and end
+    time, and labels speakers with an optional diarization model. Use it for long
+    recordings and subtitles. A Node server runs it as a child process.
   </FaqItem>
 </FaqList>
