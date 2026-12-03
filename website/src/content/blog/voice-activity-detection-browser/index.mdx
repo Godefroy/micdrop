@@ -2,12 +2,14 @@
 title: 'Voice Activity Detection in the Browser: Silero vs WebRTC'
 summary: 'A browser voice agent needs voice activity detection to tell when the user speaks. Compare volume thresholds, WebRTC VAD and Silero, then tune your choice.'
 date: 2026-08-13
-update: 2026-11-29
+update: 2026-12-03
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
   - 'voice activity detection'
   - 'what is voice activity detection'
+  - 'what is vad'
+  - 'vad speech recognition'
   - 'silero vad'
   - 'webrtc vad'
   - 'webrtcvad'
@@ -36,7 +38,7 @@ Get it wrong and the symptoms are immediate. The agent answers a door slam, or i
 
 ## What voice activity detection does in a voice agent
 
-Without a VAD, the browser has two options, and both are bad. Stream the microphone continuously and you pay a transcription bill for every minute of silence while your server has no idea when a question ends. Ask the user to press and hold a button and you have a walkie-talkie rather than a conversation.
+VAD, short for voice activity detection, is the process of classifying short frames of microphone audio as speech or non-speech. Without a VAD, the browser has two options, and both are bad. Stream the microphone continuously and you pay a transcription bill for every minute of silence while your server has no idea when a question ends. Ask the user to press and hold a button and you have a walkie-talkie rather than a conversation.
 
 A VAD gives you the boundaries. It watches the microphone stream and emits two events: speech started, speech ended. Everything the pipeline does hangs off those two moments.
 
@@ -62,9 +64,9 @@ This works well in a quiet room, costs nothing, and needs no download. It also h
 
 ## WebRTC VAD, the detector from the WebRTC stack
 
-WebRTC VAD is the voice activity detector Google wrote in C for the WebRTC project, the real-time audio and video stack built into Chrome. It is a Gaussian mixture model. It splits each frame into six frequency bands between 80 Hz and 4 kHz and scores them against statistical models of speech and of noise, which it keeps adapting during the call. It takes 16-bit mono PCM at 8, 16, 32 or 48 kHz, in frames of exactly 10, 20 or 30 ms, and exposes four aggressiveness modes from 0 to 3. A higher mode rejects more noise and skips more real speech along the way.
+WebRTC VAD is the voice activity detector Google wrote in C for the WebRTC project, the real-time audio and video stack built into Chrome. It is a Gaussian mixture model. It splits each frame into six frequency bands between 80 Hz and 4 kHz and scores them against statistical models of speech and of noise, which it keeps adapting during the call. It takes 16-bit mono PCM at 8, 16, 32 or 48 kHz, in frames of exactly 10, 20 or 30 ms. Those frames hold 160, 320 or 480 samples at 16 kHz. It exposes four aggressiveness modes. [libfvad](https://github.com/dpirch/libfvad), the same code extracted as a standalone C library, names them quality (0, the default), low bitrate (1), aggressive (2) and very aggressive (3). A higher mode reports speech only when it is more certain, so it rejects more noise and skips more real speech along the way.
 
-It is still everywhere, for good reasons. It needs no model file, uses almost no CPU, and always gives the same output for the same input. Most developers meet it through [py-webrtcvad](https://github.com/wiseman/py-webrtcvad), the Python binding installed as `webrtcvad`, which plenty of speech preprocessing scripts still call to strip silences before transcription. [libfvad](https://github.com/dpirch/libfvad) extracts the same code as a standalone C library, and projects compile that version to WebAssembly to use it from JavaScript.
+It is still everywhere, for good reasons. It needs no model file, uses almost no CPU, and always gives the same output for the same input. Most developers meet it through [py-webrtcvad](https://github.com/wiseman/py-webrtcvad), the Python binding installed as `webrtcvad`, which plenty of speech preprocessing scripts still call to strip silences before transcription. Projects compile libfvad to WebAssembly to use it from JavaScript.
 
 Chrome runs WebRTC VAD inside its own audio engine, but no Web API exposes its decisions, so to use it from a web page, you ship a WebAssembly build and feed it frames yourself.
 
@@ -72,7 +74,7 @@ Micdrop runs Silero instead of a WebAssembly build of WebRTC VAD, because WebRTC
 
 ## Silero VAD, a neural network that runs in the browser
 
-[Silero VAD](https://github.com/snakers4/silero-vad) is a small neural network that the Silero team publishes under the MIT license. It has around 309K parameters, reads a 512-sample frame (32 ms at 16 kHz) and returns a speech probability between 0 and 1. An LSTM state carries across frames, so the model hears context rather than isolated slices. The model scores one frame in under a millisecond on a single CPU thread, the ONNX file weighs about 2 MB, and the training data covers thousands of languages.
+[Silero VAD](https://github.com/snakers4/silero-vad) is a small neural network that the Silero team publishes under the MIT license. It has around 309K parameters, reads a 512-sample frame (32 ms at 16 kHz) and returns a speech probability between 0 and 1. An LSTM state carries across frames, so the model hears context rather than isolated slices. The model scores one frame in under a millisecond on a single CPU thread, the ONNX file weighs about 2 MB, and the training data covers thousands of languages. The Silero team keeps retraining the model. The team reports in its [November 2026 release](https://github.com/snakers4/silero-vad/releases/tag/v6.3) that the new models catch a 96 to 128 ms pause inside speech 62% of the time, up from 38%, and cut the median delay before they flag the end of speech from 64 ms to almost zero.
 
 Silero separates a human voice from a television, a fan or a passing truck, which no volume threshold can do. Voice agents made it their default detector because it gets that right while staying small and fast enough to run on the user's device.
 
@@ -150,7 +152,7 @@ Six JavaScript libraries run a voice activity detector in a web page. I took the
 
 `@ricky0123/vad-web` is the default choice for a page that only needs speech segments. It handles the microphone, the resampling and the two thresholds. Its defaults, though, wait 1.4 seconds of silence before closing an utterance, which suits dictation better than conversation.
 
-TEN VAD is the newest neural detector with a browser build. Its authors measure it as more precise than Silero and WebRTC VAD on their own test set, and say Silero takes several hundred milliseconds longer to notice that speech stopped. Read its license before shipping it, because the extra conditions forbid deploying it in a way that competes with the offerings of Agora, the real-time voice and video company behind the TEN framework. It also ships as files in its GitHub repository, so you wire the WebAssembly module and the frames yourself.
+TEN VAD is the newest neural detector with a browser build. Its authors measure it as more precise than Silero and WebRTC VAD on their own test set, and say Silero takes several hundred milliseconds longer to notice that speech stopped. Their comparison predates the Silero models of November 2026, which flag the end of speech sooner than the versions TEN VAD was measured against. Read its license before shipping it, because the extra conditions forbid deploying it in a way that competes with the offerings of Agora, the real-time voice and video company behind the TEN framework. It also ships as files in its GitHub repository, so you wire the WebAssembly module and the frames yourself.
 
 Picovoice Cobra returns a voice probability per frame, as Silero does, but every app needs an AccessKey from the Picovoice Console, which ties the detector to a Picovoice account.
 
@@ -205,6 +207,9 @@ Both detectors are small enough to run on any visitor's device, which is rarely 
   <FaqItem question="What is VAD?">
     VAD stands for voice activity detection. It is the process of classifying short frames of audio as speech or non-speech, usually every 10 to 32 milliseconds. Voice agents use it to know when to start recording, when an utterance has ended, and when the user is interrupting the assistant.
   </FaqItem>
+  <FaqItem question="What is VAD in speech recognition?">
+    In speech recognition, VAD decides which parts of the audio go to the recognizer. On a recording, it cuts the silences out before transcription, which saves compute and keeps a model like Whisper from inventing words during long silences. In live transcription, it marks where each utterance ends, so the recognizer knows when to return its final text. Micdrop runs the VAD in the browser, so your server receives only the speech and passes it to the [speech to text provider](/docs/speech-to-text).
+  </FaqItem>
   <FaqItem question="What is the best JavaScript library for voice activity detection in the browser?">
     `@ricky0123/vad-web` suits most apps. It runs the Silero VAD model in the browser with ONNX Runtime Web, opens the microphone and calls you back when speech starts and ends. TEN VAD is a neural detector lighter than Silero, with a WebAssembly build. Its license adds extra conditions. Picovoice Cobra needs a Picovoice account key. For a voice agent, Micdrop runs Silero, a volume threshold or both [in its browser package](/docs/client/vad), alongside the WebSocket and interruption handling.
   </FaqItem>
@@ -216,6 +221,9 @@ Both detectors are small enough to run on any visitor's device, which is rarely 
   </FaqItem>
   <FaqItem question="Is Silero VAD open source?">
     Yes. Silero VAD ships under the MIT license, with its code and weights on GitHub at snakers4/silero-vad. Micdrop runs the ONNX model in the browser with ONNX Runtime Web, following the algorithm of the ricky0123/vad project.
+  </FaqItem>
+  <FaqItem question="Can Silero VAD run in WebAssembly?">
+    Yes. ONNX Runtime Web runs the ONNX file of Silero VAD on its WebAssembly backend, in any modern browser. [ricky0123/vad](https://github.com/ricky0123/vad) packages the model and the runtime for JavaScript as `@ricky0123/vad-web`. Micdrop runs the same model on ONNX Runtime Web once you import `@micdrop/web/silero` and set `vad: 'silero'`.
   </FaqItem>
   <FaqItem question="What is the difference between Silero VAD and WebRTC VAD?">
     WebRTC VAD is a Gaussian mixture model from the WebRTC project. It scores six frequency bands and needs no model file. Silero VAD is a neural network of about 2 MB that returns a speech probability for every 32 ms frame. WebRTC VAD costs less and handles steady noise, while Silero keeps telling a voice apart from a television or background chatter, which is why voice agents usually run Silero.
