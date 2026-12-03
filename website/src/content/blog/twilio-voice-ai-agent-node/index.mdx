@@ -1,0 +1,257 @@
+---
+title: 'Twilio Voice AI in Node: Media Streams or ConversationRelay'
+h1: 'Twilio voice AI in Node.js: Media Streams, ConversationRelay, SIP or a platform'
+summary: 'Compare four ways to answer a Twilio number with an AI voice agent in Node.js: what your server gets, who runs the speech, the price per minute and the code.'
+date: 2026-12-03
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'twilio voice ai'
+  - 'twilio conversationrelay'
+  - 'twilio media streams'
+  - 'twilio ai voice agent'
+  - 'twilio conversational ai'
+  - 'twilio websocket'
+  - 'twilio openai realtime'
+similarPosts:
+  - 'ai-phone-agent-twilio-node'
+  - 'top-ai-voice-agent-platforms'
+  - 'ai-phone-call-transfer-nodejs'
+takeaways:
+  - 'Media Streams sends the raw call audio to a WebSocket of your server, so you pick every AI provider and write the code that listens, answers and speaks, or use a library that already does.'
+  - 'ConversationRelay runs speech to text and the voice on Twilio, from its own list of vendors, and sends your server the caller''s words as text.'
+  - 'In the US, a Media Streams call costs $0.0129 a minute on the Twilio side, a ConversationRelay call $0.0785 with speech included, before the AI providers you pay yourself.'
+  - 'Elastic SIP Trunking can send a call straight to the OpenAI Realtime API, with no server of yours in the audio path, but the call then runs on OpenAI only.'
+  - 'Hosted platforms such as Vapi or Retell AI can answer a Twilio number for a fee per minute, and give you a dashboard and call history in return.'
+---
+
+Twilio gives a Node.js developer four ways to answer a phone number with an AI voice agent. [Media Streams](https://www.twilio.com/docs/voice/media-streams) sends the raw call audio to a WebSocket of your server, where your code runs speech to text, an LLM and text to speech, or a realtime model. [ConversationRelay](https://www.twilio.com/docs/voice/twiml/connect/conversationrelay) runs the speech recognition and the voice on Twilio and sends your server text. Elastic SIP Trunking hands the call to the OpenAI Realtime API directly. A hosted platform such as Vapi connects to the same number and runs the whole agent for you. Media Streams costs $0.0044 a minute on top of the call and suits a team that wants to pick its voices and providers and keep the voice loop, from listening to speaking, in its own code. ConversationRelay costs $0.07 a minute and needs the least code, as long as Twilio's vendor list has the voices you want. This post compares the four on what your server receives, what you write, and what each minute costs, with the Node.js code for Media Streams and ConversationRelay.
+
+## Four ways Twilio connects a call to an AI agent
+
+Every route starts the same way. A call reaches your Twilio number, Twilio asks your webhook what to do, and your answer in TwiML (Twilio's XML for call instructions) decides where the call goes.
+
+```mermaid
+graph TD
+  A[Caller dials your Twilio number] --> B[Twilio asks your webhook for TwiML]
+  B -->|Connect Stream| C[Media Streams: raw audio to your WebSocket]
+  B -->|Connect ConversationRelay| D[Twilio transcribes and speaks, text to your WebSocket]
+  B -->|SIP trunk| E[OpenAI Realtime API answers the call]
+  B -->|Number imported| F[Hosted platform runs the agent]
+  C --> G[Your STT, LLM and TTS, or a realtime model]
+  D --> H[Your LLM and logic]
+```
+
+The difference between them is where the audio stops. With Media Streams it reaches your server. With ConversationRelay it stops at Twilio, which sends your server only words. With SIP or a platform it stays with OpenAI or the platform.
+
+## Media Streams: the raw audio over a WebSocket
+
+A bidirectional Media Stream opens a WebSocket from Twilio to your server for the length of the call. Twilio sends a `start` message with the call's identifiers, then a `media` message every few milliseconds carrying the caller's voice as base64 μ-law audio at 8 kHz, then `stop` when the call ends. Your server plays audio by sending `media` messages back in the same format, with no file header. Two more messages make a conversation possible: `clear` empties the audio Twilio still has buffered, which is how an agent goes quiet when the caller interrupts, and `mark` asks Twilio to report when everything sent before it has played, which is how you know the goodbye was heard before you hang up.
+
+This TwiML opens the stream:
+
+```xml
+<Response>
+  <Connect>
+    <Stream url="wss://example.com/twilio/stream" />
+  </Connect>
+</Response>
+```
+
+The WebSocket side, written by hand with the `ws` package, starts like this:
+
+```typescript
+import { WebSocketServer } from 'ws'
+
+const wss = new WebSocketServer({ port: 8080 })
+
+wss.on('connection', (socket) => {
+  let streamSid = ''
+
+  socket.on('message', (data) => {
+    const message = JSON.parse(data.toString())
+    if (message.event === 'start') {
+      streamSid = message.start.streamSid
+    }
+    if (message.event === 'media') {
+      // μ-law at 8 kHz, base64 encoded
+      const ulaw = Buffer.from(message.media.payload, 'base64')
+      // Decode it, find the end of each sentence, transcribe,
+      // ask the LLM, synthesize the answer, encode it back
+    }
+  })
+
+  // Sends audio to the caller: μ-law at 8 kHz, base64, no header
+  const play = (ulaw: Buffer) =>
+    socket.send(
+      JSON.stringify({ event: 'media', streamSid, media: { payload: ulaw.toString('base64') } })
+    )
+
+  // The caller spoke over the agent: drop what Twilio still holds
+  const interrupt = () => socket.send(JSON.stringify({ event: 'clear', streamSid }))
+})
+```
+
+The comment in the `media` branch stands for most of the work. A phone streams the caller continuously, with no app on the line to signal the end of a sentence, so your server finds the turns itself with a voice activity detector. The audio has to go from μ-law to the 16 kHz PCM most speech to text models expect, and the voice has to come back down to 8 kHz without a metallic hiss ([what 8 kHz does to a voice agent](/blog/audio-sample-rate-voice-agent)). Interruptions mean stopping the LLM, the voice and Twilio's buffer together, then cutting the conversation history at what the caller actually heard. Your server also handles the keypad, transfers to a person, hanging up after the goodbye, and checking the `X-Twilio-Signature` header so strangers cannot open calls on your server.
+
+In exchange, you pick every provider: any speech to text tuned for phone audio, any LLM, any voice, or a speech to speech model such as the OpenAI Realtime API, which accepts μ-law directly. You pay Twilio $0.0044 a minute for the stream, on top of the call, and each AI provider at its own rate.
+
+## ConversationRelay: Twilio handles the speech, your server gets text
+
+ConversationRelay also talks to your server over a WebSocket, but Twilio runs the speech. Twilio transcribes the caller, decides when they have finished, sends your server the sentence as text, and reads your answer aloud with the voice you picked. It has been generally available since [14 May 2025](https://www.twilio.com/en-us/blog/conversationrelay-generally-available).
+
+The TwiML names your WebSocket and the greeting:
+
+```xml
+<Response>
+  <Connect>
+    <ConversationRelay url="wss://example.com/relay" welcomeGreeting="Hello, how can I help?" />
+  </Connect>
+</Response>
+```
+
+Your server then receives `prompt` messages with the caller's words in `voicePrompt`, and answers with `text` messages. It can stream the LLM's tokens as they arrive and set `last` on the final one:
+
+```typescript
+import OpenAI from 'openai'
+import { WebSocketServer } from 'ws'
+
+const openai = new OpenAI()
+const wss = new WebSocketServer({ port: 8080 })
+
+wss.on('connection', (socket) => {
+  const messages: OpenAI.ChatCompletionMessageParam[] = [
+    { role: 'system', content: 'You answer the phone. Keep answers short.' },
+  ]
+  let controller: AbortController | undefined
+
+  socket.on('message', async (data) => {
+    const message = JSON.parse(data.toString())
+
+    if (message.type === 'prompt') {
+      messages.push({ role: 'user', content: message.voicePrompt })
+      controller = new AbortController()
+      try {
+        const stream = await openai.chat.completions.create(
+          { model: process.env.OPENAI_MODEL || '', messages, stream: true },
+          { signal: controller.signal }
+        )
+        let answer = ''
+        for await (const chunk of stream) {
+          const token = chunk.choices[0]?.delta?.content ?? ''
+          answer += token
+          socket.send(JSON.stringify({ type: 'text', token, last: false }))
+        }
+        socket.send(JSON.stringify({ type: 'text', token: '', last: true }))
+        messages.push({ role: 'assistant', content: answer })
+      } catch {
+        // Aborted by an interruption
+      }
+    }
+
+    if (message.type === 'interrupt') {
+      controller?.abort()
+      // Keep only the part of the answer the caller heard
+      messages.push({ role: 'assistant', content: message.utteranceUntilInterrupt })
+    }
+  })
+})
+```
+
+That file is a complete phone agent, because Twilio handles the audio codec, the turn detection and the voice provider account. Twilio also sends `dtmf` messages for the keypad. Your server can send `play`, `sendDigits`, `language` to switch languages mid-call, and `end` to hand the call back to the TwiML.
+
+On 17 November 2026 Twilio [announced](https://www.cmswire.com/contact-center/twilio-expands-voice-ai-stack-with-8-new-features/) a batch of ConversationRelay features as generally available. Smart Turn Detection waits for the caller to finish a thought before answering, speech to text failover switches to a backup provider during an outage, dynamic configuration changes hints, languages and voices mid-call, and ElevenLabs' v4 Turbo voice model now covers more than 90 languages. In the TwiML, turn detection is the `turnDetection` attribute, off by default, and failover is a `<Failover>` element naming backup providers per language.
+
+Running the speech on Twilio has its limits. Speech to text runs on Deepgram (the default) or Google, and the voice on ElevenLabs (the default), Google or Amazon. Twilio runs those providers itself and bills them in its $0.07, so the call uses only them, on Twilio's own contract. ConversationRelay itself is HIPAA eligible, but Twilio's documentation states that the model behind `turnDetection` is neither PCI compliant nor HIPAA eligible, so a regulated workflow leaves that attribute off. And the $0.07 a minute applies to every call, including the long ones.
+
+## OpenAI Realtime over SIP: no server in the audio path
+
+A SIP trunk skips the WebSocket entirely. An [Elastic SIP Trunk](https://www.twilio.com/en-us/blog/developers/tutorials/product/openai-realtime-api-elastic-sip-trunking) whose origination address is `sip:<project id>@sip.api.openai.com;transport=tls` sends the call to OpenAI, which calls your webhook with a `realtime.call.incoming` event. Your server accepts the call with its instructions and tools, and the OpenAI Realtime API talks to the caller from there.
+
+This is the shortest path for an agent that runs on OpenAI's speech to speech model anyway. Your server handles events and tool calls while the audio goes straight from Twilio to OpenAI. The trunk is also cheaper than a voice call on Twilio's side, at $0.0034 a minute for inbound calls to a US local number. The catch is lock-in to one model family, and bugs to chase between two vendors. Developers on OpenAI's community forum report trunked calls that never reached the webhook and transfers that never reached Twilio. OpenAI bills every minute of audio at its [Realtime API rates](/blog/openai-realtime-api-pricing).
+
+## Hosted platforms on a Twilio number
+
+Vapi, Retell AI and most [hosted voice agent platforms](/blog/top-ai-voice-agent-platforms) let you import a Twilio number. The platform then runs the speech, the model, the turns and the call, and gives you a dashboard, call recordings and analytics. Vapi charges a $0.05 platform fee per minute on top of the providers, and Retell AI between $0.07 and $0.31 depending on the model and the telephony. The agent's logic lives in their configuration and webhooks rather than in your Node code, which is the trade a team makes for having nothing to deploy.
+
+## Media Streams vs ConversationRelay vs SIP vs a platform
+
+| | Media Streams | ConversationRelay | SIP to OpenAI Realtime | Hosted platform |
+|---|---|---|---|---|
+| What your server receives | Raw audio, μ-law 8 kHz | Text of each turn | Events and tool calls | Webhooks |
+| Speech to text and voice | Any provider, yours to run | Twilio's list (Deepgram, Google, ElevenLabs, Amazon) | OpenAI's model | The platform's list |
+| LLM | Any | Any | OpenAI Realtime | The platform's list, sometimes your own |
+| Turn detection | Yours to run | Twilio's | OpenAI's | The platform's |
+| Twilio cost per minute, US local inbound | $0.0085 call + $0.0044 stream | $0.0085 call + $0.07 relay | $0.0034 trunk | $0.0085 call, plus the platform fee |
+| Code you write | The voice loop, or a library | A text handler | An event handler | Configuration |
+
+Prices are Twilio's [US voice pricing](https://www.twilio.com/en-us/voice/pricing/us) and [SIP trunking pricing](https://www.twilio.com/en-us/sip-trunking/pricing/us) in December 2026, before the AI providers. On a 5-minute call, the Twilio side comes to about $0.06 with Media Streams and $0.39 with ConversationRelay. ConversationRelay's figure already includes speech to text and the voice, so the real gap is $0.0656 a minute minus what your own transcription and voice providers charge.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A clean horizontal bar chart comparing the Twilio-side cost per minute of four ways to run an AI voice agent on a US local phone number. Title at the top in a modern clean bold sans-serif: \"Twilio cost per minute, before AI providers\". Four horizontal bars, each labelled on the left and with its value at the end of the bar, bar lengths strictly proportional to the values: \"SIP trunk to OpenAI Realtime\" $0.0034; \"Media Streams\" $0.0129; \"ConversationRelay\" $0.0785; \"Hosted platform (Vapi fee)\" $0.0585. Under the ConversationRelay bar, a small note: \"speech to text and voice included\". Under the Media Streams bar, a small note: \"you pick every AI provider\". Footer in small text: \"US local inbound, Twilio pricing, December 2026\". The Media Streams bar is the emerald accent, the others in muted slate tones, generous spacing, no other decoration."
+    Infographic only: regenerate if Twilio changes its voice, Media Streams, ConversationRelay or SIP trunking prices, or Vapi its platform fee. Last data sync: 2026-12-03. */}
+![Bar chart of the Twilio-side cost per minute in the US: $0.0034 for a SIP trunk to OpenAI Realtime, $0.0129 for Media Streams, $0.0585 for a hosted platform with the Vapi fee, $0.0785 for ConversationRelay with speech included](./twilio-cost-per-minute.jpg)
+
+The choice comes down to who should own the speech:
+
+- Pick ConversationRelay when the voices on Twilio's list suit you, the calls are short or few, and you want to ship this week with one text handler.
+- Pick Media Streams when the voice, the transcription quality in your language or the cost of long calls matters, when you want a speech to speech model, or when the same agent also has to answer in a browser or a mobile app.
+- Pick SIP to OpenAI when the agent is a realtime OpenAI model and will stay one.
+- Pick a platform when nobody on the team should run a voice server at all.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "All text in English. No overall title at the top of the image: the only titles are the two column titles. A side-by-side comparison of two architectures for a phone AI agent, as two vertical columns of stacked blocks with a thin divider between them. Left column titled in a modern clean bold sans-serif \"Media Streams\", right column titled \"ConversationRelay\". Each column shows the same four stacked layers from top to bottom, every layer a rounded block with its label inside: \"Phone call\", \"Speech to text\", \"LLM and logic\", \"Voice\". A thin horizontal band labelled \"Your server\" wraps the blocks your server runs, and a band labelled \"Twilio\" wraps the blocks Twilio runs. Left column: \"Phone call\" in the Twilio band, \"Speech to text\", \"LLM and logic\" and \"Voice\" in the Your server band. Right column: the Twilio band wraps \"Phone call\" and \"Speech to text\" above, then a separate Your server band wraps only \"LLM and logic\", then a second Twilio band wraps \"Voice\" at the bottom, so that \"Voice\" sits inside a band labelled \"Twilio\". Under the left column, small text: \"$0.0044 per minute, any provider\". Under the right column, small text: \"$0.07 per minute, Twilio's vendor list\". Colour rule, applied strictly: every band labelled \"Twilio\" and every block inside it is dark slate with a thin sky-blue outline, and every band labelled \"Your server\" and every block inside it is filled emerald. So on the left \"Speech to text\", \"LLM and logic\" and \"Voice\" are all emerald, and on the right only \"LLM and logic\" is emerald while \"Voice\" stays dark slate. Flat isometric blocks, generous spacing."
+    Infographic only: regenerate if Twilio changes the Media Streams or ConversationRelay price per minute. Last data sync: 2026-12-03. */}
+![Two stacked architectures side by side: with Media Streams your server runs speech to text, the LLM and the voice for $0.0044 a minute, with ConversationRelay Twilio runs the speech and your server only the LLM, for $0.07 a minute](./media-streams-vs-conversationrelay.jpg)
+
+## Running Media Streams without writing the voice loop
+
+The Media Streams route asks for the most code, most of it the same in every phone agent. [Micdrop](/), an open source TypeScript library for real-time voice conversations with AI, has it ready. Its `@micdrop/telephony` package runs the Twilio stream in about 1,160 lines across the Twilio transport, the transport every phone provider shares and the μ-law codec: decoding and resampling, interruptions with `clear`, marks before hanging up, the keypad, cold and warm transfers, and webhook signatures. The server finds the turns with Silero, and optionally the [Smart Turn model](/blog/smart-turn-javascript) for callers who pause mid-sentence.
+
+Here is the WebSocket handler with a realtime model answering:
+
+```typescript
+import { OpenaiRealtime } from '@micdrop/openai'
+import { endCallTool, MicdropServer } from '@micdrop/server'
+import { TwilioTransport } from '@micdrop/telephony'
+import '@micdrop/silero/node'
+
+wss.on('connection', (socket) => {
+  new MicdropServer(new TwilioTransport(socket), {
+    // Nobody on the line says when a sentence ends: the server listens
+    turns: { vad: 'silero' },
+    realtime: new OpenaiRealtime({
+      apiKey: process.env.OPENAI_API_KEY || '',
+      systemPrompt: 'You answer the phone. Keep answers short.',
+      tools: [endCallTool()],
+    }),
+    firstMessage: { generate: true },
+  })
+})
+```
+
+The `realtime` option takes any [OpenAI Realtime model](/docs/realtime/openai-realtime). Replace it with `stt`, `agent` and `tts` to run a pipeline of your choice, Deepgram or Gladia for the transcription and ElevenLabs or Cartesia for the voice, with the phone code untouched. The same `MicdropServer` answers Vonage, Telnyx and Plivo calls, browser calls and React Native apps. You can [build the complete Twilio phone agent](/blog/ai-phone-agent-twilio-node) with tools, keypad, transfers and webhook checks in one file.
+
+The Twilio side then costs $0.0044 a minute instead of ConversationRelay's $0.07, with any provider you like, in exchange for a server you run yourself. A hosted platform adds a fee per minute and, in return, gives you the dashboard, call history and analytics you would otherwise build from the conversation events the server emits.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Does Twilio do voice AI?">
+    Yes. Twilio offers ConversationRelay, which runs speech to text and text to speech for an AI agent whose logic runs on your server, and Media Streams, which streams the raw call audio to your server for your own AI stack. Elastic SIP Trunking can also connect a Twilio number to the OpenAI Realtime API.
+  </FaqItem>
+  <FaqItem question="What is the difference between Twilio Media Streams and ConversationRelay?">
+    Media Streams sends your server the raw audio of the call, μ-law at 8 kHz, and plays the audio you send back, at $0.0044 a minute. ConversationRelay transcribes the caller and speaks your answers on Twilio's side, so your server exchanges text only, at $0.07 a minute with speech included.
+  </FaqItem>
+  <FaqItem question="Can I use the OpenAI Realtime API with Twilio?">
+    Yes, two ways. A bidirectional Media Stream forwards the call audio to your server, which relays it to the Realtime API, and the API accepts μ-law directly. An Elastic SIP Trunk can send the call straight to OpenAI's SIP endpoint, which notifies your webhook to accept the call.
+  </FaqItem>
+  <FaqItem question="Which speech providers does ConversationRelay support?">
+    ConversationRelay transcribes with Deepgram (the default) or Google, and speaks with ElevenLabs (the default), Google or Amazon. A `Failover` element can name backup providers per language.
+  </FaqItem>
+  <FaqItem question="Do I need a hosted platform to build a Twilio AI voice agent?">
+    No. A Node.js server with a WebSocket answers Media Streams or ConversationRelay directly. A platform such as Vapi or Retell AI adds a dashboard and call history in exchange for a fee per minute.
+  </FaqItem>
+</FaqList>
+
+## Getting started
+
+A first Twilio voice agent with ConversationRelay needs one WebSocket handler of about 40 lines. To keep the voice loop in your own code, with any provider and the same agent behind your phone number, website and mobile app, start by [connecting a phone provider to Micdrop](/docs/transports/telephony), then [set up the Twilio transport](/docs/transports/twilio). The `phone` template of [`npm create micdrop`](/docs/templates) generates a project that answers a Twilio number as it stands.
