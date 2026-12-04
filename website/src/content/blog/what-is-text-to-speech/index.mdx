@@ -3,6 +3,7 @@ title: 'What Is Text to Speech (TTS)? How It Works for Developers'
 h1: 'What is text to speech (TTS), and how does it work?'
 summary: 'Text to speech (TTS) turns written text into a spoken voice. Learn how neural TTS models work, how fast they start speaking and how TTS APIs bill.'
 date: 2026-11-17
+update: 2026-12-04
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -57,7 +58,7 @@ The third step came in January 2023, when Microsoft researchers described [VALL-
 
 ## How text to speech works
 
-A sentence goes through four stages between the text and the speaker.
+Text to speech works in four stages: the engine rewrites the text as spoken words, turns the words into phonemes, predicts how the sentence sounds with an acoustic model, then generates the audio with a vocoder. A streaming engine sends the first chunk of audio to the speaker while the rest of the sentence is still being generated.
 
 1. The text is normalized. The system rewrites numbers, abbreviations and symbols into the words a person would say. "Dr. Smith" becomes "doctor Smith" while "Smith Dr." becomes "Smith drive", "$3.50" becomes "three dollars fifty", and "2026" becomes "twenty twenty-six" in a date but "two thousand twenty-six" in a count.
 2. The words become sounds. A pronunciation dictionary and letter-to-sound rules turn each word into phonemes, the units of sound of the language. When a word has two pronunciations, the system picks one from the context: "read" sounds different in "I read it yesterday" and "I read every day".
@@ -91,7 +92,7 @@ These models changed three things for developers:
 
 - They stream naturally. Each token becomes audio as soon as it is written, so the voice starts before the sentence is finished.
 - They clone a voice from a short sample. The recording goes in as the first tokens, then the model continues in the same voice. Qwen3-TTS needs about three seconds.
-- They take instructions. Gemini TTS and OpenAI's `gpt-4o-mini-tts` accept a description of the tone in plain words, such as "slower, and warm". ElevenLabs Eleven v4 Turbo acts out tags written in the text, such as `[laughs]`.
+- They take instructions. Gemini TTS and OpenAI's `gpt-realtime-2.1-mini` accept a description of the tone in plain words, such as "slower, and warm". ElevenLabs Eleven v4 Turbo acts out tags written in the text, such as `[laughs]`.
 
 They also brought a failure the older pipelines rarely had. A model that writes tokens one after another can occasionally repeat a word, skip one, or keep going after the end of the text, the way a chatbot sometimes rambles. Vendors work to reduce it. Include very short sentences and unusual text in your tests.
 
@@ -139,7 +140,7 @@ The language of the text is a separate question from the voice. Some voices spea
 | Where the text goes | The provider's servers, sometimes with a European region | Your server, or the user's device |
 | Setup | An API key | A runtime and model weights, plus a GPU for the larger models |
 
-Listeners on the [Artificial Analysis leaderboard](https://artificialanalysis.ai/text-to-speech/leaderboard) vote between two voices reading the same text. ElevenLabs Eleven v4 led it with an Elo score of 1336 in October 2026. Ming-3.0-tts, the best open model a company can ship freely, scored 1188, and Kokoro 1061.
+Listeners on the [Artificial Analysis leaderboard](https://artificialanalysis.ai/text-to-speech/leaderboard) vote between two voices reading the same text. Alibaba's Qwen-Audio-3.1-TTS-Plus led it with an Elo score of 1349 in December 2026, just ahead of ElevenLabs Eleven v4 Turbo at 1345. Ming-3.0-tts, the best open model a company can ship freely, scored 1180, and Kokoro 1060.
 
 Hosted APIs are the default when voice quality and language coverage come first. Open models make sense when the text must stay on your machines, when the product runs offline, or when the volume makes a bill per minute expensive. The ten leading [open source text to speech models](/blog/top-open-source-text-to-speech-models) differ on first audio delay, hardware, languages, cloning and license. For five of them, you can compare [local text to speech latency in Node](/blog/local-tts-node-kokoro-vs-piper).
 
@@ -147,8 +148,8 @@ Hosted APIs are the default when voice quality and language coverage come first.
 
 The unit depends on the model family:
 
-- Per character of text. ElevenLabs charges $40 per million characters on Flash v2.5 and $80 on Eleven v3 at its October 2026 list prices. Cartesia bills about one credit per character.
-- Per token. OpenAI's `gpt-4o-mini-tts` [costs $0.60 per million text tokens and $12 per million audio tokens](https://developers.openai.com/api/docs/models/gpt-4o-mini-tts). Gemini TTS also bills text tokens in and audio tokens out.
+- Per character of text. ElevenLabs charges $40 per million characters on Flash v2.5 and Eleven v4 Turbo, and $80 on Eleven v4, at its December 2026 list prices. Cartesia bills about one credit per character.
+- Per token. Gemini 3.8 Flash TTS [costs $0.50 per million text tokens in and $9 per million audio tokens out](https://aistudio.google.com/docs/pricing) until 31 December 2026, and twice as much from January 2027. OpenAI bills `gpt-4o-mini-tts` the same way, but has [deprecated it](https://developers.openai.com/api/docs/deprecations) and shuts it down on 6 January 2027. OpenAI names `gpt-realtime-2.1-mini` as its replacement, billed per token as well.
 
 To compare the two, convert both to a minute of speech. ElevenLabs counts about 1,000 characters per minute of audio, so Flash v2.5 costs about [$0.04 per minute your agent speaks](/blog/elevenlabs-api-pricing-voice-agent). Gradium counts 45,000 characters per hour of its voices, or 750 a minute. The cost of a token-billed model depends on how many audio tokens a second of speech uses, which varies by model, so measure a few of your real sentences before you budget.
 
