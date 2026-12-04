@@ -11,6 +11,9 @@ export const redirects: Redirects = {
   '/docs': '/docs/getting-started',
   // Search now lives in the header rather than on a page of its own.
   '/search': '/',
+  // A backlink points to a security page the site never had. Securing a call
+  // starts with authenticating it and keeping the provider keys on the server.
+  '/security': '/docs/server/auth-and-parameters',
   // The blog index lists every post, so it stands in for the old archive.
   '/blog/archive': '/blog',
   // Moved next to the upgrade guides, out of the first chapter.
