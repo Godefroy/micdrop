@@ -8,3 +8,8 @@
 # The blog no longer classifies posts by tag. `/blog/tags` itself is in
 # src/redirects.ts, so it also works in dev; the wildcard can only live here.
 /blog/tags/*  /blog  301
+
+# A backlink glued the text that followed the link to the old Phonon URL
+# (`phonon.md` then Chinese text and a Hugging Face link). The exact rules of
+# src/redirects.ts come first, so `phonon.md` itself keeps its markdown twin.
+/docs/ai-integration/provided-integrations/phonon.md*  /docs/text-to-speech/phonon  301
