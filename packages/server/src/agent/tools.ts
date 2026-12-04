@@ -7,7 +7,11 @@ export interface Tool<Schema extends z.ZodObject = z.ZodObject> {
   inputSchema?: Schema
   // The executing agent is passed as context so tools stay portable (no binding
   // to a specific agent instance), which lets them be shared between agents.
-  execute?: (input: z.infer<Schema>, agent: Agent) => any | Promise<any>
+  execute?: (
+    input: z.infer<Schema>,
+    agent: Agent,
+    context: ToolContext
+  ) => any | Promise<any>
   skipAnswer?: boolean
   emitOutput?: boolean
   /**
@@ -16,6 +20,28 @@ export interface Tool<Schema extends z.ZodObject = z.ZodObject> {
    * instead of going quiet.
    */
   timeout?: number
+  /**
+   * Running the tool twice with the same `toolCallId` has the effect of
+   * running it once, by handing the id to the service it calls as an
+   * idempotency key or a workflow id.
+   *
+   * When a conversation is resumed with a call of the tool that never
+   * returned, because the process stopped, the tool runs again with the same
+   * id, and its result goes in the conversation. Any other tool gets an
+   * error saying its outcome is unknown.
+   */
+  idempotent?: boolean
+}
+
+/** What a tool knows of the call it is running in */
+export interface ToolContext {
+  /**
+   * Id of this call of the tool, given by the model. It stays the same when a
+   * resumed conversation runs an `idempotent` tool again.
+   */
+  toolCallId: string
+  /** Aborted when the call ends, so the tool can stop what it no longer needs */
+  signal: AbortSignal
 }
 
 export const AUTO_END_CALL_TOOL_NAME = 'end_call'

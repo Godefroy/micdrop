@@ -61,7 +61,7 @@ export class OpenaiAgentsAgent<TContext = undefined> extends Agent<
     super({ ...options, systemPrompt: options.systemPrompt ?? '' })
     this.currentAgent = options.agent
     // No system message for an empty prompt, the agent has its own
-    if (!options.systemPrompt) this.conversation = []
+    if (!options.systemPrompt) this.conversation.shift()
   }
 
   protected async generateAnswer(

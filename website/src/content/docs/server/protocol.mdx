@@ -251,7 +251,7 @@ these values. On the server, `handleError` closes with the code of a
 Each connection reaches a new `MicdropServer`. The client sends its params
 again, and the server starts from an empty conversation at 16 kHz. To carry on
 where the call stopped, store the messages and
-[replay them into the agent](./resume-conversation) of the new connection.
+[pass them to the agent](./resume-conversation) of the new connection.
 
 ## Other transports
 

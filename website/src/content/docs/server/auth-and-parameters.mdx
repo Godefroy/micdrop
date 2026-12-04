@@ -150,7 +150,7 @@ Micdrop.on('Error', async (error) => {
 })
 ```
 
-On every connection, your handler creates a new `MicdropServer` whose conversation starts empty. To pick up where the call stopped, send a conversation id in `params` and [replay the saved messages](./resume-conversation).
+On every connection, your handler creates a new `MicdropServer` whose conversation starts empty. To pick up where the call stopped, send a conversation id in `params` and [resume the saved conversation](./resume-conversation).
 
 ## Configure each call from its parameters
 
@@ -179,10 +179,8 @@ wss.on('connection', async (socket) => {
     const agent = new OpenaiAgent({
       apiKey: process.env.OPENAI_API_KEY || '',
       systemPrompt: prompts[params.language],
+      conversation: history.map((row) => row.data),
     })
-    for (const message of history) {
-      agent.addMessage(message.role, message.content)
-    }
 
     // Pick the STT language and the TTS voice from params.language [...]
 

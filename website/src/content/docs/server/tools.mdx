@@ -174,10 +174,11 @@ function addTools(server: MicdropServer, agent: OpenaiAgent) {
 | `name`        | `string`                                | Required | Unique name for the tool                                                       |
 | `description` | `string`                                | Required | Description of what the tool does                                              |
 | `inputSchema` | `z.ZodObject`                           | Optional | Zod schema for parameter validation                                            |
-| `execute`     | `(input, agent) => any \| Promise<any>` | Optional | Function to execute when tool is called                                        |
+| `execute`     | `(input, agent, context) => any \| Promise<any>` | Optional | Function to execute when tool is called, see [the call context](#the-call-context) |
 | `skipAnswer`  | `boolean`                               | `false`  | Skip assistant response after tool call                                        |
 | `emitOutput`  | `boolean`                               | `false`  | Emit ToolCall events for monitoring                                            |
 | `timeout`     | `number`                                | No limit | How long the tool may run, in ms, before the model gets an error as its result |
+| `idempotent`  | `boolean`                               | `false`  | Running it twice with the same `toolCallId` has the effect of running it once, see [tools that survive a crash](#tools-that-survive-a-crash) |
 
 :::tip
 
@@ -198,6 +199,84 @@ agent.addTool({
 ```
 
 The first `input` argument is always present. The `agent` argument is optional, so simple tools can keep ignoring it.
+
+## The call context
+
+The third argument of `execute` tells the tool about the call it runs in:
+
+| Field        | Description                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------- |
+| `toolCallId` | Id of this call of the tool, given by the model. Use it as an idempotency key with the services the tool calls |
+| `signal`     | Aborted when the call ends, so the tool can stop a request nobody waits for anymore                            |
+
+```typescript
+agent.addTool({
+  name: 'search_flights',
+  description: 'Search flights between two cities',
+  inputSchema: z.object({ from: z.string(), to: z.string() }),
+  execute: async ({ from, to }, agent, { signal }) => {
+    const response = await fetch(`${api}/flights?from=${from}&to=${to}`, {
+      signal,
+    })
+    return response.json()
+  },
+})
+```
+
+The user talking over the assistant leaves the signal alone: the tool goes on, and what it returns [takes the place of the error](./reliability#a-tool-or-the-model-fails) the model got meanwhile.
+
+## Tools that survive a crash
+
+A call lives in one process. When that process stops, during a deploy or a crash, the client reconnects to another one and you [resume the conversation](./resume-conversation) there. The audio under way is lost, the conversation is not.
+
+What needs care is a tool that acts on the world, a refund or a booking, and was running when the process stopped. Its call is saved, its result is not. Declare the tool `idempotent` when running it twice with the same `toolCallId` has the effect of running it once: the resumed conversation runs it again, with the same id, and gets its result. Any other tool gets an error saying its outcome is unknown, and the model checks before doing anything again.
+
+Most payment and booking APIs take an idempotency key:
+
+```typescript
+const refundTool: Tool = {
+  name: 'refund_order',
+  description: 'Refund an order',
+  inputSchema: z.object({ orderId: z.string() }),
+  idempotent: true,
+  execute: ({ orderId }, agent, { toolCallId }) =>
+    stripe.refunds.create(
+      { payment_intent: orders.paymentOf(orderId) },
+      { idempotencyKey: toolCallId }
+    ),
+}
+```
+
+A durable execution engine such as [Temporal](https://temporal.io) or [Restate](https://restate.dev) does the same for a whole workflow. Start it with the id of the call: a second start with the same id finds the workflow already running, or done, and waits for its result. With Restate, pass the id as the idempotency key of the request.
+
+```typescript
+const refundTool: Tool = {
+  name: 'refund_order',
+  description: 'Refund an order',
+  inputSchema: z.object({ orderId: z.string() }),
+  idempotent: true,
+  timeout: 5000,
+  execute: async ({ orderId }, agent, { toolCallId }) => {
+    const handle = await temporal.workflow
+      .start(refundWorkflow, {
+        workflowId: toolCallId,
+        // A refund already done is not started again
+        workflowIdReusePolicy: WorkflowIdReusePolicy.REJECT_DUPLICATE,
+        taskQueue: 'refunds',
+        args: [orderId],
+      })
+      .catch((error) => {
+        if (!(error instanceof WorkflowExecutionAlreadyStartedError)) {
+          throw error
+        }
+        return temporal.workflow.getHandle(toolCallId)
+      })
+    return handle.result()
+  },
+}
+```
+
+The workflow runs outside the call, so it finishes even when the call ends first. With `timeout`, the model tells the user the refund is under way instead of keeping them waiting, and the result takes the place of the error once the workflow is done.
 
 ## Controlling the call from a tool
 

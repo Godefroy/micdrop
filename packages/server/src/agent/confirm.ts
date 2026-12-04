@@ -35,11 +35,11 @@ export function confirmTool<Schema extends z.ZodObject>(
     description: `${tool.description}\nRequires the confirmation of the user.`,
     // The model speaks to ask, and to report once the tool ran
     skipAnswer: undefined,
-    async execute(input, agent) {
+    async execute(input, agent, context) {
       if (!isConfirmed(agent.conversation, tool.name, input)) {
         return { confirmationRequired: true, message }
       }
-      return tool.execute ? tool.execute(input, agent) : {}
+      return tool.execute ? tool.execute(input, agent, context) : {}
     },
   }
 }

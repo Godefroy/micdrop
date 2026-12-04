@@ -26,6 +26,11 @@ export class FallbackAgent extends Agent {
     this.startNextAgent()
   }
 
+  // The first agent is the one given the saved conversation
+  get isResumed(): boolean {
+    return this.agent?.isResumed ?? false
+  }
+
   // Delegate extraction to the active agent (extract config lives on children)
   extract(message: string) {
     return this.agent ? this.agent.extract(message) : super.extract(message)

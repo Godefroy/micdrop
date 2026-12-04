@@ -83,7 +83,7 @@ export class MastraAgent extends Agent<AgentOptions & MastraAgentOptions> {
   constructor(options: MastraAgentOptions) {
     super({ ...options, systemPrompt: options.systemPrompt ?? '' })
     // No system message for an empty prompt, the Mastra agent has its own
-    if (!options.systemPrompt) this.conversation = []
+    if (!options.systemPrompt) this.conversation.shift()
   }
 
   protected async generateAnswer(

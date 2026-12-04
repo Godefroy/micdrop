@@ -209,9 +209,9 @@ export function scriptedTool(
     description: `The ${name} tool`,
     calls: 0,
     ...options,
-    execute: (input, agent) => {
+    execute: (input, agent, context) => {
       tool.calls++
-      return execute?.(input, agent)
+      return execute?.(input, agent, context)
     },
   }
   return tool

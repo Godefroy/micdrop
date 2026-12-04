@@ -1,90 +1,75 @@
 ---
 title: 'Resume a Conversation'
-description: 'Pick up a saved conversation where the user left off, after the WebSocket drops mid-call, the user closes the tab, or the session is paused on purpose.'
+description: 'Pick up a saved conversation where the user left off, after the WebSocket drops mid-call, the server restarts, the user closes the tab, or the session is paused on purpose.'
 order: 36
 ---
 
 # Resume a Conversation
 
-Pick up a saved conversation where the user left off. Useful when the WebSocket drops mid-call, the user closes the tab, or the session is intentionally paused and resumed later.
+Pick up a saved conversation where the user left off. Useful when the WebSocket drops mid-call, the server process restarts, the user closes the tab, or the session is paused on purpose and resumed later.
 
-The idea is to rehydrate the `Agent` with the messages it had at the end of the previous call, before plugging in the live listeners and starting the new `MicdropServer`. The LLM then has the same context it had before, and the assistant can continue from where it stopped.
-
-## Replay Messages Before Wiring Listeners
-
-Use `agent.addMessage(role, content)` (or `addUserMessage` / `addAssistantMessage`) to rebuild the conversation. Do this **before** attaching the `Message` listener you use to persist new messages, so replayed history isn't saved a second time.
+Pass what you saved to the agent with its `conversation` option. The model gets the same context it had before, and the call carries on from there.
 
 ```typescript
 import { MicdropServer } from '@micdrop/server'
 
-// Fetch what you stored on the previous call
-const history = await db.conversations.findBy({ sessionId })
+// What you saved on the previous call, one item per Message event
+const saved = await db.messages.findMany({ sessionId })
 
 const agent = new OpenaiAgent({
   apiKey: process.env.OPENAI_API_KEY,
   systemPrompt: 'You are a helpful assistant',
+  conversation: saved.map((row) => row.data),
 })
 
-// 1. Rehydrate first — addMessage emits "Message", so do it before subscribing
-for (const message of history) {
-  agent.addMessage(message.role, message.content)
-}
-
-// 2. Then subscribe to persist only new messages
-agent.on('Message', async (message) => {
-  await db.conversations.create({
-    sessionId,
-    role: message.role,
-    content: message.content,
-  })
-})
-
-new MicdropServer(socket, { agent, stt, tts })
-```
-
-See [Save Messages](./save-messages) for the matching save-side pattern.
-
-## Skip the First Message on Resumption
-
-When resuming, you usually don't want the assistant to greet the user again. Omit `firstMessage`, and instead inject a short system instruction telling the model to pick up the thread:
-
-```typescript
-const isResuming = history.length > 0
-
-for (const message of history) {
-  agent.addMessage(message.role, message.content)
-}
-
-if (isResuming) {
-  agent.addMessage(
-    'system',
-    'The conversation was interrupted. Continue naturally from the last exchange without greeting the user again.'
-  )
-}
+// Only the new messages go through this listener
+agent.on('Message', (message) =>
+  db.messages.create({ sessionId, role: message.role, data: message })
+)
 
 new MicdropServer(socket, {
   agent,
   stt,
   tts,
-  // Only generate a greeting when there is no history
-  ...(isResuming ? {} : { firstMessage: { generate: true } }),
+  firstMessage: 'Hello, how can I help you today?',
 })
 ```
 
-See [First Message](./first-message) for the non-resumption flow.
+See [Save Messages](./save-messages) for the matching save side. The `conversation` given by the `End` event works as well.
 
-## Re-speak the Last Assistant Question
+## What the agent restores
 
-If the last stored message is from the assistant, the user probably never heard the end of it (the socket dropped while it was speaking, or they reloaded the page right after). Re-speak it through the TTS so the user knows what they were just asked, without asking the agent to regenerate anything:
+- The messages and the tool calls, in order. The restored items emit no `Message` event, so they are not saved a second time, whenever you subscribe.
+- The system prompt of the agent, in place of any system message at the start of the saved conversation. System messages further down are kept.
+- Each tool call followed by its result, even when the result was saved later in the conversation, since most models refuse a request otherwise.
+
+## The first message
+
+A resumed conversation takes the place of the first message, so the assistant never greets the user twice:
+
+- When the conversation ended on a message of the assistant, the user probably never heard the end of it. The assistant says it again, without generating anything nor adding it to the conversation.
+- Otherwise the turn goes to the user, and the next thing they say is answered.
+
+`agent.isResumed` tells you whether the agent carries on with a saved conversation that holds at least one message.
+
+## A tool that never returned
+
+When the process stops while a tool runs, the saved conversation ends with a tool call that has no result. The agent gives it one as it restores the conversation:
+
+- A tool declared `idempotent` runs again, with the same `toolCallId`, and its result goes in the conversation and through the `Message` event, so you save it like any other.
+- Any other tool gets an error saying its outcome is unknown. The model can then check with the user, or call a tool that reads the state, before doing anything again.
+
+See [tools that survive a crash](./tools#tools-that-survive-a-crash) to make a tool idempotent.
+
+## Tell the model it was interrupted
+
+The model reads the conversation as if nothing happened. To have it acknowledge the break, add a system message before you subscribe to `Message`, so it stays out of what you save:
 
 ```typescript
-const server = new MicdropServer(socket, { agent, stt, tts })
-
-const last = history[history.length - 1]
-if (last?.role === 'assistant') {
-  // Replays the existing assistant message via TTS. The agent's conversation
-  // already contains it (added above), so no new "Message" event fires and no
-  // duplicate row is created.
-  server.speak(last.content)
+if (agent.isResumed) {
+  agent.addMessage(
+    'system',
+    'The call was cut and the user just came back. Carry on from the last exchange without greeting them again.'
+  )
 }
 ```

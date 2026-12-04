@@ -16,6 +16,7 @@ import {
 export type RealtimeOptions = Pick<
   AgentOptions,
   | 'systemPrompt'
+  | 'conversation'
   | 'tools'
   | 'autoEndCall'
   | 'autoSemanticTurn'

@@ -65,6 +65,19 @@ In every case, each tool call of the conversation has its result right after it.
 | The agent ends a phone call | The line hangs up once every word of the goodbye has been played |
 | The connection drops mid-answer, or while the user speaks | The client reconnects to a new server, the old one ends its call, and the next turn is answered |
 
+### The server process stops
+
+A call lives in one process, so a deploy or a crash cuts the audio under way. The client reconnects to another process, which [resumes the saved conversation](./resume-conversation).
+
+| Scenario | What happens |
+| -------- | ------------ |
+| The conversation is resumed on a new connection | Nothing restored is emitted again, and the turn goes to the user |
+| It ended on a message of the assistant | The assistant says it again in place of the first message |
+| A tool was running when the process stopped | The model reads that its outcome is unknown, and the tool does not run again |
+| That tool is declared `idempotent` | It runs again with the same `toolCallId`, and its result goes in the conversation |
+| A tool result was saved after later messages | It goes back right after its call |
+| The call ends while a tool runs | The `signal` given to the tool is aborted |
+
 ### Turns
 
 | Scenario | What happens |

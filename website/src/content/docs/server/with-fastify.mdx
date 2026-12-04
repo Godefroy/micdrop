@@ -218,7 +218,7 @@ await fastify.register(fastifyWebsocket, {
 })
 ```
 
-Each reconnection runs the route again, which creates a new `MicdropServer` with an empty conversation. To let the assistant continue where it stopped, [replay the saved messages into the agent](./resume-conversation) before the call starts.
+Each reconnection runs the route again, which creates a new `MicdropServer` with an empty conversation. To let the assistant continue where it stopped, [pass the saved conversation to the agent](./resume-conversation) before the call starts.
 
 ## What travels over the socket
 

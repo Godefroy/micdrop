@@ -150,9 +150,9 @@ the user as its instructions say, and a fixed
 announcement decided by your application.
 
 `realtime.addMessage(role, text)` adds a message to the conversation and passes
-it to the model, which takes it into account from its next answer on. It also
-rebuilds a [previous conversation](../server/resume-conversation) before the call
-starts.
+it to the model, which takes it into account from its next answer on. To
+carry on with a [previous conversation](../server/resume-conversation), pass it
+as the `conversation` option.
 
 ## Voice and instructions
 

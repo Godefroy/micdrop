@@ -147,4 +147,4 @@ With [partial messages](./partial-messages) on, the client receives the answer i
 
 ## Load a Saved Conversation Back
 
-To continue a call later, replay the stored messages into a new agent before the call starts, the way you [resume a conversation](./resume-conversation). `agent.addMessage()` takes the `user`, `assistant` and `system` roles. The `tool_call` and `tool_result` items go through `agent.addToolMessage()`. To keep the audio of each message as well, [record the call](./recording-audio).
+To continue a call later, pass the stored items to the `conversation` option of a new agent, the way you [resume a conversation](./resume-conversation). Store the whole item, as the `data` column above does, so tool calls come back with their ids. To keep the audio of each message as well, [record the call](./recording-audio).

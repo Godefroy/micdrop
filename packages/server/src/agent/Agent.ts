@@ -19,11 +19,32 @@ import {
   MicdropToolCall,
 } from '../types'
 import type { HandoffOptions, MicdropHandoff } from './handoff'
-import { endCallTool, ignoreNoiseTool, semanticTurnTool, Tool } from './tools'
+import {
+  endCallTool,
+  ignoreNoiseTool,
+  semanticTurnTool,
+  Tool,
+  ToolContext,
+} from './tools'
 import { AnswerTransform, ExtractOptions, extractJson } from './transforms'
 
 export interface AgentOptions {
   systemPrompt: string
+
+  /**
+   * A saved conversation to carry on with, as the `Message` events or the
+   * `End` summary gave it. Its leading system messages are left out, in favor
+   * of `systemPrompt`.
+   *
+   * Nothing restored emits `Message`, so it is not saved a second time. A
+   * tool call that never got its result, because the process stopped, gets
+   * one: the tool runs again when it is `idempotent`, and the model reads that
+   * the outcome is unknown otherwise. In a `MicdropServer`, a resumed
+   * conversation replaces the first message: the assistant repeats its last
+   * message when the conversation ended on it, and waits for the user
+   * otherwise.
+   */
+  conversation?: MicdropConversation
 
   /**
    * Tools the model can call, the built-in ones included: `endCallTool()`,
@@ -141,6 +162,10 @@ export abstract class Agent<
   private answerController?: AbortController
   // Asked during an answer, applied once it is over
   private pendingHandoff?: MicdropHandoff
+  // Aborted when the agent is destroyed, at the end of the call
+  private readonly callController = new AbortController()
+
+  private resumed = false
 
   /**
    * @deprecated Read the signal given to `generateAnswer` instead. Still
@@ -156,6 +181,88 @@ export abstract class Agent<
       ...(options.extract ? [extractJson(options.extract)] : []),
       ...(options.transforms ?? []),
     ]
+    if (options.conversation) {
+      this.resumed = this.restore(options.conversation)
+    }
+  }
+
+  /**
+   * Puts a saved conversation back, each tool call followed by its result.
+   * @returns Whether anything was said in it
+   */
+  private restore(saved: MicdropConversation): boolean {
+    const results = new Map<string, MicdropConversationToolResult>()
+    for (const item of saved) {
+      if (item.role === 'tool_result') results.set(item.toolCallId, item)
+    }
+    const start = saved.findIndex((item) => item.role !== 'system')
+    let isResumed = false
+    for (const item of start === -1 ? [] : saved.slice(start)) {
+      if (item.role === 'tool_result') continue
+      if (item.role === 'tool_call') {
+        this.conversation.push(item)
+        // Most models refuse a tool call without its result right after it
+        this.conversation.push(
+          results.get(item.toolCallId) ?? this.resumeToolCall(item)
+        )
+        continue
+      }
+      if (item.content.trim() === '') continue
+      this.conversation.push(item)
+      if (item.role !== 'system') isResumed = true
+    }
+    if (isResumed) {
+      this.logger.debug('Conversation resumed', {
+        messages: this.conversation.length - 1,
+      })
+    }
+    return isResumed
+  }
+
+  /**
+   * Gives a result to a tool call that never returned. An idempotent tool
+   * runs again with the same id, once the agent is fully constructed, and its
+   * result replaces the error.
+   */
+  private resumeToolCall(
+    toolCall: MicdropConversationToolCall
+  ): MicdropConversationToolResult {
+    const result: MicdropConversationToolResult = {
+      role: 'tool_result',
+      toolCallId: toolCall.toolCallId,
+      toolName: toolCall.toolName,
+      output: JSON.stringify({
+        error:
+          'The call stopped before the tool returned, its outcome is unknown',
+      }),
+    }
+    queueMicrotask(async () => {
+      const tool = this.getTool(toolCall.toolName)
+      if (!tool?.idempotent || !tool.execute) return
+      this.logger.info('Running a tool again', { tool: toolCall.toolName })
+      let output: unknown
+      try {
+        output = await tool.execute(
+          JSON.parse(toolCall.parameters),
+          this as unknown as Agent,
+          this.toolContext(toolCall)
+        )
+      } catch (error: any) {
+        this.logger.error('Tool failed', { tool: toolCall.toolName, error })
+        output = { error: error?.message ?? String(error) }
+      }
+      if (this.callController.signal.aborted) return
+      result.output = JSON.stringify(output ?? null)
+      this.emitAgentEvent('Message', result)
+    })
+    return result
+  }
+
+  private toolContext(toolCall: MicdropConversationToolCall): ToolContext {
+    return {
+      toolCallId: toolCall.toolCallId,
+      signal: this.callController.signal,
+    }
   }
 
   /**
@@ -169,6 +276,14 @@ export abstract class Agent<
     stream: PassThrough,
     signal: AbortSignal
   ): Promise<void>
+
+  /**
+   * Whether the agent carries on with a saved conversation, given with the
+   * `conversation` option, in which something was said
+   */
+  get isResumed(): boolean {
+    return this.resumed
+  }
 
   /** Whether an answer is being generated */
   get isAnswering(): boolean {
@@ -496,7 +611,7 @@ export abstract class Agent<
     }
 
     const execution = Promise.resolve().then(
-      () => tool.execute?.(parameters, this) ?? {}
+      () => tool.execute?.(parameters, this, this.toolContext(toolCall)) ?? {}
     )
     const emitOutput = (output: unknown) => {
       if (!tool.emitOutput) return
@@ -620,6 +735,7 @@ export abstract class Agent<
     this.logger.debug('Destroyed')
     this.removeAllListeners()
     this.cancel()
+    this.callController.abort()
   }
 }
 

@@ -215,7 +215,10 @@ describe('Agent tools', () => {
       description: 'Transfer the call',
       execute: (_input, agent) => agent.endCall(),
     })
-    await agent.getTool('transfer')?.execute?.({}, agent)
+    await agent.getTool('transfer')?.execute?.({}, agent, {
+      toolCallId: 'call_1',
+      signal: new AbortController().signal,
+    })
     assert.equal(ended, true)
   })
 })

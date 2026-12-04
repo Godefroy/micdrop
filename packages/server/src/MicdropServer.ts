@@ -625,7 +625,16 @@ export class MicdropServer extends EventEmitter<MicdropServerEvents> {
   private sendFirstMessage() {
     if (this.isClosed) return
     const { firstMessage, generateFirstMessage } = this.options
-    if (firstMessage) {
+    const { agent } = this.pipeline
+    if (agent.isResumed) {
+      // The user most likely missed the end of the last answer, if any
+      const last = agent.conversation.at(-1)
+      if (last?.role === 'assistant') {
+        this.speak(last.content)
+      } else {
+        this.send({ type: 'SkipAnswer' })
+      }
+    } else if (firstMessage) {
       // Without an agent, speak() is the one adding it to the conversation
       if (this.pipeline.answers) {
         this.pipeline.agent.addAssistantMessage(firstMessage)
