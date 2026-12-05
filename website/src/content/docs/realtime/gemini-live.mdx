@@ -1,21 +1,30 @@
 ---
-title: 'Gemini Live API in Node.js and the Browser, with TypeScript'
+title: 'Gemini Live API in TypeScript, Node.js and the Browser'
 sidebarLabel: 'Gemini Live'
-description: 'Talk to the Gemini Live API from a browser or a phone through your Node.js server, in TypeScript: a complete voice call example, tools, sessions longer than 15 minutes and reconnection.'
+description: 'Run a Gemini Live voice agent on your Node.js server and talk to it from a browser or a phone, with a complete example, tools, long sessions and reconnection.'
 order: 49.1
 ---
 
-# Gemini Live API in Node.js and the browser
+# Gemini Live API in TypeScript, Node.js and the Browser
 
 The [Gemini Live API](https://ai.google.dev/gemini-api/docs/live) is Google's
 speech to speech API. A single WebSocket session takes the user's audio in and
 streams the model's voice back, with tool calls and transcripts along the way,
 so one model replaces a speech to text, an LLM and a text to speech.
 
-`GeminiLive` is a [realtime model](.) running on that API. It lives on your
+Micdrop is an open source TypeScript framework for voice agents, under the MIT
+license. Its `GeminiLive` [realtime model](.) connects to Gemini Live from your
 Node.js server, which holds the API key and the tools, while the browser or the
-phone app only captures the microphone and plays the answer through the
-Micdrop client.
+phone app only captures the microphone and plays the answer through the Micdrop
+client.
+
+[LiveKit Agents](/blog/alternative-to-livekit-agents) and
+[Pipecat](/blog/pipecat-typescript) run Gemini Live too. A LiveKit agent,
+written in Python or Node.js, joins a WebRTC room on a LiveKit server that you
+host or rent from LiveKit Cloud. Pipecat runs its pipeline on a Python server,
+with JavaScript and React SDKs for the client. Micdrop connects the browser
+straight to your Node.js server, over a WebSocket by default. Client and server
+use the same TypeScript types.
 
 ## Why go through your server
 
@@ -217,6 +226,16 @@ It returns `MicdropModel` objects: `id`, the value the `model` option takes, the
     Yes. `@micdrop/gemini` opens the Live WebSocket session from your Node.js
     server, streams the user's audio to it and the model's voice back to the
     caller. It is written in TypeScript and typed end to end.
+  </FaqItem>
+  <FaqItem question="Which open source framework runs Gemini Live with a TypeScript backend and a browser client?">
+    Micdrop is an open source framework written in TypeScript, under the MIT
+    license. `@micdrop/gemini` runs Gemini Live on your Node.js server and
+    `@micdrop/web` handles the microphone and the playback in the browser.
+    LiveKit Agents also runs Gemini Live from Node.js, as an agent that joins a
+    room on a LiveKit server.
+    Pipecat runs it from a Python server.
+    [Open source voice agent frameworks](/blog/open-source-voice-agent-frameworks)
+    differ in language, transport and license.
   </FaqItem>
   <FaqItem question="Can the browser talk to Gemini Live directly?">
     It can, with an ephemeral token minted by your server. Going through the
