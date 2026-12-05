@@ -7,17 +7,99 @@ order: 49.2
 
 # OpenAI Realtime API in Node.js
 
-A [realtime model](.) running on the OpenAI Realtime API. It hears the user and answers with its own voice, in place of a speech to text, an agent and a text to speech.
+`OpenaiRealtime` runs a [realtime model](.) on the OpenAI Realtime API. It hears the user and answers with its own voice, in place of a speech to text, an agent and a text to speech.
 
 GPT-Live-1, OpenAI's full-duplex voice model, needs its own endpoint and events, which `OpenaiRealtime` does not implement. GPT-Live-1 [differs from GPT-Realtime-2.1 and Gemini 3.8 Live](/blog/gpt-live-vs-gpt-realtime-vs-gemini-live) in price, turn-taking and tools.
+
+## Browser to OpenAI, or browser to your Node.js server
+
+A browser client reaches the OpenAI Realtime API in one of two ways. The browser can connect to OpenAI directly over WebRTC, with a short-lived client secret that your Node.js server creates from its API key. Or the browser streams the microphone to your Node.js server, which holds the Realtime session and streams the voice of the model back. `OpenaiRealtime` streams through your server, with `MicdropServer` on the server and `@micdrop/web` in the browser.
+
+With the direct connection, the audio goes straight between the browser and OpenAI. OpenAI explains how to [create the client secret and open the WebRTC connection](https://developers.openai.com/api/docs/guides/voice-webrtc). Streaming through your server is worth it when:
+
+- the [tools](../server/tools) run on your server, next to your database and your secrets
+- the conversation and its transcripts arrive on your server, where [`Message` events](../server/save-messages) let you save them
+- you want to move to [Gemini Live](./gemini-live), [Grok Voice](./grok-voice) or a pipeline of speech to text, LLM and text to speech without touching the client
+- the same server also [answers phone calls](../transports/telephony) through Twilio, Vonage, Telnyx or Plivo
+
+In return, the audio of every call, the voice of the user and the voice of the model, travels through your server. Each call keeps a WebSocket open to the browser and another to OpenAI. The audio also takes one more hop between the user and the model.
 
 ## Installation
 
 ```bash
-npm install @micdrop/openai
+npm install @micdrop/openai @micdrop/server ws
+npm install @micdrop/web # in the browser app
 ```
 
 The same package also provides [an agent](../agents/openai), [a speech to text](../speech-to-text/openai), [a text to speech](../text-to-speech/openai) and [a classifier](../classifiers/openai-decisions). The [providers page](../providers) shows what every provider covers.
+
+## Server and browser code
+
+The Node.js server opens a Realtime session for each call that connects:
+
+```typescript
+import { OpenaiRealtime } from '@micdrop/openai'
+import { MicdropServer } from '@micdrop/server'
+import { WebSocketServer } from 'ws'
+
+const wss = new WebSocketServer({ port: 8081 })
+
+wss.on('connection', (socket) => {
+  new MicdropServer(socket, {
+    firstMessage: { generate: true },
+    realtime: new OpenaiRealtime({
+      apiKey: process.env.OPENAI_API_KEY || '',
+      systemPrompt: 'You are a helpful assistant',
+      reasoningEffort: 'minimal',
+    }),
+  })
+})
+```
+
+The browser starts the call when the user clicks, since browsers wait for a click before they play audio:
+
+```typescript
+import { Micdrop } from '@micdrop/web'
+
+document.querySelector('#call')!.addEventListener('click', () => {
+  Micdrop.start({ url: 'ws://localhost:8081' })
+})
+
+Micdrop.on('StateChange', (state) => {
+  console.log(state.isAssistantSpeaking, state.conversation)
+})
+```
+
+In a React app, the [`useMicdropState` hook](../client/react-hooks) reads the same state:
+
+```tsx
+import { Micdrop } from '@micdrop/web'
+import { useMicdropState } from '@micdrop/react'
+
+export function VoiceCall() {
+  const state = useMicdropState()
+
+  const handleClick = () =>
+    state.isStarted
+      ? Micdrop.stop()
+      : Micdrop.start({ url: 'ws://localhost:8081' })
+
+  return (
+    <div>
+      <button onClick={handleClick}>
+        {state.isStarted ? 'Stop the call' : 'Start a call'}
+      </button>
+      {state.conversation.map((item, i) =>
+        item.role === 'user' || item.role === 'assistant' ? (
+          <p key={i}>{item.content}</p>
+        ) : null
+      )}
+    </div>
+  )
+}
+```
+
+The OpenAI API key stays on the server. To know who is calling, send a token of your own in the `params` of the client and [check it on the server before the call starts](../server/auth-and-parameters).
 
 ## Usage with MicdropServer
 
