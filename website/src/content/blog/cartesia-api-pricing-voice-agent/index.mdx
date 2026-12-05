@@ -1,0 +1,262 @@
+---
+title: 'Cartesia Pricing per Minute for a Voice Agent'
+h1: 'Cartesia API pricing for a voice agent, per minute of speech and per call'
+summary: 'We convert Cartesia''s December 2026 API credits into what a voice agent pays per minute of speech and per call, with Ink transcription and plan concurrency.'
+date: 2026-12-05
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'cartesia pricing'
+  - 'cartesia api pricing'
+  - 'cartesia tts pricing'
+  - 'cartesia sonic pricing'
+  - 'cartesia ink pricing'
+similarPosts:
+  - 'cartesia-vs-elevenlabs'
+  - 'elevenlabs-api-pricing-voice-agent'
+  - 'top-text-to-speech-apis-voice-agents'
+takeaways:
+  - 'The Cartesia API bills one credit per character of speech on Sonic 3.6. A credit costs between $0.0000374 on the $299 Scale plan and $0.00005 on the $5 Pro plan, so $37.38 to $50 per million characters.'
+  - 'At about 800 characters per minute of audio, a voice agent on Cartesia costs $0.030 to $0.040 for each minute it speaks, depending on the plan. The user''s turns and the silences cost no voice credits.'
+  - 'Cartesia Ink-2 transcription costs 3 credits per second of audio, silence included, so about $0.40 an hour on Scale. Cartesia bills every second an Ink stream stays open, for the whole call if you never close it.'
+  - 'A 10 minute call where the agent speaks half the time and Ink-2 listens throughout uses 5,800 credits, about $0.22 on Scale, or $0.022 per minute of call before the LLM.'
+  - 'Concurrency changes more between Cartesia plans than the price does: 3 voice generations at once on Pro, 5 on Startup and 15 on Scale, against 12, 20 and 60 transcription streams.'
+---
+
+The Cartesia API bills one credit per character of speech on Sonic 3.6, at $37.38 to $50 per million credits depending on the plan, according to the [prices Cartesia publishes](https://cartesia.ai/pricing) on December 5, 2026. Cartesia counts 750 to 800 characters per minute of audio. At 800, a voice agent on Cartesia costs $0.030 to $0.040 for each minute it speaks. Cartesia Ink-2, its speech to text model, costs 3 credits per second of audio, about $0.40 an hour on the $299 Scale plan. Put together, a 10 minute call where the agent speaks half the time costs about $0.22 in Cartesia credits on Scale, before the LLM.
+
+We turn Cartesia's credits into the numbers a voice agent needs: the cost of a minute of agent speech plan by plan, the cost of a whole call with Ink transcription, the number of calls each plan carries at once, and what an interruption wastes. Every price comes from Cartesia's pricing page and documentation, read on December 5, 2026.
+
+![Cartesia pricing page with the Free, Pro, Startup, Scale and Enterprise plans, from $0 to $299 a month and 20,000 to 8 million credits](./cartesia-pricing.png)
+
+Cartesia sells a streaming voice built for real-time agents, with 44 languages on Sonic 3.6 and instant voice cloning from 10 seconds of audio. Cartesia bills the same credit on every plan and only changes its price, so the plans are simple to compare.
+
+## How much the Cartesia API costs
+
+Cartesia sells monthly plans that each include a pool of credits. Text to speech and speech to text use credits from that one pool, at different rates:
+
+| Plan | Monthly price | Credits included | Price per million credits | Extra credits, per million |
+| --- | --- | --- | --- | --- |
+| Free | $0 | 20,000 | Free | Not available |
+| Pro | $5 | 100,000 | $50 | $65 |
+| Startup | $49 | 1,250,000 | $39.20 | $45 |
+| Scale | $299 | 8,000,000 | $37.38 | $38 |
+| Enterprise | Custom | Custom | Volume pricing | Custom |
+
+Sonic 3.6 costs one credit per character, on every endpoint, the WebSocket included. A voice made with a professional clone costs the same. A break tag in the text costs one credit. Adding an accent to a voice costs 225 credits once. A request that fails [is free](https://docs.cartesia.ai/pricing).
+
+The free plan excludes commercial use and stops when its 20,000 credits run out. Pro adds the commercial license and instant voice cloning. Startup adds two professional clone slots, and Scale four slots with priority support. Unused credits roll over up to twice the monthly allowance.
+
+When the credits of a paid plan run out, Cartesia blocks new requests unless you turn on overages. With overages on, the extra credits cost $65 per million on Pro, $45 on Startup and $38 on Scale, billed at renewal. A voice agent that goes silent at the end of the month is worse than a slightly higher bill, so turn overages on before launch.
+
+Cartesia lists only Sonic 3.6 on its pricing page. Cartesia stopped serving `sonic-turbo` and `sonic-2` after October 20, 2026, so an agent still configured with one of them has to move to `sonic-3.6`.
+
+## Cost per minute of agent speech, by plan
+
+Cartesia bills the text your agent sends, while your users hear audio, so you need to convert characters into minutes. Cartesia puts a minute of audio at 750 to 800 credits on its pricing page. Conversational English runs at about 150 words a minute, which gives 800 to 900 characters once you count spaces and punctuation. We count 800 characters per minute, so the costs per minute in this article stay close to what a talkative agent spends.
+
+| Plan | Per minute of agent speech | Per hour of agent speech | Agent speech included each month |
+| --- | --- | --- | --- |
+| Pro, $5 | $0.040 | $2.40 | About 2 hours |
+| Startup, $49 | $0.031 | $1.88 | About 26 hours |
+| Scale, $299 | $0.030 | $1.79 | About 167 hours |
+| Pro, extra credits | $0.052 | $3.12 | |
+| Startup, extra credits | $0.036 | $2.16 | |
+| Scale, extra credits | $0.030 | $1.82 | |
+
+Cartesia shows 133, 1,667 and 10,667 included minutes on Pro, Startup and Scale, since it divides by 750 characters per minute.
+
+Moving from Pro to Startup lowers the price per minute by a fifth. From Startup to Scale it barely moves, from $0.031 to $0.030, so choose Scale for its 15 concurrent generations and its 8 million credits.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A horizontal bar chart on a dark surface, three bars read from top to bottom, each with its label on the left and its value at the end of the bar. Bar 1 labelled 'Pro, $5 a month', value '$0.040', in sky blue. Bar 2 labelled 'Startup, $49 a month', value '$0.031', in bright emerald. Bar 3 labelled 'Scale, $299 a month', value '$0.030', in bright emerald. Bar lengths strictly proportional to the values on one shared axis starting at zero: the $0.040 bar fills the full width, the $0.031 bar about three quarters of it, the $0.030 bar exactly three quarters. Title at the top in a modern clean bold sans-serif: 'Cartesia Sonic 3.6 cost per minute of agent speech'. Subtitle: 'At 800 characters per minute, one credit per character'. Small footer text: 'Plan prices published by Cartesia, read on December 5, 2026'. Flat vector style, generous spacing."
+    Infographic only: regenerate if Cartesia changes its plan prices or credits. Last data sync: 2026-12-05. */}
+![Cost per minute of agent speech on Cartesia Sonic 3.6: $0.040 on Pro, $0.031 on Startup and $0.030 on Scale](./cost-per-minute.jpg)
+
+## Ink-2 speech to text pricing
+
+Ink-2, Cartesia's speech to text model for voice agents, costs 3 credits per second of audio, so 180 credits a minute. The older Ink-Whisper costs one credit per second. Cartesia [bills the silence too](https://docs.cartesia.ai/pricing), even when no transcript comes out, so an Ink stream costs the same whether the user talks or listens.
+
+| Plan | Ink-2 per minute | Ink-2 per hour | Ink-2 hours if the plan only transcribes |
+| --- | --- | --- | --- |
+| Pro, $5 | $0.0090 | $0.54 | 9 h 16 min |
+| Startup, $49 | $0.0071 | $0.42 | 115 h 44 min |
+| Scale, $299 | $0.0067 | $0.40 | 740 h 44 min |
+
+Ink-2 sits in the middle of the [streaming speech to text prices for voice agents](/blog/top-speech-to-text-apis-voice-agents) in 2026, between Soniox at about $0.002 a minute and OpenAI gpt-live-transcribe at $0.017. It detects the end of the turn on its own. It transcribes only five languages, English, French, Hindi, Japanese and Spanish, against 44 for Sonic 3.6. An agent in German or Italian keeps Cartesia's voice and takes its transcription from another provider.
+
+## What a whole call costs on Cartesia
+
+On a call, Cartesia bills the voice for the minutes the agent speaks and Ink for every second the stream stays open. Take a 10 minute call where the agent speaks five minutes and Ink-2 listens for the whole call:
+
+- The voice uses 4,000 credits, five minutes at 800 characters.
+- The transcription uses 1,800 credits, ten minutes at 180 credits.
+- The call uses 5,800 credits in all.
+
+| Plan | Cost of the 10 minute call | Per minute of call | Such calls included each month |
+| --- | --- | --- | --- |
+| Pro, $5 | $0.29 | $0.029 | 17 |
+| Startup, $49 | $0.23 | $0.023 | 215 |
+| Scale, $299 | $0.22 | $0.022 | 1,379 |
+
+The voice takes about two thirds of that bill. With another transcription provider, the Cartesia share of the same call drops to 4,000 credits, $0.15 on Scale. The LLM provider and, on a phone line, the telephony provider bill on top.
+
+{/* TODO ANECDOTE: give the average number of characters the agent speaks per minute of call in Raconte, to replace the "agent speaks half the time" example with a measured ratio. */}
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A single horizontal stacked bar on a dark surface, split into two segments with their labels above and their values inside. Left segment, about two thirds of the bar, in bright emerald: label 'Sonic 3.6 voice, agent speaks 5 minutes', value '4,000 credits'. Right segment, about one third of the bar, in sky blue: label 'Ink-2 transcription, open 10 minutes', value '1,800 credits'. Under the bar, one large figure centered: '5,800 credits = about $0.22 on Scale'. Title at the top in a modern clean bold sans-serif: 'One 10 minute call on Cartesia'. Small footer text: 'LLM and telephony not included. Cartesia prices read on December 5, 2026'. Flat vector style, generous spacing."
+    Infographic only: regenerate if Cartesia changes its credit rates or the Scale plan. Last data sync: 2026-12-05. */}
+![A 10 minute call on Cartesia uses 4,000 credits of Sonic 3.6 voice and 1,800 credits of Ink-2 transcription, 5,800 credits or about $0.22 on Scale](./call-cost.jpg)
+
+## Cartesia concurrency limits by plan
+
+The concurrency limit sets how many calls your agent carries at once. On Cartesia, it changes more between plans than the price does:
+
+| Plan | Voice generations at once | Transcription streams at once |
+| --- | --- | --- |
+| Free | 2 | 8 |
+| Pro | 3 | 12 |
+| Startup | 5 | 20 |
+| Scale | 15 | 60 |
+| Enterprise | Custom | Custom |
+
+Cartesia [counts each open context](https://docs.cartesia.ai/use-the-api/concurrency-limits-and-timeouts) against the voice limit, one context per `context_id`. A voice agent that opens one context per answer holds a slot from the first word of the answer to the end of its synthesis, then frees it. One slot therefore serves several calls, since the agents of different calls rarely start answering at the same instant. Only contexts count, so a WebSocket can stay open between answers, with up to ten connections per slot.
+
+Cartesia counts transcription the other way. Every open Ink stream holds one slot, idle or not. An agent that keeps one stream per call runs at most 12 calls at once on Pro, 20 on Startup and 60 on Scale.
+
+Past the limit, Cartesia queues the requests of a paid plan, up to ten times the limit, then answers `429 Too Many Requests`. On the free plan, it answers 429 right away. A queued answer adds silence to its call, so size your plan on your peak of simultaneous answers, measured during your busiest hour.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A grouped vertical bar chart on a dark surface. Four groups side by side, each labelled under the group with a plan name and its monthly price: 'Free $0', 'Pro $5', 'Startup $49', 'Scale $299'. Each group has two bars with their value on top in large digits. Emerald bar 'Voice generations at once': 2, 3, 5, 15. Sky blue bar 'Transcription streams at once': 8, 12, 20, 60. Bar heights strictly proportional to the values on one shared axis, the 60 bar being the tallest. Legend at the top right with the two colours: 'Sonic 3.6, one context per answer' and 'Ink, one stream per call'. Title at the top in a modern clean bold sans-serif: 'How many calls each Cartesia plan carries'. Small footer text: 'Limits published by Cartesia, read on December 5, 2026'. Flat vector style, generous spacing."
+    Infographic only: regenerate if Cartesia changes its concurrency limits. Last data sync: 2026-12-05. */}
+![Concurrency per Cartesia plan: 2, 3, 5 and 15 voice generations at once, against 8, 12, 20 and 60 transcription streams from Free to Scale](./concurrency-per-plan.jpg)
+
+## What an interruption costs
+
+Users cut voice agents off all the time. A streaming agent sends the text to Cartesia as the LLM writes it, so by the time the user interrupts, Cartesia has received the answer written so far and has often generated its audio. The cancel message of the Cartesia WebSocket stops the generation for that context. Cartesia publishes no rule on whether the characters already received are billed, so plan as if every character sent costs a credit.
+
+An interrupted answer then costs every character the LLM had already written. Short answers keep that waste low. Ask the LLM for two sentences instead of five in its system prompt, and the voice bill of each turn drops by more than half, interrupted or not. Users interrupt long answers more often anyway.
+
+Measure your own interruption rate before optimizing further. A support agent that reads procedures gets cut off more than an interviewer that asks one question at a time.
+
+## Cartesia API, Cartesia Managed Agents or a hosted platform
+
+| Option | What Cartesia's voice costs you | What else you pay | Who runs the call |
+| --- | --- | --- | --- |
+| Cartesia API in your own back end | $0.030 to $0.040 per minute of agent speech | Transcription, LLM, your servers | You |
+| Cartesia Managed Agents | $0.03 per minute of call, voice and transcription included | LLM, $0.014 a minute on a Cartesia number | Cartesia |
+| Hosted platform reselling Cartesia | Retell AI charged $0.015 per minute of call for a Cartesia voice in October 2026 | Platform fee per minute, LLM, transcription | The platform |
+
+[Cartesia Managed Agents](https://cartesia.ai/pricing) charge $0.03 for every minute of call, the user's turns and the silences included, with the LLM billed at the model's rate. The same 10 minute call costs $0.30 there, against $0.22 in credits on the Scale plan through the API. Cartesia hosts the agent and runs up to 60 calls at once on Scale. Through the API, you write and host the agent yourself.
+
+Hosted platforms add their own fee to the voice. [Retell AI charges $0.055 a minute](/blog/retell-ai-pricing) of voice infrastructure on top of the $0.015 for a Cartesia voice. [Vapi charges $0.05 a minute](/blog/vapi-pricing) of hosting on top of the providers. [LiveKit Inference resells Sonic](/blog/livekit-pricing) at $50 per million characters, $37.50 on its Scale plan.
+
+## Running Cartesia from your own Node server
+
+Building the call yourself means writing the browser microphone, the speech detection, the transcription, the LLM call, and a playback that stops when the user talks. [Micdrop](/), an open source TypeScript library for real-time voice conversations with AI, does that work for you in the browser and in Node. Its [Cartesia integration](/docs/text-to-speech/cartesia) opens one context per answer, sends the cancel message when the user interrupts, and reconnects with the text left unspoken. The integration takes about 370 lines of TypeScript, most of them spent on interruptions and reconnections.
+
+Micdrop also counts the characters your server sends to the voice in its [usage metrics](/docs/server/metrics), so you can price every call against your plan:
+
+```typescript
+import { CartesiaTTS } from '@micdrop/cartesia'
+import { OpenaiAgent, OpenaiSTT } from '@micdrop/openai'
+import { MicdropServer } from '@micdrop/server'
+
+// Cartesia Scale: $299 a month for 8 million credits
+const DOLLARS_PER_CREDIT = 299 / 8_000_000
+
+const server = new MicdropServer(socket, {
+  agent: new OpenaiAgent({
+    apiKey: process.env.OPENAI_API_KEY || '',
+    systemPrompt: 'You are a helpful assistant. Answer in two sentences.',
+  }),
+  stt: new OpenaiSTT({ apiKey: process.env.OPENAI_API_KEY || '' }),
+  tts: new CartesiaTTS({
+    apiKey: process.env.CARTESIA_API_KEY || '',
+    modelId: 'sonic-3.6',
+    voiceId: process.env.CARTESIA_VOICE_ID || '',
+  }),
+})
+
+server.on('End', ({ metrics }) => {
+  const credits = metrics.usage.ttsCharacters
+  const minutes = metrics.duration / 60_000
+  const dollars = credits * DOLLARS_PER_CREDIT
+  console.log(`${credits} Cartesia credits, $${dollars.toFixed(3)} for ${minutes.toFixed(1)} min of call`)
+})
+```
+
+Micdrop ships Cartesia for the voice only. To transcribe with Ink-2, write a [custom speech to text class](/docs/speech-to-text/custom) with a single `transcribe()` method, or keep one of the integrated providers. Micdrop is free under the MIT license and runs on your server with your own Cartesia key, so Cartesia bills you its credits and nothing else. In exchange, you host the server and build the call history and the dashboard that Cartesia Managed Agents or a hosted platform would give you. The same server can [answer phone calls](/docs/transports/telephony) through Twilio, Vonage, Telnyx or Plivo, which bill their own per minute rate. Products such as [Raconte](https://raconte.ai), built by Micdrop's maintainer, and [Cibli](https://cibli.fr) run on Micdrop.
+
+Cartesia allows only 3 voice generations at once on Pro and 5 on Startup, so a second voice engine keeps calls going at peak. [`FallbackTTS`](/docs/text-to-speech/fallback) speaks through Cartesia first and moves to the next engine when Cartesia fails after its retries:
+
+```typescript
+import { CartesiaTTS } from '@micdrop/cartesia'
+import { ElevenLabsTTS } from '@micdrop/elevenlabs'
+import { FallbackTTS } from '@micdrop/server'
+
+const tts = new FallbackTTS({
+  factories: [
+    () =>
+      new CartesiaTTS({
+        apiKey: process.env.CARTESIA_API_KEY || '',
+        modelId: 'sonic-3.6',
+        voiceId: process.env.CARTESIA_VOICE_ID || '',
+        maxRetry: 1, // Switch fast when Cartesia refuses the connection
+      }),
+    () =>
+      new ElevenLabsTTS({
+        apiKey: process.env.ELEVENLABS_API_KEY || '',
+        voiceId: process.env.ELEVENLABS_VOICE_ID || '',
+        modelId: 'eleven_flash_v2_5',
+      }),
+  ],
+})
+```
+
+ElevenLabs Flash v2.5 costs about [$0.04 per minute of agent speech](/blog/elevenlabs-api-pricing-voice-agent) on every plan, close to Cartesia Pro, and runs 20 generations at once on its $99 Pro plan. The two vendors also [differ on latency, voices and cloning](/blog/cartesia-vs-elevenlabs), which matters more than a cent per minute.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Is the Cartesia API free?">
+    Yes, Cartesia has a free plan with API access and 20,000 credits a month,
+    about 25 minutes of speech at one credit per character, with 2 voice
+    generations at once. It excludes commercial use and stops when the credits
+    run out, so a voice agent in production needs a paid plan, from $5 a month.
+  </FaqItem>
+  <FaqItem question="How much does Cartesia cost?">
+    Cartesia costs $0 (Free), $5 (Pro), $49 (Startup) or $299 (Scale) a month,
+    with Enterprise on quote, at the prices of December 5, 2026. The plans
+    include 20,000, 100,000, 1.25 million and 8 million credits. Sonic 3.6 uses
+    one credit per character, so a voice agent pays $0.030 to $0.040 for each
+    minute it speaks.
+  </FaqItem>
+  <FaqItem question="How many credits is one minute of Cartesia audio?">
+    Cartesia counts 750 to 800 credits per minute of Sonic 3.6 speech, one
+    credit per character. Ink-2 transcription uses 180 credits per minute of
+    audio, silence included.
+  </FaqItem>
+  <FaqItem question="Is Cartesia a text to speech API?">
+    Yes. Cartesia Sonic 3.6 is a streaming text to speech model that speaks 44
+    languages and starts the audio fast enough for a voice agent. Cartesia also
+    sells Ink-2 for speech to text and Managed Agents, a hosted voice agent
+    billed $0.03 a minute.
+  </FaqItem>
+  <FaqItem question="Is Cartesia cheaper than ElevenLabs?">
+    Slightly, from the Startup plan up. Cartesia works out at $39.20 per million
+    characters on Startup and $37.38 on Scale, against $40 per million for
+    ElevenLabs Flash v2.5 on every plan. Cartesia Pro costs $50 per million.
+    ElevenLabs runs more generations at once for the same budget, 30 on its
+    $299 Scale plan against 15 on Cartesia Scale.
+  </FaqItem>
+  <FaqItem question="Should I start on Cartesia Pro or Startup?">
+    Start on Pro at $5 to build and test the agent, since it has the commercial
+    license and instant cloning. Move to Startup before real traffic. Its 5
+    voice generations at once and 1.25 million credits are enough for a small launch,
+    and its price per minute is a fifth lower.
+  </FaqItem>
+</FaqList>
+
+---
+
+For a voice agent, Cartesia costs $0.030 to $0.040 per minute of speech on Sonic 3.6, plus about $0.40 an hour for Ink-2 transcription on Scale. The price per minute barely differs between Startup and Scale, so choose your plan by the concurrency your busiest hour needs, and turn overages on before launch.
+
+[Micdrop](/) streams Cartesia from your own server, with your own key, and counts the characters each call sends. You can [run a first voice call in about five minutes](/docs/getting-started).
