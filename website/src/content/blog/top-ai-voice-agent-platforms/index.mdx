@@ -136,7 +136,7 @@ HIPAA is a paid add-on at $2,000 a month. Zero data retention comes with the pai
 
 The [price](https://www.twilio.com/en-us/voice/pricing/us) is $0.07 a minute, on top of Twilio call minutes and your model bill. Speech-to-text runs on Deepgram by default, or on Google. Text-to-speech runs on ElevenLabs by default, or on Google or Amazon. Calls arrive from the phone network, SIP or a browser through the Twilio Voice JavaScript SDK. ConversationRelay is HIPAA eligible and supports PCI-compliant workflows, with a median latency that Twilio quotes at under half a second. Three features became generally available on 28 October 2026: changing the configuration mid-call, reconnecting to your WebSocket server, and filtering out the agent's own echo. The company as a whole reported more than 402,000 active customer accounts at the end of 2025.
 
-You pick speech vendors from Twilio's short list only, with no documented option to use your own keys for them. Deepgram runs in Twilio's US region only, which limits in-region processing for European calls.
+You pick speech vendors from Twilio's short list only, with no documented option to use your own keys for them. Deepgram runs in Twilio's US region only, which limits in-region processing for European calls. Media Streams, Twilio's other option, sends the raw call audio to your server, so you pick every vendor yourself. Look at [how ConversationRelay compares with Media Streams](/blog/twilio-voice-ai-agent-node) in code and in cost before choosing.
 
 ### 7. Retell AI
 

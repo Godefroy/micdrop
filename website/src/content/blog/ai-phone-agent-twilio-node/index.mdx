@@ -46,6 +46,10 @@ call comes in, it asks a webhook of yours what to do. Your answer is a short
 TwiML document that tells Twilio to open a
 [Media Stream](https://www.twilio.com/docs/voice/media-streams), a WebSocket
 that carries the caller's voice to your server and your agent's voice back.
+Twilio also offers ConversationRelay, where Twilio transcribes the caller and
+speaks the answer itself, so your server only exchanges text. Check
+[how Media Streams compares with ConversationRelay](/blog/twilio-voice-ai-agent-node)
+before you pick one.
 
 ```mermaid
 graph LR

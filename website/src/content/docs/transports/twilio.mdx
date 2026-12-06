@@ -10,9 +10,11 @@ order: 45.3
 `TwilioTransport` runs a Micdrop call on a bidirectional
 [Twilio Media Stream](https://www.twilio.com/docs/voice/media-streams). The
 caller arrives in μ-law at 8 kHz, and the assistant goes back the same way.
-Read [phone calls](./telephony) first for what every provider shares, or follow the
-[Twilio phone agent tutorial](/blog/ai-phone-agent-twilio-node) to build a
-complete agent in one file.
+Twilio brings a call to your agent through
+[Media Streams, ConversationRelay or a SIP trunk](/blog/twilio-voice-ai-agent-node),
+three options that differ in where the audio goes and in what each minute costs.
+Read [phone calls](./telephony) first for what every provider shares, or
+[build a complete Twilio agent in one file](/blog/ai-phone-agent-twilio-node).
 
 ## Answer the call
 
