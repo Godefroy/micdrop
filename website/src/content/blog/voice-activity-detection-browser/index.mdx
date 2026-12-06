@@ -187,7 +187,7 @@ The combination emits a maybe as soon as either detector fires, and confirms onl
 
 ## VAD and interruptions
 
-Echo cancellation reduces assistant playback in microphone input before the VAD sees it. The browser request and device determine how much echo disappears, so check the applied settings and listen to the real microphone signal. Read [how browser echo cancellation works](/blog/echo-cancellation-browser-voice-agent) before tuning interruptions.
+During playback, the VAD only reports that the user started speaking. Stopping the audio, cancelling the answer and keeping in the history only what the user heard are the rest of [voice agent interruption handling](/blog/voice-agent-interruption-barge-in). Echo cancellation reduces assistant playback in microphone input before the VAD sees it. The browser request and device determine how much echo disappears, so check the applied settings and listen to the real microphone signal. Read [how browser echo cancellation works](/blog/echo-cancellation-browser-voice-agent) before tuning interruptions.
 
 ## Where VAD stops and turn detection starts
 
