@@ -1,7 +1,7 @@
 ---
-title: 'Kokoro TTS in Node.js and TypeScript: Local English Voices'
+title: 'Kokoro TTS in Node.js: All 28 English Voices'
 sidebarLabel: 'Kokoro'
-description: 'Run the 82M Kokoro TTS model in Node.js with TypeScript and stream it to the browser: install, 28 English voices, a complete local voice agent and the latency measured on a MacBook.'
+description: 'Run the 82M Kokoro TTS model in Node.js and stream it to the browser: 28 English voices graded from af_heart (A) to am_adam (F+), which to pick, a local agent.'
 order: 47.6
 ---
 
@@ -161,21 +161,60 @@ See the [TTS interface](./custom) for the full contract.
 Kokoro TTS holds 28 English voices in one checkpoint, so switching voice costs
 nothing at runtime. The first two letters of a voice id give the accent and the
 gender: `af` and `am` are American female and male, `bf` and `bm` British
-female and male.
+female and male. The rest of the id is the name of the voice.
 
-Hexgrad, who trained Kokoro, grades every voice from A to F. The table lists
-the ids of each group from the best grade to the lowest. Each shorthand resolves
-to a top graded voice of its group: `af_heart`, `am_michael`, `bf_emma` and
-`bm_george`.
+Hexgrad, who trained Kokoro,
+[grades every voice from A to F](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md)
+according to the quality and the amount of audio each voice learned from. The table sorts
+the voices of each accent and gender from the best grade to the lowest.
 
-| Group           | Shorthand        | Voice ids and grades                                                                                                                                                 |
-| --------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| American female | `americanFemale` | `af_heart` A, `af_bella` A-, `af_nicole` B-, `af_aoede` C+, `af_kore` C+, `af_sarah` C+, `af_alloy` C, `af_nova` C, `af_sky` C-, `af_jessica` D, `af_river` D |
-| American male   | `americanMale`   | `am_michael` C+, `am_fenrir` C+, `am_puck` C+, `am_echo` D, `am_eric` D, `am_liam` D, `am_onyx` D, `am_santa` D-, `am_adam` F+                                    |
-| British female  | `britishFemale`  | `bf_emma` B-, `bf_isabella` C, `bf_alice` D, `bf_lily` D                                                                                                             |
-| British male    | `britishMale`    | `bm_george` C, `bm_fable` C, `bm_lewis` D+, `bm_daniel` D                                                                                                            |
+| Voice id      | Accent   | Gender | Grade | Shorthand        |
+| ------------- | -------- | ------ | ----- | ---------------- |
+| `af_heart`    | American | Female | A     | `americanFemale` |
+| `af_bella`    | American | Female | A-    |                  |
+| `af_nicole`   | American | Female | B-    |                  |
+| `af_aoede`    | American | Female | C+    |                  |
+| `af_kore`     | American | Female | C+    |                  |
+| `af_sarah`    | American | Female | C+    |                  |
+| `af_alloy`    | American | Female | C     |                  |
+| `af_nova`     | American | Female | C     |                  |
+| `af_sky`      | American | Female | C-    |                  |
+| `af_jessica`  | American | Female | D     |                  |
+| `af_river`    | American | Female | D     |                  |
+| `am_michael`  | American | Male   | C+    | `americanMale`   |
+| `am_fenrir`   | American | Male   | C+    |                  |
+| `am_puck`     | American | Male   | C+    |                  |
+| `am_echo`     | American | Male   | D     |                  |
+| `am_eric`     | American | Male   | D     |                  |
+| `am_liam`     | American | Male   | D     |                  |
+| `am_onyx`     | American | Male   | D     |                  |
+| `am_santa`    | American | Male   | D-    |                  |
+| `am_adam`     | American | Male   | F+    |                  |
+| `bf_emma`     | British  | Female | B-    | `britishFemale`  |
+| `bf_isabella` | British  | Female | C     |                  |
+| `bf_alice`    | British  | Female | D     |                  |
+| `bf_lily`     | British  | Female | D     |                  |
+| `bm_george`   | British  | Male   | C     | `britishMale`    |
+| `bm_fable`    | British  | Male   | C     |                  |
+| `bm_lewis`    | British  | Male   | D+    |                  |
+| `bm_daniel`   | British  | Male   | D     |                  |
 
-Any id of the table works as `voice`. `KOKORO_VOICE_IDS` exports the full
+### Picking a Kokoro voice
+
+Start with `af_heart`, the default and the only voice graded A. `af_bella`
+comes close behind it with an A-. For a male voice, take `am_michael`,
+`am_fenrir` or `am_puck`, which share the best male grade, C+. For a British
+accent, `bf_emma` is graded B-, while the other British voices get a C or
+lower. Most voices graded D and below learned from less than 100 minutes of
+audio, where `af_bella`, `af_nicole` and `bf_emma` had tens of hours.
+
+The grade rates the training data. How good a voice sounds to your callers is
+a matter of taste, so listen to two or three voices with a sentence your agent
+will really say before you settle. Hexgrad also warns that any voice can sound
+weaker on very short utterances, under about 10 to 20 tokens, so a one word
+answer such as "Sure." may come out less natural than a full sentence.
+
+Any of the 28 voice ids works as `voice`. `KOKORO_VOICE_IDS` exports the full
 list.
 
 ```typescript
@@ -184,7 +223,7 @@ import { KOKORO_VOICE_IDS, KokoroTTS } from '@micdrop/kokoro'
 const tts = new KokoroTTS({ voice: 'am_michael' })
 ```
 
-`KokoroTTS.listVoices()` returns every voice with its accent and gender, and marks the best one of each. Pass `language` to keep the voices that speak it, none for another language than English:
+`KokoroTTS.listVoices()` returns every voice with its accent and gender, and marks the four shorthand voices as the best ones. Pass `language` to keep only the voices that speak it. Any language other than English returns an empty list.
 
 ```typescript
 const voices = await KokoroTTS.listVoices()
@@ -193,8 +232,9 @@ const voices = await KokoroTTS.listVoices()
 
 ## Kokoro speaks English only in Micdrop
 
-The upstream model also holds French, Italian, Japanese, Portuguese and Chinese
-voices, which `@micdrop/kokoro` leaves out. Kokoro takes phonemes as input.
+The upstream model also holds Japanese, Chinese, Spanish, French, Hindi,
+Italian and Portuguese voices, which `@micdrop/kokoro` leaves out. Kokoro
+takes phonemes as input.
 `kokoro-js` produces them with English rules only, American for the `a` voices
 and British for the `b` voices, so a French voice would read French text with
 an English pronunciation.
