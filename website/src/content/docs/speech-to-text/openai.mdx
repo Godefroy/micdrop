@@ -13,6 +13,8 @@ Leave out the agent and the voice, and `OpenaiSTT` alone gives you [speech to te
 
 OpenAI [deprecated](https://developers.openai.com/api/docs/deprecations) `gpt-4o-transcribe` (the default), `gpt-4o-mini-transcribe` and `whisper-1`, which shut down on **February 26, 2027**. Their replacements, `gpt-live-transcribe` and `gpt-transcribe`, work with the same options: `language` is sent as the list of expected languages these models take. `gpt-live-transcribe` is recommended for new integrations.
 
+[`gpt-realtime-whisper`](https://developers.openai.com/api/docs/models/gpt-realtime-whisper) is OpenAI's other streaming transcription model, billed $0.017 per minute of audio. It accepts no [`prompt`](https://developers.openai.com/api/reference/resources/realtime/subresources/transcription_sessions), which `OpenaiSTT` always sends, and `OpenaiSTT.listModels()` leaves it out. Take `gpt-live-transcribe` instead: it streams the same way and is the model OpenAI recommends for [realtime transcription](https://developers.openai.com/api/docs/guides/realtime-transcription).
+
 ## Installation
 
 ```bash
