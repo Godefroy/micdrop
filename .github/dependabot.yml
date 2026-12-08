@@ -12,6 +12,10 @@ updates:
       - dependency-name: react-native-reanimated
       - dependency-name: react-native-safe-area-context
       - dependency-name: react-native-worklets
+      # TypeScript 7, the native compiler, has no JavaScript API yet: the
+      # declaration build of tsup and astro check both fail on it
+      - dependency-name: typescript
+        versions: [">=7"]
     commit-message:
       prefix: "chore"
     # A dependency goes to the first group that matches it
