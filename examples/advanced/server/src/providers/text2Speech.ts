@@ -255,14 +255,14 @@ const text2speech: ProviderRegistry<TTS> = {
       }),
   },
 
-  // The Realtime API reads each sentence sooner, the speech endpoint has
-  // three more voices
+  // gpt-realtime-2.1-mini replaces the speech endpoint models, which OpenAI
+  // shuts down on January 6, 2027
   openai: {
     label: 'OpenAI',
     requiredEnv: ['OPENAI_API_KEY'],
     models: listedModels(
       () => OpenaiTTS.listModels({ apiKey: process.env.OPENAI_API_KEY || '' }),
-      ['gpt-realtime-2.1-mini', 'gpt-4o-mini-tts']
+      ['gpt-realtime-2.1-mini']
     ),
     defaultModel: 'gpt-realtime-2.1-mini',
     voices: async (model, lang) =>

@@ -18,11 +18,11 @@ import { OpenaiRealtimeSpeech, Synthesis } from './OpenaiRealtimeSpeech'
  * @see https://developers.openai.com/api/docs/deprecations
  *
  * Two ways to synthesize, picked by the model:
+ * - gpt-realtime-* models go through the Realtime API, see
+ *   OpenaiRealtimeSpeech. gpt-realtime-2.1-mini, the default, is the
+ *   replacement OpenAI names for the speech endpoint.
  * - tts-1, tts-1-hd and gpt-4o-mini-tts go through the speech endpoint, which
  *   OpenAI shuts down on January 6, 2027.
- * - gpt-realtime-* models go through the Realtime API, see
- *   OpenaiRealtimeSpeech. gpt-realtime-2.1-mini is the replacement OpenAI
- *   names for the speech endpoint.
  *
  * Neither takes a text stream in, so the incoming text is buffered into
  * sentences and each sentence is synthesized as soon as it is complete. The
@@ -31,7 +31,8 @@ import { OpenaiRealtimeSpeech, Synthesis } from './OpenaiRealtimeSpeech'
  */
 
 export type OpenaiTTSOptions = OpenaiOptions & {
-  // A speech endpoint model (default) or a gpt-realtime-* model
+  // A gpt-realtime-* model (default gpt-realtime-2.1-mini) or, until
+  // January 6, 2027, a speech endpoint model
   model?: string
   // The Realtime API has no fable, nova and onyx voices, and adds marin and
   // cedar, its default
@@ -48,9 +49,9 @@ export type OpenaiTTSOptions = OpenaiOptions & {
   connectionTimeout?: number
 }
 
-const DEFAULT_MODEL = 'gpt-4o-mini-tts'
-const DEFAULT_VOICE = 'alloy'
+const DEFAULT_MODEL = 'gpt-realtime-2.1-mini'
 const DEFAULT_REALTIME_VOICE = 'marin'
+const DEFAULT_SPEECH_VOICE = 'alloy'
 const OPENAI_SAMPLE_RATE = 24000 // Rate of the pcm output from OpenAI, sent as is
 const MAX_IN_FLIGHT = 2 // Requests asked for at once, current one included
 // Audio held back at the start of an utterance, in bytes of the output format
@@ -301,8 +302,8 @@ export class OpenaiTTS extends TTS {
     const controller = new AbortController()
     const response = this.openai!.audio.speech.create(
       {
-        model: this.options.model || DEFAULT_MODEL,
-        voice: this.options.voice || DEFAULT_VOICE,
+        model: this.options.model!,
+        voice: this.options.voice || DEFAULT_SPEECH_VOICE,
         input: text,
         response_format: 'pcm',
         ...(this.options.instructions
