@@ -1,8 +1,9 @@
 ---
 title: 'Best Open Source Speech to Text Models in 2026: 10 Ranked'
 h1: 'The best open source speech to text models in 2026'
-summary: 'This ranking compares ten open source speech to text models for voice agents on streaming, word error rate, CPU or GPU, languages and a license you can ship.'
+summary: 'This ranking compares Whisper with nine open source Whisper alternatives for voice agents on streaming, word error rate, CPU or GPU, languages and license.'
 date: 2026-11-05
+update: 2026-12-08
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -16,6 +17,7 @@ keywords:
   - 'best open source stt'
   - 'open source asr'
   - 'best local speech-to-text model'
+  - 'whisper alternatives'
 similarPosts:
   - 'local-speech-to-text-node'
   - 'top-speech-to-text-apis-voice-agents'
@@ -24,7 +26,7 @@ takeaways:
   - 'Most open speech to text models transcribe a finished sentence. Nemotron Speech Streaming, Voxtral Realtime, Moonshine and Kyutai STT transcribe while the user is still speaking.'
   - 'NVIDIA Nemotron Speech Streaming returned its final English transcript a median 221 ms after the user stopped speaking in the benchmark of Pipecat, an open source voice agent framework. That median is the lowest of every hosted API and model Pipecat measured.'
   - 'NVIDIA Nemotron 3.5 Transcribe and Alibaba Qwen3-ASR 1.7B have the lowest English word error rates among open models on the Hugging Face Open ASR Leaderboard of November 2026, 6.10% and 6.14%. Both run on a GPU.'
-  - 'Whisper is still the most downloaded of the open models ranked here, with 5.5 million downloads of large-v3-turbo in a month. It reads every sentence as thirty seconds of audio, which makes short answers slow on a CPU.'
+  - 'Whisper is still the most downloaded of the open models ranked here, with 5.5 million downloads of large-v3-turbo in a month. It reads every sentence as thirty seconds of audio, which makes short answers slow on a CPU. The best Whisper alternatives are Nemotron Speech Streaming for speed, Moonshine for a CPU, and Nemotron 3.5 Transcribe or Qwen3-ASR 1.7B for accuracy on a GPU.'
   - 'Moonshine runs on a CPU and streams, under MIT. Its English and streaming models qualify for a commercial product, while its older non-English models stop being free above US$1 million of annual revenue.'
 ---
 
@@ -165,6 +167,18 @@ Parakeet transcribes a finished sentence. NVIDIA reports on the card of its para
 Whisper reads every sentence as a thirty second window, padding a two second answer with silence, so a short sentence costs almost as much as a long one. Micdrop measured about 320 ms for `tiny`, 440 ms for `base`, 1000 ms for `small` and 3800 ms for `turbo` on a three second sentence, on a MacBook Pro M2 CPU, through Transformers.js and ONNX Runtime with `q8` weights already loaded. Whisper large-v3 averages 8.18% in English on the Open ASR Leaderboard, and turbo 8.68%. Outside English, fine-tuning on one language can matter more than size. On five French test sentences, the French `whisper-small` made 2% word errors, where `turbo` made 17%.
 
 Whisper also invents words on silence and noise. Allison Koenecke, then at Cornell University, and her coauthors found hallucinated phrases in about 1% of transcriptions in a 2024 study. No comparable study covers the newer models yet. Whisper still has the widest set of runtimes: faster-whisper, whisper.cpp, sherpa-onnx, MLX, and Transformers.js, which runs it inside Node or a browser. [@micdrop/whisper](/docs/speech-to-text/whisper) runs it inside the Node process through Transformers.js.
+
+## What to run instead of Whisper
+
+Which model replaces Whisper depends on why you are leaving it.
+
+- For a faster answer, take a streaming model. Nemotron Speech Streaming returned its final English transcript a median 221 ms after the end of speech on the Pipecat benchmark, while Whisper waits for the finished sentence and pads it to thirty seconds.
+- For a small CPU footprint, take Moonshine. Its Small model has 123M parameters. Moonshine AI reports 165 ms for it on a Linux x86 machine, against about 17 seconds for Whisper large-v3. Parakeet in int8 through sherpa-onnx transcribes offline at 18 to 30 times real time on a desktop CPU, by community reports.
+- For accuracy in English, take Nemotron 3.5 Transcribe or Qwen3-ASR 1.7B on a GPU. They average 6.10% and 6.14% word errors on the Open ASR Leaderboard, against 8.18% for Whisper large-v3. Parakeet v2 averages 6.91% and runs on a CPU.
+- For more languages, look beyond the ranking. Whisper covers 99 languages, more than Nemotron 3.5 Transcribe with 40 or Qwen3-ASR with 30 and 22 Chinese dialects. Meta's Omnilingual ASR transcribes more than 1,600 languages, without streaming.
+- For a lighter Whisper, take Distil-Whisper distil-large-v3.5, a smaller copy with 756M parameters against 1.55B for large-v3. It runs wherever Whisper runs, with the same code, and averages 7.55% in English against 8.18% for large-v3. It transcribes English only.
+
+Every model in the ranking passed the same commercial license gate as Whisper. Qwen3-ASR 1.7B has the lowest English error rate under Apache 2.0. Moonshine's streaming models are under MIT, like most Whisper checkpoints.
 
 ## Other models worth knowing
 
