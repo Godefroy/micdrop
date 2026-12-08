@@ -1,7 +1,7 @@
 {
   "name": "@micdrop/elevenlabs",
-  "version": "1.5.0",
-  "description": "ElevenLabs implementation for @micdrop/server",
+  "version": "1.6.0",
+  "description": "ElevenLabs text to speech and Eleven Realtime for @micdrop/server",
   "author": "Godefroy de Compreignac",
   "license": "MIT",
   "main": "./dist/index.js",
@@ -12,7 +12,8 @@
     "dev": "tsup --watch",
     "clean": "rm -rf dist",
     "typecheck": "tsc --noEmit",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm run build",
+    "test": "node --import tsx --test tests/*.test.ts"
   },
   "files": [
     "dist"
@@ -32,18 +33,46 @@
     "voice",
     "conversation",
     "elevenlabs",
-    "tts"
+    "tts",
+    "realtime"
   ],
   "dependencies": {
     "ws": "^8.23.0"
   },
   "peerDependencies": {
+    "@micdrop/openai": ">=1.12.0",
     "@micdrop/server": ">=2.15.0"
   },
   "devDependencies": {
+    "@micdrop/openai": "workspace:*",
     "@types/node": "^22.19.13",
     "@types/ws": "^8.18.1",
     "tsup": "^9.0.0",
+    "tsx": "^4.20.6",
     "typescript": "^5.9.3"
+  },
+  "peerDependenciesMeta": {
+    "@micdrop/openai": {
+      "optional": true
+    }
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    },
+    "./realtime": {
+      "types": "./dist/realtime.d.ts",
+      "import": "./dist/realtime.mjs",
+      "require": "./dist/realtime.js"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "realtime": [
+        "./dist/realtime.d.ts"
+      ]
+    }
   }
 }

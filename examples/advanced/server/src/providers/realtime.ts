@@ -1,3 +1,4 @@
+import { ElevenLabsRealtime } from '@micdrop/elevenlabs/realtime'
 import { GeminiLive } from '@micdrop/gemini'
 import { OpenaiRealtime } from '@micdrop/openai'
 import { Realtime } from '@micdrop/server'
@@ -54,6 +55,25 @@ const realtime: ProviderRegistry<Realtime> = {
         // The model reasoning at length is the one refusing to start without
         // a level, the other one refuses any
         thinkingLevel: model?.includes('extended-thinking') ? 'low' : undefined,
+        systemPrompt: getSystemPrompt(lang, prompt),
+        tools: autoTools(auto),
+      }),
+  },
+
+  elevenlabs: {
+    label: 'Eleven Realtime',
+    requiredEnv: ['ELEVENLABS_API_KEY'],
+    models: listedModels(ElevenLabsRealtime.listModels, [
+      'eleven_realtime_v1_mini',
+      'eleven_realtime_v1_max',
+    ]),
+    defaultModel: 'eleven_realtime_v1_mini',
+    create: ({ lang, model, auto, prompt }) =>
+      new ElevenLabsRealtime({
+        apiKey: process.env.ELEVENLABS_API_KEY || '',
+        model,
+        // Transcription takes the language alone, not the locale
+        language: lang.split('-')[0],
         systemPrompt: getSystemPrompt(lang, prompt),
         tools: autoTools(auto),
       }),

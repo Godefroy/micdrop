@@ -19,7 +19,7 @@ With the direct connection, the audio goes straight between the browser and Open
 
 - the [tools](../server/tools) run on your server, next to your database and your secrets
 - the conversation and its transcripts arrive on your server, where [`Message` events](../server/save-messages) let you save them
-- you want to move to [Gemini Live](./gemini-live), [Grok Voice](./grok-voice) or a pipeline of speech to text, LLM and text to speech without touching the client
+- you want to move to [Gemini Live](./gemini-live), [Grok Voice](./grok-voice), [Eleven Realtime](./eleven-realtime) or a pipeline of speech to text, LLM and text to speech without touching the client
 - the same server also [answers phone calls](../transports/telephony) through Twilio, Vonage, Telnyx or Plivo
 
 In return, the audio of every call, the voice of the user and the voice of the model, travels through your server. Each call keeps a WebSocket open to the browser and another to OpenAI. The audio also takes one more hop between the user and the model.
