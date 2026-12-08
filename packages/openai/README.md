@@ -134,8 +134,10 @@ See the [STT interface](https://micdrop.dev/docs/speech-to-text/custom) for the 
 
 Two ways to synthesize, picked by `model`:
 
-- **Speech endpoint** (default): `gpt-4o-mini-tts`, its dated snapshots, `tts-1` and `tts-1-hd`. OpenAI [deprecated](https://developers.openai.com/api/docs/deprecations) all of them, and the endpoint shuts down on **January 6, 2027**. Until then, they work as before.
-- **Realtime API**: `gpt-realtime-2.1-mini`, the replacement OpenAI names, recommended for new integrations. Each sentence is sent as an out-of-band response with instructions to read it word for word. The model is a voice model rather than a reader, so it can reword a sentence now and then (a contraction such as "I'm" for "I am"), and `OpenaiTTS` logs the transcript of any sentence it reads differently.
+- **Realtime API** (default): `gpt-realtime-2.1-mini`, the replacement OpenAI names for the speech endpoint. Each sentence is sent as an out-of-band response with instructions to read it word for word. The model is a voice model rather than a reader, so it can reword a sentence now and then (a contraction such as "I'm" for "I am"), and `OpenaiTTS` logs the transcript of any sentence it reads differently.
+- **Speech endpoint**: `gpt-4o-mini-tts`, its dated snapshots, `tts-1` and `tts-1-hd`. OpenAI [deprecated](https://developers.openai.com/api/docs/deprecations) all of them, and the endpoint shuts down on **January 6, 2027**. Until then, they work when passed as `model`.
+
+Since 1.11.0, `gpt-realtime-2.1-mini` is the default, in place of `gpt-4o-mini-tts`. Without a `model`, the voice defaults to `marin`, `fable`, `nova` and `onyx` are unavailable, and `speed` is clamped between `0.25` and `1.5`. To stay on the speech endpoint until it shuts down, pass `model: 'gpt-4o-mini-tts'`.
 
 Either way, the incoming text is buffered into sentences and each sentence is synthesized as soon as it is complete, so playback can start without waiting for the whole answer.
 
@@ -147,7 +149,7 @@ import { MicdropServer } from '@micdrop/server'
 
 const tts = new OpenaiTTS({
   apiKey: process.env.OPENAI_API_KEY || '',
-  // Recommended: the speech endpoint models (default 'gpt-4o-mini-tts')
+  // Default. The speech endpoint models (gpt-4o-mini-tts, tts-1, tts-1-hd)
   // shut down on January 6, 2027
   model: 'gpt-realtime-2.1-mini',
   voice: 'marin', // Default with gpt-realtime-*, 'alloy' otherwise
