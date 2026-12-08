@@ -936,8 +936,8 @@ importers:
         specifier: 0.88.1
         version: 0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.1)
       react-native-audio-api:
-        specifier: ^0.13.3
-        version: 0.13.6(react-native-worklets@0.13.0(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+        specifier: ^1.0.2
+        version: 1.0.2(@expo/config-plugins@58.0.14(typescript@5.9.3))(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       react-native-gesture-handler:
         specifier: ~3.5.0
         version: 3.5.0(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
@@ -1707,8 +1707,8 @@ importers:
         specifier: ^1.24.3
         version: 1.24.3(patch_hash=bafbfe99b46cfa31b083962f215a32e105be0cc391f44d1d51624e21144f0bf9)(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       react-native-audio-api:
-        specifier: ^0.13.3
-        version: 0.13.6(react-native-worklets@0.13.0(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+        specifier: ^1.0.2
+        version: 1.0.2(@expo/config-plugins@58.0.14(typescript@5.9.3))(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       tsup:
         specifier: ^9.0.0
         version: 9.0.0(jiti@2.7.0)(postcss@8.5.34)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)
@@ -9705,15 +9705,16 @@ packages:
   react-is@18.3.1:
     resolution: {integrity: sha512-/LLMVyas0ljjAtoYiPqYiL8VWXzUUdThrmU5+n20DZv+a+ClRoevUzw5JxU+Ieh5/c87ytoTBV9G1FiKfNJdmg==}
 
-  react-native-audio-api@0.13.6:
-    resolution: {integrity: sha512-055JlxTaajdzcJCzyd+xnH1pJawNkt2NZ3RNoI2vv1QxYRh257W/dcDky/qf4/VMEFdpZFuFfVW1hv75OEh3gA==}
+  react-native-audio-api@1.0.2:
+    resolution: {integrity: sha512-OgPnxEHuAtQ/UgARKqESFSftLjmgq4FDUly/GVnkNa+31xpdr6H2kxO2n273mCb3nu/KNhaYOtQ1A8De3yHuNQ==}
+    engines: {node: '>=22.0.0'}
     hasBin: true
     peerDependencies:
+      '@expo/config-plugins': '*'
       react: '*'
       react-native: '*'
-      react-native-worklets: '>= 0.7.0'
     peerDependenciesMeta:
-      react-native-worklets:
+      '@expo/config-plugins':
         optional: true
 
   react-native-gesture-handler@3.5.0:
@@ -20536,13 +20537,13 @@ snapshots:
 
   react-is@18.3.1: {}
 
-  react-native-audio-api@0.13.6(react-native-worklets@0.13.0(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1):
+  react-native-audio-api@1.0.2(@expo/config-plugins@58.0.14(typescript@5.9.3))(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1):
     dependencies:
       react: 19.3.1
       react-native: 0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.1)
       semver: 7.8.6
     optionalDependencies:
-      react-native-worklets: 0.13.0(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+      '@expo/config-plugins': 58.0.14(typescript@5.9.3)
 
   react-native-gesture-handler@3.5.0(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1):
     dependencies:
