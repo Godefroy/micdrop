@@ -108,9 +108,7 @@ export class OpenaiRealtime extends Realtime<OpenaiRealtimeOptions> {
     super(options)
     this.socket = new ReconnectingSocket({
       url: this.endpoint(this.model),
-      clientOptions: {
-        headers: { Authorization: `Bearer ${options.apiKey}` },
-      },
+      clientOptions: { headers: this.headers(options.apiKey) },
       connectionTimeout: options.connectionTimeout,
       retryDelay: options.retryDelay,
       maxRetry: options.maxRetry,
@@ -250,6 +248,11 @@ export class OpenaiRealtime extends Realtime<OpenaiRealtimeOptions> {
   /** Model of the session, the one in the options or the default one */
   protected get model(): string {
     return this.options.model || DEFAULT_MODEL
+  }
+
+  /** Headers of the WebSocket, which carry the key */
+  protected headers(apiKey: string): Record<string, string> {
+    return { Authorization: `Bearer ${apiKey}` }
   }
 
   /** Address of the WebSocket for this model */
@@ -442,7 +445,7 @@ export class OpenaiRealtime extends Realtime<OpenaiRealtimeOptions> {
         if (usage) {
           // Optional, so the package still runs on a server older than 2.15.0
           this.reportUsage?.({
-            model: this.options.model || DEFAULT_MODEL,
+            model: this.model,
             inputTokens: usage.input_tokens,
             outputTokens: usage.output_tokens,
             cachedInputTokens: usage.input_token_details?.cached_tokens,
