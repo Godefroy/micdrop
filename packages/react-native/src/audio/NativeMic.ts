@@ -1,10 +1,5 @@
 import { Mic, MicDriver, MicdropDevice } from '@micdrop/client'
-import {
-  AudioManager,
-  AudioRecorder,
-  RecorderAdapterNode,
-} from 'react-native-audio-api'
-import { getAudioContext } from './context'
+import { AudioManager, AudioRecorder } from 'react-native-audio-api'
 import { configureCallSession } from './session'
 
 const SAMPLE_RATE = 16000
@@ -19,7 +14,6 @@ type MicState =
       /** The device asked for, undefined for the system one */
       requested: string | undefined
       recorder: AudioRecorder
-      adapter: RecorderAdapterNode
     }
 
 /**
@@ -104,7 +98,6 @@ export class NativeMic extends MicDriver {
 
     this.state = { status: 'starting', requested }
     let recorder: AudioRecorder | undefined
-    let adapter: RecorderAdapterNode | undefined
     try {
       const permission = await AudioManager.requestRecordingPermissions()
       if (permission !== 'Granted') {
@@ -119,13 +112,9 @@ export class NativeMic extends MicDriver {
       }
       if (attempt.aborted) return
 
-      // The recorder feeds the audio graph through an adapter node, so the
-      // captured sound stays available to the rest of the graph
-      const context = getAudioContext()
-      adapter = context.createRecorderAdapter()
-
+      // The frames reach the pipeline through the data callback alone: the
+      // recorder stays out of the playback graph
       recorder = new AudioRecorder()
-      recorder.connect(adapter)
       recorder.onError(({ message }) => this.emit('Error', new Error(message)))
       recorder.onAudioReady(
         {
@@ -145,12 +134,11 @@ export class NativeMic extends MicDriver {
       if (attempt.aborted) return
 
       this._deviceId = requested
-      this.state = { status: 'started', requested, recorder, adapter }
+      this.state = { status: 'started', requested, recorder }
       recorder = undefined
-      adapter = undefined
     } finally {
       // Aborted or failed: nothing obtained on the way stays open
-      await releaseGraph(recorder, adapter)
+      await releaseRecorder(recorder)
       if (this.state.status === 'starting') {
         this.state = { status: 'stopped' }
         // A failed switch of devices tore the previous graph down already, so
@@ -166,7 +154,7 @@ export class NativeMic extends MicDriver {
     const state = this.state
     if (state.status !== 'started') return
     this.state = { status: 'stopped' }
-    await releaseGraph(state.recorder, state.adapter)
+    await releaseRecorder(state.recorder)
   }
 
   async getDevices(): Promise<MicdropDevice[]> {
@@ -180,23 +168,17 @@ export class NativeMic extends MicDriver {
 }
 
 /**
- * Stops a recorder and unplugs it from the graph
+ * Stops a recorder and drops its callbacks
  * @param recorder - The recorder, when there is one
- * @param adapter - The node it fed, when there is one
  */
-async function releaseGraph(
-  recorder: AudioRecorder | undefined,
-  adapter: RecorderAdapterNode | undefined
-) {
+async function releaseRecorder(recorder: AudioRecorder | undefined) {
   try {
     recorder?.clearOnAudioReady()
     recorder?.clearOnError()
     await recorder?.stop()
-    recorder?.disconnect()
   } catch (error) {
     Mic.logger.error('Stopping the recorder failed', { error })
   }
-  adapter?.disconnect()
 }
 
 /**
