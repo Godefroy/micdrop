@@ -320,7 +320,8 @@ pre.mermaid svg {
 /**
  * Algolia DocSearch. It already keys its dark palette off
  * `html[data-theme='dark']`, so only the accent and the surfaces need to move
- * onto the site's tokens.
+ * onto the site's tokens. Its variables sit on `:root`, and the button and the
+ * modal both carry the `DocSearch` class, so setting them here wins.
  */
 .DocSearch {
   --docsearch-primary-color: var(--primary);
@@ -333,8 +334,8 @@ pre.mermaid svg {
   --docsearch-footer-background: var(--bg-secondary);
   --docsearch-hit-background: var(--bg-main);
   --docsearch-hit-color: var(--text-main);
-  --docsearch-hit-active-color: #fff;
-  --docsearch-searchbox-shadow: inset 0 0 0 2px var(--primary);
+  --docsearch-hit-focus-background: var(--bg-elevated);
+  --docsearch-focus-color: var(--primary);
 }
 
 /* Match the height and the border of the other header controls. */

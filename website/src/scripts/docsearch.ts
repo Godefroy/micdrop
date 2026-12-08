@@ -1,4 +1,5 @@
-import docsearch from '@docsearch/js'
+// The keyword search entry: the root one adds Ask AI, which the site leaves off
+import docsearch from '@docsearch/js/docsearch'
 
 /**
  * Mounts Algolia DocSearch into every placeholder that does not have an
