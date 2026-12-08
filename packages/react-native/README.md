@@ -27,12 +27,6 @@ npm install @micdrop/react-native react-native-audio-api
 
 Audio is captured and played through [`react-native-audio-api`](https://github.com/software-mansion/react-native-audio-api), which needs native code: the app runs from a development build rather than from Expo Go.
 
-That library also ships a player UI that pulls in three more packages, so install them as well:
-
-```bash
-npx expo install react-native-worklets react-native-gesture-handler react-native-reanimated
-```
-
 For the React hooks:
 
 ```bash

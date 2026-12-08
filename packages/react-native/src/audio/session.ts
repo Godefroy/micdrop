@@ -12,11 +12,13 @@ let earpiece = false
  */
 export function configureCallSession(route?: { earpiece: boolean }) {
   if (route) earpiece = route.earpiece
-  AudioManager.setAudioSessionOptions({
-    iosCategory: 'playAndRecord',
-    iosMode: 'voiceChat',
-    iosOptions: earpiece
-      ? ['allowBluetoothHFP']
-      : ['defaultToSpeaker', 'allowBluetoothHFP', 'allowBluetoothA2DP'],
+  AudioManager.setSystemOptions({
+    ios: {
+      category: 'playAndRecord',
+      mode: 'voiceChat',
+      options: earpiece
+        ? ['allowBluetoothHFP']
+        : ['defaultToSpeaker', 'allowBluetoothHFP', 'allowBluetoothA2DP'],
+    },
   })
 }

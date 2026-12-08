@@ -48,7 +48,7 @@ export class NativeSink implements AudioSink {
     const source = this.context.createBufferSource()
     source.buffer = buffer
     source.connect(this.output)
-    source.onEnded = onEnded
+    source.onended = onEnded
     source.start(when)
 
     let stopped = false
@@ -56,7 +56,7 @@ export class NativeSink implements AudioSink {
       stop() {
         if (stopped) return
         stopped = true
-        source.onEnded = null
+        source.onended = null
         try {
           source.stop()
         } catch {
