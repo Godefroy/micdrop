@@ -2,7 +2,7 @@
 
 [Micdrop website](https://micdrop.dev) | [Documentation](https://micdrop.dev/docs/text-to-speech/elevenlabs)
 
-`@micdrop/elevenlabs` streams ElevenLabs text to speech for [@micdrop/server](https://micdrop.dev/docs/server). It works with Eleven v4 Turbo, Eleven v4, Eleven v3, Flash v2.5, Turbo v2.5 and Multilingual v2, and picks the WebSocket each model needs.
+`@micdrop/elevenlabs` streams ElevenLabs text to speech for [@micdrop/server](https://micdrop.dev/docs/server). It works with Eleven v4 Turbo, Eleven v4, Eleven v3, Flash v2.5, Turbo v2.5 and Multilingual v2, and picks the WebSocket each model needs. It also runs [Eleven Realtime](#eleven-realtime-speech-to-speech), a model that hears the user and answers with its own voice.
 
 ## Installation
 
@@ -65,8 +65,8 @@ See the [TTS interface](https://micdrop.dev/docs/text-to-speech/custom) for the 
 
 ### Models
 
-| Model                                                          | WebSocket        | Audio tags |
-| -------------------------------------------------------------- | ---------------- | ---------- |
+| Model                                                                   | WebSocket        | Audio tags |
+| ----------------------------------------------------------------------- | ---------------- | ---------- |
 | `eleven_v4_turbo`, `eleven_v4`, `eleven_v3_conversational`, `eleven_v3` | Text to Dialogue | Performed  |
 | `eleven_flash_v2_5`, `eleven_multilingual_v2`, `eleven_turbo_v2_5`      | Text to Speech   | Read out   |
 
@@ -75,6 +75,39 @@ See the [TTS interface](https://micdrop.dev/docs/text-to-speech/custom) for the 
 `voiceSettings` takes the `VoiceSettings` type of the ElevenLabs SDK, with its keys in camel case. Eleven v3 and v4 only read its `stability`.
 
 ElevenLabs counts each open connection to the Text to Dialogue WebSocket as one of the [dialogue sessions your plan allows at once](https://elevenlabs.io/docs/overview/models#text-to-dialogue-concurrency), so each call holds one session from start to end.
+
+## Eleven Realtime (speech to speech)
+
+```bash
+npm install @micdrop/elevenlabs @micdrop/openai
+```
+
+Eleven Realtime speaks the protocol of the OpenAI Realtime API, so
+`ElevenLabsRealtime` shares its code with `OpenaiRealtime`, hence
+`@micdrop/openai`. It comes from its own entry, so the text to speech runs
+without it.
+
+```typescript
+import { ElevenLabsRealtime } from '@micdrop/elevenlabs/realtime'
+import { endCallTool, MicdropServer } from '@micdrop/server'
+
+new MicdropServer(socket, {
+  firstMessage: { generate: true },
+  realtime: new ElevenLabsRealtime({
+    apiKey: process.env.ELEVENLABS_API_KEY || '',
+    systemPrompt: 'You are a helpful assistant',
+    model: 'eleven_realtime_v1_mini', // Default, or eleven_realtime_v1_max
+    voice: 'default', // Default voice, or the name or id of another one
+    language: 'en', // Optional, helps the transcription of the user
+    tools: [endCallTool()],
+  }),
+})
+```
+
+The audio of the client is resampled to the 24 kHz the API requires, and the
+voice comes back at 24 kHz. The
+[Eleven Realtime page](https://micdrop.dev/docs/realtime/eleven-realtime) gives
+its options and the behaviors of the API it handles.
 
 ## Documentation
 

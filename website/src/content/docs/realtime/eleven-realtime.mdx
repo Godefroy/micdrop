@@ -1,0 +1,113 @@
+---
+title: 'Eleven Realtime API in Node.js'
+sidebarLabel: 'Eleven Realtime'
+description: 'Run a voice call on Eleven Realtime by ElevenLabs from your Node server with ElevenLabsRealtime: it hears the user and answers with an ElevenLabs voice, with tools and interruptions.'
+order: 49.4
+---
+
+# Eleven Realtime API in Node.js
+
+A [realtime model](.) running on [Eleven Realtime](https://elevenlabs.io/docs/eleven-agents/guides/openai-realtime-compatibility) by ElevenLabs. It hears the user and answers with an ElevenLabs voice, in place of a speech to text, an agent and a text to speech.
+
+The API speaks the protocol of the [OpenAI Realtime API](./openai-realtime), so `ElevenLabsRealtime` extends `OpenaiRealtime` and shares its handling of turns, interruptions and tool calls. What differs is the session, the voices of ElevenLabs, and a few behaviors of the API described below.
+
+## Installation
+
+```bash
+npm install @micdrop/elevenlabs @micdrop/openai
+```
+
+`ElevenLabsRealtime` comes from its own entry, `@micdrop/elevenlabs/realtime`, so the [text to speech](../text-to-speech/elevenlabs) of the same package runs without `@micdrop/openai`. The [providers page](../providers) shows what every provider covers.
+
+## Usage with MicdropServer
+
+```typescript
+import { ElevenLabsRealtime } from '@micdrop/elevenlabs/realtime'
+import { endCallTool, MicdropServer } from '@micdrop/server'
+import { WebSocketServer } from 'ws'
+
+const wss = new WebSocketServer({ port: 8081 })
+
+wss.on('connection', (socket) => {
+  new MicdropServer(socket, {
+    firstMessage: { generate: true },
+    realtime: new ElevenLabsRealtime({
+      apiKey: process.env.ELEVENLABS_API_KEY || '',
+      model: 'eleven_realtime_v1_mini', // Default model
+      voice: 'default', // Default voice
+      systemPrompt: 'You are a helpful assistant',
+      language: 'en', // Optional, helps the transcription of the user
+      tools: [endCallTool()], // Automatically end call when user requests
+    }),
+  })
+})
+```
+
+The Micdrop client detects when the user speaks, so the turn detection of the API is turned off. The audio of each turn is resampled from the 16 kHz of the client to the 24 kHz the API requires, committed when the client closes the turn, and the answer is asked for right after. Tools go in the `tools` option or are added with `addTool()`, as with any agent.
+
+When the user interrupts, the answer is cancelled and the conversation of the model is cut where the user most likely stopped hearing it.
+
+## Models
+
+| Model                     | Optimized for                                  |
+| ------------------------- | ---------------------------------------------- |
+| `eleven_realtime_v1_mini` | Fast, natural conversation, at a lower cost    |
+| `eleven_realtime_v1_max`  | Complex instructions and multi-step tool calls |
+
+`ElevenLabsRealtime.listModels()` returns them without calling the API, whose list of models leaves them out.
+
+## Events
+
+`ElevenLabsRealtime` emits the events of an agent, and two of its own.
+
+| Event                   | Payload                   | Description                                                            |
+| ----------------------- | ------------------------- | ---------------------------------------------------------------------- |
+| `Audio`                 | `Buffer`                  | A chunk of the voice of the model, PCM 16 bits, 24 kHz, mono.          |
+| `PartialMessage`        | `string`                  | The transcript of the answer so far.                                   |
+| `Message`               | `MicdropConversationItem` | A message, a tool call or a tool result was added to the conversation. |
+| `ToolCall`              | `MicdropToolCall`         | A tool declared with `emitOutput` ran, with its parameters and output. |
+| `CancelLastUserMessage` | none                      | The last user message was dropped because it carried no intent.        |
+| `SkipAnswer`            | none                      | The model gave no spoken answer.                                       |
+| `EndCall`               | none                      | The model decided that the call is over.                               |
+| `Failed`                | none                      | The connection could not be restored after its retries.                |
+
+## Options
+
+| Option              | Type     | Default                     | Description                                                                 |
+| ------------------- | -------- | --------------------------- | --------------------------------------------------------------------------- |
+| `apiKey`            | `string` | Required                    | Your ElevenLabs API key                                                     |
+| `systemPrompt`      | `string` | Required                    | Instructions of the model                                                   |
+| `model`             | `string` | `'eleven_realtime_v1_mini'` | `eleven_realtime_v1_mini` or `eleven_realtime_v1_max`                       |
+| `voice`             | `string` | `'default'`                 | Name or id of an ElevenLabs voice                                           |
+| `language`          | `string` | `undefined`                 | Language of the user, such as `fr`, for the transcription                   |
+| `temperature`       | `number` | `undefined`                 | Sampling temperature, left to the API when unset                            |
+| `maxDuration`       | `number` | `7200`                      | Length of a session in seconds, up to 7200, before it is renewed            |
+| `tools`             | `Tool[]` | `[]`                        | [Tools](../server/tools) the model can call, such as the built-in [`endCallTool()`](../server/auto-end-call) |
+| `connectionTimeout` | `number` | `5000`                      | Time to open the connection, in milliseconds                                |
+| `retryDelay`        | `number` | `1000`                      | Delay before reconnecting, in milliseconds                                  |
+| `maxRetry`          | `number` | `3`                         | Reconnection attempts before giving up                                      |
+
+## Voices
+
+The `voice` option takes the name or the id of an ElevenLabs voice. `ElevenLabsTTS.listVoices()` lists the voices of the account with their ids:
+
+```typescript
+import { ElevenLabsTTS } from '@micdrop/elevenlabs'
+
+const voices = await ElevenLabsTTS.listVoices({
+  apiKey: process.env.ELEVENLABS_API_KEY || '',
+})
+```
+
+## Behaviors of the API
+
+Eleven Realtime differs from the OpenAI Realtime API on a few points, which `ElevenLabsRealtime` handles:
+
+- A response follows the conversation and ignores the instructions it is given. `say()`, and the `firstMessage` of the server when it is a text, asks the model to read the text word for word in a message of the user, which stays in the conversation of the model.
+- System messages added during the call are dropped by the API, so they go to the model as messages of the user, marked as coming from the system.
+- The voice performs audio tags such as `[laughs]`, which the transcript carries. They are left out of the conversation.
+- The API closes a session after 10 minutes unless told otherwise, so `ElevenLabsRealtime` asks for the longest session, 2 hours.
+
+## Reconnection
+
+When the connection closes, `ElevenLabsRealtime` reconnects and sends the conversation written so far to the new session. The answer in progress ends with the old session. What the call sends while the connection opens waits for it and goes out once it is back. After `maxRetry` failed attempts, `Failed` is emitted and every later answer ends right away.
