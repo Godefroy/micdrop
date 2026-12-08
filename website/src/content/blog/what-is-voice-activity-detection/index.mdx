@@ -1,0 +1,242 @@
+---
+title: 'What Is Voice Activity Detection? How VAD Works'
+h1: 'What is voice activity detection (VAD), and how does it decide that someone is speaking?'
+summary: 'VAD tells speech from silence in short audio frames. See how energy, WebRTC and Silero detectors decide, how to tune them and where turn detection takes over.'
+date: 2026-12-08
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'voice activity detection'
+  - 'what is voice activity detection'
+  - 'vad voice activity detection'
+  - 'what is vad'
+  - 'what is vad audio'
+  - 'what does vad mean in ai'
+  - 'how does voice activity detection work'
+  - 'vad threshold'
+  - 'speech detection'
+similarPosts:
+  - 'voice-activity-detection-browser'
+  - 'end-of-turn-detection-voice-agents'
+  - 'what-is-automatic-speech-recognition'
+takeaways:
+  - 'Voice activity detection (VAD) decides, for every short frame of audio, whether it holds human speech or only silence and noise. Speech recognition works out the words afterwards.'
+  - 'Every VAD runs the same loop: slice the audio into frames of 10 to 32 ms, score each frame, compare the score with a threshold, then wait for several frames in a row before reporting a start or an end.'
+  - 'An energy detector measures loudness, WebRTC VAD compares frequency bands with statistical models of speech and noise, and Silero is a neural network that returns a probability of speech for every frame.'
+  - 'The silence a VAD waits for before closing an utterance is usually the largest delay you control in a voice agent. Shorten it and the agent cuts people off when they pause.'
+  - 'A VAD only hears that the sound stopped. A turn detector decides whether that pause ends what the person wanted to say.'
+  - 'Run the VAD next to the microphone when you can. A phone call streams its audio continuously, so there the server runs it.'
+---
+
+Voice activity detection (VAD) is the step of an audio pipeline that decides, frame by frame, whether a signal holds human speech or only silence and noise. A VAD reads short slices of audio, usually 10 to 32 milliseconds long, gives each one a score and reports two events: speech started, speech ended. Speech recognition, further along the pipeline, works out what was said. In a voice AI app, the pipeline uses those two events to decide when to record, when to send audio to speech to text and when to stop the assistant because the user is talking over it. Detectors come in three families: energy thresholds, statistical models such as WebRTC VAD, and neural networks such as Silero. Their thresholds and the silence they wait for set how fast the agent answers and how often it cuts people off. A turn detector then judges whether each pause ends what the person wanted to say. Run the VAD next to the microphone when you can. A phone line streams the audio to your server, so on a call the VAD runs there.
+
+## What VAD means
+
+VAD stands for voice activity detection, also called speech activity detection or simply speech detection. The detector classifies each frame of audio as speech or non-speech. The non-speech class holds everything else: silence, a fan, a keyboard, music, traffic.
+
+Four neighbouring jobs often get mixed up with it:
+
+- Speech recognition turns the speech into words. A VAD only marks where the speech is, so the recognizer knows which audio to read. [Automatic speech recognition](/blog/what-is-automatic-speech-recognition) usually comes right after the VAD.
+- Speaker recognition finds **who** is speaking. A VAD reacts to any voice in range.
+- Wake word detection listens for one phrase, such as "Hey Siri", and ignores every other sentence.
+- Turn detection, also called endpointing, decides whether the person has finished what they wanted to say. It works on top of the VAD and judges each pause the VAD reports.
+
+VAD comes from telephony, where it saved bandwidth long before anyone talked to a language model. G.729 Annex B, the ITU silence compression scheme for the G.729 voice codec, pairs a VAD with discontinuous transmission. During silence the phone sends only rare descriptions of the background noise, from which the receiving end builds comfort noise so the line never sounds dead. In 1999, Jongseo Sohn, Nam Soo Kim and Wonyong Sung, then at Seoul National University, published [a statistical model-based voice activity detector](https://doi.org/10.1109/97.736233) for variable rate speech coders. Many detectors since have built on its likelihood ratio test.
+
+A voice agent needs VAD for three reasons:
+
+- With it, the app sends audio only while someone speaks, so the speech to text bill covers speech instead of silence.
+- It tells the server when an utterance is complete, which is the cue to transcribe it and answer.
+- It notices the user talking during the answer, which is what lets the agent stop and listen.
+
+## How voice activity detection works
+
+Every VAD runs the same loop, whatever model scores the frames.
+
+1. The audio is cut into frames. The frame is the unit of decision, usually 10, 20 or 30 ms for WebRTC VAD and 32 ms (512 samples at 16 kHz) for Silero.
+2. The detector measures each frame. Depending on the family, it computes the loudness or the energy of a few frequency bands, or it runs a small neural network.
+3. The measure becomes a score and is compared with a threshold. Above it, the frame counts as speech. Below it, the frame counts as silence.
+4. The decisions are smoothed over time. One loud frame is usually a click, so the detector waits for several speech frames before it reports a start, and for a stretch of silence frames before it reports an end.
+5. The detector emits its events, speech started and speech ended. The rest of the pipeline acts on them.
+
+```mermaid
+graph TD
+    A[Microphone audio] --> B[Frames of 10 to 32 ms]
+    B --> C[Measure each frame:<br>loudness, frequency bands<br>or neural network]
+    C --> D{Score above<br>the threshold?}
+    D -->|Yes| E[Count speech frames]
+    D -->|No| F[Count silence frames]
+    E -->|Enough in a row| G[Speech started]
+    F -->|Enough in a row| H[Speech ended]
+```
+
+This smoothing has a classic name, hangover: the detector keeps saying "speech" for a few frames after the score drops, so the gaps between words and the soft ends of syllables stay inside the utterance. Without it, a VAD would cut a sentence into dozens of fragments.
+
+## Energy, statistical and neural detectors
+
+Detectors differ in how they measure each frame. Three families cover almost every VAD you will meet.
+
+### Energy thresholds
+
+The simplest VAD measures how loud each frame is and compares it with a level in decibels. It costs almost nothing to run and needs no download. It also reacts to loudness alone, so a door, a dog or a keyboard all count as speech once they are loud enough.
+
+[Micdrop](/), an open source TypeScript library for real-time voice conversations with AI, ships an energy detector called `VolumeVAD`. It follows the loudest frequency of a 512 point FFT, because a voice concentrates its power in a few frequencies while a fan spreads it across all of them. A voice and a fan measured this way end up about 25 dB apart in Micdrop's tests, against 7 dB with the average of all frequencies. `VolumeVAD` ignores everything under about 125 Hz, the range of hum and rumble. It reads a level about every 100 ms, compares it with -55 dBFS by default, and confirms speech after two loud readings among the last three.
+
+### Statistical models, such as WebRTC VAD
+
+A statistical VAD keeps a model of what speech looks like and another of what the current noise looks like, then checks which of the two fits the frame better. It keeps updating the noise model during the call, so after a while it treats steady noise such as an air conditioner as background.
+
+WebRTC VAD, the detector Google wrote in C for the WebRTC project, is the best known example. It is a Gaussian mixture model, a statistical model with no neural network inside. It splits each frame into six frequency bands between 80 Hz and 4 kHz, scores them against its speech and noise models, and offers four aggressiveness modes from 0 to 3. In a higher mode, the detector needs more certainty before it reports speech, so it rejects more noise and also misses more quiet speech. It takes frames of exactly 10, 20 or 30 ms, needs no model file, and gives the same output for the same input every time.
+
+Statistical models handle steady noise well. They struggle with noise that changes and has a voice-like spectrum, such as a television, music with vocals or a colleague talking across the room.
+
+### Neural networks, such as Silero VAD
+
+A neural VAD learned what speech sounds like from thousands of hours of labelled audio. It returns a probability of speech between 0 and 1 for each frame.
+
+[Silero VAD](https://github.com/snakers4/silero-vad), released under the MIT license, is the one most voice agents run. It has about 309,000 parameters, reads 512 samples at 16 kHz (32 ms), and keeps an internal state from frame to frame, so it scores each frame knowing the ones before it. The ONNX model weighs about 2 MB and scores a frame in under a millisecond on one CPU thread. Other neural detectors include TEN VAD, from the TEN framework, which adds license conditions of its own, and Picovoice Cobra, which needs a Picovoice account key.
+
+A neural VAD tells a voice from a television or a passing truck far more reliably than the other two families. You pay for it with a model download and a runtime, ONNX Runtime in most cases.
+
+| Family | What it measures | Example | Download | Noisy room | Typical use |
+|---|---|---|---|---|---|
+| Energy threshold | Loudness in dBFS | Micdrop `VolumeVAD`, hark | None | Poor, any loud sound counts | Quiet rooms, headsets, prototypes |
+| Statistical model | Energy of six frequency bands against speech and noise models | WebRTC VAD | None, the code is the model | Fair, fine with steady noise | Trimming silences from recordings, embedded devices |
+| Neural network | Probability of speech from a trained model | Silero VAD, TEN VAD, Picovoice Cobra | About 2 MB for Silero, plus a runtime | Good, tells a voice from a TV | Live voice agents, phone calls |
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Three tall vertical cards side by side on the dark background, evenly spaced, each with a small glyph at the top, a title, and three short lines of text under it. Title at the top of the image in a modern clean bold sans-serif: 'Three ways a VAD decides'. Card 1, glyph: a single vertical level meter with a horizontal threshold line across it. Card title: 'Energy threshold'. Lines: 'Measures loudness', 'Nothing to download', 'Any loud sound counts'. Card 2, glyph: six short vertical bars of different heights side by side, like six frequency bands. Card title: 'Statistical model'. Lines: 'WebRTC VAD', 'Six frequency bands vs speech and noise models', 'Fine with steady noise'. Card 3, the focal card, slightly larger and outlined in glowing emerald, glyph: a small network of connected nodes over an audio waveform. Card title: 'Neural network'. Lines: 'Silero VAD', 'Probability of speech per 32 ms frame', 'Tells a voice from a TV'. Under the three cards, one thin horizontal arrow running left to right, labelled once under its middle: 'more robust to noise, more to download'. Each text is written once and only once. Flat vector geometric rendering, straight-on frontal view, generous margins."
+    Infographic only: regenerate if a detector family example changes. Last data sync: 2026-12-08. */}
+![Three families of voice activity detectors side by side: energy threshold, statistical model such as WebRTC VAD, and neural network such as Silero VAD](./vad-detector-families.jpg)
+
+## Frame size, thresholds and the silence before the end
+
+The settings around the model matter as much as the choice of detector, because they set how fast the agent reacts and how often it cuts people off.
+
+### Frame size
+
+A shorter frame lets the detector react sooner and gives it less sound to judge. WebRTC VAD can decide on a 10 ms frame because it only compares band energies. Silero needs 32 ms of audio for its network to recognise a voice. In practice the smoothing adds far more delay than the frame itself, so pick the detector for its accuracy and tune the smoothing for speed.
+
+### Two thresholds instead of one
+
+With a single threshold, a score hovering right around it makes the detector flicker between speech and silence. Most neural VADs therefore use two thresholds, an upper one to count a frame as speech and a lower one to count it as silence. A frame between the two keeps the current state. Micdrop runs Silero with 0.18 for speech and 0.11 for silence by default, lower than the defaults of [ricky0123/vad](https://github.com/ricky0123/vad), the project whose algorithm it follows, because quiet speakers got cut off at the higher values.
+
+### Frames before a start, frames before an end
+
+The smoothing counts frames. Micdrop's Silero detector confirms speech after 4 speech frames, 128 ms of audio, and closes the utterance after 8 silence frames in a row, 256 ms. Micdrop's volume detector closes it after about half a second of quiet readings.
+
+That closing silence is the delay the user feels. The agent waits through it before every answer, on top of the time spent on transcription, the language model and the voice. A short silence makes the agent quick, but it cuts people off when they pause to find a word. Lengthening it slows down every exchange. Micdrop can keep it at 256 ms because it pairs the VAD with a turn detector that holds the turn open through pauses. If you run the VAD without a turn detector, [raise the closing silence to twenty frames](/docs/client/vad), 640 ms.
+
+Hosted speech to speech models expose the same settings under other names. OpenAI documents its [server-side VAD for the Realtime API](https://developers.openai.com/api/docs/guides/realtime-vad) with an example of a 0.5 threshold, 300 ms of audio kept before the detected start and 500 ms of silence before the end.
+
+### Keeping the first syllable
+
+A VAD always notices speech a little after it starts, because the first consonant of a word is often too soft to clear the threshold. A detector that starts recording at the confirmation drops that consonant, so the transcript starts with "ook a table" instead of "book a table". Voice pipelines therefore keep a short reserve of recent audio, called pre-roll or prefix padding, and send it with the utterance. Micdrop keeps about 320 ms with Silero and 500 ms with the volume detector.
+
+Micdrop also confirms speech in two stages. The VAD first reports a possible start, at which point Micdrop starts recording into memory. If the confirmation follows, the queued audio goes to the server. If the VAD cancels the start, Micdrop drops the queued audio before any of it leaves the device. A false start then costs a few kilobytes of memory.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A horizontal timeline of one spoken sentence on the dark background, reading left to right. Title at the top in a modern clean bold sans-serif: 'One utterance, frame by frame'. Along the bottom, a row of small equal square tiles, each one a 32 ms frame, about forty tiles in total. Dim grey tiles at the start, then a long run of glowing emerald tiles in the middle with two or three dim grey tiles inside the run marking a short pause between words, then dim grey tiles at the end. Above the tiles, a soft audio waveform that follows them: flat, then a sentence shape, then flat again. Five labelled markers, each written once only. Marker 1, a sky blue bracket over the four grey tiles just before the first emerald tile, label: 'Pre-roll kept: 320 ms'. Marker 2, a thin emerald vertical line at the first emerald tile, label: 'Possible start'. Marker 3, a thin emerald vertical line four tiles later, label: 'Confirmed after 4 frames, 128 ms'. Marker 4, a small curved emerald arrow over the short pause inside the speech, label: 'Short pause stays inside'. Marker 5, a sky blue bracket over the eight grey tiles right after the last emerald tile, label: 'Ended after 8 silent frames, 256 ms'. On the left edge, two thin horizontal dashed lines across the waveform area, labelled 'Speech above 0.18' for the upper one and 'Silence below 0.11' for the lower one. Each text is written once and only once. Flat vector geometric rendering, straight-on frontal view, generous margins, all typography perfectly legible."
+    Infographic only: regenerate if the default Silero settings of Micdrop change. Last data sync: 2026-12-08. */}
+![One utterance scored frame by frame: 320 ms of pre-roll, a possible start, confirmation after 4 frames of 32 ms, a short pause kept inside, and the end after 8 silent frames](./vad-utterance-timeline.jpg)
+
+## False starts, clipped words and echo
+
+A VAD makes two kinds of mistakes.
+
+- A false positive takes noise for speech. The agent stops talking because a door slammed, or answers a cough. With two-stage confirmation and a neural model, most of them stay on the device.
+- A false negative misses real speech. The agent ignores a quiet speaker, cuts off the end of a soft sentence, or talks over someone who started a word under the threshold.
+
+Lower the threshold and you trade missed speech for false starts. In a room where one detector alone keeps reacting to noise, run two together. Micdrop can pair the volume detector with Silero and confirm speech only when both agree. Distant voices stay under the volume threshold, while Silero rejects loud non-human sounds such as a slammed door.
+
+The assistant's own voice is the hardest noise of all, because it is a real voice. When the answer plays through speakers, the microphone picks it up and the VAD reports it as speech. [Echo cancellation in the browser](/blog/echo-cancellation-browser-voice-agent) removes most of it before the VAD runs. When the user really does talk over the answer, [interruption handling](/blog/voice-agent-interruption-barge-in) stops it, starting from the VAD's speech started event.
+
+## Where VAD stops and turn detection starts
+
+A VAD hears that the sound stopped, even in the middle of a sentence:
+
+> "I'd like to book a flight to..."
+
+The speaker paused to remember the city. Acoustically, that pause sounds like the end of an utterance, so any VAD tuned for quick answers closes the utterance there. The agent then answers half a question.
+
+Turn detection runs each time the VAD reports a pause and decides whether the pause ends the turn, from the sound of the sentence (falling pitch, a finished phrase) or from its words. OpenAI's semantic VAD, despite its name, is a turn detector of this kind that runs on top of a voice detector. The voice detector underneath still picks which audio to record. Smart Turn, an open model of about 8 million parameters, is another turn detector, one that hears whether a sentence sounds finished. You can compare it with the other ways of [detecting the end of a turn in a voice agent](/blog/end-of-turn-detection-voice-agents).
+
+## Where to run VAD: browser, server or phone line
+
+A VAD is small enough to run almost anywhere, so run it on the machine that holds the microphone when you can.
+
+| Where | What it hears | When it fits |
+|---|---|---|
+| In the browser or the app | The microphone, before any network | Web and mobile voice agents, which send audio only during speech and stop talking the moment the user speaks |
+| On your server | The audio stream it receives | Phone calls, clients too small to run a model, one set of settings for every user |
+| At the speech provider | The audio you stream to it | Hosted speech to text and speech to speech APIs that detect turns themselves |
+
+On a web page, the browser holds the microphone, so the VAD runs there without a network round trip. Silero runs on ONNX Runtime Web in WebAssembly. You can compare [Silero, WebRTC VAD and a volume threshold in the browser](/blog/voice-activity-detection-browser), along with the JavaScript libraries that run each one. On iOS and Android, the same model runs on the native ONNX runtime.
+
+On a phone call, the microphone is in the caller's handset, while your code runs only on your server. Twilio, Vonage, Telnyx and Plivo stream the call to your server as 8 kHz audio, μ-law for most of them, all the time, silence included. The server has to run the VAD, after resampling the audio to the 16 kHz Silero expects. Many hosted APIs also run a VAD of their own. Let one detector decide the turns, yours or the provider's, because two detectors with different settings make the agent answer at random moments.
+
+## Voice activity detection in Micdrop
+
+Micdrop runs the VAD in its browser and React Native clients by default, with the volume detector, Silero or both:
+
+```typescript
+import { Micdrop } from '@micdrop/web'
+import '@micdrop/web/silero'
+
+await Micdrop.start({
+  url: 'wss://your-app.com/call',
+  vad: ['volume', 'silero'],
+})
+
+Micdrop.vad.on('ConfirmSpeaking', () => console.log('Speaking'))
+Micdrop.vad.on('StopSpeaking', () => console.log('Silent'))
+```
+
+The `'silero'` import adds ONNX Runtime Web to the bundle, so an app that stays on the volume detector skips that download. You can [tune every threshold and frame count in the client VAD options](/docs/client/vad).
+
+For a phone call, the server runs the same detectors, from `@micdrop/core` and `@micdrop/silero`, with the same pre-roll, and [detects the turns itself](/docs/server/vad):
+
+```typescript
+import { MicdropServer } from '@micdrop/server'
+import '@micdrop/silero/node'
+
+new MicdropServer(transport, {
+  turns: { vad: 'silero' },
+  agent,
+  stt,
+  tts,
+})
+```
+
+The same `MicdropServer` then answers calls from a browser, a mobile app or a [phone number through Twilio, Vonage, Telnyx or Plivo](/docs/transports/telephony).
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="What is voice activity detection?">
+    Voice activity detection (VAD) decides, for each short frame of audio, whether it holds human speech or only silence and noise. It reports when speech starts and when it ends, and leaves the words to speech recognition. Voice apps use it to record only speech, to know when an utterance is complete and to notice a user talking over the assistant.
+  </FaqItem>
+  <FaqItem question="What is VAD audio?">
+    VAD audio usually means audio that went through voice activity detection, with the silences marked or removed so only the speech remains. In telephony, a VAD lets the phone stop sending audio during silence, so the receiving end plays comfort noise in its place. In a voice agent, it means the client streams only the segments where someone speaks.
+  </FaqItem>
+  <FaqItem question="What does VAD mean in AI?">
+    In AI voice apps, VAD is the small detector in front of the speech models. It decides which audio goes to speech to text and when the user has stopped speaking, so the language model knows when to answer. Most voice agents today run a small neural detector such as Silero VAD, light enough to run on the user's device.
+  </FaqItem>
+  <FaqItem question="How does voice activity detection work?">
+    The detector cuts the audio into frames of 10 to 32 ms and measures each one: its loudness, the energy of a few frequency bands, or a probability returned by a neural network. It compares the result with a threshold, then waits for several speech frames in a row before reporting a start, and for a stretch of silence before reporting an end.
+  </FaqItem>
+  <FaqItem question="Is WebRTC VAD a neural network?">
+    WebRTC VAD is a statistical detector, a Gaussian mixture model that scores six frequency bands against models of speech and noise. It needs no model file and runs on almost no CPU, but it lets through loud noise with a voice-like spectrum, such as a television. Silero VAD and TEN VAD are the common neural detectors.
+  </FaqItem>
+  <FaqItem question="What is a good VAD threshold?">
+    The right threshold depends on the detector and the room. A neural VAD returns a probability between 0 and 1. OpenAI's Realtime API documentation uses 0.5 in its example, while Micdrop runs Silero at 0.18 to start speech and 0.11 to end it, so quiet speakers get through. Pair a low threshold with a confirmation over several frames, so a click stays too short to open a turn.
+  </FaqItem>
+  <FaqItem question="What is the difference between VAD and turn detection?">
+    A VAD decides frame by frame whether someone is speaking right now, and reports each pause. A turn detector then judges each of those pauses, from the sound of the sentence or from its transcript, to decide whether the person has finished. A voice agent runs both.
+  </FaqItem>
+  <FaqItem question="Should VAD run on the client or on the server?">
+    Run it where the microphone is when you can. In a browser or a mobile app, a client-side VAD keeps silence off the network and stops the assistant without a round trip. A phone call streams the caller's audio to your server continuously, so there the server runs the VAD.
+  </FaqItem>
+</FaqList>
+
+## Getting started
+
+Voice activity detection decides when your agent listens, when it answers and when it stops talking. For a live conversation, take a neural detector such as Silero, keep a few hundred milliseconds of pre-roll, confirm speech over several frames, and let a turn detector judge the pauses so the closing silence can stay short. With Micdrop, you can [start a first voice call in five minutes](/docs/getting-started), then switch between the volume detector and Silero with one option on the client.
