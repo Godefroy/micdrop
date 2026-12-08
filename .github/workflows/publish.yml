@@ -31,7 +31,9 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-          cache: pnpm
+          # No cache: when nothing is pending, nothing gets installed, and the
+          # post step would fail on a pnpm store that does not exist
+          package-manager-cache: false
 
       # Trusted publishing needs npm 11.5.1 or later
       - run: npm install -g npm@latest
