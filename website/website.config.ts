@@ -36,6 +36,6 @@ export default {
   algolia: {
     appId: 'DXD2XNHHEN',
     apiKey: '48321ed44b3c849280be207db9260d46',
-    indexName: 'Micdrop Documentation',
+    indices: ['Micdrop Documentation'],
   },
 } as const

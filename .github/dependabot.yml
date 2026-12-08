@@ -14,7 +14,13 @@ updates:
       - dependency-name: react-native-worklets
     commit-message:
       prefix: "chore"
+    # A dependency goes to the first group that matches it
     groups:
+      # The search script and its stylesheet ship together: the
+      # stylesheet targets the markup of the script of the same version
+      docsearch:
+        patterns:
+          - "@docsearch/*"
       minor-and-patch:
         update-types:
           - minor
