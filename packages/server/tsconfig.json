@@ -3,14 +3,15 @@
     "target": "es2020",
     "module": "esnext",
     "lib": ["ESNext"],
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "esModuleInterop": true,
     "strict": true,
     "strictNullChecks": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
-    "outDir": "./dist"
+    "outDir": "./dist",
+    "rootDir": ".."
   },
   "include": ["src", "tests"],
   "exclude": ["node_modules", "dist"]

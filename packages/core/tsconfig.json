@@ -3,10 +3,11 @@
     "target": "ES2020",
     "module": "esnext",
     "lib": ["DOM", "ESNext"],
+    "types": ["node"],
     "declaration": true,
     "outDir": "./dist",
     "strict": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "esModuleInterop": true,
     "skipLibCheck": true
   },
