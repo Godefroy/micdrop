@@ -80,6 +80,8 @@ The client keeps these options for the next call and merges the new ones into th
 
 The `vad` option sets how the client [detects that the user is speaking](./vad). A `turnDetector` option can also [hold the turn open while the user hesitates](./turn-detection). When the server finds the turns itself, `serverTurns: true` keeps the client from running any VAD, as the [server VAD page](../server/vad#the-client-follows) explains.
 
+`debugLog: true` writes the logs of the client at the `debug` level. The `logger` option sets another level or hands the lines to your own logger, as [logging a call](../server/logging#on-the-client) shows.
+
 ### Open the microphone before the call
 
 Open the microphone first to ask for the permission early, or to let the user test their input:

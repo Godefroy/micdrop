@@ -76,7 +76,7 @@ To make providers behave consistently, give them the same `systemPrompt` and too
    - Lets the new agent answer from the shared conversation
    - Destroys the failed agent
 4. **Giving up**: If every agent fails within a single answer (one full rotation), the answer is skipped
-5. **Logging**: Each agent logs under the call, with its own name in the `provider` field
+5. **Logging**: Each agent logs under the call, with its own name in the `provider` field of [each log line](../server/logging#the-fields-of-a-line)
 
 ### A model that hangs
 

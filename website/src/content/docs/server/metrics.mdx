@@ -7,7 +7,7 @@ order: 37.5
 
 # Latency and Usage Metrics
 
-The server times every turn of a call and counts what it consumes, with nothing to configure. A `Metrics` event tells you, turn by turn, how long the transcription, the agent and the voice each took, and the `End` event sums the call up. Measuring this way costs a few numbers per turn, so it stays on in production. The [tracing tutorial](/blog/opentelemetry-voice-agent-nodejs) reads these numbers in a tracing backend.
+The server times every turn of a call and counts what it consumes, with nothing to configure. A `Metrics` event tells you, turn by turn, how long the transcription, the agent and the voice each took, and the `End` event sums the call up. Measuring this way costs a few numbers per turn, so it stays on in production. The [tracing tutorial](/blog/opentelemetry-voice-agent-nodejs) reads these numbers in a tracing backend. At the `info` level, the [call logs](./logging) print the same latencies on one line per turn.
 
 ## Listen to each turn
 
