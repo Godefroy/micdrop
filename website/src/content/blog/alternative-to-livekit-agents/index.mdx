@@ -122,7 +122,7 @@ wss.on('connection', (socket) => {
 })
 ```
 
-Micdrop adds a socket handler to the [Fastify](/docs/server/with-fastify) or [NestJS](/docs/server/with-nestjs) application you already run, so the audio goes through the same load balancer as the rest of your traffic. The room, the worker and the media server have no equivalent here because there would be nothing for them to do. When your users need WebRTC, [`@micdrop/webrtc`](/docs/transports/webrtc) lets the same Node server answer the WebRTC offer itself, still with no media server.
+Micdrop adds a socket handler to the [Fastify](/docs/server/with-fastify) or [NestJS](/docs/server/with-nestjs) application you already run, so the audio goes through the same load balancer as the rest of your traffic. The room, the worker and the media server have no equivalent here because there would be nothing for them to do. When your users need WebRTC, [`@micdrop/webrtc`](/docs/transports/webrtc) lets the same Node server answer the WebRTC offer itself, still with no media server. Teams that would rather go serverless can [run each call in a Cloudflare Durable Object](/blog/voice-agent-cloudflare-workers).
 
 The phone side runs in the same server. [`@micdrop/telephony`](/docs/transports/telephony) answers the media streams of Twilio, Vonage, Telnyx and Plivo, [transfers a call to a person](/blog/ai-phone-call-transfer-nodejs) cold or warm with a spoken summary, reads and presses keypad keys, places outbound calls with answering machine detection, and checks the signature of each webhook. Agents hand a call to one another with [`handoffTool()`](/docs/agents/handoff), and [`@micdrop/mcp`](/docs/agents/mcp) brings the tools of an MCP server, with a spoken confirmation before risky actions.
 

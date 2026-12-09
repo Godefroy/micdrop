@@ -38,4 +38,4 @@ Micdrop is MIT licensed and runs on your infrastructure with your own provider k
 - The [reliability scenarios](./server/reliability) a call survives run on every change, next to a load test of 1000 calls in one process.
 - [Simulated calls](./server/testing) test the agent in text or audio, with simulated callers and judges, in any test runner.
 - Phone calls [transfer to a person](./transports/call-transfer), read the [keypad](./transports/phone-keypad), go [outbound](./transports/outbound-calls) with voicemail detection, and get [noise suppression](./server/audio-filters) on the line.
-- The server runs on any Node host or on [Cloudflare Workers](./server/cloudflare-workers), with one Durable Object per call. [Versioning and stability](./migration/versioning) lists what each package guarantees.
+- The server runs on any Node host or on [Cloudflare Workers](./server/cloudflare-workers), with [one Durable Object per call](/blog/voice-agent-cloudflare-workers). [Versioning and stability](./migration/versioning) lists what each package guarantees.

@@ -223,7 +223,7 @@ Plenty of teams should use neither. If you have committed to one model vendor an
 
 ### Starting fresh
 
-The [Getting Started guide](/docs/getting-started) gets a browser talking to a Node server in about five minutes: install the two packages, give `MicdropServer` an agent, a speech-to-text provider and a voice, and open a WebSocket. The only accounts you create are at the providers.
+The [Getting Started guide](/docs/getting-started) gets a browser talking to a Node server in about five minutes: install the two packages, give `MicdropServer` an agent, a speech-to-text provider and a voice, and open a WebSocket. The only accounts you create are at the providers. To go serverless, you can [deploy your voice agent on Cloudflare Workers](/blog/voice-agent-cloudflare-workers), which adds a Cloudflare account.
 
 Wiring that into a real application, with your authentication, your session and your own UI around it, is an afternoon's work rather than a sprint. Storing transcripts and showing call history to your team are yours to write, on top of a database you probably already run. [Message persistence](/docs/server/save-messages) and the recording hooks surface the events, and the interface on top of them is yours. For alerting, the [logger](/docs/server/logging) plugs into the one your app uses, and the OpenTelemetry traces land in the backend you already watch.
 

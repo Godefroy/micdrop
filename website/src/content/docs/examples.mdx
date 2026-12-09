@@ -48,7 +48,9 @@ example to `.env` with your API keys, then run its command from the root.
 - The [Cloudflare example](https://github.com/Godefroy/micdrop/tree/main/examples/cloudflare)
   (`pnpm dev:cloudflare`) is the basic example on
   [Cloudflare Workers](./server/cloudflare-workers): the Worker serves the page
-  and runs each call in a Durable Object of its own.
+  and runs each call in a Durable Object of its own. We walk through its code,
+  the limits to plan for and
+  [what a call minute costs on Workers](/blog/voice-agent-cloudflare-workers).
 - The [phone example](https://github.com/Godefroy/micdrop/tree/main/examples/phone)
   (`pnpm dev:phone`) answers a phone number through Twilio, Vonage, Telnyx or
   Plivo, with the turns of the caller [found on the server](./server/vad). It
