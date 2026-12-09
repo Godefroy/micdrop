@@ -1,21 +1,26 @@
 ---
 title: 'Deepgram Speech to Text in Node.js'
 sidebarLabel: 'Deepgram'
-description: 'Stream a live call to Deepgram Nova-3 or Flux from your Node.js server in TypeScript. A complete voice agent example, every option, key terms, languages and turn handling.'
+description: 'Stream a live call to Deepgram Nova-3 or Flux from your Node.js server in TypeScript, with a full voice agent example, every option, key terms and languages.'
 order: 46.12
 ---
 
 # Deepgram Speech to Text in Node.js
 
-`@micdrop/deepgram` streams the voice of your users to Deepgram from a
-[@micdrop/server](../server) voice agent, in TypeScript. It speaks the live
-WebSocket API of Deepgram for two families of models:
+Deepgram sells a voice AI API that turns speech into text, live or from
+recordings, and text back into speech with its Aura voices.
+`@micdrop/deepgram` adds Deepgram speech to text to a
+[@micdrop/server](../server) voice agent written in TypeScript. It streams the voice
+of your users over the live WebSocket API of Deepgram, for two families of
+models:
 
-- **`DeepgramSTT`** runs Nova-3, Deepgram's most accurate streaming model, in
+- **`DeepgramSTT`** runs [Nova-3](https://developers.deepgram.com/docs/models-languages-overview),
+  Deepgram's most accurate general streaming model, in
   English and dozens of other languages, or in `multi` mode for a speaker
   who switches language mid sentence.
-- **`DeepgramFluxSTT`** runs Flux, the conversational model built for voice
-  agents, which follows each turn of the speaker.
+- **`DeepgramFluxSTT`** runs [Flux](https://developers.deepgram.com/docs/flux/quickstart),
+  the conversational model built for voice agents, which detects the end of
+  each turn itself.
 
 Both keep one connection open for the whole call, send the audio as the user
 speaks, and hand over one transcript per turn, a few hundred milliseconds after
@@ -32,9 +37,9 @@ set it as `DEEPGRAM_API_KEY`.
 
 ## A complete voice agent with Deepgram
 
-This server answers every browser that connects on port 8081. Deepgram
-transcribes the user with Nova-3 and speaks the answer with an Aura-2 voice,
-and an OpenAI model writes it.
+This server answers every browser that connects on port 8081. Nova-3
+transcribes the user, an OpenAI model writes the answer and a Deepgram Aura-2
+voice speaks it.
 
 ```typescript
 import { DeepgramSTT, DeepgramTTS } from '@micdrop/deepgram'
@@ -75,7 +80,7 @@ button.onclick = () => Micdrop.start({ url: 'ws://localhost:8081' })
 Micdrop.on('StateChange', (state) => console.log(state.conversation))
 ```
 
-Any [agent](../agents) fits in place of OpenAI, and with `DeepgramSTT` as the
+Any [agent](../agents) fits in place of OpenAI. With `DeepgramSTT` as the
 only component, the server [transcribes the call without answering](../server/dictation).
 
 ## Nova-3 with `DeepgramSTT`
@@ -119,20 +124,20 @@ const stt = new DeepgramSTT({
 ### Languages and key terms
 
 Nova-3 transcribes English and dozens of other languages, each set with
-`language`. With `language: 'multi'`, it follows a speaker who mixes its
-languages in one sentence, and `params: { language_hint: ['en', 'es'] }`
-narrows the languages it expects.
+`language`. With `language: 'multi'`, it follows a speaker who mixes
+languages in one sentence. Add `params: { language_hint: ['en', 'es'] }` to
+narrow the languages it expects.
 
-Key terms teach Nova-3 the names your users say: a product, a brand, a place,
+Key terms help Nova-3 recognize the names your users say: a product, a brand, a place,
 a person. Each one is sent as a `keyterm` parameter, up to 500 tokens in all.
 The models before Nova-3 receive them as `keywords`.
 
 ### How a turn ends
 
 Each stream given to `transcribe()` is one turn of the user and gets exactly
-one `Transcript` event. When the stream ends, `DeepgramSTT` sends `Finalize`,
-which makes Deepgram transcribe the audio it holds right away rather than wait
-for a pause, and joins the final results of the turn. A final result that
+one `Transcript` event. When the stream ends, `DeepgramSTT` sends `Finalize`
+and joins the final results of the turn. `Finalize` makes Deepgram transcribe
+the audio it holds right away rather than wait for a pause. A final result that
 reaches the end of the turn completes it too, since Deepgram has nothing left
 to finalize then. With no word at all, the transcript is empty after
 `transcriptionTimeout`.
@@ -156,9 +161,13 @@ shared by every call of the process for a day.
 
 ## Flux with `DeepgramFluxSTT`
 
-Flux is the conversational model of Deepgram. It transcribes and follows the
-turns of the speaker in the same pass, and `DeepgramFluxSTT` connects to it on
-the `/v2/listen` endpoint.
+Flux is the conversational model of Deepgram. It transcribes the speaker and
+detects the end of each turn in the same pass, with an accuracy Deepgram puts
+at the level of Nova-3. Pick it over Nova-3 when your agent talks in one of
+the ten languages Flux transcribes and you want Flux to judge when the user is
+done. Flux does so only once you lower `eotThreshold`. Nova-3 stays the better fit for the
+other languages, for medical vocabulary and for formatted transcripts.
+`DeepgramFluxSTT` connects to Flux on the `/v2/listen` endpoint.
 
 ```typescript
 import { DeepgramFluxSTT } from '@micdrop/deepgram'
@@ -184,8 +193,8 @@ const stt = new DeepgramFluxSTT({
 
 By default Micdrop decides when the turn ends and closes it with
 `ForceEndTurn`, which Flux answers with the final transcript of the turn. A
-lower `eotThreshold` lets Flux end turns on its own too, and the transcript of
-a Micdrop turn then joins every turn Flux heard in it.
+lower `eotThreshold` lets Flux end turns on its own too. `DeepgramFluxSTT` then
+joins the transcripts of every turn Flux ended inside a Micdrop turn into one.
 
 ### Options
 
@@ -210,8 +219,8 @@ a Micdrop turn then joins every turn Flux heard in it.
 | `retryDelay`           | `number`                       | `1000`              | Milliseconds between two connection attempts                                        |
 | `maxRetry`             | `number`                       | `3`                 | Failed attempts in a row before `Failed`                                            |
 
-Out of range values throw when the instance is created, as does
-`languageHints` with a model other than `flux-general-multi`.
+The constructor throws on an option set outside its range, and on `languageHints`
+with a model other than `flux-general-multi`.
 
 ## Usage without MicdropServer
 
@@ -239,16 +248,16 @@ See the [STT interface](./custom) for the full contract.
 
 ## Connection and retries
 
-The connection opens with the instance, so the first turn does not wait for
-it. The audio goes out in chunks of 50 ms for Nova-3 and 80 ms for Flux, the
+The connection opens with the instance, so it is ready when
+the first turn starts. The audio goes out in chunks of 50 ms for Nova-3 and 80 ms for Flux, the
 sizes Deepgram recommends. Between two turns, `DeepgramSTT` sends a
 `KeepAlive` every four seconds.
 
-A connection that drops in the middle of a turn opens again, and the audio of
+A connection that drops in the middle of a turn opens again. The audio of
 every turn still waiting for its transcript goes to the new session. After
 `maxRetry` failed attempts in a row, `Failed` hands that audio back, ready for
-a [`FallbackSTT`](./fallback) to transcribe it with another provider, and the
-next turn tries to connect again. Deepgram closes a connection left without
+a [`FallbackSTT`](./fallback) to transcribe it with another provider. The
+next turn then tries to connect again. Deepgram closes a connection left without
 audio for a while: with no turn pending, it stays closed until the next turn
 opens a new one.
 
@@ -257,6 +266,8 @@ On `destroy()`, the session ends with `CloseStream`.
 ## Nova-3 or Flux
 
 Nova-3 covers the most languages, the medical vocabulary and the formatting
-options, such as smart formatting and redaction. Flux is tuned for
-conversation and follows the turns of the speaker itself. Prices, languages and latency of the streaming speech
-to text APIs are compared in the [ranking of speech to text APIs for voice agents](/blog/top-speech-to-text-apis-voice-agents).
+options, such as smart formatting and filler words. Flux is
+tuned for conversation and detects the end of each turn itself. Both run with
+the same API key and the same package, so you switch from one to the other by
+changing the class you pass as `stt` and its options. You can also [compare Deepgram's prices and latency with the
+other streaming speech to text APIs](/blog/top-speech-to-text-apis-voice-agents).
