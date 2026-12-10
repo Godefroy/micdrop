@@ -3,6 +3,7 @@ title: 'Grok Voice API in TypeScript: Voice Agent Tutorial'
 h1: 'Building a voice agent on the Grok Voice API with TypeScript and Node.js'
 summary: 'Connect xAI''s Grok Voice 3.0 to Node.js and a browser: the WebSocket session, what differs from OpenAI Realtime, tools, voices and pricing at $0.08 a minute.'
 date: 2026-11-21
+update: 2026-12-10
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -273,231 +274,30 @@ xAI lists two endpoints for its API, according to its [regional endpoints page](
 
 You need another provider today for audio that has to stay in Europe. OpenAI's EU endpoint, Gemini Live on Vertex AI in the EU, Amazon Nova Sonic in Stockholm and Deepslate Opal in Germany all process speech in Europe. A pipeline of European providers is another way to keep a [voice agent's data in Europe](/docs/providers/sovereign-voice-ai).
 
-## Write a Grok Voice class for Micdrop
+## Run Grok Voice on a Micdrop server
 
-[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI, with a browser client and a Node.js server. It ships two realtime models, OpenAI Realtime and Gemini Live, and no Grok Voice integration. The `Realtime` class of `@micdrop/server` is built for adding one, though. A provider class extends it and implements the calls to its API. Micdrop handles the browser client, the microphone, the voice detection, the playback, the interruptions and the order of the transcripts, which work the same as with the two built-in models.
+[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI, with a browser client and a Node.js server. Its `@micdrop/grok` package provides `GrokVoice`, a realtime model class for the Grok Voice API, next to `OpenaiRealtime` and `GeminiLive`. Micdrop handles the browser client, the microphone, the voice detection, the playback, the interruptions and the order of the transcripts, so your server creates a `GrokVoice` and passes it to `MicdropServer`.
 
-Here is a minimal Grok Voice class built on `Realtime`. It compiles against the current `@micdrop/server` types:
+`GrokVoice` extends `OpenaiRealtime`, so you install the OpenAI package with it:
 
-```typescript
-import {
-  MicdropConversationToolCall,
-  Realtime,
-  RealtimeOptions,
-} from '@micdrop/server'
-import WebSocket from 'ws'
-import z, { toJSONSchema } from 'zod'
-
-export interface GrokVoiceOptions extends RealtimeOptions {
-  apiKey: string
-  model?: string
-  voice?: string
-}
-
-// Micdrop streams PCM 16 bits at 16 kHz, a rate Grok Voice takes both ways
-const SAMPLE_RATE = 16000
-
-export class GrokVoice extends Realtime<GrokVoiceOptions> {
-  private socket: WebSocket
-  private open = false
-  private pending: string[] = []
-  private responseId?: string
-  private cancelled = new Set<string>()
-
-  constructor(options: GrokVoiceOptions) {
-    super(options)
-    const model = options.model || 'grok-voice-3.0'
-    this.socket = new WebSocket(`wss://api.x.ai/v1/realtime?model=${model}`, {
-      headers: { Authorization: `Bearer ${options.apiKey}` },
-    })
-    this.socket.on('open', () => {
-      this.open = true
-      this.sendSession()
-      this.pending.forEach((event) => this.socket.send(event))
-      this.pending = []
-    })
-    this.socket.on('message', (data) =>
-      this.handleEvent(JSON.parse(data.toString()))
-    )
-    this.socket.on('close', () => this.emit('Failed'))
-  }
-
-  destroy() {
-    super.destroy()
-    this.socket.close()
-  }
-
-  protected openTurn() {}
-
-  protected appendAudio(chunk: Buffer) {
-    this.send({
-      type: 'input_audio_buffer.append',
-      audio: chunk.toString('base64'),
-    })
-  }
-
-  protected closeTurn() {
-    this.send({ type: 'input_audio_buffer.commit' })
-    this.send({ type: 'response.create' })
-  }
-
-  protected clearTurn() {
-    this.send({ type: 'input_audio_buffer.clear' })
-  }
-
-  protected generate() {
-    this.send({ type: 'response.create' })
-  }
-
-  protected speakText(text: string) {
-    this.send({
-      type: 'response.create',
-      response: {
-        instructions: `Say exactly this text and nothing else: ${text}`,
-      },
-    })
-  }
-
-  protected cancelAnswer() {
-    if (!this.responseId) return
-    this.cancelled.add(this.responseId)
-    this.send({ type: 'response.cancel', response_id: this.responseId })
-    this.responseId = undefined
-  }
-
-  protected updateTools() {
-    if (this.open) this.sendSession()
-  }
-
-  protected injectMessage(role: 'user' | 'assistant' | 'system', text: string) {
-    this.send({
-      type: 'conversation.item.create',
-      item: {
-        type: 'message',
-        role,
-        content: [
-          { type: role === 'assistant' ? 'output_text' : 'input_text', text },
-        ],
-      },
-    })
-  }
-
-  private send(event: object) {
-    const data = JSON.stringify(event)
-    if (this.open) this.socket.send(data)
-    else this.pending.push(data)
-  }
-
-  private sendSession() {
-    const format = { type: 'audio/pcm', rate: SAMPLE_RATE }
-    this.socket.send(
-      JSON.stringify({
-        type: 'session.update',
-        session: {
-          instructions: this.options.systemPrompt,
-          voice: this.options.voice || 'eve',
-          // The Micdrop client tells when the user starts and stops speaking
-          turn_detection: null,
-          audio: {
-            input: { format, transcription: { model: 'grok-transcribe' } },
-            output: { format },
-          },
-          tools: this.tools.map((tool) => ({
-            type: 'function',
-            name: tool.name,
-            description: tool.description,
-            parameters: toJSONSchema(tool.inputSchema || z.object()),
-          })),
-        },
-      })
-    )
-  }
-
-  private isCurrent(responseId: string) {
-    return responseId === this.responseId && !this.cancelled.has(responseId)
-  }
-
-  private handleEvent(event: any) {
-    switch (event.type) {
-      case 'response.created':
-        this.responseId = event.response.id
-        break
-      case 'response.output_audio.delta':
-        if (this.isCurrent(event.response_id)) {
-          this.emitAudio(Buffer.from(event.delta, 'base64'))
-        }
-        break
-      case 'response.output_audio_transcript.delta':
-        if (this.isCurrent(event.response_id)) {
-          this.addAnswerTranscript(event.delta)
-        }
-        break
-      case 'conversation.item.input_audio_transcription.completed':
-        this.addUserTranscript(event.transcript || '')
-        this.commitUserTranscript()
-        break
-      case 'response.done':
-        this.onResponseDone(event.response)
-        break
-      case 'error':
-        this.log('Grok Voice error:', event.error)
-        break
-    }
-  }
-
-  private async onResponseDone(response: any) {
-    if (this.cancelled.delete(response.id)) return
-    if (response.id !== this.responseId) return
-    this.responseId = undefined
-
-    const calls = (response.output ?? []).filter(
-      (item: any) => item.type === 'function_call'
-    )
-    if (calls.length === 0) {
-      this.endAnswer()
-      return
-    }
-
-    // Send every function output, then ask for one spoken answer
-    let skipAnswer = true
-    for (const call of calls) {
-      const toolCall: MicdropConversationToolCall = {
-        role: 'tool_call',
-        toolCallId: call.call_id,
-        toolName: call.name,
-        parameters: call.arguments,
-      }
-      const result = await this.runTool(toolCall)
-      if (!result.skipAnswer) skipAnswer = false
-      this.send({
-        type: 'conversation.item.create',
-        item: {
-          type: 'function_call_output',
-          call_id: call.call_id,
-          output: JSON.stringify(result.output ?? null),
-        },
-      })
-    }
-    if (skipAnswer) this.endAnswer()
-    else this.send({ type: 'response.create' })
-  }
-}
+```bash
+npm install @micdrop/server @micdrop/grok @micdrop/openai ws zod
 ```
 
-You pass it to the server in place of `OpenaiRealtime` or `GeminiLive`, and the browser connects with `Micdrop.start({ url })` as it would to any Micdrop server:
-
 ```typescript
+import { GrokVoice } from '@micdrop/grok'
 import { MicdropServer } from '@micdrop/server'
 import { WebSocketServer } from 'ws'
 import { z } from 'zod'
-import { GrokVoice } from './GrokVoice'
 
 const wss = new WebSocketServer({ port: 8081 })
 
 wss.on('connection', (socket) => {
   const realtime = new GrokVoice({
     apiKey: process.env.XAI_API_KEY || '',
+    model: 'grok-voice-3.0', // The default follows grok-voice-latest
     systemPrompt: 'You book appointments. Answer in short spoken sentences.',
+    reasoningEffort: 'none',
   })
   realtime.addTool({
     name: 'find_slot',
@@ -509,17 +309,13 @@ wss.on('connection', (socket) => {
 })
 ```
 
-The class stays short because Micdrop already handles the hard parts of a call. The client detects speech in the browser, so Grok's own detection stays off and the call behaves the same whether it runs on Grok, OpenAI or Gemini. The `Realtime` base class drops the audio of an interrupted answer, waits for the user's transcript before writing the answer into the conversation, and runs the [tools you add with `addTool()`](/docs/server/tools) on your server. The browser receives the conversation as messages, which your code can also [save one by one](/docs/server/save-messages) as they arrive.
+The browser connects with `Micdrop.start({ url })` as it would to any Micdrop server. Grok reasons before it speaks unless told otherwise, so set `reasoningEffort: 'none'` to hear its first word sooner.
 
-This version leaves out three things the built-in `OpenaiRealtime` handles in its 462 lines:
+The client detects speech in the browser, so `GrokVoice` turns Grok's own detection off and the call behaves the same whether it runs on Grok, OpenAI or Gemini. When the user interrupts, the class drops the audio of the answer and truncates its text in the model's conversation at the point where the user most likely stopped hearing it. It waits for the user's transcript before writing the answer into the conversation, and runs the [tools you add with `addTool()`](/docs/server/tools) on your server. The browser receives the conversation as messages, which your code can also [save one by one](/docs/server/save-messages) as they arrive. When the socket drops, `GrokVoice` reconnects and sends the conversation written so far to the new session.
 
-- reconnecting when the socket drops, which Grok's `resumption` option would make simpler
-- truncating the interrupted answer in the model's memory with `conversation.item.truncate`, which Grok supports
-- matching each response to the request that asked for it when a request is refused
+With the `serverTools` option, Grok runs its web search, X search, file search and remote MCP servers during the answer. The `voice`, `keyterms`, `replace` and `speed` options set the session fields of the same names. You can [configure Grok Voice in Micdrop](/docs/realtime/grok-voice) with the other options of the class and listen to its events. The same package also wraps xAI's other audio APIs, with `GrokSTT` for [Grok speech to text](/docs/speech-to-text/grok) and `GrokTTS` for [Grok text to speech](/docs/text-to-speech/grok), when you would rather run your own LLM between them.
 
-Read the source of [`OpenaiRealtime`](https://github.com/Godefroy/micdrop/blob/main/packages/openai/src/OpenaiRealtime.ts) before you ship. Its event handling is close enough to Grok's that you can copy the missing parts from it.
-
-You can run Grok Voice in three other ways. You can write the whole client yourself, from the browser's microphone capture and playback to interruptions and the conversation history, which is what Micdrop's client and server packages contain. You can also use the Grok Voice plugin of LiveKit Agents or Pipecat, two open source frameworks used mostly from Python. A hosted platform like [Vapi](https://vapi.ai) gives you phone numbers and a dashboard, and charges $0.05 a minute on top of the providers' bills. Micdrop runs on your server with your own keys and adds nothing to the bill. In exchange, you take on the parts a platform would provide: hosting, call history and a dashboard.
+You can run Grok Voice in three other ways. You can write the whole integration yourself: microphone capture and playback in the browser, interruptions and the conversation history. That is the code Micdrop's client and server packages contain. You can also use the Grok Voice plugin of LiveKit Agents or Pipecat, two open source frameworks used mostly from Python. A hosted platform like [Vapi](https://vapi.ai) gives you phone numbers and a dashboard, and charges $0.05 a minute on top of the providers' bills. Micdrop runs on your server with your own keys and adds nothing to the bill. In exchange, you take on the parts a platform would provide: hosting, call history and a dashboard.
 
 ## Frequently asked questions
 
@@ -540,10 +336,10 @@ You can run Grok Voice in three other ways. You can write the whole client yours
     xAI marks `grok-voice-2.0` as deprecated. Version 3.0 uses the same endpoint, settings, events and price, so switching means changing the model name.
   </FaqItem>
   <FaqItem question="Can I use Grok Voice with Micdrop?">
-    Micdrop ships no Grok Voice integration, but you can write one on its `Realtime` class in about two hundred lines of TypeScript. The browser client, the voice detection, the interruptions and the tools then work as they do with OpenAI Realtime and Gemini Live.
+    Yes, the `@micdrop/grok` package provides `GrokVoice`, which you pass to a Micdrop server as its `realtime` model. The browser client, the voice detection, the interruptions and the tools then work as they do with OpenAI Realtime and Gemini Live.
   </FaqItem>
 </FaqList>
 
-## Start with the Realtime class
+## Try Grok Voice on a Micdrop server
 
-Grok Voice 3.0 has the highest overall score among speech to speech APIs, a bill you can forecast per minute and a protocol close enough to OpenAI's that your client carries over. Audio costs more per minute on Grok than on GPT-Realtime-2.1 or Gemini Live, though. xAI also documents no European endpoint for it today. If you want to try it without tying your front end to xAI, write a `GrokVoice` class on `Realtime` and pass it to a Micdrop server. Moving to GPT-Realtime or Gemini Live later means changing one constructor. You can [run a realtime model on a Micdrop server](/docs/realtime) with the built-in classes first, or [start a voice app in five minutes](/docs/getting-started).
+Grok Voice 3.0 has the highest overall score among speech to speech APIs, a bill you can forecast per minute and a protocol close enough to OpenAI's that your client carries over. Audio costs more per minute on Grok than on GPT-Realtime-2.1 or Gemini Live, though. xAI also documents no European endpoint for it today. To try it without tying your front end to xAI, pass `GrokVoice` to a Micdrop server. Moving to GPT-Realtime or Gemini Live later means changing one constructor. You can [set up Grok Voice on a Micdrop server](/docs/realtime/grok-voice) with the `@micdrop/grok` package, or [start a voice app in five minutes](/docs/getting-started).
