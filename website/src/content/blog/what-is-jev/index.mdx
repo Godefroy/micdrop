@@ -99,7 +99,7 @@ Jev is one of three ways to handle [intent classification in a voice agent](/blo
 
 ## Jev answers faster and cheaper than Gemini Decisions and OpenAI Decisions
 
-Two other models now do the same job as Jev. Google's Gemini Decision 1, served by the [Gemini Decisions API](https://aistudio.google.com/docs/decisions-api), takes the same three question types (noul, choice and score) and returns the same answer fields, so code reading `answers.wantsHuman.noul` works with both. The OpenAI Decisions API answers the same kinds of questions with its model `gpt-6-luna`.
+Several other models now do the same job as Jev. We ranked [the decision model APIs available in November 2026](/blog/top-decision-model-apis) with their prices and inputs. Two of them run in Micdrop next to Jev. Google's Gemini Decision 1, served by the [Gemini Decisions API](https://aistudio.google.com/docs/decisions-api), takes the same three question types (noul, choice and score) and returns the same answer fields, so code reading `answers.wantsHuman.noul` works with both. The OpenAI Decisions API answers the same kinds of questions with its model `gpt-6-luna`.
 
 We ran the three in the Micdrop robot demo on November 12, 2026, with 21 questions per request. Jev answered in 164 ms at the median, `gpt-6-luna` in 244 ms and Gemini Decision 1 in 337 ms. A thousand turns cost $0.16 with Jev, $0.29 with Gemini and $0.43 with `gpt-6-luna`. Gemini bills input at $0.10 per million tokens, about 2.4 times the price of Jev. Output is free on both. Gemini read the most commands right of the three, 81 of 90, against 78 for Jev and 60 for `gpt-6-luna`.
 

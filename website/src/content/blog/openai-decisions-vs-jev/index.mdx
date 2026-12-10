@@ -280,7 +280,7 @@ Swapping takes a few lines, so you can run both on a day of real calls and compa
     They replace the LLM for decisions, such as routing a turn, detecting a request for a human or reading a simple voice command. Neither writes text, so the LLM keeps the answers that need writing. The LLM also read commands of several steps better in our benchmark.
   </FaqItem>
   <FaqItem question="Is the OpenAI Decisions API an alternative to Jev?">
-    Yes, both answer choice, score and yes or no questions with probabilities in a single request. The Decisions API adds image inputs, refusals and documented data residency in the United States and Europe. Jev was faster and cheaper in both runs and always answers.
+    Yes, both answer choice, score and yes or no questions with probabilities in a single request. The Decisions API adds image inputs, refusals and documented data residency in the United States and Europe. Jev was faster and cheaper in both runs and always answers. Cloudflare, Perplexity, Liquid AI and Microsoft also sell [decision model APIs that take the same question types](/blog/top-decision-model-apis).
   </FaqItem>
   <FaqItem question="Is Gemini Decisions an alternative to Jev?">
     Yes, Gemini Decision 1 answers the same three kinds of questions as Jev, in the same format, and also reads images, audio, video and PDF. In our rerun of November 12, 2026, it read 81 of 90 commands right against 78 for Jev, in 337 ms at the median against 164 ms, and cost $0.29 per 1,000 turns against $0.16. It runs on the `v1beta` Gemini Developer API only.
