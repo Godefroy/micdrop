@@ -1,0 +1,229 @@
+---
+title: 'Grok API Pricing: Token Rates and Cost per Minute'
+h1: 'Grok API pricing, converted to a cost per minute of voice agent'
+summary: 'xAI list prices for Grok 4.7, Grok Voice, speech to text and text to speech, turned into the cost of a minute and of a 10-minute call with a voice agent.'
+date: 2026-12-10
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'grok api pricing'
+  - 'xai api pricing'
+  - 'grok voice api pricing'
+  - 'grok voice agent pricing'
+  - 'grok 4.7 api pricing'
+  - 'grok api cost per minute'
+similarPosts:
+  - 'openai-realtime-api-pricing'
+  - 'grok-voice-api-typescript'
+  - 'top-speech-to-speech-apis-voice-agents'
+takeaways:
+  - 'Grok 4.7, the current flagship model of the xAI API, costs $2 per million input tokens, $0.50 per million cached input tokens and $6 per million output tokens. Grok 4.20 and Grok 4.3 cost $1.25 per million input tokens and $2.50 per million output tokens.'
+  - 'Grok Voice 3.0 bills a flat $0.08 per minute of session, so a 10-minute call costs $0.80 whoever speaks and however long the history grows.'
+  - 'Grok speech to text costs $0.20 an hour in streaming and Grok text to speech $15 per million characters, about $0.012 per minute of agent speech.'
+  - 'A voice agent built from Grok speech to text, Grok 4.20 and Grok text to speech costs about $0.10 for a 10-minute call, an eighth of the same call on Grok Voice.'
+  - 'The xAI API bills every token of a request at double the rate once its prompt reaches 200,000 tokens, a threshold a voice call rarely reaches.'
+---
+
+The xAI API bills Grok 4.7 at $2 per million input tokens and $6 per million output tokens, Grok Voice 3.0 at a flat $0.08 per minute of session, its speech to text at $0.20 an hour and its text to speech at $15 per million characters. For a voice agent, those rates add up to two very different bills. A 10-minute call costs $0.80 on Grok Voice, while the same call built from Grok speech to text, the Grok 4.20 language model and Grok text to speech costs about $0.10. This post lists xAI's prices, converts each one into minutes of conversation, prices calls of 1 to 30 minutes, and compares them with GPT-Realtime, Gemini Live and a pipeline mixing providers.
+
+Every xAI price below comes from [xAI's API pricing page](https://docs.grok.com/developers/pricing), read on 10 December 2026. xAI became part of SpaceX in February 2026 and now signs its developer documentation SpaceXSI, while the API, the keys and the console still carry the xAI name.
+
+## Grok API prices per million tokens
+
+xAI bills its language models per token, with a discount on input tokens it has already seen in a previous request.
+
+| Model | Context | Input | Cached input | Output |
+|---|---|---|---|---|
+| `grok-4.7` | 500K | $2.00 | $0.50 | $6.00 |
+| `grok-4.6` | 500K | $2.00 | $0.50 | $6.00 |
+| `grok-4.5` | 500K | $2.00 | $0.30 | $6.00 |
+| `grok-4.3` | 1M | $1.25 | $0.20 | $2.50 |
+| `grok-4.20-0309-reasoning` | 1M | $1.25 | $0.20 | $2.50 |
+| `grok-4.20-0309-non-reasoning` | 1M | $1.25 | $0.20 | $2.50 |
+| `grok-4.20-multi-agent-0309` | 1M | $1.25 | $0.20 | $2.50 |
+
+Prices are in US dollars per million tokens, for prompts under 200,000 tokens. From 200,000 tokens, xAI bills every token of the request at twice these rates, the cached ones included. A voice call stays far below that threshold: 30 minutes of conversation fill about 7,000 tokens of text, instructions included.
+
+Grok 4.7 came out in September 2026 and is the model xAI recommends for coding, agents and knowledge work. Grok 4.6 costs the same. Grok 4.5 differs only by a cheaper cache. Grok 4.20 and Grok 4.3 cost 37% less on input and 58% less on output, with a context of a million tokens.
+
+Other options change the price of the same tokens:
+
+- The Batch API takes 20% off every model in the table, for requests that can wait.
+- Priority processing doubles every rate, and xAI bills it only when the response carries `"service_tier": "priority"`.
+- The US regional endpoint, `us.api.x.ai`, serves only Grok 4.7 and Grok 4.6, at 1.1 times the global rates.
+- Grok 4.7 Fast runs only in Grok Build, xAI's coding agent, and is absent from the public API.
+
+xAI caches prompts automatically. A request whose beginning matches an earlier one exactly pays $0.50 per million on that beginning instead of $2 on Grok 4.7. xAI recommends sending a `prompt_cache_key` or an `x-grok-conv-id` header with each conversation to raise the hit rate.
+
+The tools Grok runs on xAI's servers cost extra. A web search costs $5 per thousand calls, an X search $5 per thousand posts, a code execution $5 per thousand calls and a search in your file collections $2.50 per thousand. Remote MCP tools cost only the tokens they add.
+
+## Grok Voice, speech to text and text to speech prices
+
+| API | Price | Per minute |
+|---|---|---|
+| Grok Voice 3.0, speech to speech | $0.08 per minute of session, plus $0.004 per text input | $0.08 of session |
+| Grok speech to text, streaming | $0.20 per hour of audio | $0.0033 of audio |
+| Grok speech to text, REST | $0.10 per hour of audio | $0.0017 of audio |
+| Grok text to speech | $15 per million characters | About $0.012 of agent speech |
+
+Grok Voice is a single model that hears the user and speaks its answer. It bills the time the session is open, so silence and hold time cost as much as speech. A 10-minute session costs $0.80 whether the user talks for nine minutes or one. xAI kept the price of Grok Voice 2.0 when it released version 3.0 on 14 October 2026, and marks 2.0 as deprecated.
+
+The streaming speech to text is the one a live call uses. Grok Voice Transcribe 2.0 has been its default model since September 2026. The REST version, at half the price, suits recordings transcribed after the call. At $0.0033 a minute, Grok sits among the cheapest of the [streaming speech to text APIs for voice agents](/blog/top-speech-to-text-apis-voice-agents), above Soniox at $0.002 and below Deepgram Flux at $0.0077.
+
+Text to speech bills the characters you send. Conversational English runs at about 150 words a minute, which gives around 800 characters once spaces and punctuation are counted. At $15 per million characters, a minute of agent speech costs about $0.012. That is less than half of [Cartesia Sonic at $0.030 to $0.040 a minute](/blog/cartesia-api-pricing-voice-agent) on its paid plans.
+
+## What a voice agent pays per minute on Grok
+
+You can run a voice agent on Grok in two ways. Grok Voice does everything in one session. A pipeline transcribes the user with Grok speech to text, answers with a Grok language model, and reads the answer with Grok text to speech.
+
+```mermaid
+graph TD
+    A[A minute of voice call on Grok] --> V[Grok Voice 3.0<br>one session, $0.08 per minute open]
+    A --> P[Pipeline of three Grok APIs]
+    P --> S[Speech to text<br>$0.20 per hour of user audio]
+    P --> L[Grok 4.20 or 4.7<br>tokens, history cached]
+    P --> T[Text to speech<br>$15 per million characters spoken]
+```
+
+The worked example uses the same call as our [OpenAI Realtime API pricing breakdown](/blog/openai-realtime-api-pricing). The user and the agent each speak for 7.5 seconds per exchange, four exchanges a minute, so each speaks half of every minute. The agent has 1,000 tokens of instructions and tools. Each turn adds about 25 tokens of user text and 25 tokens of answer, which the agent speaks as 100 characters. Earlier turns are read from xAI's prompt cache. Reasoning stays off.
+
+| Call length | Grok Voice 3.0 | Grok pipeline, Grok 4.20 | Grok pipeline, Grok 4.7 |
+|---|---|---|---|
+| 1 minute | $0.08 | $0.010 | $0.012 |
+| 5 minutes | $0.40 | $0.048 | $0.059 |
+| 10 minutes | $0.80 | $0.098 | $0.127 |
+| 30 minutes | $2.40 | $0.34 | $0.50 |
+
+On Grok 4.20, the 10-minute pipeline call splits into three parts:
+
+- five minutes of user audio transcribed, $0.017
+- 40 answers from Grok 4.20, with 77,000 cached input tokens, 3,000 fresh ones and 1,000 output tokens, $0.022
+- 4,000 characters of speech, $0.060
+
+Text to speech makes up 60% of the bill. The language model costs little because the history it reads again on every turn is short text, mostly cached. Without the cache, Grok 4.20 would cost $0.10 for the same call instead of $0.022, which would bring the call to about $0.18.
+
+The speech to text figure assumes your server streams only the user's turns, as Micdrop does. Streaming the whole call, silence included, doubles that line to $0.033.
+
+Reasoning changes the language model line. Grok 4.7 and the reasoning variant of Grok 4.20 bill their reasoning tokens on top of the answer. At 100 reasoning tokens per answer, Grok 4.7 would add $0.024 to the 10-minute call. A voice agent usually turns reasoning off so its first word comes sooner. The [non-reasoning Grok 4.20 returns its first token in 0.57 seconds](/blog/top-llms-voice-agents) in Artificial Analysis's measurements.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Infographic comparing two ways to run one 10-minute voice call on xAI's APIs, side by side. On the left, a single tall block labelled 'Grok Voice 3.0' with the price '$0.80' in large type and below it the line '$0.08 per minute of session'. On the right, a much shorter stacked bar labelled 'Grok pipeline' with the total '$0.098' above it, built from three segments, bottom to top, each with its label and price to its right: 'Text to speech' '$0.060' in bright emerald, the largest segment, 'Grok 4.20, history cached' '$0.022' in sky blue, 'Speech to text' '$0.017' in slate. Both bars stand on the same baseline. The Grok Voice block is very tall, filling almost the full chart height. The pipeline bar is tiny, exactly one eighth of the Grok Voice block's height, so its three segments are thin slices and their labels sit to the right connected by thin leader lines. Title at top left, in a modern clean bold sans-serif: 'One 10-minute call on Grok'. Footer small text: 'xAI list prices, December 10, 2026. User and agent each speak half the time, reasoning off'. Wide 16:9 layout, generous spacing, labels in white and light slate."
+    Infographic only: regenerate if xAI changes the price of Grok Voice, speech to text, text to speech or Grok 4.20. Last data sync: 2026-12-10. */}
+![Comparison of a 10-minute call on xAI: $0.80 on Grok Voice 3.0 against $0.098 for a pipeline of Grok speech to text at $0.017, Grok 4.20 at $0.022 and Grok text to speech at $0.060](./grok-ten-minute-call.jpg)
+
+## When Grok Voice is worth eight times the price
+
+Grok Voice hears the audio itself, so it picks up tone, hesitation and laughter that a transcript drops. It also starts answering sooner than a pipeline of three services. It led the Artificial Analysis speech to speech index in October 2026 with a score of 86.9, ahead of GPT-Live-1 and Gemini Live, and started speaking 0.81 seconds after the end of the question. We compare what it does best with the other [speech to speech APIs for voice agents](/blog/top-speech-to-speech-apis-voice-agents).
+
+Its flat rate also makes the bill easy to forecast. A thousand 10-minute calls cost $800 a month on Grok Voice, whatever the conversations contain. The same calls cost about $100 on the Grok pipeline, with a total that moves with how much the agent talks.
+
+The pipeline is the better choice in three cases:
+
+- Calls with long silences, such as an agent waiting while the user looks up a reference number. Grok Voice bills every minute the session stays open, while the pipeline bills only what is said.
+- A voice from another provider, a cloned brand voice or a language model from another vendor. Each stage of a pipeline can change on its own.
+- A transcript you store or show. The pipeline produces it at every turn, since the language model reads it as input.
+
+## Grok against GPT-Realtime, Gemini Live and a mixed pipeline
+
+| A 10-minute call, split evenly | Cost | How it bills |
+|---|---|---|
+| Grok pipeline, Grok 4.20 | $0.098 | Audio per hour, tokens, characters |
+| Gemini 3.8 Live | About $0.12 | Audio per token, $3 in and $12 out per million |
+| Grok pipeline, Grok 4.7 | $0.127 | Audio per hour, tokens, characters |
+| Deepgram Flux, Grok 4.20 and Cartesia Sonic | $0.21 | Three providers billed separately |
+| `gpt-realtime-2.1-mini` | $0.21 | Audio per token, history cached |
+| `gpt-realtime-2.1` | $0.57 | Audio per token, history cached |
+| Grok Voice 3.0 | $0.80 | Flat $0.08 per minute of session |
+
+The OpenAI and Google figures come from our [GPT-Realtime cost per minute calculation](/blog/openai-realtime-api-pricing), on prices read on 22 November 2026, with the same call. They leave out OpenAI's optional user transcription.
+
+Grok Voice costs the most of the speech to speech models on a 10-minute call. GPT-Realtime-2.1 bills the history again on every answer, so its gap with Grok Voice shrinks as calls get longer: $2.13 against $2.40 for 30 minutes. Gemini 3.8 Live costs about a seventh of Grok Voice for the same call.
+
+The mixed pipeline keeps Grok 4.20 as the language model. It transcribes with Deepgram Flux at $0.0077 a minute and speaks with Cartesia Sonic on its Scale plan, at $0.030 a minute of speech. It costs twice the all-Grok pipeline, mostly because of the voice, which costs $0.15 on Cartesia against $0.06 on Grok. Teams usually pay that difference for a voice they prefer, for Deepgram's European endpoint, or to keep a second provider ready when one fails.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Infographic comparing the cost of one 10-minute voice call across seven options, as horizontal bars sorted from cheapest at the top to most expensive at the bottom. Each row has a label on the left, a bar, and the price at the end of the bar. Row 'Grok pipeline, Grok 4.20' '$0.10'. Row 'Gemini 3.8 Live' '$0.12'. Row 'Grok pipeline, Grok 4.7' '$0.13'. Row 'Deepgram, Grok 4.20, Cartesia' '$0.21'. Row 'GPT-Realtime-2.1-mini' '$0.21'. Row 'GPT-Realtime-2.1' '$0.57'. Row 'Grok Voice 3.0' '$0.80'. Bar lengths strictly proportional to the prices on one shared axis starting at zero. The three rows that use xAI only, 'Grok pipeline, Grok 4.20', 'Grok pipeline, Grok 4.7' and 'Grok Voice 3.0', are bright emerald, the others sky blue and slate. Title at top left, in a modern clean bold sans-serif: 'One 10-minute voice call'. Footer small text: 'List prices, December 10, 2026 for xAI, November 22, 2026 for OpenAI and Google. User and agent each speak half the time'. Wide 16:9 layout, generous spacing, labels in white and light slate."
+    Infographic only: regenerate if xAI, OpenAI, Google, Deepgram or Cartesia change the prices used here. Last data sync: 2026-12-10. */}
+![Bar chart of a 10-minute voice call: Grok pipeline on Grok 4.20 $0.10, Gemini 3.8 Live $0.12, Grok pipeline on Grok 4.7 $0.13, Deepgram with Grok 4.20 and Cartesia $0.21, GPT-Realtime-2.1-mini $0.21, GPT-Realtime-2.1 $0.57, Grok Voice 3.0 $0.80](./ten-minute-call-by-option.jpg)
+
+## Rate limits by spend tier
+
+xAI raises an account's limits as its spending on the API grows, counted since 1 January 2026, according to its [rate limits page](https://docs.grok.com/developers/rate-limits). An account keeps its tier once it reaches it.
+
+| Tier | Spend since 1 January 2026 | Grok Voice sessions at once | Speech to text sessions | Text to speech sessions |
+|---|---|---|---|---|
+| Tier 0 | $0 | 10 | 100 | 100 |
+| Tier 1 | $50 | 20 | 200 | 200 |
+| Tier 2 | $250 | 50 | 200 | 200 |
+| Tier 3 | $1,000 | 100 | 300 | 300 |
+| Tier 4 | $5,000 | 200 | 500 | 500 |
+
+A new account runs 10 Grok Voice calls at once, against 100 calls on the pipeline, where speech to text and text to speech each allow 100 sessions. The language model rarely limits a voice agent, with 150 requests per second on Grok 4.7 from Tier 0. Plan a launch on Grok Voice around those 10 sessions, or ask xAI for its enterprise plan.
+
+## How to lower your Grok API bill
+
+- Close the Grok Voice session as soon as the call ends. xAI bills it by the minute while it stays open.
+- Turn reasoning off for a voice agent. Grok Voice takes `reasoning.effort: 'none'`, and the non-reasoning Grok 4.20 answers without reasoning tokens.
+- Send the same `x-grok-conv-id` on every turn of a call, and keep the instructions and tools unchanged, so the history stays in the cache.
+- Ask the agent for short answers in its instructions. Text to speech is the largest line of the pipeline, at $0.012 per minute of speech.
+- Send audio only while the user speaks. Streaming speech to text bills the audio it receives.
+- Transcribe recordings after the call with the REST speech to text, at half the streaming price.
+
+## Pricing a Grok call with Micdrop
+
+[Micdrop](/) is an open source TypeScript library for real-time voice conversations. It handles the microphone, the playback, the socket and the turns between a browser, a mobile app or a phone line and your Node server. Its `@micdrop/grok` package runs Grok Voice, Grok speech to text and Grok text to speech. The [AI SDK agent](/docs/agents/ai-sdk) runs Grok 4.20 or Grok 4.7 through the `@ai-sdk/xai` provider. A server running the Grok pipeline looks like this:
+
+```typescript
+import { xai } from '@ai-sdk/xai'
+import { AiSdkAgent } from '@micdrop/ai-sdk'
+import { GrokSTT, GrokTTS } from '@micdrop/grok'
+import { MicdropServer } from '@micdrop/server'
+import { WebSocketServer } from 'ws'
+
+const wss = new WebSocketServer({ port: 8081 })
+
+wss.on('connection', (socket) => {
+  new MicdropServer(socket, {
+    stt: new GrokSTT({ apiKey: process.env.XAI_API_KEY || '', language: 'en' }),
+    agent: new AiSdkAgent({
+      model: xai('grok-4.20-0309-non-reasoning'),
+      systemPrompt: 'You are a support agent. Answer in two sentences at most.',
+    }),
+    tts: new GrokTTS({ apiKey: process.env.XAI_API_KEY || '', voice: 'eve' }),
+  })
+})
+```
+
+Moving the same call to Grok Voice means passing `realtime: new GrokVoice({ ... })` in place of the three stages, with the [Grok Voice options](/docs/realtime/grok-voice) for the model, the voice and the reasoning. The browser code stays the same, so you can try both on real calls and compare the bills.
+
+Micdrop counts what each turn consumes. The [usage metrics](/docs/server/metrics) report the seconds of user audio sent to the speech to text, the characters sent to the text to speech and the tokens of the AI SDK agent. Multiply them by xAI's rates to get the cost of each real call.
+
+Without a library, you would write the WebSocket sessions to xAI, the audio capture and playback, the interruptions and the reconnections yourself. A hosted platform such as Vapi does that for [$0.05 a minute on top of the providers' bills](/blog/vapi-pricing), which would multiply the cost of a Grok pipeline call by six. Micdrop runs on your own server with your own xAI key and adds nothing to the bill. You build the hosting, the call history and any dashboard yourself, though.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Is Grok's API free?">
+    xAI's pricing page lists no free tier. You buy prepaid credits in the xAI console, or set a monthly invoiced limit, and every request is charged against them. xAI has run credit programs in the past, including one for teams that agreed to share their API requests, so check the billing page of the console for current offers.
+  </FaqItem>
+  <FaqItem question="How much does the Grok API cost per million tokens?">
+    Grok 4.7 costs $2 per million input tokens, $0.50 per million cached input tokens and $6 per million output tokens. Grok 4.20 and Grok 4.3 cost $1.25, $0.20 and $2.50. Every rate doubles for a request whose prompt reaches 200,000 tokens.
+  </FaqItem>
+  <FaqItem question="How much does the Grok Voice API cost?">
+    Grok Voice 3.0 costs $0.08 per minute of session, $4.80 an hour, plus $0.004 per text input. xAI bills the time the session is open, silence included, so a 10-minute call costs $0.80.
+  </FaqItem>
+  <FaqItem question="Is the Grok API cheaper than the ChatGPT API?">
+    For a language model, Grok 4.7 costs the same as OpenAI's GPT-5.6 Terra on input, $2 per million tokens, and half on output, $6 against $12. For voice, Grok Voice 3.0 costs more than GPT-Realtime-2.1, $0.80 against $0.57 for a 10-minute call and $2.40 against $2.13 for a 30-minute one.
+  </FaqItem>
+  <FaqItem question="Is the Grok 4.5 API free?">
+    No, Grok 4.5 costs $2 per million input tokens, $0.30 per million cached input tokens and $6 per million output tokens on the xAI API, the same as Grok 4.7 apart from a cheaper cache.
+  </FaqItem>
+  <FaqItem question="How much do Grok speech to text and text to speech cost?">
+    Grok speech to text costs $0.20 an hour in streaming, about $0.0033 a minute, and $0.10 an hour through its REST API. Grok text to speech costs $15 per million characters, about $0.012 for a minute of speech.
+  </FaqItem>
+  <FaqItem question="Does a Grok subscription include API access?">
+    No. The API bills through prepaid credits or an invoice in the xAI console, separately from Grok's consumer subscriptions.
+  </FaqItem>
+</FaqList>
+
+## Choose the Grok stack by the call you run
+
+A voice agent on xAI costs between $0.010 and $0.08 a minute, depending on the stack. Grok Voice gives the best-rated speech to speech model and a flat bill at $0.08 a minute. The pipeline of Grok speech to text, Grok 4.20 and Grok text to speech costs about $0.01 a minute and lets you swap any stage. Try both on your own calls: Micdrop runs them behind the same client, so moving from one to the other only changes the options of `MicdropServer`. You can [run Grok Voice on a Node server](/docs/realtime/grok-voice) with `@micdrop/grok`, or [start a first voice call in five minutes](/docs/getting-started).
