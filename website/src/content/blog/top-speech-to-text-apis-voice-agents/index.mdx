@@ -37,7 +37,7 @@ Prices come from each vendor's pricing page. Accuracy and speed figures come fro
 
 ## How the speech recognition APIs were ranked
 
-A voice agent answers a sentence only once it has its final transcript. The user waits for that transcript, then for [the language model](/blog/top-llms-voice-agents) and the voice. The ranking weighs these criteria:
+A voice agent answers a sentence only once it has its final transcript. The user waits for that transcript, then for [the language model](/blog/top-llms-voice-agents) and [the voice](/blog/top-text-to-speech-apis-voice-agents). The ranking weighs these criteria:
 
 - the [word error rate (WER)](/blog/what-is-automatic-speech-recognition#word-error-rate-and-what-it-hides) and the time from the end of speech to the final transcript
 - whether the API detects the end of the user's turn itself, or leaves that to your code
@@ -215,7 +215,7 @@ Built-in turn detection saves code when your stack has none. Deepgram Flux, Asse
 
 Price matters at volume. A thousand hours of calls costs $120 on Soniox, $200 on xAI, $220 on ElevenLabs, $300 on Speechmatics, $450 on AssemblyAI and $1,020 on gpt-live-transcribe.
 
-European teams can narrow the list by where the audio is processed. AssemblyAI, Deepgram, Speechmatics, Soniox, Google and OpenAI can process audio in Europe. Mistral hosts data in the EEA by default and runs inference in the EU and EFTA on `api.eu.mistral.ai`, for 10% extra. ElevenLabs reserves European residency for Enterprise plans. xAI and Cartesia publish no European region. You can [keep every step of the pipeline in Europe](/docs/providers/sovereign-voice-ai) with Mistral, Gladia and Gradium.
+European teams can narrow the list by where the audio is processed. We rank the [speech to text, language model and voice providers that run in the EU](/blog/eu-hosted-voice-ai-providers-gdpr), with the setting each one needs. AssemblyAI, Deepgram, Speechmatics, Soniox, Google and OpenAI can process audio in Europe. Mistral hosts data in the EEA by default and runs inference in the EU and EFTA on `api.eu.mistral.ai`, for 10% extra. ElevenLabs reserves European residency for Enterprise plans. xAI and Cartesia publish no European region. You can [keep every step of the pipeline in Europe](/docs/providers/sovereign-voice-ai) with Mistral, Gladia and Gradium.
 
 Plan for outages too, since a voice agent stops answering when its transcription provider goes down. In Micdrop, every integration implements the same interface, so switching from Gemini to Mistral means replacing one line. [`FallbackSTT`](/docs/speech-to-text/fallback) moves to a second provider when the first one fails, and replays the audio of the sentence in progress. Raconte, a voice interview product built by Micdrop's maintainer, runs Gladia first with OpenAI as its fallback. You can connect an API without a ready integration, such as Soniox or Cartesia Ink, by writing a [custom speech to text class](/docs/speech-to-text/custom) with a single `transcribe()` method.
 

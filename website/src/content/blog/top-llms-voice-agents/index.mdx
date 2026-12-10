@@ -183,7 +183,7 @@ Then test tool calls on your own script. A voice agent that books, transfers or 
 
 Watch the 95th percentile as closely as the median. Gemini 3.6 Flash starts later than Claude Haiku 4.5 at the median, but 95% of its answers start within one second, while Haiku's 95th percentile is 1.6 seconds.
 
-Look at where the data is processed. Z.ai, Moonshot and DeepSeek publish no European region, so a European team runs their open weights on its own servers or through a host it trusts. Some procurement teams also look at who owns the model. Z.ai, Alibaba, DeepSeek and Moonshot are Chinese companies. OpenAI, Anthropic and Google are US companies under US law, even on a European endpoint. Mistral, a French company, falls under EU law instead. You can [keep every step of the pipeline in Europe](/docs/providers/sovereign-voice-ai) with Mistral for the language model, Gladia for the transcription and Gradium for the voice.
+Look at where the data is processed. Z.ai, Moonshot and DeepSeek publish no European region, so a European team runs their open weights on its own servers or through a host it trusts. Some procurement teams also look at who owns the model. Z.ai, Alibaba, DeepSeek and Moonshot are Chinese companies. OpenAI, Anthropic and Google are US companies under US law, even on a European endpoint. Mistral, a French company, falls under EU law instead. OVHcloud, IONOS and Scaleway also [host open weight language models in the EU](/blog/eu-hosted-voice-ai-providers-gdpr). You can [keep every step of the pipeline in Europe](/docs/providers/sovereign-voice-ai) with Mistral for the language model, Gladia for the transcription and Gradium for the voice.
 
 Price matters less than delay and tool calls for most agents. Every turn resends the system prompt and the history. A ten minute call of 40 turns, with a 1,500 token prompt and about 50 tokens of conversation per turn, sends the model about 100,000 input tokens before any tool definitions. At $1 per million input tokens, the model input costs about ten cents for the call. Prompt caching cuts most of that, since the start of every request repeats.
 
@@ -250,7 +250,7 @@ Micdrop's Gemini integration defaults to Gemini 3.8 Flash, which [takes several 
 
 Pick GLM-5.2 when tool calls decide whether the call succeeds, Qwen3.8 27B when every turn has to start fast with a score still above 98%, and Gemini 3.6 Flash when you want the most even delay from a hosted closed model. A team that keeps its data in Europe can run Claude Haiku 4.5 on Bedrock, GPT-5.6 Terra on OpenAI's EU endpoint, Gemini on Vertex AI, or Qwen3.8 27B and the other open weight models on its own servers. Mistral runs inference in the EU and EFTA on `api.eu.mistral.ai` for 10% extra, but Mistral Small has no score yet, so test it first.
 
-Whichever you choose, play your own conversations to it, with real tool calls and a real goodbye. Pair it with a [fast speech to text API](/blog/top-speech-to-text-apis-voice-agents). Micdrop then lets you swap the model without touching the browser:
+Whichever you choose, play your own conversations to it, with real tool calls and a real goodbye. Pair it with a [fast speech to text API](/blog/top-speech-to-text-apis-voice-agents) and a [streaming text to speech API](/blog/top-text-to-speech-apis-voice-agents). Micdrop then lets you swap the model without touching the browser:
 
 ```bash
 npm install @micdrop/server @micdrop/web @micdrop/gemini @micdrop/mistral @micdrop/ai-sdk

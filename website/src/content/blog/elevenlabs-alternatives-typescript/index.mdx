@@ -271,9 +271,10 @@ Whichever you pick, configure two of them. The second engine costs one factory f
     100 ms for v4 Turbo, network excluded. It also [announces about 150 ms
     before the first speech](https://elevenlabs.io/v4) on v4 Turbo. Treat every
     published number as a floor, since your own latency includes the round trip
-    from your server and the provider's queue at that moment. Measure the
-    engines you shortlisted from the region you deploy in, on sentences your
-    agent actually says.
+    from your server and the provider's queue at that moment. Build your
+    shortlist from [independent latency figures for a dozen TTS
+    models](/blog/top-text-to-speech-apis-voice-agents), then measure the engines you shortlisted
+    from the region you deploy in, on sentences your agent actually says.
   </FaqItem>
   <FaqItem question="Can I use ElevenLabs and another provider at the same time?">
     Yes, and that is what `FallbackTTS` is for. It takes a list of factory
