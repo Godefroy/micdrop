@@ -73,7 +73,7 @@ class PcmProcessor extends AudioWorkletProcessor {
 registerProcessor('pcm-processor', PcmProcessor)
 ```
 
-The page then converts those frames to the rate the server expects, once, before they leave the browser. Sending 16 kHz rather than 48 kHz divides the upload by three. A neural [voice activity detector in the browser](/blog/voice-activity-detection-browser) such as Silero needs the conversion anyway, since it reads 8 or 16 kHz only.
+The page then converts those frames to the rate the server expects, once, before they leave the browser. Sending 16 kHz rather than 48 kHz divides the upload by three. A neural [voice activity detector in the browser](/blog/voice-activity-detection-browser) such as Silero needs the conversion anyway, since it reads 8 or 16 kHz only. To [stream the browser microphone to a voice agent server](/blog/stream-microphone-audio-browser), you then cut those 16 kHz samples into chunks and send them over a WebSocket.
 
 ## The sample rate each speech model and voice expects
 
