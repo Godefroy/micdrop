@@ -10,7 +10,6 @@ keywords:
   - 'grok voice api'
   - 'grok voice agent api'
   - 'grok realtime api'
-  - 'grok voice api pricing'
   - 'grok voice typescript'
   - 'grok voice nodejs'
 similarPosts:
@@ -247,24 +246,9 @@ Grok detects the language of the user on its own among more than 20, including A
 
 The Custom Voices API clones a voice from a recording of up to 120 seconds. The `voice_id` it returns goes in the session's `voice` field, so a brand voice works in the agent the day you create it.
 
-## Grok Voice API pricing against GPT-Realtime and Gemini Live
+## Grok Voice pricing and concurrency
 
-[xAI's pricing](https://docs.x.ai/developers/models) for Grok Voice 3.0 is $0.08 per minute of session, $4.80 an hour, plus $0.004 for each text input. You pay the same rate whoever speaks and however long the conversation history gets. GPT-Realtime-2.1 and Gemini Live bill audio tokens and charge the history again on every turn, so their cost per minute grows as a call gets longer.
-
-| API | Billing | One minute, split evenly | A 30-minute call, audio only |
-|---|---|---|---|
-| xAI Grok Voice 3.0 | $0.08 per minute of session | $0.08 | $2.40 |
-| OpenAI GPT-Live-1 | $0.05 per minute of session, plus the backend model's tokens | $0.05 plus the backend | $1.50 plus the backend |
-| OpenAI GPT-Realtime-2.1 | $32 per million audio tokens heard, $64 per million spoken | About $0.048 | About $1.44 plus the history |
-| Google Gemini 3.8 Live | $3 per million audio tokens heard, $12 per million spoken | About $0.012 | About $0.36 plus the history |
-
-The OpenAI and Google figures come from their pricing pages on 17 October 2026, the same figures we use to [rank the speech to speech APIs for voice agents](/blog/top-speech-to-speech-apis-voice-agents). A minute split evenly means thirty seconds of the user and thirty of the agent.
-
-Grok has the highest audio price per minute of the four, before GPT-Live-1's backend model is counted. It also has the simplest bill to forecast: a 30-minute call costs $2.40 whatever was said, while the bills of the token-billed APIs grow with the history they charge again on each turn. GPT-Realtime-2.1 charges twice as much for the audio it speaks as for the audio it hears, so on a short call where the agent talks most, its cost comes closer to Grok's. For high volumes, Gemini Live costs about a seventh of Grok. GPT-Live and Gemini Live also [differ on more than price](/blog/gpt-live-vs-gpt-realtime-vs-gemini-live).
-
-{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A horizontal bar chart titled 'One 30-minute call, audio only' in a modern clean bold sans-serif. Four horizontal bars, one per row, each with its label on the left and its price on the right of the bar. Row 1: 'Gemini 3.8 Live' with a short bar and '$0.36'. Row 2: 'GPT-Realtime-2.1' with a medium bar and '$1.44'. Row 3: 'GPT-Live-1' with a slightly longer bar and '$1.50 + backend'. Row 4: 'Grok Voice 3.0' with the longest bar, highlighted in the emerald accent, and '$2.40'. Bar lengths are proportional to 0.36, 1.44, 1.50 and 2.40. Under the chart, a small caption line: 'Token-billed APIs add the conversation history on every turn'. Generous margins, flat bars with rounded ends, no gridlines, no axis numbers. Render no other text at all: no brand name, no header line, no tagline above the title."
-    Infographic only: regenerate if a provider changes its price per minute or audio token. Last data sync: 2026-11-21. */}
-![Bar chart of the audio cost of a 30-minute call: Gemini 3.8 Live $0.36, GPT-Realtime-2.1 $1.44, GPT-Live-1 $1.50 plus its backend, Grok Voice 3.0 $2.40](./grok-voice-call-cost.jpg)
+Grok Voice 3.0 costs $0.08 per minute of session, $4.80 an hour, plus $0.004 for each text input, according to [xAI's pricing](https://docs.x.ai/developers/models). You pay the same rate whoever speaks and however long the conversation history gets. A 10-minute call therefore costs $0.80, against $0.57 on GPT-Realtime-2.1 with its cache working and about $0.12 on Gemini 3.8 Live. The same call costs [about $0.10 on a pipeline of xAI's speech to text, Grok 4.20 and text to speech](/blog/grok-api-pricing-voice-agent).
 
 Concurrency depends on what the account has spent with xAI since 1 January 2026. [xAI's rate limits](https://docs.x.ai/developers/rate-limits) allow 10 `grok-voice-3.0` sessions at a time on a new account and 200 on an account past $5,000 of spend. Tiers unlock as you spend and never go down. xAI also offers an enterprise plan on request. Plan your launch around those 10 sessions.
 
