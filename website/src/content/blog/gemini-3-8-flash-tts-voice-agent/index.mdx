@@ -1,0 +1,217 @@
+---
+title: 'Gemini 3.8 Flash TTS in a Voice Agent: Latency and Price'
+h1: 'Gemini 3.8 Flash TTS in a real-time voice agent: latency, voices and price'
+summary: 'Google''s 3.8 speech models start speaking in under a second over the v1beta Interactions API. Compare Flash and Flash-Lite, the voices and the cost per minute.'
+date: 2026-12-12
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'gemini 3.8 flash tts'
+  - 'gemini 3.8 tts'
+  - 'gemini 3.8 flash lite tts'
+  - 'gemini flash tts'
+  - 'gemini interactions api'
+  - 'gemini tts latency'
+  - 'gemini tts model'
+similarPosts:
+  - 'top-text-to-speech-apis-voice-agents'
+  - 'eleven-v4-turbo-voice-agent'
+  - 'streaming-text-to-speech-llm'
+takeaways:
+  - 'Gemini 3.8 Flash TTS and Flash-Lite TTS start speaking a sentence in under a second and stream it two to three times faster than it is spoken, so a voice agent plays its answer without gaps.'
+  - 'Gemini TTS needs the whole text of a request before it speaks. A voice agent sends each sentence as soon as the language model finishes it, so a short first sentence lets the caller hear the answer sooner.'
+  - 'Gemini serves speech only on the v1beta version of its Interactions API. The Google Gen AI SDK defaults to v1, where the API rejects the speech models as not found, so set v1beta yourself.'
+  - 'Gemini 3.8 Flash-Lite TTS costs a third less than Flash TTS, starts speaking a little sooner and speaks over 100 languages. Flash TTS speaks over 130 and acts out a direction with more nuance.'
+  - 'Gemini bills 25 audio tokens per second of speech. A minute of agent speech costs about $0.0135 on Gemini 3.8 Flash TTS and $0.009 on Flash-Lite TTS until December 31, 2026, then twice as much.'
+  - 'Google may shut down the older Gemini TTS models from December 18, 2026. It names Gemini 3.8 Flash TTS and Flash-Lite TTS as their replacements.'
+---
+
+Gemini 3.8 Flash TTS (`gemini-3.8-flash-tts`) is the text to speech model Google released in September 2026, together with a cheaper sibling, Gemini 3.8 Flash-Lite TTS (`gemini-3.8-flash-lite-tts`). Both fit a real-time voice agent. In our tests, Flash TTS started speaking a sentence after about 850 ms and Flash-Lite after about 700 ms. Both then streamed the audio two to three times faster than it is spoken. A minute of agent speech costs about $0.0135 on Flash and $0.009 on Flash-Lite in 2026. Both prices double on January 1, 2027. To call them, set the Interactions API to its `v1beta` version, since the Google Gen AI SDK defaults to `v1`.
+
+We run both models in [Micdrop](/), an open source TypeScript library for real-time voice conversations with AI, where Flash TTS is the default model of the Gemini integration. This post covers what changed from the earlier Gemini TTS models, how to choose between Flash and Flash-Lite, where the latency comes from, the API call itself, the voices and the cost per minute.
+
+## What changed with the Gemini 3.8 TTS models
+
+Gemini 3.1 Flash TTS stayed in preview and left gaps inside long sentences. The 2.5 models took about three seconds to return the audio of a sentence, all in one block. The 3.8 models are the first Gemini TTS models fast enough to hold a conversation:
+
+| Model                          | Languages | First audio of a sentence, measured | Audio price, per 1M tokens | Voice design and cloning |
+| ------------------------------ | --------- | ----------------------------------- | -------------------------- | ------------------------ |
+| `gemini-3.8-flash-tts`         | 130+      | About 850 ms                        | $9, then $18 in 2027       | Yes                      |
+| `gemini-3.8-flash-lite-tts`    | 100+      | About 700 ms                        | $6, then $12 in 2027       | Yes                      |
+| `gemini-3.1-flash-tts-preview` | 70+       | About 1 s, then gaps                | $20                        | No                       |
+| `gemini-2.5-flash-preview-tts` | 20+       | About 3 s                           | $10                        | No                       |
+
+We read the [Gemini API prices](https://aistudio.google.com/docs/pricing) on December 12, 2026. We measured the first audio through Micdrop in November 2026. Gemini 3.1 Flash TTS started after about a second, then produced its audio more slowly than the caller hears it, which left gaps inside a long sentence.
+
+The 3.8 models also bring:
+
+- voices designed from a written description, replicated from 30 seconds of audio with a spoken consent from the voice owner, or remixed from an existing voice
+- an Extended Voice Library you can search by language, accent, gender or persona, on top of the 30 prebuilt voices
+- a `style` field for the delivery, and inline tags such as `<laugh>` or `<short pause>`
+- output in raw 16 bit PCM at 24 kHz by default when streaming, and in μ-law or A-law at 8 kHz for phone calls
+
+{/* TODO ANECDOTE: the conditions of the November 2026 measurement (where the server ran, the length of the sentence, how many runs), to say how far a reader's own figures may differ. */}
+
+Google [plans to shut down](https://aistudio.google.com/docs/deprecations) `gemini-2.5-flash-preview-tts`, `gemini-2.5-pro-preview-tts` and `gemini-3.1-flash-tts-preview` from December 18, 2026 at the earliest. It names the two 3.8 models as their replacements. An agent still on one of the older models has to move before that date.
+
+## Flash TTS or Flash-Lite TTS for a voice agent
+
+Google recommends Flash TTS for the most expressive voice and long narration, and Flash-Lite TTS for volume and voice agents. Flash-Lite is the better default for most agents. It started speaking about 150 ms sooner in our tests and costs a third less for audio.
+
+Pick Flash TTS in two cases:
+
+- Your callers speak a language only Flash covers. About 29 languages are on the Flash list and missing from Flash-Lite, including Swedish, Finnish, Thai, Lithuanian and Swahili. Check which [languages each Gemini TTS model speaks](https://aistudio.google.com/docs/speech-generation) before you choose.
+- The voice is the product, as in a character, a story or a coaching session. There, better acting is worth 150 ms and the higher price.
+
+Both models detect the language of the text on their own, so a multilingual agent keeps the same settings in every language.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Two tall cards side by side on a dark surface, same size, separated by a thin vertical gap. Left card titled 'Gemini 3.8 Flash TTS', right card titled 'Gemini 3.8 Flash-Lite TTS', the right card outlined in bright emerald, the left one in muted slate. Each card lists four rows, each row with a small label above a large value. Left card rows: 'First audio of a sentence' / 'about 850 ms'; 'Per minute of speech, 2026' / '$0.0135'; 'Per minute of speech, from 2027' / '$0.027'; 'Languages' / '130+'. Right card rows: 'First audio of a sentence' / 'about 700 ms'; 'Per minute of speech, 2026' / '$0.009'; 'Per minute of speech, from 2027' / '$0.018'; 'Languages' / '100+'. Under the left card, a short line: 'Pick for acting and rare languages'. Under the right card: 'Pick for most voice agents'. Title at the top in a modern clean bold sans-serif: 'Flash or Flash-Lite for a voice agent'. Small footer text: 'Latency measured by Micdrop in November 2026. Gemini API standard prices, read on December 12, 2026'. Flat vector style, generous spacing. Render only the text written in this scene, exactly once each: no other caption, subtitle, brand line or extra symbol anywhere in the image."
+    Infographic only: regenerate if Google changes the 3.8 prices or the latency measurement is redone. Last data sync: 2026-12-12. */}
+![Gemini 3.8 Flash TTS against Flash-Lite TTS: about 850 ms and 700 ms to the first audio, $0.0135 and $0.009 per minute of speech in 2026, $0.027 and $0.018 from 2027, over 130 and over 100 languages](./flash-vs-flash-lite.jpg)
+
+## Where the latency of Gemini TTS comes from
+
+Gemini TTS needs the whole text of a request before it speaks. A voice agent gets its answer from the language model a few words at a time, so sending the answer in one piece would mean waiting for the last word. The agent cuts the answer into sentences instead and sends each one as soon as the sentence ends. While Gemini reads the first sentence, the language model keeps writing the next ones.
+
+```mermaid
+graph TD
+    A[The language model writes the answer word by word] --> B[Sentence splitter waits for the end of a sentence]
+    B --> C[One Interactions API request per sentence]
+    C --> D[Gemini streams the audio of that sentence]
+    D --> E[The caller hears it]
+    B -->|Next sentence, while the first one plays| C
+```
+
+The caller therefore waits for three things before the first word: the language model writing the first sentence, about 700 to 850 ms for Gemini to start reading it, and the network. Once the first sentence plays, the 3.8 models stream faster than real time, so each following sentence is ready before the previous one ends.
+
+That first wait is longer than on an API that [streams the text in as the language model writes it](/blog/streaming-text-to-speech-llm). ElevenLabs' [Eleven v4 Turbo started speaking a short sentence in about 90 ms](/blog/eleven-v4-turbo-voice-agent) over its WebSocket, in our tests on its launch day. On Gemini, you shorten the first wait by keeping the first sentence short. Ask the language model, in its system prompt, to open each answer with a few words ("Sure.", "Let me check.") so the first request goes out sooner.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A horizontal bar chart on a dark surface, four bars read from top to bottom, each with its label on the left and its value at the end of the bar. Bar 1 labelled 'Gemini 3.8 Flash-Lite TTS', value '~700 ms', the shortest bar, filled in bright emerald. Bar 2 labelled 'Gemini 3.8 Flash TTS', value '~850 ms', filled in emerald. Bar 3 labelled 'Gemini 3.1 Flash TTS preview', value '~1 s', muted slate. Bar 4 labelled 'Gemini 2.5 Flash TTS preview', value '~3 s', the longest bar, muted slate. Bar lengths proportional to the values. Title at the top in a modern clean bold sans-serif: 'Time to the first audio of a sentence'. Small footer text: 'Measured by Micdrop through the Gemini API in November 2026'. Generous spacing, flat vector style."
+    Infographic only: regenerate if the latency measurement is redone. Last data sync: 2026-11-20. */}
+![Time to the first audio of a sentence on Gemini TTS: about 700 ms on 3.8 Flash-Lite, 850 ms on 3.8 Flash, 1 second on 3.1 Flash preview and 3 seconds on 2.5 Flash preview](./first-audio-by-model.jpg)
+
+Our figures come from a few runs through Micdrop, so read them as an order of magnitude and measure from the region your server runs in. Micdrop's [latency metrics](/docs/server/metrics) give the time to the first audio of each answer on your real calls.
+
+## Call the Gemini Interactions API on v1beta
+
+Google serves the 3.8 speech models through the Interactions API, its newer endpoint for every Gemini model. In TypeScript, you need `@google/genai` 2.24.0 or later to call it. The SDK calls `v1` by default. On `v1`, the Interactions API rejects the speech model as not found. Speech works only on `v1beta`, which you set on each request:
+
+```typescript
+import { GoogleGenAI } from '@google/genai'
+
+const genai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
+
+const stream = await genai.interactions.create({
+  model: 'gemini-3.8-flash-lite-tts',
+  input: 'Your order has shipped. It should arrive on Monday.',
+  response_format: { type: 'audio' },
+  generation_config: { speech_config: [{ voice: 'Kore' }] },
+  stream: true,
+  store: false,
+  // Speech is only served on v1beta, the SDK defaults to v1
+  api_version: 'v1beta',
+})
+
+for await (const event of stream) {
+  if (event.event_type === 'step.delta' && event.delta.type === 'audio') {
+    // Raw PCM, 16 bits, mono, 24 kHz unless the event says otherwise
+    playPcm(Buffer.from(event.delta.data, 'base64'))
+  }
+}
+```
+
+The stream sends the audio in `step.delta` events, base64 encoded, along with its sample rate. A phone agent can ask for `audio/mulaw` at 8 kHz in `response_format` and send it to the carrier as it comes. Set `store: false` so Google skips saving each sentence as an interaction your agent would never read back.
+
+Gemini sometimes refuses an ordinary sentence as if its content were forbidden, then accepts the same sentence on the next request. The SDK reports that refusal as an error. When the error arrives before any audio of the sentence, send the sentence again so the caller still hears it.
+
+## Voices and delivery
+
+Gemini TTS has 30 prebuilt voices, each described by a tone: Kore is firm, Puck upbeat, Charon informative, Sulafat warm. You can pick from [all 30 Gemini voices and their tones](/docs/text-to-speech/gemini#voices). Every voice speaks every language of the model, keeping a little of the accent it was tuned for.
+
+On the 3.8 models, you can also design a voice from a description, replicate one from 30 seconds of audio, or remix an existing one. Each call returns a persistent `voice_` ID. A project holds up to 200 such voices, kept for a year after their last use. To replicate a voice, you send a recorded consent from the voice owner, which Google checks against the sample.
+
+You direct the delivery in plain words. Google's 3.8 documentation recommends putting a lasting direction, such as "calm and friendly", in the `style` field, and the vocal sounds inline: `<laugh>`, `<sigh>`, `<short pause>`, or a word in capitals for emphasis. The language model writes those tags, so list the ones it may use in its system prompt. Strip them from the transcript before you display it.
+
+## Gemini 3.8 TTS price per minute of agent speech
+
+Google bills the text in and the audio out by token, at 25 audio tokens per second of speech, so a minute of speech is 1,500 audio tokens. The text costs almost nothing: a minute of speech is about 150 words, or about 200 text tokens, a hundredth of a cent.
+
+| Model, standard tier      | Per minute of speech, 2026 | Per minute of speech, from 2027 | Per hour of speech, 2026 |
+| ------------------------- | -------------------------- | ------------------------------- | ------------------------ |
+| Gemini 3.8 Flash TTS      | $0.0135                    | $0.027                          | $0.81                    |
+| Gemini 3.8 Flash-Lite TTS | $0.009                     | $0.018                          | $0.54                    |
+
+A ten minute call where the agent speaks half the time costs about $0.07 of voice on Flash and $0.045 on Flash-Lite until the end of 2026. Even at the 2027 price, Flash-Lite stays under Cartesia's [$0.030 to $0.040 per minute of speech](/blog/cartesia-api-pricing-voice-agent) and the [$0.04 per minute of Eleven v4 Turbo](/blog/elevenlabs-api-pricing-voice-agent). The Priority tier costs 80% more to have your requests served first. The Batch and Flex tiers cost half, but Google serves them with a delay too long for a live call.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A grouped horizontal bar chart on a dark surface, four groups read from top to bottom, each with its label on the left. Group 1 'Gemini 3.8 Flash-Lite TTS': an emerald bar valued '$0.009' labelled '2026', and a lighter emerald bar valued '$0.018' labelled 'from 2027'. Group 2 'Gemini 3.8 Flash TTS': an emerald bar valued '$0.0135' labelled '2026', and a lighter emerald bar valued '$0.027' labelled 'from 2027'. Group 3 'Cartesia Sonic': one muted slate bar valued '$0.030 to $0.040'. Group 4 'ElevenLabs v4 Turbo': one muted slate bar valued '$0.04'. Bar lengths proportional to the values, the Cartesia bar drawn to $0.040 with a lighter segment from $0.030. Title at the top in a modern clean bold sans-serif: 'Cost per minute of agent speech'. Small footer text: 'Standard API prices. Gemini read on December 12, 2026, Cartesia on December 5, 2026, ElevenLabs list price'. Flat vector style, generous spacing. Render only the text written in this scene, exactly once each: no other caption, subtitle, brand line or extra symbol anywhere in the image."
+    Infographic only: regenerate if Gemini, Cartesia or ElevenLabs change their prices. Last data sync: 2026-12-12. */}
+![Cost per minute of agent speech: Gemini 3.8 Flash-Lite TTS $0.009 in 2026 and $0.018 from 2027, Flash TTS $0.0135 and $0.027, Cartesia $0.030 to $0.040, ElevenLabs v4 Turbo $0.04](./cost-per-minute.jpg)
+
+The free tier of the Gemini API covers both 3.8 models within rate limits. You can build and test an agent on it before you pay.
+
+## Gemini TTS or Gemini Live
+
+Gemini TTS is the voice of a pipeline: a speech to text model transcribes the caller, any language model writes the answer, and Gemini reads it. You keep a text transcript at every step and can swap each part. [Gemini Live](/docs/realtime/gemini-live) is a speech to speech model that hears the caller and answers in audio by itself. It starts answering sooner, but you take its voices and its reasoning together. For that mode, see how [Gemini Live compares with GPT Realtime](/blog/gpt-live-vs-gpt-realtime-vs-gemini-live). Pick Gemini TTS when you want a language model other than Gemini, or tools and transcripts you control.
+
+## Run Gemini 3.8 TTS with Micdrop
+
+The `GeminiTTS` class of `@micdrop/gemini` cuts the answer into sentences, calls the Interactions API on `v1beta`, plays the audio as it streams, and retries a sentence Gemini blocked by mistake. To use Flash-Lite, set the model:
+
+```typescript
+import { GeminiTTS } from '@micdrop/gemini'
+import { MicdropServer } from '@micdrop/server'
+
+new MicdropServer(socket, {
+  tts: new GeminiTTS({
+    apiKey: process.env.GEMINI_API_KEY || '',
+    model: 'gemini-3.8-flash-lite-tts', // Default: gemini-3.8-flash-tts
+    voice: 'Kore',
+    instructions: 'Say in a calm and friendly tone',
+  }),
+  // ... speech to text and agent
+})
+```
+
+`GeminiTTS` puts the `instructions` string before each sentence, as in "Say in a calm and friendly tone: Your order has shipped." Micdrop is MIT licensed and runs on your server with your own Gemini key, so Google's price per token is the only bill for the voice. To keep the agent speaking when Gemini fails, put a second engine behind it with [a text to speech fallback](/docs/text-to-speech/fallback).
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Is Gemini 3.8 Flash TTS free?">
+    The Gemini API has a free tier for Gemini 3.8 Flash TTS and Flash-Lite TTS,
+    with rate limits. On the paid tier, Flash TTS costs $0.50 per million text
+    tokens and $9 per million audio tokens until December 31, 2026, and twice as
+    much from January 1, 2027. That is about $0.0135 per minute of speech in
+    2026.
+  </FaqItem>
+  <FaqItem question="Why does the Gemini Interactions API say the TTS model is not found?">
+    The Interactions API serves the Gemini speech models only on its `v1beta`
+    version, while the Google Gen AI SDK calls `v1` by default. Set
+    `api_version: 'v1beta'` on the request in TypeScript, or
+    `http_options={"api_version": "v1beta"}` on the client in Python.
+  </FaqItem>
+  <FaqItem question="Does Gemini 3.8 TTS stream audio?">
+    Yes. With `stream: true`, the Interactions API sends the audio in
+    `step.delta` events as the model generates it, as raw 16 bit PCM at 24 kHz
+    by default. The model still needs the whole text of a request before it
+    starts, so a voice agent sends one request per sentence.
+  </FaqItem>
+  <FaqItem question="What is the difference between Gemini 3.8 Flash TTS and Flash-Lite TTS?">
+    Flash TTS speaks over 130 languages and acts out a direction with more
+    nuance. Flash-Lite TTS speaks over 100 languages, costs a third less for
+    audio and started speaking a sentence about 150 ms sooner in our tests. Google
+    recommends Flash-Lite for voice agents and high volumes.
+  </FaqItem>
+  <FaqItem question="Which Gemini TTS models are being shut down?">
+    Google may shut down `gemini-2.5-flash-preview-tts`,
+    `gemini-2.5-pro-preview-tts` and `gemini-3.1-flash-tts-preview` from
+    December 18, 2026. It names `gemini-3.8-flash-tts` and
+    `gemini-3.8-flash-lite-tts` as their replacements.
+  </FaqItem>
+</FaqList>
+
+---
+
+Gemini 3.8 Flash-Lite TTS starts speaking a sentence in under a second and costs less than a cent per minute of speech in 2026. Flash TTS speaks more languages and acts with more nuance, at a higher price. Both need one request per sentence and the `v1beta` version of the Interactions API.
+
+[Micdrop's Gemini TTS integration](/docs/text-to-speech/gemini) handles the sentences, the API version and the retries, along with the microphone, the transcription and the playback, on your server with your own key. You can [run a first voice call in about five minutes](/docs/getting-started), then compare Gemini with the other [text to speech APIs for voice agents](/blog/top-text-to-speech-apis-voice-agents).
