@@ -6,8 +6,6 @@ update: 2026-12-03
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
-  - 'voice activity detection'
-  - 'what is voice activity detection'
   - 'what is vad'
   - 'vad speech recognition'
   - 'silero vad'
@@ -38,13 +36,7 @@ Get it wrong and the symptoms are immediate. The agent answers a door slam, or i
 
 ## What voice activity detection does in a voice agent
 
-VAD, short for voice activity detection, is the process of classifying short frames of microphone audio as speech or non-speech. Without a VAD, the browser has two options, and both are bad. Stream the microphone continuously and you pay a transcription bill for every minute of silence while your server has no idea when a question ends. Ask the user to press and hold a button and you have a walkie-talkie rather than a conversation.
-
-A VAD gives you the boundaries. It watches the microphone stream and emits two events: speech started, speech ended. Everything the pipeline does hangs off those two moments.
-
-- Recording opens when speech starts, so audio leaves the machine only while someone is talking.
-- The server knows an utterance is complete when speech ends, which is its cue to transcribe and answer.
-- Playback of the assistant stops as soon as speech is confirmed, which is what makes interruption possible.
+Energy thresholds, statistical models and neural networks [each decide differently whether a frame counts as speech](/blog/what-is-voice-activity-detection). Whichever method it uses, the VAD reports two events, when speech starts and when it ends. The pipeline uses those two events to decide when to record, when to transcribe and answer, and when to stop the assistant because the user talks over it.
 
 [Micdrop](/), an open source TypeScript library for real-time voice conversations with AI, runs the VAD locally in its [browser package](/docs/client). The package resamples the microphone to 16 kHz PCM and pushes chunks over a WebSocket only between those two events. The server never receives the silence. The silence the detector waits for is usually the longest delay in [real-time transcription over a WebSocket](/blog/real-time-transcription-websocket-typescript), longer than the model takes to return the text.
 

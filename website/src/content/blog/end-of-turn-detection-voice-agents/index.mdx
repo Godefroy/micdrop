@@ -35,7 +35,7 @@ Most voice agents decide that you stopped talking when they hear a set length of
 
 A real-time voice agent listens to the microphone to decide two things, when to answer and when to stop talking. Three parts share the work:
 
-- Voice activity detection (VAD) hears whether someone is speaking right now, frame by frame, and reports each pause.
+- [Voice activity detection (VAD)](/blog/what-is-voice-activity-detection) hears whether someone is speaking right now, frame by frame, and reports each pause.
 - An end of turn model runs at each pause and decides whether the user has finished, from the sound of the sentence or from its words. It can run [in the browser](/docs/client/turn-detection) or [on the server](/docs/server/semantic-turn-detection).
 - Barge-in handling covers the user talking over the agent. As soon as the VAD hears them, the agent stops its audio, cancels the answer it was generating and listens to the new turn.
 

@@ -31,7 +31,7 @@ OpenAI offers two ways into a Realtime session from a client. WebRTC is the one 
 
 React Native lacks both `RTCPeerConnection` and `navigator.mediaDevices`. The OpenAI Agents SDK for JavaScript was also built on Node and browser modules that Metro cannot bundle. Developers traded workarounds for a year in [a GitHub issue about React Native support](https://github.com/openai/openai-agents-js/issues/133), opened in June 2025, until a fix was merged in August 2026. Since version 0.15, the SDK loads in React Native and runs its `RealtimeSession` on a transport you provide.
 
-The fix only makes the SDK load. According to the pull request that merged it, the built-in WebRTC transport stays browser only and the React Native transport is example code. Your app still handles the microphone permission, the native audio session, the audio routing and background audio. It also needs a development build, since `react-native-webrtc` does not run in Expo Go.
+The fix only makes the SDK load. According to the pull request that merged it, the built-in WebRTC transport stays browser only and the React Native transport is example code. Your app still handles the microphone permission, the native audio session, the audio routing and background audio. It also needs a development build, since `react-native-webrtc` does not run in Expo Go. The React Native transport is where [the OpenAI Agents SDK and its alternatives](/blog/alternative-to-openai-agents-sdk) differ most.
 
 ## Each workaround adds native code, a key server or a vendor
 

@@ -3,7 +3,7 @@ title: 'Best Text to Speech APIs for Voice Agents in 2026'
 h1: 'The best text to speech APIs for voice agents in 2026'
 summary: 'The best text to speech API for a voice agent in 2026, ranked: eleven streaming TTS APIs compared on time to first audio, voice quality, price and free tier.'
 date: 2026-11-30
-update: 2026-12-05
+update: 2026-12-13
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -156,7 +156,7 @@ Sonic 3.6 speaks 44 languages. One WebSocket carries every answer, each with its
 
 [Google](https://ai.google.dev/gemini-api/docs/speech-generation) released Gemini 3.8 Flash TTS and Flash-Lite TTS on 23 September 2026. Flash TTS scores 1286 in the arena and speaks more than 130 languages, the most of any ranked API. Flash-Lite speaks more than 100. Both have 30 prebuilt voices and take a delivery style in plain words, plus tags such as `<laugh>` or `<sigh>`. Gemini designs a voice from a description, or replicates one from 30 seconds of audio with the speaker's consent.
 
-Gemini TTS needs the whole text before it speaks. Google recommends one request per sentence as the language model writes, and streams the audio back. Google publishes no latency, and Coval has not measured the 3.8 models. In October, Micdrop's maintainer measured [about 1 to 3 seconds before the first audio](/blog/french-text-to-speech-voice-agent) on earlier Gemini TTS models, from a laptop through Micdrop.
+Gemini TTS needs the whole text before it speaks. Google recommends one request per sentence as the language model writes, and streams the audio back. Google publishes no latency, and Coval has not measured the 3.8 models. [Gemini 3.8 Flash TTS started a sentence after about 850 ms](/blog/gemini-3-8-flash-tts-voice-agent) and Flash-Lite after about 700 ms, measured through Micdrop in November 2026.
 
 On the Gemini API, [Flash TTS costs](https://ai.google.dev/gemini-api/docs/pricing) $0.50 per million text tokens and $9 per million audio tokens until 31 December 2026, then twice as much. Artificial Analysis converts the current price to $16.49 per million characters. The free tier covers both models. The 3.8 models run on the Gemini API only, outside Google Cloud's EU endpoint. Every clip carries a SynthID watermark. Micdrop's [Gemini TTS integration](/docs/text-to-speech/gemini) sends each sentence as soon as it is complete.
 

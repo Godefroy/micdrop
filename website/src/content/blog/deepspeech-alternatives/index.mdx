@@ -78,7 +78,7 @@ Each replacement does part of what DeepSpeech did, so start from the feature you
 
 [NVIDIA Parakeet TDT 0.6B](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) is the closest thing to a drop-in upgrade for a DeepSpeech server. It is a 600M parameter model under CC BY 4.0. Version 2 transcribes English only, while version 3 covers 25 European languages and detects which one it hears. It writes punctuation and capitals, which DeepSpeech never did, gives a timestamp for each word, and reads the audio at its real length instead of padding it to a fixed window.
 
-Parakeet transcribes finished sentences only. In a voice app, voice activity detection cuts the audio into sentences first, so the transcript of each sentence comes back once the user stops speaking. [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), an Apache 2.0 runtime, publishes int8 exports of both versions and a Node addon with prebuilt binaries for Linux, Windows and macOS on Intel and Apple Silicon.
+Parakeet transcribes finished sentences only. In a voice app, [voice activity detection](/blog/what-is-voice-activity-detection) cuts the audio into sentences first, so the transcript of each sentence comes back once the user stops speaking. [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), an Apache 2.0 runtime, publishes int8 exports of both versions and a Node addon with prebuilt binaries for Linux, Windows and macOS on Intel and Apple Silicon.
 
 The same addon also supports hotwords, as DeepSpeech's `addHotWord()` did. Pass a list of phrases when you create a stream, with the `modified_beam_search` decoding method, so the model favors their spelling. In the sherpa-onnx hotwords example, adding "Phoebe" as a hotword fixes a transcript that read "Phebe".
 

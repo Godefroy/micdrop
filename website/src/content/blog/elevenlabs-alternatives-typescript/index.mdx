@@ -2,7 +2,7 @@
 title: 'ElevenLabs Alternatives for a TypeScript Voice Agent'
 summary: 'Cartesia, Gradium, Mistral, OpenAI, Gemini and four local engines share one TypeScript interface. Switching engine takes one line. FallbackTTS keeps a backup ready.'
 date: 2026-09-12
-update: 2026-10-27
+update: 2026-12-13
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -45,7 +45,7 @@ Data residency comes up with European buyers. Teams in health, education and the
 | [Cartesia](/docs/text-to-speech/cartesia)     | Hosted API                   | 15                   | 50+                                | The pause before the first word matters        |
 | [Gradium](/docs/text-to-speech/gradium)       | Hosted API, EU endpoint      | 5                    | 150+                               | The audio has to stay in Europe                |
 | [Mistral](/docs/text-to-speech/mistral)       | Hosted API, EU endpoint      | 35+                  | Presets in 18 languages, or cloned | You want one vendor for the whole call         |
-| [Gemini](/docs/text-to-speech/gemini)         | Hosted API                   | About 90             | 30                                 | You want to describe the tone in plain words   |
+| [Gemini](/docs/text-to-speech/gemini)         | Hosted API                   | 130+                 | 30                                 | You want to describe the tone in plain words   |
 | [OpenAI](/docs/text-to-speech/openai)         | Hosted API                   | The one you write in | 13                                 | You already hold an OpenAI key                 |
 | [Kokoro](/docs/text-to-speech/kokoro)         | Your Node process            | English              | 28                                 | The whole setup has to be one npm install      |
 | [Piper](/docs/text-to-speech/piper)           | A subprocess you spawn       | 53                   | 178, one file each                 | The call happens in a language besides English |
@@ -95,7 +95,7 @@ Voice is one of the three parts of a call, so the residency answer holds only wh
 
 ## Gemini TTS, when you want to describe the tone of the voice
 
-Google's [Gemini TTS](/docs/text-to-speech/gemini) speaks with one of thirty prebuilt voices, in the tone you describe in plain words. Micdrop puts your `instructions` string, such as "Say in a calm and friendly tone", before every sentence of the answer. The voice follows the language of the text, in about ninety languages. If your agent already runs on Gemini, the voice uses the same API key.
+Google's [Gemini TTS](/docs/text-to-speech/gemini) speaks with one of thirty prebuilt voices, in the tone you describe in plain words. Micdrop puts your `instructions` string, such as "Say in a calm and friendly tone", before every sentence of the answer. The voice follows the language of the text, in over 130 languages on the default model. If your agent already runs on Gemini, the voice uses the same API key.
 
 ```typescript
 import { GeminiTTS } from '@micdrop/gemini'
@@ -107,9 +107,7 @@ const tts = new GeminiTTS({
 })
 ```
 
-The caller waits longer for the first word than with ElevenLabs or Cartesia. `gemini-2.5-flash-preview-tts`, the default model in Micdrop, starts after about three seconds and sends each sentence whole, so it plays without a gap. `gemini-3.1-flash-tts-preview` starts after about a second, then streams the rest slower than it is spoken, which leaves gaps in a long sentence. Gemini also refuses an ordinary sentence now and then, as if its content were forbidden. `GeminiTTS` then sends it again, as long as none of that sentence's audio has played.
-
-Google bills by token rather than by character. A million audio tokens cost [$10 on 2.5 Flash and $20 on 3.1 Flash](https://ai.google.dev/gemini-api/docs/pricing) in September 2026, with a free tier on both models.
+Micdrop's default Gemini model, `gemini-3.8-flash-tts`, starts a sentence in under a second and streams it faster than it is spoken. When Gemini refuses an ordinary sentence by mistake, `GeminiTTS` sends it again as long as none of that sentence's audio has played. `gemini-3.8-flash-lite-tts` starts a little sooner and costs a third less for audio. We compared [the latency and cost per minute of both Gemini 3.8 TTS models](/blog/gemini-3-8-flash-tts-voice-agent) in a voice agent.
 
 ## Voxtral Speech 3, when you want one vendor for the whole call
 
@@ -235,7 +233,7 @@ Choose Voxtral Speech 3 when you want one vendor for the agent, the transcriptio
 
 OpenAI suits a team that would rather keep one vendor for the agent and the voice, when the exact timbre matters less than the number of contracts.
 
-A team whose agent runs on Gemini keeps a single vendor with Gemini TTS. Choose it when you want to describe the tone of the voice in plain words, and when your callers accept waiting about three seconds for the first word with the default model.
+A team whose agent runs on Gemini keeps a single vendor with Gemini TTS. Choose it when you want to describe the tone of the voice in plain words, and when your callers accept waiting about 850 ms for Gemini to start each answer.
 
 A local engine makes the per-character bill disappear, as long as you have somewhere to run the model.
 

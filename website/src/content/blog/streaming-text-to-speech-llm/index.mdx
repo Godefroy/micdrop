@@ -52,7 +52,7 @@ Our [Eleven v4 Turbo flush measurements](/blog/eleven-v4-turbo-voice-agent) show
 
 ## Which streaming mode should you use?
 
-Choose a mode based on when the text becomes available. A complete text can use an HTTP endpoint that streams audio. For an LLM response still being written, use an input streaming API or send complete sentences as soon as they are ready. A persistent WebSocket can also keep a continuous conversation on one connection.
+Choose a mode based on when the text becomes available. A complete text can use an HTTP endpoint that streams audio. For an LLM response still being written, use an input streaming API or send complete sentences as soon as they are ready.
 
 | Mode | Text available when request starts | Audio returned | Typical transport | Use it when |
 | --- | --- | --- | --- | --- |
@@ -60,6 +60,8 @@ Choose a mode based on when the text becomes available. A complete text can use 
 | Complete request, streamed audio | All text | In audio chunks | HTTP response or server sent events | The text is ready, and the listener should hear it before the file is complete |
 | Incremental text, streamed audio | Partial text | In audio chunks as synthesis progresses | WebSocket or realtime session | An LLM is generating the answer during a call |
 | Sentence queue | One sentence at a time | Each sentence streams or returns as a unit | HTTP requests, often overlapping | A provider accepts a full sentence but not a live text stream |
+
+[Server sent events](/blog/sse-vs-websocket-ai-streaming) carry text or audio in one direction, from the server to the client, over a single HTTP response. They suit a text sent whole with the request. A realtime voice call sends the microphone audio upstream while the answer plays, so it needs a WebSocket or a realtime session that carries both directions on one connection.
 
 These modes can use different model endpoints from the same vendor. ElevenLabs’ HTTP streaming endpoints return audio for text supplied up front, while its WebSocket endpoints accept partial text. ElevenLabs v3 and v4 use the Text to Dialogue WebSocket, which buffers input until it has enough context or the client flushes it. The standard Text to Speech WebSocket serves other model families. ElevenLabs [documents which models use each WebSocket](https://elevenlabs.io/docs/eleven-api/guides/how-to/websockets/tts-vs-ttd-websockets).
 
