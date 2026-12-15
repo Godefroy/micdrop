@@ -22,7 +22,8 @@ export interface SynthesizerOptions {
 }
 
 export interface GenerateOptions {
-  voicePath: string
+  /** No voice prompt when left out, for a model whose voice is a condition. */
+  voicePath?: string
   text: string
   temperature: number
   seed: number
@@ -71,7 +72,9 @@ export class Synthesizer {
     worker.on('message', (message: WorkerReply) => this.handleReply(message))
     // A worker that crashes (out of memory, a panic in the module) or exits
     // would otherwise leave every pending sentence waiting forever
-    worker.on('error', (error) => this.die(error))
+    worker.on('error', (error) =>
+      this.die(error instanceof Error ? error : new Error(String(error)))
+    )
     worker.on('exit', (code) =>
       this.die(new Error(`Phonon worker exited with code ${code}`))
     )

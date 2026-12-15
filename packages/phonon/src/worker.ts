@@ -16,7 +16,7 @@ import type { WorkerData, WorkerReply, WorkerRequest } from './protocol'
 
 interface Job {
   id: number
-  voicePath: string
+  voicePath?: string
   text: string
   temperature: number
   seed: number
@@ -38,7 +38,7 @@ let model: Model | undefined
 let running = false
 
 function reply(message: WorkerReply, transfer?: ArrayBuffer[]) {
-  port.postMessage(message, transfer)
+  port.postMessage(message, transfer ?? [])
 }
 
 function nextTurn(): Promise<void> {
@@ -95,7 +95,10 @@ function getVoiceIndex(model: Model, path: string): number {
 
 async function generate(model: Model, job: Job) {
   model.start_generation(
-    getVoiceIndex(model, job.voicePath),
+    // Without a voice, a model whose voice is a condition speaks its own
+    job.voicePath === undefined
+      ? undefined
+      : getVoiceIndex(model, job.voicePath),
     job.text,
     job.temperature,
     BigInt(job.seed)

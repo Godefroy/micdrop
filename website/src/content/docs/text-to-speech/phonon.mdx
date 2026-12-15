@@ -1,7 +1,7 @@
 ---
 title: 'Phonon TTS in Node.js'
 sidebarLabel: 'Phonon'
-description: "Run Gradium's Phonon text to speech in your Node voice agent, in English, French, German, Spanish and Portuguese, with 102 voices and its first audio in under 100 ms."
+description: "Run Gradium's Phonon text to speech in your Node voice agent, in 15 languages from English to Japanese, with 165 voices and its first audio in under 100 ms."
 order: 47.65
 ---
 
@@ -17,8 +17,9 @@ and its runtime, written in Rust and compiled to WebAssembly, as
 server next to yours.
 
 It is the local voice with the shortest delay before the first word, and the
-only one running inside Node that speaks French, German, Spanish and
-Portuguese as well as English. On a MacBook Pro M2, on a single CPU core, the
+one running inside Node that speaks the most languages: English, French,
+German, Spanish, Portuguese, Italian, Dutch, Polish, Swedish, Norwegian,
+Finnish, Arabic, Hindi, Japanese and Korean. On a MacBook Pro M2, on a single CPU core, the
 first audio of a sentence arrives 30 to 100 ms after the model receives it,
 and the rest is generated five times faster than real time.
 
@@ -31,7 +32,9 @@ npm install @micdrop/phonon
 The model and the voices are downloaded from Hugging Face on first use, into
 the cache the Hugging Face libraries share (`~/.cache/huggingface/hub`, or
 `HF_HUB_CACHE`). The English model weighs 65 MB. Once it is in the cache, the
-server starts offline.
+server starts offline. Gradium also runs a
+[demo in the browser](https://huggingface.co/spaces/gradium/phonon) to listen
+to every model and voice before installing anything.
 
 ## Usage with MicdropServer
 
@@ -65,30 +68,55 @@ tts.speak(Readable.from(['Hello! ', 'What can I do for you?']))
 
 ## Models
 
-Gradium publishes seven models. They share the same runtime, the same voices
-and the same options, so switching means changing `model`.
+Gradium publishes one 40M model per language, a multilingual 40M model and
+four English models from 4.5M to 31M. They share the same runtime and the
+same options, so switching means changing `model`.
 
-| Model                                  | Parameters | Languages                | License      |
-| -------------------------------------- | ---------- | ------------------------ | ------------ |
-| `hf://gradium/phonon-31m-en`           | 31M        | English                  | Apache 2.0   |
-| `hf://gradium/phonon-40m-en`           | 40M        | English                  | CC BY-NC 4.0 |
-| `hf://gradium/phonon-40m-fr`           | 40M        | French                   | CC BY-NC 4.0 |
-| `hf://gradium/phonon-40m-de`           | 40M        | German                   | CC BY-NC 4.0 |
-| `hf://gradium/phonon-40m-es`           | 40M        | Spanish                  | CC BY-NC 4.0 |
-| `hf://gradium/phonon-40m-pt`           | 40M        | Portuguese               | CC BY-NC 4.0 |
-| `hf://gradium/phonon-40m-multilingual` | 40M        | The five languages above | CC BY-NC 4.0 |
+| Model                                  | Parameters | Languages                                    | License      |
+| -------------------------------------- | ---------- | -------------------------------------------- | ------------ |
+| `hf://gradium/phonon-31m-en`           | 31M        | English                                      | Apache 2.0   |
+| `hf://gradium/phonon-13.3m-en`         | 13.3M      | English                                      | CC BY-NC 4.0 |
+| `hf://gradium/phonon-6.8m-en`          | 6.8M       | English                                      | CC BY-NC 4.0 |
+| `hf://gradium/phonon-4.5m-en-9voices`  | 4.5M       | English, nine built-in voices                | CC BY-NC 4.0 |
+| `hf://gradium/phonon-40m-en`           | 40M        | English                                      | CC BY-NC 4.0 |
+| `hf://gradium/phonon-40m-fr`           | 40M        | French                                       | CC BY-NC 4.0 |
+| `hf://gradium/phonon-40m-de`           | 40M        | German                                       | CC BY-NC 4.0 |
+| `hf://gradium/phonon-40m-es`           | 40M        | Spanish                                      | CC BY-NC 4.0 |
+| `hf://gradium/phonon-40m-pt`           | 40M        | Portuguese                                   | CC BY-NC 4.0 |
+| `hf://gradium/phonon-40m-it`           | 40M        | Italian                                      | CC BY-NC 4.0 |
+| `hf://gradium/phonon-40m-nl`           | 40M        | Dutch                                        | CC BY-NC 4.0 |
+| `hf://gradium/phonon-40m-pl`           | 40M        | Polish                                       | CC BY-NC 4.0 |
+| `hf://gradium/phonon-40m-sv`           | 40M        | Swedish                                      | CC BY-NC 4.0 |
+| `hf://gradium/phonon-40m-no`           | 40M        | Norwegian                                    | CC BY-NC 4.0 |
+| `hf://gradium/phonon-40m-fi`           | 40M        | Finnish                                      | CC BY-NC 4.0 |
+| `hf://gradium/phonon-40m-ar`           | 40M        | Arabic                                       | CC BY-NC 4.0 |
+| `hf://gradium/phonon-40m-hi`           | 40M        | Hindi                                        | CC BY-NC 4.0 |
+| `hf://gradium/phonon-40m-ja`           | 40M        | Japanese                                     | CC BY-NC 4.0 |
+| `hf://gradium/phonon-40m-ko`           | 40M        | Korean                                       | CC BY-NC 4.0 |
+| `hf://gradium/phonon-40m-multilingual` | 40M        | English, French, German, Spanish, Portuguese | CC BY-NC 4.0 |
 
 Phonon 31M in English is the default, and the only one free for commercial
-use. The 40M models are gated on Hugging Face: accept their terms on the model
+use. The others are gated on Hugging Face: accept their terms on the model
 page, then give the package a token of that account through `HF_TOKEN`, the
 `hfToken` option or `hf auth login`.
 
+<Callout type="warning">
+  Every model but Phonon 31M is under CC BY-NC 4.0, which allows non commercial
+  use only, a free app or a beta of a product included. A commercial deployment
+  needs a license from Gradium, through its [sales
+  team](https://gradium.ai/phonon).
+</Callout>
+
+`PHONON_MODELS` lists them, and `phononModelForLanguage` returns the model of
+one language: Phonon 31M for English, the 40M model of that language
+otherwise.
+
 ```typescript
-import { PHONON_MODELS, PhononTTS } from '@micdrop/phonon'
+import { phononModelForLanguage, PhononTTS } from '@micdrop/phonon'
 
 const tts = new PhononTTS({
-  model: PHONON_MODELS['phonon-40m-fr'].model,
-  voice: 'Noémie',
+  model: phononModelForLanguage('it').model,
+  voice: 'Giulia',
 })
 ```
 
@@ -105,29 +133,46 @@ a folder laid out as these repos are.
 
 ## Voices
 
-The 102 voices of the [Phonon catalog](https://huggingface.co/gradium/phonon-voices)
-work with every model, and each has a sample to listen to on that page.
+The 165 voices of the [Phonon catalog](https://huggingface.co/gradium/phonon-voices)
+work with every model but Phonon 4.5M, and each has a sample to listen to on
+that page.
 
 | Language   | Locales           | Voices                      |
 | ---------- | ----------------- | --------------------------- |
-| English    | American, British | 25, and 12 character voices |
+| English    | American, British | 30, and 12 character voices |
 | French     | France            | 15                          |
 | German     | Germany           | 13                          |
 | Spanish    | Spain, Mexico     | 25                          |
 | Portuguese | Brazil            | 12                          |
+| Italian    | Italy             | 6                           |
+| Dutch      | Netherlands       | 6                           |
+| Polish     | Poland            | 6                           |
+| Swedish    | Sweden            | 6                           |
+| Norwegian  | Norway            | 5                           |
+| Finnish    | Finland           | 5                           |
+| Arabic     | Arabic            | 6                           |
+| Hindi      | India             | 6                           |
+| Japanese   | Japan             | 6                           |
+| Korean     | Korea             | 6                           |
 
 Pick a voice by name, `Easton` or `Noémie`, or by its id. `PHONON_VOICES`
 lists them with their language, locale and gender. A voice from the catalog
 also sets how the text is normalized when `language` is left out, so
 `voice: 'Noémie'` reads numbers and dates the French way.
 
-Left out, the voice is the model's own. Gradium's API can create a custom voice
-by cloning about ten seconds of clear speech with
+Left out, the voice is the model's own. Phonon 4.5M takes no voice file and
+speaks nine built-in voices, Tilly by default. Leave `voice` out and pick
+another with the `voice_name` value its
+[model page](https://huggingface.co/gradium/phonon-4.5m-en-9voices) lists,
+such as `conditions: { voice_name: '4SZHfMpw-p46Ywgs.ba7a5a45@300' }` for
+Harper.
+
+Gradium's API can create a custom voice by cloning about ten seconds of clear speech with
 `scripts/clone-voice.py speaker.wav --lang en -o voice.safetensors`. Gradium
 returns a `.safetensors` file and saves the voice to your Gradium account, where
 `scripts/download-voice.py` can fetch it again by ID. You can also design a
 voice in Gradium Studio and download it the same way. Phonon runs the resulting
-voice file locally with any checkpoint. Get the speaker's consent before
+voice file locally with any checkpoint but Phonon 4.5M. Get the speaker's consent before
 cloning their voice.
 
 `PhononTTS.listVoices()` returns the catalog, by the name `voice` takes, with the locale each voice was recorded in and its gender. Pass `language`, such as `fr` or `fr-FR`, to keep the voices recorded in it:
@@ -140,9 +185,14 @@ const voices = await PhononTTS.listVoices({ language: 'fr' })
 ## Numbers, dates and symbols
 
 Phonon normalizes the text before speaking it, with the rules of `language`,
-so `12 mars à 14 h 30` comes out as a French speaker would say it. By default
-the rules cover numbers, currency, emails and urls. `rewrites: 'all'` adds
-phone numbers, times and dates, and `'none'` turns them off.
+so `12 mars à 14 h 30` comes out as a French speaker would say it. It knows
+`en`, `fr`, `de`, `es`, `pt`, `it`, `nl`, `pl`, `sv`, `no`, `fi`, `ar`, `hi`,
+`ja` and `ko`, and `none` hands the text over as written.
+
+By default the word rewrites cover numbers, currency, emails and urls.
+`rewrites: 'all'` adds phone numbers, times and dates, and `'none'` turns them
+off. They read English, French, German, Spanish and Portuguese only. In the
+ten other languages, ask your agent to write numbers and symbols out as words.
 
 ## Options
 
@@ -150,13 +200,13 @@ phone numbers, times and dates, and `'none'` turns them off.
 | ------------- | --------- | ---------------------- | ------------------------------------------------------------------- |
 | `model`       | `string`  | Phonon 31M, in English | A Hugging Face repo, `hf://owner/name[@revision]`, or a folder      |
 | `voice`       | `string`  | The model's own        | A catalog voice by name or id, or the path to a `.safetensors` file |
-| `language`    | `string`  | The voice's, else `en` | `en`, `fr`, `de`, `es`, `pt`, `none`, or a locale such as `fr-FR`   |
+| `language`    | `string`  | The voice's, else `en` | One of the 15 language codes, `none`, or a locale such as `fr-FR`   |
 | `rewrites`    | `string`  | `'default'`            | Word rewrites, `'default'`, `'all'`, `'none'` or a list of rules    |
 | `conditions`  | `object`  | Optional               | Values for the conditioners listed in the model's `config.json`     |
 | `temperature` | `number`  | `0.3`                  | Sampling temperature                                                |
 | `seed`        | `number`  | Random                 | Sampling seed, to make a sentence reproducible                      |
 | `quant`       | `string`  | `'q8'`                 | Weight precision, `'q8'` or `'f32'`                                 |
-| `hfToken`     | `string`  | `HF_TOKEN`             | Hugging Face token, for the gated 40M models                        |
+| `hfToken`     | `string`  | `HF_TOKEN`             | Hugging Face token, for the gated models                            |
 | `cacheDir`    | `string`  | `HF_HUB_CACHE`         | Hugging Face cache folder                                           |
 | `warmup`      | `boolean` | `true`                 | Speaks one word at startup                                          |
 
@@ -216,4 +266,5 @@ how Phonon fits with a local LLM and local speech to text.
 
 `@micdrop/phonon` is released under the MIT license, and the Phonon runtime
 under MIT or Apache 2.0. Phonon 31M and the voice catalog are under Apache 2.0.
-The 40M models are under CC BY-NC 4.0, which rules out commercial use.
+Every other model is under CC BY-NC 4.0, for non commercial use only. Gradium
+licenses them for a commercial deployment on request.

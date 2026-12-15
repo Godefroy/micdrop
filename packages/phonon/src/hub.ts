@@ -28,7 +28,7 @@ import type { PhononQuant } from './protocol'
  */
 
 export interface HubOptions {
-  /** Hugging Face token, needed by the gated 40M models. */
+  /** Hugging Face token, needed by every gated model. */
   accessToken?: string
   /** Hugging Face cache folder. */
   cacheDir?: string
@@ -53,7 +53,7 @@ const COMMIT_HASH = /^[0-9a-f]{40}$/
 
 /** The voice catalog, pinned so a voice name always means the same voice. */
 export const VOICES_REPO = 'gradium/phonon-voices'
-const VOICES_REVISION = '0ee17205f254b5abc43b266c8a0f215565c352f7'
+const VOICES_REVISION = '48cc4f312168a83651a71485b58640f09ad4bc36'
 
 interface Revision {
   sha: string

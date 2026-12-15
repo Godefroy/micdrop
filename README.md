@@ -187,7 +187,7 @@ Detailed comparisons with [Vapi](https://micdrop.dev/blog/alternative-to-vapi), 
 | ---------------------------------------------- | ---------------------------------------------------------- | ---------------------- |
 | [`@micdrop/whisper`](./packages/whisper)       | Speech to text in your Node process                        | Multilingual           |
 | [`@micdrop/kokoro`](./packages/kokoro)         | Text to speech in your Node process                        | English                |
-| [`@micdrop/phonon`](./packages/phonon)         | Gradium Phonon text to speech through WebAssembly          | Five languages         |
+| [`@micdrop/phonon`](./packages/phonon)         | Gradium Phonon text to speech through WebAssembly          | 15 languages           |
 | [`@micdrop/piper`](./packages/piper)           | Piper text to speech                                       | Around forty languages |
 | [`@micdrop/pocket-tts`](./packages/pocket-tts) | Kyutai Pocket TTS in your Node process, with voice cloning | English                |
 | [`@micdrop/qwen-tts`](./packages/qwen-tts)     | Qwen3 TTS on an mlx-audio server                           | Ten languages          |
