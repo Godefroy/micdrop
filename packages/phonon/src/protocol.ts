@@ -1,5 +1,21 @@
 /** Language the text is normalized as, numbers and symbols included. */
-export type PhononLanguage = 'en' | 'fr' | 'de' | 'es' | 'pt' | 'none'
+export type PhononLanguage =
+  | 'en'
+  | 'fr'
+  | 'de'
+  | 'es'
+  | 'pt'
+  | 'it'
+  | 'nl'
+  | 'pl'
+  | 'sv'
+  | 'no'
+  | 'fi'
+  | 'ar'
+  | 'hi'
+  | 'ja'
+  | 'ko'
+  | 'none'
 
 /** Weight precision the module runs the flow transformer at. */
 export type PhononQuant = 'q8' | 'f32'
@@ -18,7 +34,7 @@ export type WorkerRequest =
   | {
       type: 'generate'
       id: number
-      voicePath: string
+      voicePath?: string
       text: string
       temperature: number
       seed: number

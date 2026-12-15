@@ -10,7 +10,7 @@ import {
   getHubToken,
   PHONON_MODELS,
   PHONON_VOICES,
-  PhononLanguage,
+  phononModelForLanguage,
   PhononTTS,
 } from '@micdrop/phonon'
 import { PiperTTS } from '@micdrop/piper'
@@ -59,25 +59,29 @@ const POCKET_MODEL_DIR =
 // their language, which is gated: see the README of @micdrop/phonon
 const PHONON_MODEL = process.env.PHONON_MODEL
 
+// Every language a Phonon model speaks
+const PHONON_LANGUAGES = [
+  ...new Set(
+    Object.values(PHONON_MODELS).flatMap(({ languages }) => languages)
+  ),
+]
+
 /** Languages the demo can speak with Phonon. */
 function getPhononLanguages(): string[] {
-  if (!PHONON_MODEL) {
-    return getHubToken() ? ['en', 'fr', 'de', 'es', 'pt'] : ['en']
-  }
+  if (!PHONON_MODEL) return getHubToken() ? PHONON_LANGUAGES : ['en']
   const known = Object.values(PHONON_MODELS).find(
     ({ model }) => model === PHONON_MODEL
   )
-  return known?.languages ?? ['en', 'fr', 'de', 'es', 'pt']
+  return known?.languages ?? PHONON_LANGUAGES
 }
 
 /** Model a voice speaks with, the 40M of its language unless forced. */
 function getPhononModel(voice?: string): string | undefined {
   if (PHONON_MODEL) return PHONON_MODEL
   const language = PHONON_VOICES.find(({ name }) => name === voice)?.language
+  // English speaks with the default, Phonon 31M pinned to a commit
   if (!language || language === 'en') return
-  return PHONON_MODELS[
-    `phonon-40m-${language as Exclude<PhononLanguage, 'en' | 'none'>}`
-  ].model
+  return phononModelForLanguage(language).model
 }
 
 // Where the Piper voices were downloaded, see the README of @micdrop/piper

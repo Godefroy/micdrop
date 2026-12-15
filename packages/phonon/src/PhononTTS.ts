@@ -37,7 +37,8 @@ export interface PhononTTSOptions {
   /**
    * A voice of the catalog, by name ("Easton") or id, a voice of the model
    * folder, or the path to a voice file (`.safetensors`). The model's own
-   * voice by default.
+   * voice by default. Phonon 4.5M takes no voice file: leave this out and
+   * pick one of its built-in voices with `conditions: { voice_name }`.
    */
   voice?: PhononVoiceName | (string & {})
 
@@ -51,7 +52,8 @@ export interface PhononTTSOptions {
   /**
    * Word rewrites run on the normalized text: "default" (numbers, currency,
    * emails, urls, abbreviations), "all" (those and phones, times, dates),
-   * "none", or a comma separated list of rule names.
+   * "none", or a comma separated list of rule names. They read English,
+   * French, German, Spanish and Portuguese only.
    */
   rewrites?: string
 
@@ -72,8 +74,8 @@ export interface PhononTTSOptions {
 
   /**
    * Hugging Face token, `HF_TOKEN` or the one `hf auth login` saved by
-   * default. Only the gated 40M models need one, once their terms are
-   * accepted on their page.
+   * default. Every model but Phonon 31M is gated and needs one, once its
+   * terms are accepted on its page.
    */
   hfToken?: string
 
@@ -93,14 +95,37 @@ export interface PhononModel {
   gated: boolean
 }
 
-/** The models Gradium publishes. They take the same options and voices. */
+/**
+ * The models Gradium publishes. They take the same options and voices, but
+ * for Phonon 4.5M, which speaks its built-in voices only. Every model but
+ * Phonon 31M is under CC BY-NC 4.0, for non commercial use only: a commercial
+ * deployment needs a license from Gradium.
+ */
 export const PHONON_MODELS = {
   'phonon-31m-en': hubModel('phonon-31m-en', ['en'], 'Apache-2.0', false),
+  'phonon-13.3m-en': hubModel('phonon-13.3m-en', ['en'], 'CC-BY-NC-4.0'),
+  'phonon-6.8m-en': hubModel('phonon-6.8m-en', ['en'], 'CC-BY-NC-4.0'),
+  // Nine built-in voices, picked with `conditions: { voice_name }`
+  'phonon-4.5m-en-9voices': hubModel(
+    'phonon-4.5m-en-9voices',
+    ['en'],
+    'CC-BY-NC-4.0'
+  ),
   'phonon-40m-en': hubModel('phonon-40m-en', ['en'], 'CC-BY-NC-4.0'),
   'phonon-40m-fr': hubModel('phonon-40m-fr', ['fr'], 'CC-BY-NC-4.0'),
   'phonon-40m-de': hubModel('phonon-40m-de', ['de'], 'CC-BY-NC-4.0'),
   'phonon-40m-es': hubModel('phonon-40m-es', ['es'], 'CC-BY-NC-4.0'),
   'phonon-40m-pt': hubModel('phonon-40m-pt', ['pt'], 'CC-BY-NC-4.0'),
+  'phonon-40m-it': hubModel('phonon-40m-it', ['it'], 'CC-BY-NC-4.0'),
+  'phonon-40m-nl': hubModel('phonon-40m-nl', ['nl'], 'CC-BY-NC-4.0'),
+  'phonon-40m-pl': hubModel('phonon-40m-pl', ['pl'], 'CC-BY-NC-4.0'),
+  'phonon-40m-sv': hubModel('phonon-40m-sv', ['sv'], 'CC-BY-NC-4.0'),
+  'phonon-40m-no': hubModel('phonon-40m-no', ['no'], 'CC-BY-NC-4.0'),
+  'phonon-40m-fi': hubModel('phonon-40m-fi', ['fi'], 'CC-BY-NC-4.0'),
+  'phonon-40m-ar': hubModel('phonon-40m-ar', ['ar'], 'CC-BY-NC-4.0'),
+  'phonon-40m-hi': hubModel('phonon-40m-hi', ['hi'], 'CC-BY-NC-4.0'),
+  'phonon-40m-ja': hubModel('phonon-40m-ja', ['ja'], 'CC-BY-NC-4.0'),
+  'phonon-40m-ko': hubModel('phonon-40m-ko', ['ko'], 'CC-BY-NC-4.0'),
   'phonon-40m-multilingual': hubModel(
     'phonon-40m-multilingual',
     ['en', 'fr', 'de', 'es', 'pt'],
@@ -113,7 +138,10 @@ const DEFAULT_MODEL =
   'hf://gradium/phonon-31m-en@541f5752bc3c79583068bb205bfda5eb39aaa08a'
 const DEFAULT_LANGUAGE: PhononLanguage = 'en'
 const DEFAULT_TEMPERATURE = 0.3
-const LANGUAGES: PhononLanguage[] = ['en', 'fr', 'de', 'es', 'pt', 'none']
+const LANGUAGES: PhononLanguage[] = [
+  ...new Set(Object.values(PHONON_MODELS).flatMap((m) => m.languages)),
+  'none',
+]
 // Rate of the model, until it is loaded and states its own
 const DEFAULT_SAMPLE_RATE = 24000
 
@@ -147,7 +175,7 @@ export class PhononTTS extends SentenceTTS {
   }
 
   private readonly catalogVoice?: PhononVoice
-  private voicePath?: Promise<string>
+  private voicePath?: Promise<string | undefined>
   // The language is checked once, not again on each retry of a failed voice
   private languageChecked = false
   // The model states its rate once loaded, and the audio is sent at it
@@ -214,7 +242,7 @@ export class PhononTTS extends SentenceTTS {
 
   private async load(): Promise<{
     synthesizer: Synthesizer
-    voicePath: string
+    voicePath?: string
   }> {
     const synthesizer = await loadSynthesizer(this.getSynthesizerOptions())
     if (!this.voicePath) {
@@ -232,12 +260,14 @@ export class PhononTTS extends SentenceTTS {
     return { synthesizer, voicePath: await this.voicePath }
   }
 
-  private async resolveVoicePath(synthesizer: Synthesizer): Promise<string> {
+  private async resolveVoicePath(
+    synthesizer: Synthesizer
+  ): Promise<string | undefined> {
     const { voices, defaultVoice } = synthesizer.files
     const voice = this.options.voice ?? defaultVoice
-    if (!voice) {
-      throw new Error('Phonon model has no voice of its own, set the voice')
-    }
+    // A model without voice files, such as Phonon 4.5M, speaks the voice its
+    // `voice_name` condition picks, its default one when left out
+    if (!voice) return
 
     if (voice.endsWith(VOICE_EXTENSION)) {
       if (!existsSync(voice)) {
@@ -262,7 +292,11 @@ export class PhononTTS extends SentenceTTS {
     if (!synthesizer.languages.includes(language)) {
       this.logger.warn(
         'The model does not speak the language, pick another model in PHONON_MODELS',
-        { language, languages: synthesizer.languages }
+        {
+          language,
+          languages: synthesizer.languages,
+          model: phononModelForLanguage(language).model,
+        }
       )
     }
   }
@@ -297,6 +331,17 @@ export class PhononTTS extends SentenceTTS {
       hub: this.getHubOptions(),
     }
   }
+}
+
+/**
+ * The model of one language: Phonon 31M for English, free for commercial
+ * use, else the 40M model trained for that language alone. Takes a locale
+ * ("fr-FR") as well.
+ */
+export function phononModelForLanguage(language: string): PhononModel {
+  const code = parseLanguage(language)
+  if (code === 'none' || code === 'en') return PHONON_MODELS['phonon-31m-en']
+  return PHONON_MODELS[`phonon-40m-${code}`]
 }
 
 function hubModel(
