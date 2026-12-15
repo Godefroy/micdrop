@@ -3,6 +3,7 @@ title: 'On-Device AI for Voice Apps: Browser, Phone or Server'
 h1: "On-Device AI for Voice Apps: What Runs on the User's Device, What Runs on Your Server"
 summary: 'In 2026, VAD and turn detection run on the user’s device. Speech to text, the LLM and the voice can too, but run better on a server you operate.'
 date: 2026-10-22
+update: 2026-12-15
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -105,18 +106,18 @@ A server loads each model once and shares it between all the calls, where a brow
 
 ## What on-device costs
 
-- A visitor pays for every megabyte before the first word. At 50 Mbit/s, 100 MB takes about 16 seconds, and Whisper `base` with a voice already comes to 140 to 300 MB. A cached model only speeds up the second visit.
+- A visitor pays for every megabyte before the first word. At 50 Mbit/s, 100 MB takes about 16 seconds, and Whisper `base` with a voice already comes to 140 to 300 MB. Phonon 4.5M, the smallest Phonon model, weighs 11.5 MB. It speaks English only and needs a license from Gradium for commercial use. A cached model only speeds up the second visit.
 - Weights still have to be compiled and loaded once they are on disk. Phonon needs 0.7 to 0.9 s in Node on an M2 to load its model and speak a first word. A phone takes longer.
 - Phonon alone holds about 450 MB in a Node process, so a tab holding a transcription model and a voice at once is the first tab a phone's browser discards when the user switches apps.
 - A VAD scores 32 ms of audio at a time and costs little battery. Transcription and speech synthesis keep the processor busy for every sentence. A laptop handles that easily, while over a long conversation it drains a phone's battery.
 - WebGPU is available in Chrome and Edge on every platform and in Safari on iOS 26. Older browsers fall back to WebAssembly, several times slower. Test on the devices your visitors own as well as on your own laptop.
-- Phonon 31M in English is under Apache 2.0. The French, German, Spanish, Portuguese and multilingual Phonon models have 40M parameters and are under CC BY-NC 4.0, which rules out commercial use. They are also gated on Hugging Face, so a browser cannot fetch them from there: you serve the files yourself, under that license. Whisper is MIT, Kokoro Apache 2.0 and Silero MIT.
+- Phonon 31M in English is under Apache 2.0. Every other Phonon model is under CC BY-NC 4.0: the 40M model of each of its 15 languages, the multilingual 40M model and the three small English models of 4.5M to 13.3M parameters. That license rules out commercial use. Gradium sells a commercial license for them. These models are also gated on Hugging Face, so a browser cannot fetch them from there: you serve the files yourself, under CC BY-NC 4.0 or the license you bought from Gradium. Whisper is MIT, Kokoro Apache 2.0 and Silero MIT.
 
 ## When on-device is the right call
 
 On-device is the right call when the conversation has to work without a network, in a field app or on a plane, and when the audio must never leave the person's hardware, as in a health app keeping notes on the phone. It also pays off for detection everywhere, since interrupting the assistant should take effect within a few tens of milliseconds, without waiting for a round trip.
 
-A server you operate fits the other cases better: a first visit to a web page, a mid-range phone, a conversation that needs a model large enough to follow a script, and a commercial product speaking French or German, where the only Phonon models for those languages are non-commercial. The audio still stays inside your infrastructure. Once the server runs, you also pay nothing per minute.
+A server you operate fits the other cases better: a first visit to a web page, a mid-range phone, a conversation that needs a model large enough to follow a script, and a commercial product speaking French or German, where Phonon needs a license from Gradium for commercial use. The audio still stays inside your infrastructure. Once the server runs, you also pay nothing per minute.
 
 Commercial SDKs cover the on-device path too. [Picovoice](https://picovoice.ai) sells wake word, speech to text, text to speech and small language model engines that run on phones, desktops and in the browser, under its own license. Open source runtimes such as [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) run speech models on phones and embedded boards. They suit an app built around on-device processing, while a web app with a server can keep the heavy models there.
 

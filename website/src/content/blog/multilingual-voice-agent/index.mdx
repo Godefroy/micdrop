@@ -3,6 +3,7 @@ title: 'Building a Multilingual Voice Agent in TypeScript'
 h1: 'Building a multilingual voice agent: detect the language, answer in it, speak it right'
 summary: 'Build a multilingual voice agent by choosing a language per call, detecting it from speech, or supporting code switching, then matching the LLM and voice.'
 date: 2026-10-31
+update: 2026-12-15
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -87,7 +88,7 @@ Test names, addresses, dates, times, currency and confirmation codes. A value su
 
 One multilingual voice keeps the assistant’s identity consistent across languages. A different voice per language gives more control over the regional accent, but changes the speaker between calls.
 
-The model matters as much as the recorded voice. In Micdrop’s Phonon testing, Phonon 31M, an English model, read a French sentence with English phonemes even when paired with a French voice. The French Phonon 40M model read the same sentence correctly. The five-language Phonon 40M multilingual model covers English, French, German, Spanish and Portuguese, while its weights carry the CC BY-NC 4.0 license. That license rules out commercial use. The [Phonon integration notes](/docs/text-to-speech/phonon) include the model choices and the language-specific test.
+The model matters as much as the recorded voice. In Micdrop’s Phonon testing, Phonon 31M, an English model, read a French sentence with English phonemes even when paired with a French voice. The French Phonon 40M model read the same sentence correctly. Phonon reads 15 languages, each with a 40M model of its own: English, French, German, Spanish, Portuguese, Italian, Dutch, Polish, Swedish, Norwegian, Finnish, Arabic, Hindi, Japanese and Korean. A multilingual 40M model also reads English, French, German, Spanish and Portuguese in one checkpoint. In `@micdrop/phonon`, `phononModelForLanguage(language)` returns the model for the language of the call, Phonon 31M for English and the 40M model of that language otherwise, so the model follows the language you validated for the connection. Every Phonon model but the English 31M carries the CC BY-NC 4.0 license, which rules out commercial use unless you buy a license from Gradium. The [Phonon integration notes](/docs/text-to-speech/phonon) include the model choices and the language-specific test.
 
 Hosted speech models vary in coverage. ElevenLabs Multilingual v2 supports 29 languages, according to its [model list](https://elevenlabs.io/docs/overview/models). Cartesia Sonic 3.6 supports 44. Its [multilingual voice guide](https://docs.cartesia.ai/build-with-cartesia/capability-guides/multilingual-voices) distinguishes broad language support from a native-sounding accent, while `locale` guides pronunciation and number normalization. Mistral’s Voxtral Speech 3 supports 35 languages, with the voice determining the language. Check the model and voice documentation for your language pair.
 

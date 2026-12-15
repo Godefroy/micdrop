@@ -3,6 +3,7 @@ title: 'Open Source Voice Cloning for a Voice Agent in Node'
 h1: 'Open source voice cloning for a voice agent: Pocket TTS, Qwen3-TTS, Phonon and XTTS'
 summary: 'Pocket TTS clones a voice on a CPU and Qwen3-TTS on a GPU, Phonon from a voice file. Sample lengths, licenses, latency measured from Node, and the code.'
 date: 2026-10-28
+update: 2026-12-15
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -21,7 +22,7 @@ takeaways:
   - 'Pocket TTS clones a voice on a CPU from a few seconds of audio, with no training step and no transcript. Kyutai makes the consent of the person you record a condition of use.'
   - 'Qwen3-TTS clones from about three seconds of audio plus a transcript, reads ten languages, and needs a GPU. Its weights are Apache 2.0, so a product can ship them.'
   - 'XTTS-v2 and the published F5-TTS checkpoints forbid commercial use. Coqui closed in January 2024, so nobody sells a commercial license for it anymore.'
-  - 'Phonon turns ten seconds of clear speech into a voice file once, then starts speaking 30 to 100 ms after each sentence, in five languages.'
+  - 'Phonon turns ten seconds of clear speech into a voice file once, then starts speaking 30 to 100 ms after each sentence, in 15 languages.'
   - 'Kokoro and Piper clone nothing. A new Piper voice means training a small model on a dataset, not handing the engine a sample.'
 ---
 
@@ -35,7 +36,7 @@ If you are wiring a cloned voice into a real-time agent in Node, this article co
 | ------------------------------------------------- | --------------------------------------------- | ----------- | --------- | ---------------------------------------------- |
 | [Pocket TTS](/docs/text-to-speech/pocket-tts) | A few seconds of audio, no transcript | CPU         | English   | Yes, with the recorded person's consent        |
 | [Qwen3-TTS](/docs/text-to-speech/qwen-tts) | 3 seconds of audio plus its transcript | GPU         | 10        | Yes, Apache 2.0                                |
-| [Phonon](/docs/text-to-speech/phonon) | A voice file made once from 10 seconds | CPU         | 5         | English model yes, the other models no         |
+| [Phonon](/docs/text-to-speech/phonon) | A voice file made once from 10 seconds | CPU         | 15        | English 31M yes, the others with a Gradium license |
 | [Chatterbox](https://github.com/resemble-ai/chatterbox) | 5 to 10 seconds of audio                 | GPU         | 23+       | Yes, MIT                                       |
 | XTTS-v2                                           | 6 seconds of audio                            | GPU         | 17        | No, Coqui Public Model License                 |
 | [F5-TTS](https://github.com/SWivid/F5-TTS)        | About 10 seconds of audio                     | GPU         | English   | No, checkpoints CC BY-NC 4.0                   |
@@ -48,7 +49,7 @@ graph TD
     A[A recording, and the consent of the person in it] --> B{Where can the voice run?}
     B -->|CPU only| C{Which language does the call speak?}
     C -->|English| D[Pocket TTS, clone on the fly]
-    C -->|French, German, Spanish, Portuguese| E[Phonon, make the voice file once]
+    C -->|One of Phonon's 14 other languages| E[Phonon, make the voice file once]
     B -->|A GPU is available| F{Does a product ship this?}
     F -->|Yes| G[Qwen3-TTS, or Chatterbox under MIT]
     F -->|Research, prototype| H[XTTS-v2, F5-TTS, OpenVoice]
@@ -66,7 +67,7 @@ All of this guards against impersonation. A cloned voice reads whatever text it 
 
 **Qwen3-TTS**, from Alibaba's Qwen team, generates audio with a language model. Its Base checkpoints clone from about three seconds of audio plus the transcript of those three seconds. The cloned timbre carries across the ten languages the model reads, so a French sample can voice an English call. That is the feature the technical report benchmarks against CosyVoice. It needs a GPU and a server next to your app.
 
-**Phonon**, the model Gradium built on Pocket TTS, clones offline rather than on the fly. The runtime repository ships a `clone-voice.py` script that takes about ten seconds of clear speech, calls Gradium's service with an API key, and writes a `voice.safetensors` file. That file works with every Phonon checkpoint and loads through the `voice` option of the package. The recording leaves the machine only for that step. The voice then runs locally, with no key.
+**Phonon**, the model Gradium built on Pocket TTS, clones offline rather than on the fly. The runtime repository ships a `clone-voice.py` script that takes about ten seconds of clear speech, calls Gradium's service with an API key, and writes a `voice.safetensors` file. That file loads through the `voice` option of the package and works with every Phonon checkpoint but Phonon 4.5M, a small English model that speaks nine built-in voices instead. The recording leaves the machine only for that step. The voice then runs locally, with no key.
 
 **XTTS-v2**, the model Coqui released before closing in January 2024, still clones convincingly from six seconds of audio in seventeen languages, which is why it comes up in every discussion of local cloning. Its weights are licensed for non-commercial use, and nobody sells the commercial license anymore.
 
@@ -90,7 +91,7 @@ Each model here publishes its code and its weights separately, and the two carry
 | ---------- | ------------------ | ---------------------------------------------- | ------------------------------------- |
 | Pocket TTS | MIT                | CC BY 4.0, gated terms require consent         | Yes, with consent and attribution     |
 | Qwen3-TTS  | Apache 2.0         | Apache 2.0                                     | Yes                                   |
-| Phonon     | MIT or Apache 2.0  | English 31M and the voice catalog Apache 2.0, the other models CC BY-NC 4.0 | English yes, the other languages no |
+| Phonon     | MIT or Apache 2.0  | English 31M and the voice catalog Apache 2.0, the other models CC BY-NC 4.0 | English yes, the other languages with a license from Gradium |
 | Chatterbox | MIT                | MIT                                            | Yes                                   |
 | OpenVoice  | MIT                | MIT                                            | Yes                                   |
 | XTTS-v2    | MPL 2.0            | Coqui Public Model License                     | No                                    |
@@ -161,9 +162,9 @@ const tts = new PhononTTS({
 })
 ```
 
-The voice file works with every Phonon model, so the same recording gives you English on the 31M model, free for commercial use under Apache 2.0, and French, German, Spanish or Portuguese on the 40M models, which are gated on Hugging Face and licensed for non-commercial use. A Hugging Face token unlocks the 40M models through the `hfToken` option.
+The same recording gives you English on the 31M model, free for commercial use under Apache 2.0, and any of Phonon's 14 other languages on the 40M model of that language, gated on Hugging Face and licensed for non-commercial use. [Gradium sells a commercial license](https://gradium.ai/phonon) for those models. A Hugging Face token unlocks the gated models through the `hfToken` option.
 
-With the voice already built, Phonon is the fastest engine in this article. Its first sound arrives 30 to 100 ms after it receives a sentence, on a single CPU core, in any of its five languages. In Gradium's own benchmark, a cloned Phonon voice makes 1.00% word errors on the English Seed-TTS set, transcribed with Whisper large v3, against 1.27% for Pocket TTS and 1.71% for NeuTTS Nano.
+With the voice already built, Phonon is the fastest engine in this article. Its first sound arrives 30 to 100 ms after it receives a sentence, on a single CPU core, in any of its 15 languages. In Gradium's own benchmark, a cloned Phonon voice makes 1.00% word errors on the English Seed-TTS set, transcribed with Whisper large v3, against 1.27% for Pocket TTS and 1.71% for NeuTTS Nano.
 
 ## Latency, measured on a MacBook Pro M2
 

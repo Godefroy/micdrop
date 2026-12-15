@@ -3,7 +3,7 @@ title: 'Text to Speech in JavaScript: speechSynthesis and Beyond'
 h1: 'Text to speech in JavaScript: speechSynthesis and what replaces it'
 summary: 'The speechSynthesis API is free and works offline, but each device speaks with its own voices. A server voice or a model in the tab sounds the same everywhere.'
 date: 2026-10-29
-update: 2026-11-08
+update: 2026-12-15
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -151,7 +151,7 @@ Choosing between the providers is its own question, one of latency, price and wh
 
 ## Run a voice model in the browser with WebAssembly
 
-Between the device's voices and a provider's voice sits a third option: the model runs in the tab. Gradium publishes Phonon, a text to speech runtime written in Rust and compiled to WebAssembly, as [`phonon-tts`](https://www.npmjs.com/package/phonon-tts) on npm. Its English model weighs 65 MB, is Apache 2.0 licensed, and offers 102 voices. [`kokoro-js`](https://www.npmjs.com/package/kokoro-js) runs Kokoro through Transformers.js, on WebGPU where the browser has it and on WebAssembly otherwise, with about 92 MB to download. Piper voice files run in the tab through community builds such as `piper-tts-web`, on top of onnxruntime-web.
+Between the device's voices and a provider's voice sits a third option: the model runs in the tab. Gradium publishes Phonon, a text to speech runtime written in Rust and compiled to WebAssembly, as [`phonon-tts`](https://www.npmjs.com/package/phonon-tts) on npm. Its English 31M model weighs 65 MB, is Apache 2.0 licensed, and plays any of the 165 voices of its catalog, 42 of them recorded in English. Gradium also lets you [try the models and voices in the browser](https://huggingface.co/spaces/gradium/phonon) before installing anything. [`kokoro-js`](https://www.npmjs.com/package/kokoro-js) runs Kokoro through Transformers.js, on WebGPU where the browser has it and on WebAssembly otherwise, with about 92 MB to download. Piper voice files run in the tab through community builds such as `piper-tts-web`, on top of onnxruntime-web.
 
 What they share is the trade-off. The visitor downloads tens of megabytes on the first visit, which the runtime reports through a progress callback, and the browser caches the model when the page is served over HTTPS. After that, the voice never leaves the device, and it works offline. The device sets the speed: a recent laptop synthesises faster than a phone on an old chip, and you have no way to know which one the visitor brought.
 
