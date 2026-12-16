@@ -104,7 +104,7 @@ Keep one fact per question. "Is the caller angry and about to leave?" merges two
 
 ### Detecting emotion from the voice or from the words
 
-Speech emotion recognition models read the audio itself: pitch, pace, loudness. [Hume AI](https://www.hume.ai/expression-measurement)'s speech prosody model, for example, returns 48 dimensions of emotional expression from the sound of the voice, and can stream them during a conversation. A text classifier gets the tone from the words alone, so it can take a sarcastic "Great, just great" for praise.
+Speech emotion recognition models read the audio itself: pitch, pace, loudness. [Hume AI](https://www.hume.ai/expression-measurement)'s speech prosody model, for example, returns 48 dimensions of emotional expression from the sound of the voice, and can stream them during a conversation. EVI, Hume's voice agent API, attached those scores to each sentence of a user message until Hume retired it in November 2026. A team that built on EVI can now [rate the mood of each turn from the transcript, or with a speech emotion API](/blog/hume-evi-alternatives). A text classifier gets the tone from the words alone, so it can take a sarcastic "Great, just great" for praise.
 
 In practice, callers who are frustrated usually say so. A text classifier reads each turn in the transcript you already have, with the turn before it, and catches enough of that frustration to route a support call. Add an audio model when the tone itself is what you measure, as in coaching or the analysis of sales calls.
 
