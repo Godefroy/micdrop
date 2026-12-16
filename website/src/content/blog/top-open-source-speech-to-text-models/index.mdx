@@ -156,7 +156,7 @@ Cohere Transcribe has one of the widest sets of runtimes among the 2026 models: 
 
 Parakeet reads the audio at its real length and writes punctuation and timestamps. Version 3 had 558,827 downloads in the last 30 days. sherpa-onnx publishes official int8 exports of both versions, its Node addon included. [Community users report](https://github.com/groxaxo/parakeet-tdt-0.6b-v3-fastapi-openai) the int8 build at 18 to 30 times real time on a desktop CPU. Transformers.js also lists the architecture. NVIDIA's NeMo-Speech.cpp runs v3 from GGUF files.
 
-Parakeet transcribes a finished sentence. NVIDIA reports on the card of its parakeet-unified model that v2 makes 22.8% word errors when fed 1.12 second chunks to imitate streaming. Pair Parakeet with voice activity detection, which cuts the audio into sentences. You can [run Parakeet in Node](/blog/local-speech-to-text-node) through `sherpa-onnx-node`.
+Parakeet transcribes a finished sentence. NVIDIA reports on the card of its parakeet-unified model that v2 makes 22.8% word errors when fed 1.12 second chunks to imitate streaming. Pair Parakeet with voice activity detection, which cuts the audio into sentences. You can [run Parakeet in Node](/blog/local-speech-to-text-node) through `sherpa-onnx-node`. Parakeet makes fewer errors than Whisper in English and French, and more in Portuguese, Dutch and Swedish, according to NVIDIA's [per language scores of Parakeet and Whisper](/blog/parakeet-vs-whisper).
 
 ### 10. Whisper by OpenAI
 

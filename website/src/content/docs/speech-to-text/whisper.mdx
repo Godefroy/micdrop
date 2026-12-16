@@ -38,7 +38,9 @@ of each latency is fixed. Whisper reads thirty seconds of audio whatever the
 length of the utterance, so a one second sentence costs nearly as much as a ten
 second one. Only the decoding scales with what is being said. Moonshine and
 Parakeet read audio at its real length and [run in Node through
-sherpa-onnx](/blog/local-speech-to-text-node).
+sherpa-onnx](/blog/local-speech-to-text-node). Parakeet also makes fewer errors
+than Whisper large-v3 in English, while [Whisper makes fewer in Portuguese,
+Dutch and Swedish](/blog/parakeet-vs-whisper).
 
 Run it on the server without an agent or a voice to get
 [dictation that stays on the machine](../server/dictation).
