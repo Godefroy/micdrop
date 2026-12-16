@@ -107,7 +107,7 @@ Both architectures re-send the conversation history on every turn, and they pay 
 
 Regulation leads to a pipeline too. A European deployment can run [Mistral for the model, Gladia for transcription and Gradium for the voice](/docs/providers/sovereign-voice-ai), where the data stays in the EU and every company in the chain is European. Regional processing on a US endpoint moves the servers, and the chain stays American.
 
-Resilience is the argument teams discover last and care about most. When the three services are separate, one of them failing takes down one stage instead of the conversation. Micdrop's [FallbackAgent](/docs/agents/fallback) switches to a second model mid-conversation, from the same history, and `FallbackSTT` and `FallbackTTS` do the same for transcription and voice. A single session has nowhere to fall back to.
+Resilience is the argument teams discover last and care about most. When the three services are separate, one of them failing takes down one stage instead of the conversation. Micdrop's [FallbackAgent](/docs/agents/fallback) switches to a second model mid-conversation, from the same history, and `FallbackSTT` and `FallbackTTS` do the same for transcription and voice. A single session has nowhere to fall back to. What the caller notices when [a voice agent switches to a backup provider mid-call](/blog/voice-agent-provider-failover) depends on the stage: a longer wait for speech to text, usually nothing for the language model, a new voice for text to speech.
 
 A pipeline also lets you remove stages. Keep transcription alone and the server [turns speech into text without answering](/docs/server/dictation), whereas a speech to speech session is built to answer.
 

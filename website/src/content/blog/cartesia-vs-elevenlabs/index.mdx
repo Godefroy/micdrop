@@ -146,7 +146,7 @@ Micdrop is MIT licensed and runs on your server with your own API keys, so you o
 
 ## Using both with FallbackTTS
 
-You don't have to choose for good. [`FallbackTTS`](/docs/text-to-speech/fallback) takes a list of engines, speaks through the first, and switches to the next one when it fails after its retries. It keeps a copy of the text it sent, so the second engine speaks the words the first never got to say. The caller hears the voice change in the middle of an answer, which is better than silence.
+You don't have to choose for good. [`FallbackTTS`](/docs/text-to-speech/fallback) takes a list of engines, speaks through the first, and switches to the next one when it fails after its retries. It keeps a copy of the text it sent, so the second engine speaks the words the first never got to say. The caller hears the voice change in the middle of an answer, which is better than silence. `FallbackSTT` and `FallbackAgent` [fail over to a backup provider](/blog/voice-agent-provider-failover) the same way for the transcription and the language model.
 
 ```typescript
 import { CartesiaTTS } from '@micdrop/cartesia'
