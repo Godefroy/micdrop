@@ -1,0 +1,243 @@
+---
+title: 'Japanese Text to Speech for a Voice Agent, Hosted and Local'
+h1: 'Japanese text to speech for a voice agent: hosted APIs and local models compared'
+summary: 'We compare ElevenLabs, Cartesia, Gradium, Inworld and Deepgram with Phonon running in Node, on Japanese voices, prices, licenses and how numbers are read.'
+date: 2026-12-16
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'japanese text to speech'
+  - 'japanese tts'
+  - 'japanese text to speech api'
+  - 'japanese tts api'
+  - 'japanese voice ai'
+  - 'phonon japanese'
+similarPosts:
+  - 'french-text-to-speech-voice-agent'
+  - 'multilingual-voice-agent'
+  - 'top-text-to-speech-apis-voice-agents'
+takeaways:
+  - 'The streaming text to speech APIs built for voice agents speak Japanese at $15 to $80 per million characters, from Inworld TTS-2 Flash to ElevenLabs v4.'
+  - 'Phonon 40M Japanese runs on the CPU inside a Node server, with six Japanese voices. A commercial product needs a license from Gradium, since the weights are under CC BY-NC 4.0.'
+  - 'Phonon spells out numbers, prices and dates in five European languages only, so a Japanese agent has to write them out as words itself.'
+  - 'Micdrop splits text into sentences on Western punctuation, so Phonon and the other voices that speak sentence by sentence wait for the whole Japanese answer unless the agent leaves a blank line after each sentence.'
+  - 'Test a Japanese voice on kanji with several readings, counters, prices, dates, phone numbers and English product names before you ship it.'
+---
+
+Japanese text to speech for a voice agent comes down to two options: a hosted API that streams Japanese audio from its servers, or a model that runs next to your Node server. ElevenLabs, Cartesia, Gradium, Inworld and Deepgram all stream Japanese to a voice agent today, priced from $15 to $80 per million characters. On your own machine, Gradium's Phonon 40M Japanese runs on the CPU inside Node, with six Japanese voices, but its weights are for non-commercial use until you buy a license from Gradium. With a local engine, have your agent write numbers out in Japanese words, because Phonon spells out numbers in five European languages only.
+
+We read each vendor's documentation and pricing page on December 16, 2026, and checked how Micdrop's integrations handle Japanese text. No vendor publishes latency figures measured on Japanese, so the first audio times we cite come from vendors and from English benchmarks. We compare the options on what a real-time voice agent needs: a fast first word, correct readings of kanji and numbers, and a license you can ship.
+
+## The short answer by situation
+
+| Your situation | Pick | Why |
+| --- | --- | --- |
+| The voice is what sells the product | ElevenLabs or Cartesia | The largest Japanese catalogs, and voice cloning |
+| The lowest price among voice agent APIs | Inworld TTS-2 Flash | $15 per million characters, Japanese in its top quality tier |
+| The audio has to be generated in Europe | Gradium | A Paris company with an EU endpoint, Japanese since December 2026 |
+| The call never leaves your machine | Phonon 40M Japanese | Runs on one CPU core inside Node, with a Gradium license for commercial use |
+| You already pay for Azure or Google Cloud | Their `ja-JP` neural voices | One more API on an account you already have |
+
+## What Japanese asks of a text to speech engine
+
+Japanese mixes three scripts in one sentence: kanji, hiragana and katakana, plus Latin letters for brand names. An engine has to pick a reading for each kanji from its context before it can say anything. Most of its errors come from that step.
+
+- The same kanji reads differently depending on the words around it. 一日 is "ichinichi" when it means one day and "tsuitachi" when it means the first of the month.
+- Pitch carries meaning. 箸 (chopsticks) and 橋 (bridge) are both "hashi" in kana, with the pitch falling on a different syllable. The kanji show the engine which word you mean. With a word written in kana, the engine has to guess the pitch.
+- Numbers group by ten thousand, so 12,000円 is "ichiman nisen en" and 1,980円 "sen kyūhyaku hachijū en".
+- A counter changes the sound of the number before it. 1本 is "ippon", 3本 is "sanbon" and 6本 is "roppon".
+- 4月1日 is "shigatsu tsuitachi" and 14時30分 "jūyoji sanjuppun". An agent that books appointments says dates and times like these all day.
+- Phone numbers are read digit by digit, with "no" for each hyphen, so 03-1234-5678 becomes "zero san no ichi ni san yon no go roku nana hachi".
+- A Japanese agent says Zoom, email and product names in katakana pronunciation, as in Zoomのリンクをメールでお送りします.
+
+Hosted APIs normalize the text on their servers. ElevenLabs also has a Japanese-only option, `apply_language_text_normalization`. ElevenLabs marks it as deprecated, with a warning that it can heavily increase latency. Phonon's word rewrites, the step that turns digits, prices and dates into words, cover English, French, German, Spanish and Portuguese only. For a local Japanese voice, ask the agent in its system prompt to write numbers, prices, dates and times as Japanese words. When a kanji comes out with the wrong reading in your tests, have the agent write that word in hiragana instead.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A grid of six cards, three columns by two rows, on a dark surface. Each card has a short English heading in emerald, a Japanese test sentence in white, large and clear, and below it, in small grey text, how a Japanese speaker reads it in romaji. Card 1 heading 'Two readings', sentence '4月1日から一日だけ', note 'shigatsu tsuitachi kara ichinichi dake'. Card 2 heading 'Price', sentence '合計は12,000円です', note 'gōkei wa ichiman nisen en desu'. Card 3 heading 'Time', sentence '14時30分にお待ちしています', note 'jūyoji sanjuppun ni omachi shite imasu'. Card 4 heading 'Counters', sentence 'ペンを3本ください', note 'pen o sanbon kudasai'. Card 5 heading 'Phone number', sentence '03-1234-5678', note 'zero san no ichi ni san yon no go roku nana hachi'. Card 6 heading 'English words', sentence 'Zoomのリンクをメールでお送りします', note 'Zoom is read zūmu'. Title at the top in a modern clean bold sans-serif: 'Six Japanese sentences to test a voice before you ship it'. Flat vector style, generous spacing, each card with a thin emerald outline. Each card shows its romaji note once. No text anywhere other than the title and the cards, no brand name, no caption." */}
+![Six Japanese test sentences for a text to speech voice: a date with two readings of 一日, a price in yen, a time, a counter, a phone number read digit by digit and an English word in a Japanese sentence](./japanese-tts-test-sentences.jpg)
+
+## Hosted APIs that speak Japanese
+
+The prices and the language lists come from each vendor's pricing page and documentation, read on December 16, 2026. The first audio figures are what each vendor states, or English measurements where we name them. None of them was measured on Japanese text.
+
+| API | Japanese | First audio | Price per 1M characters | Audio generated in the EU |
+| --- | --- | --- | --- | --- |
+| [ElevenLabs](/docs/text-to-speech/elevenlabs) | Every current model, from Flash v2.5 to v4 | About 100 ms median inference for Flash v2.5 and v4 Turbo, by ElevenLabs | $40 on Flash v2.5 and v4 Turbo, $80 on Multilingual v2, v3 and v4 | Enterprise data residency |
+| [Cartesia](/docs/text-to-speech/cartesia) Sonic 3.6 | `ja` language | Under 90 ms, by Cartesia | $37 to $50, depending on the plan | No EU endpoint documented |
+| [Gradium](/docs/text-to-speech/gradium) | One of 15 languages since December 8, 2026 | About 50 ms, by Gradium | $30 to $44, depending on the plan | EU endpoint |
+| [Inworld](/docs/text-to-speech/inworld) TTS-2 and TTS-2 Flash | Tier 1, its top quality level | Tens of milliseconds, by Inworld | $25 on TTS-2, $15 on Flash | Enterprise only |
+| [Deepgram](/docs/text-to-speech/deepgram) Aura-2 | Five Japanese voices | 300 ms in an English benchmark by Coval | $30, $27 on the Growth plan | EU endpoint |
+| [Gemini](/docs/text-to-speech/gemini) 3.8 Flash TTS | Follows the language of the text | Not published | $0.50 per 1M text tokens and $9 per 1M audio tokens, doubling on January 1, 2027 | No |
+| [OpenAI](/docs/text-to-speech/openai) `gpt-4o-mini-tts` | Speaks Japanese with voices tuned for English | Not published | $0.60 per 1M text tokens and $12 per 1M audio tokens | No |
+
+ElevenLabs speaks Japanese on [every current model](https://elevenlabs.io/docs/overview/models) and has the broadest choice of Japanese voices, such as Otani, Kuon and Hinata, plus cloning. Micdrop picks the right WebSocket for the model, so moving from Flash v2.5 to v4 Turbo means changing `modelId`. ElevenLabs and Cartesia differ more on [price and concurrency](/blog/cartesia-vs-elevenlabs) than on latency.
+
+Cartesia Sonic 3.6 takes `ja` as its language. Gradium writes, in its [announcement of ten new languages](https://gradium.ai/blog/ten-new-languages-dec-2026), that Cartesia Sonic 3.5 leads the Japanese ranking of the Voice Arena, with Gradium second.
+
+Gradium added Japanese and nine other languages to its hosted voices on December 8, 2026, at the same price as English. Its free plan gives 20,000 credits a month, one credit per character. The paid plans start at $8 a month. `GradiumTTS.listVoices({ apiKey, language: 'ja' })` returns its Japanese voices.
+
+Inworld puts Japanese in [Tier 1](https://docs.inworld.ai/tts/capabilities/multilingual), its highest quality level, on both TTS-2 and TTS-2 Flash. Flash costs the least of the APIs built for voice agents, at $15 per million characters, and skips the steering tags TTS-2 reads. Deepgram Aura-2 has [five Japanese voices](https://developers.deepgram.com/docs/tts-models), `aura-2-uzume-ja`, `aura-2-ebisu-ja`, `aura-2-fujin-ja`, `aura-2-izanami-ja` and `aura-2-ama-ja`, at $30 per million characters.
+
+Gemini TTS and OpenAI's `gpt-4o-mini-tts` speak Japanese without a Japanese voice of their own, so try them for a prototype rather than a product. OpenAI optimized its voices for English, according to its own guide. OpenAI [retires `gpt-4o-mini-tts`](https://developers.openai.com/api/docs/deprecations) on January 6, 2027. Gemini 3.8 Flash TTS stays available, at twice its current price from January 1, 2027. The hosted APIs also differ on [English latency and voice quality for voice agents](/blog/top-text-to-speech-apis-voice-agents).
+
+Azure AI Speech and Google Cloud Text-to-Speech also sell Japanese neural voices. Azure lists Keita, Aoi, Daichi, Mayu, Naoki, Shiori and Nanami, the one with a customer service style, and gives half a million free characters a month. Google's Chirp 3 HD voices cover `ja-JP` with streaming at $30 per million characters. Google's WaveNet and Standard voices cost $4 per million.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A horizontal bar chart on a dark surface, seven bars read from top to bottom, each with its label on the left and its value at the end of the bar. Bar 1 'Inworld TTS-2 Flash', value '$15'. Bar 2 'Inworld TTS-2', value '$25'. Bar 3 'Deepgram Aura-2', value '$30'. Bar 4 'Gradium', value '$30 to $44'. Bar 5 'Cartesia Sonic 3.6', value '$37 to $50'. Bar 6 'ElevenLabs Flash v2.5, v4 Turbo', value '$40'. Bar 7 'ElevenLabs v4, v3, Multilingual v2', value '$80'. Every bar is one single solid emerald color with no second segment and no other color. Bar lengths strictly proportional to the values, $80 filling the full width. For a range, the bar stops at the low value and the full range text sits after the bar end. Title at the top in a modern clean bold sans-serif: 'Japanese text to speech APIs, price per million characters'. Small footer text: 'List prices read on December 16, 2026'. Flat vector style, generous spacing."
+    Regenerate if a price changes. Last data sync: 2026-12-16. */}
+![Price per million characters of the Japanese text to speech APIs: Inworld TTS-2 Flash $15, Inworld TTS-2 $25, Deepgram Aura-2 $30, Gradium $30 to $44, Cartesia Sonic 3.6 $37 to $50, ElevenLabs Flash v2.5 and v4 Turbo $40, ElevenLabs v4, v3 and Multilingual v2 $80](./japanese-tts-api-prices.jpg)
+
+## Phonon 40M Japanese in Node
+
+[Phonon](/docs/text-to-speech/phonon) is Gradium's on-device text to speech model, built on Kyutai's Pocket TTS. Gradium published a Japanese model, `gradium/phonon-40m-ja`, on December 10, 2026, with [nine other languages](https://gradium.ai/blog/phonon-15-languages-dec-2026). Its runtime is compiled to WebAssembly, so `@micdrop/phonon` runs it on a worker thread of your Node process, without a native addon, Python or an API key.
+
+The Phonon voice catalog holds six Japanese voices recorded in `ja-JP`: Yui, Rina and Haruka, female, and Kenji, Takumi and Haruto, male. You can [play a sample of each voice](https://huggingface.co/gradium/phonon-voices) or listen to the model in Gradium's [demo in the browser](https://huggingface.co/spaces/gradium/phonon) before installing anything. Phonon leads the Japanese ranking of the Open TTS Leaderboard, according to Gradium's own announcement.
+
+On a MacBook Pro M2, on one CPU core, the English and French Phonon models put out the first audio of a sentence 30 to 100 ms after receiving it, with the 31M and the 40M models alike. The Japanese model has the same 40M size and runtime.
+
+{/* TODO ANECDOTE: first audio of phonon-40m-ja on the MacBook Pro M2 (model loaded), and how Whisper transcribes the six test sentences back. Needs an HF token with the model terms accepted. */}
+
+The model sends its audio in frames of 80 ms, so the caller hears the start of a sentence while the end is still being generated. The model [reads Japanese only](https://huggingface.co/gradium/phonon-40m-ja), according to Gradium, so English words inside a Japanese sentence come out mispronounced. Have the agent write brand names in katakana, ズーム rather than Zoom.
+
+### Japanese sentences and Micdrop's sentence splitter
+
+Phonon speaks one sentence at a time. Micdrop cuts the agent's streamed answer into sentences on `.`, `!`, `?`, `…` and line breaks. The Japanese full stop 。 and the full-width ！ and ？ are missing from that list. An answer punctuated in Japanese therefore reaches Phonon in one piece, once the agent has finished writing it, so the caller waits for the whole answer before hearing the first word.
+
+The fix is one line in the system prompt: ask the agent to leave a blank line after each sentence. Micdrop then hands each sentence to Phonon as soon as it is written. Every Micdrop integration that speaks sentence by sentence needs this line: Phonon, Qwen3-TTS, Piper, Kokoro, Mistral, Gemini, OpenAI and Deepgram. ElevenLabs, Cartesia, Gradium and Inworld receive the text as a stream and cut it on their own servers, so they need no blank lines.
+
+### Other local voices for Japanese
+
+[Qwen3-TTS](/docs/text-to-speech/qwen-tts) reads ten languages from one checkpoint, Japanese among them. One of its nine speakers, `Ono_Anna`, was recorded in Japanese. It runs on an Apple Silicon GPU through an mlx-audio server, takes about 2.5 GB of memory, and put out its first sound after about 400 ms in our French and English tests. Its weights are under Apache 2.0, so you can ship it in a commercial product.
+
+Kokoro has five Japanese voices upstream, `jf_alpha` among them. Its author grades them C+ at best. They need the Python `misaki[ja]` package to turn Japanese into phonemes. `kokoro-js`, the JavaScript port Micdrop builds on, reads English only, so [Kokoro in Node](/docs/text-to-speech/kokoro) speaks English alone.
+
+Piper's voice repository holds one Japanese voice, hi_fi_captain, which we have not tested. Japan also has its own open source engines: VOICEVOX, which allows commercial use with a credit line and sets separate terms for each character voice, and AivisSpeech, which exposes the same HTTP API but returns a whole file per request. Both run as a separate server, so you would plug them in through a [custom TTS integration](/docs/text-to-speech/custom).
+
+We compared Phonon, Qwen3-TTS, Kokoro and Piper on English latency, memory and setup in our benchmark of [local text to speech in Node](/blog/local-tts-node-kokoro-vs-piper).
+
+## Licenses before you ship
+
+| Engine | Weights | Japanese voices | Commercial use |
+| --- | --- | --- | --- |
+| Phonon 40M Japanese | CC BY-NC 4.0, gated on Hugging Face | Six in the catalog | With a license from Gradium |
+| Qwen3-TTS | Apache 2.0 | `Ono_Anna`, and its eight other speakers read Japanese | Yes, on a GPU |
+| Kokoro | Apache 2.0 | Five, through Python only | Yes, outside Node |
+| VOICEVOX | Engine under LGPL v3 | One set of terms per character | Yes, with a credit line |
+| Hosted APIs | The vendor's terms | The vendor's catalog | Yes, billed per character or token |
+
+Every Phonon model but the English 31M carries the CC BY-NC 4.0 license, the Japanese one included. Gradium licenses them for commercial use through its [sales team](https://gradium.ai/phonon). According to Gradium, a free app or a beta of a product can already count as commercial use. You can build and test with Phonon 40M Japanese today, then ask Gradium for a license before you release a product, a free one or a beta included. The `phonon-voices` catalog is tagged Apache 2.0 and `@micdrop/phonon` is MIT, so the license of the weights is the only one to check.
+
+The Apache 2.0 license of the English Phonon 31M won't help a Japanese agent. In our tests, Phonon 31M read French with English phonemes even with a French voice, since it was trained on English alone. Pick the model for the language of the call, then the voice.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Five horizontal rows on a dark surface, one per engine, each row a rounded card with the engine name on the left, where it runs in the middle, and a verdict badge on the right. Row 1: 'Phonon 40M Japanese', middle 'Node, one CPU core', badge 'Commercial with a Gradium license' in sky blue. Row 2: 'Qwen3-TTS', middle 'Apple Silicon GPU', badge 'Commercial, Apache 2.0' in emerald. Row 3: 'Kokoro', middle 'Python only for Japanese', badge 'Commercial, Apache 2.0' in emerald. Row 4: 'VOICEVOX', middle 'Separate HTTP server', badge 'Commercial with a credit line' in emerald. Row 5: 'Hosted APIs', middle 'Vendor servers', badge 'Commercial, billed per use' in emerald. Title at the top in a modern clean bold sans-serif: 'Which Japanese voice can a commercial product ship?'. Small footer text: 'Licenses read on December 16, 2026'. Flat vector style, generous spacing, thin separators between rows."
+    Regenerate if a license changes. Last data sync: 2026-12-16. */}
+![Licenses of the Japanese voices: Phonon 40M Japanese commercial with a Gradium license, Qwen3-TTS commercial on a GPU, Kokoro commercial in Python only, VOICEVOX commercial with a credit line, hosted APIs commercial and billed per use](./japanese-tts-licenses.jpg)
+
+```mermaid
+graph TD
+  A[Japanese voice for a voice agent] --> B{Can the audio leave your servers?}
+  B -->|Yes| C{What matters most?}
+  C -->|Voice quality and cloning| D[ElevenLabs or Cartesia]
+  C -->|Price| E[Inworld TTS-2 Flash]
+  C -->|EU hosting| F[Gradium]
+  B -->|No| G{GPU on the machine?}
+  G -->|No| H[Phonon 40M Japanese, Gradium license for a product]
+  G -->|Yes| I[Qwen3-TTS]
+```
+
+## A Japanese voice in Micdrop
+
+[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. It handles the microphone, speech detection, interruptions and audio streaming between the browser and your Node server. Its integrations for hosted APIs and local engines share one TTS interface, so changing voices means changing the object you pass as `tts`.
+
+`phononModelForLanguage('ja')` returns the Japanese Phonon model. A Japanese catalog voice sets the language of the text:
+
+```typescript
+import { phononModelForLanguage, PhononTTS } from '@micdrop/phonon'
+import { MicdropServer } from '@micdrop/server'
+
+const tts = new PhononTTS({
+  model: phononModelForLanguage('ja').model, // gradium/phonon-40m-ja
+  voice: 'Yui', // Japanese voice, also sets the language to ja
+})
+
+new MicdropServer(socket, {
+  tts,
+  // ... stt and agent
+})
+```
+
+The weights are gated on Hugging Face, so accept their terms on the model page and set `HF_TOKEN` before the first run. The package downloads the model once and starts offline afterwards.
+
+The agent's system prompt asks for numbers in hiragana, English names in katakana and a blank line after each sentence:
+
+```typescript
+const systemPrompt = `あなたは丁寧な電話受付です。日本語で短く答えてください。
+数字、金額、日付、時刻は漢字や算用数字を使わず、ひらがなで書いてください。
+英語の名前はカタカナで書いてください。
+文の終わりごとに空行を入れてください。`
+```
+
+For a hosted voice, [Cartesia](/docs/text-to-speech/cartesia) and [ElevenLabs](/docs/text-to-speech/elevenlabs) take the language as an option:
+
+```typescript
+import { CartesiaTTS } from '@micdrop/cartesia'
+import { ElevenLabsTTS } from '@micdrop/elevenlabs'
+
+const cartesia = new CartesiaTTS({
+  apiKey: process.env.CARTESIA_API_KEY || '',
+  modelId: 'sonic-3.6',
+  voiceId: process.env.CARTESIA_VOICE_ID || '', // A Japanese voice
+  language: 'ja',
+})
+
+const elevenlabs = new ElevenLabsTTS({
+  apiKey: process.env.ELEVENLABS_API_KEY || '',
+  voiceId: process.env.ELEVENLABS_VOICE_ID || '', // A Japanese voice
+  modelId: 'eleven_flash_v2_5',
+  language: 'ja',
+})
+```
+
+`CartesiaTTS.listVoices({ apiKey, language: 'ja' })` and the same method on `ElevenLabsTTS` return the voices that speak Japanese, so your app can offer a choice. [FallbackTTS](/docs/text-to-speech/fallback) chains the two engines and replays the unspoken text to ElevenLabs when Cartesia fails during a call.
+
+The voice is half of a Japanese call. Deepgram's `flux-general-multi`, Gradium and Gladia also transcribe Japanese. The [speech to text providers](/docs/speech-to-text) differ on latency and price per hour. Set [one language per call](/blog/multilingual-voice-agent) so the transcription, the agent and the voice all use it.
+
+Micdrop is MIT licensed and runs on your server with your own keys, so you pay each provider directly with no platform fee, and nothing per character with a local engine. In exchange, you host the server and build the call history and the dashboard a hosted platform would give you.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="What is the best Japanese text to speech for a voice agent?">
+    ElevenLabs and Cartesia have the largest Japanese catalogs and voice
+    cloning, Inworld TTS-2 Flash costs the least of the voice agent APIs at $15 per million characters,
+    and Gradium generates Japanese on European servers. On your own machine,
+    Phonon 40M Japanese runs on a CPU inside Node, with a license from Gradium
+    for a commercial product. Qwen3-TTS runs on a GPU under Apache 2.0.
+  </FaqItem>
+  <FaqItem question="Is there a free Japanese text to speech API?">
+    Gradium's free plan gives 20,000 characters a month, Azure gives half a
+    million neural characters a month, and Deepgram starts every account with
+    $200 of credit. A local engine costs nothing per character: Phonon 40M
+    Japanese for non-commercial use, Qwen3-TTS under Apache 2.0 for any use.
+  </FaqItem>
+  <FaqItem question="Which open source text to speech speaks Japanese?">
+    Phonon 40M Japanese is an open weight model that reads Japanese only,
+    under CC BY-NC 4.0. Qwen3-TTS reads Japanese with all nine of its speakers
+    under Apache 2.0. Kokoro has five Japanese voices in its Python package.
+    VOICEVOX is a Japanese engine with its own character voices, each with
+    its own terms.
+  </FaqItem>
+  <FaqItem question="Can I use Phonon 40M Japanese in a commercial product?">
+    Its weights are licensed under CC BY-NC 4.0, which allows non-commercial
+    use only. According to Gradium, a free app or a beta of a product can
+    count as commercial. Gradium sells a commercial license for every Phonon model under CC BY-NC 4.0. The
+    English Phonon 31M is under Apache 2.0, but it speaks English only.
+  </FaqItem>
+  <FaqItem question="How do I make a voice read Japanese numbers correctly?">
+    Ask the agent in its system prompt to write numbers, prices, dates and
+    times as Japanese words in hiragana. Hosted APIs such as Cartesia read
+    digits with the `ja` language set, while Phonon's word rewrites cover
+    five European languages only. Test counters such as 3本 and dates such as
+    4月1日, which change the reading of the number.
+  </FaqItem>
+</FaqList>
+
+You can [start a first voice call in about five minutes](/docs/getting-started), then swap in the Japanese voice that fits your license and your budget.
