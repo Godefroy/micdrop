@@ -1,0 +1,250 @@
+---
+title: 'Arabic Text to Speech for a Voice Agent, Hosted and Local'
+h1: 'Arabic text to speech for a voice agent: hosted APIs and local models compared'
+summary: 'We compare the Arabic TTS APIs of ElevenLabs, Cartesia, Gradium, Inworld, Mistral and Grok with Phonon in Node, on dialects, price, license and numbers.'
+date: 2026-12-17
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'arabic text to speech'
+  - 'arabic tts'
+  - 'arabic text to speech api'
+  - 'arabic tts api'
+  - 'arabic voice ai'
+  - 'arabic voice agent'
+  - 'phonon arabic'
+similarPosts:
+  - 'japanese-text-to-speech-voice-agent'
+  - 'french-text-to-speech-voice-agent'
+  - 'multilingual-voice-agent'
+takeaways:
+  - 'The streaming text to speech APIs built for voice agents speak Arabic at $13 to $80 per million characters, from Mistral Voxtral Speech 3 to ElevenLabs v4.'
+  - 'Gradium, Inworld, Grok, Gemini and Azure sell Egyptian or Gulf Arabic voices beside Modern Standard Arabic, so a caller in Cairo or Riyadh can hear their own dialect.'
+  - 'Phonon 40M Arabic runs on the CPU inside a Node server, with six Arabic voices. A commercial product needs a license from Gradium, since the weights are under CC BY-NC 4.0.'
+  - 'Phonon spells out numbers, prices and dates in five European languages only, so an Arabic agent has to write them out as words itself, with the gender agreement Arabic numbers take.'
+  - 'Micdrop sends Phonon, Piper, Mistral, Gemini and OpenAI one sentence at a time, cut on Western punctuation, so an Arabic question ending in ؟ waits for the next sentence unless the agent leaves a blank line after each one.'
+---
+
+Arabic text to speech for a voice agent comes down to two options: a hosted API that streams Arabic audio from its servers, or a model that runs next to your Node server. ElevenLabs, Cartesia, Gradium, Inworld, Mistral and Grok all stream Arabic to a voice agent today, priced from $13 to $80 per million characters, and several of them offer Egyptian or Saudi voices beside Modern Standard Arabic. On your own machine, Gradium's Phonon 40M Arabic runs on the CPU inside Node, with six Arabic voices, but its weights are for non-commercial use until you buy a license from Gradium. With a local engine, have your agent write numbers out in Arabic words, because Phonon spells out numbers in five European languages only.
+
+We read each vendor's documentation and pricing page on December 17, 2026, and checked how Micdrop's integrations handle Arabic text. No vendor publishes latency figures measured on Arabic, so the first audio times we cite come from vendors and from our own tests in other languages. We compare the options on what a real-time voice agent needs: a fast first word, the right dialect, correct vowels and numbers, and a license you can ship.
+
+## The short answer by situation
+
+| Your situation | Pick | Why |
+| --- | --- | --- |
+| Callers expect their own dialect | Gradium or Inworld | Egyptian, Lebanese and Saudi voices at Gradium, `ar-EG` and `ar-MA` at Inworld |
+| The voice is what sells the product | ElevenLabs | The largest voice library with Arabic accents, and voice cloning |
+| The lowest price among voice agent APIs | Mistral Voxtral Speech 3 | $13 per million characters, with Arabic voices |
+| The audio has to be generated in Europe | Gradium or Mistral | Both run an EU endpoint |
+| The call never leaves your machine | Phonon 40M Arabic | Runs on one CPU core inside Node, with a Gradium license for commercial use |
+| You already pay for Azure | Its Arabic neural voices | 16 Arabic locales on an account you already have |
+
+## What Arabic asks of a text to speech engine
+
+Everyday written Arabic leaves out most short vowels. The marks that carry them, the tashkeel, show up in the Quran, in children's books and in dictionaries, while an LLM writes plain text like a newspaper does. An engine has to guess those vowels from the context before it can say a word. Most of its errors come from that guess.
+
+- The same letters make several words. كتب reads "kataba" (he wrote), "kutiba" (it was written) or "kutub" (books), depending on the sentence around it. According to Microsoft, its diacritic model for Azure [cut word-level pronunciation errors by 78%](https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/azure-ai-voices-in-arabic-improved-pronunciation/4360306) on Saudi and Egyptian Arabic, which gives an idea of how many errors this step causes.
+- Callers speak a dialect, and the agent writes Modern Standard Arabic unless told otherwise. A caller in Cairo speaks Egyptian, one in Riyadh speaks Saudi Arabic, one in Beirut speaks Lebanese and one in Casablanca speaks Darija. Modern Standard Arabic is the language of the news: everyone understands it, though it sounds formal on a support line.
+- A number from three to ten takes the opposite gender of the noun it counts. "3 رجال" is ثلاثة رجال (three men), while "3 نساء" is ثلاث نساء (three women). A price adds its own rule: 250 ريال is read مئتان وخمسون ريالاً, with the currency in the singular after the tens.
+- The agent may write Western digits (0123) or Eastern Arabic ones (٠١٢٣), sometimes both in the same answer, and the engine has to read both.
+- Phone numbers are read digit by digit, so ٠٥٠١٢٣٤٥٦٧ becomes "sifr khamsa sifr wahid..."
+- A Gulf or Maghreb agent drops English or French words into its Arabic: Zoom, email, a product name. The engine has to read them inside a right-to-left sentence. Microsoft counts these borrowed words among the main sources of Arabic mispronunciations.
+
+Most hosted APIs normalize the text on their servers, but ElevenLabs Flash v2.5 leaves text normalization off by default. Phonon's word rewrites, the step that turns digits, prices and dates into words, cover English, French, German, Spanish and Portuguese only. For a local Arabic voice, ask the agent in its system prompt to write numbers, prices, dates and times as Arabic words. When a word comes out with the wrong vowels in your tests, have the agent write that word with its tashkeel.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A grid of six cards, three columns by two rows, on a dark surface. Each card has a short English heading in emerald, a test item in white, large and clear, and below it, in small grey text, how it is read. Card 1 heading 'Missing vowels', item 'كتب', note 'kataba, kutiba or kutub'. Card 2 heading 'Gender of numbers', item '3 رجال / 3 نساء', note 'thalatha rijal, thalath nisa'. Card 3 heading 'Price', item '250 ريال', note 'mi'atan wa khamsun riyalan'. Card 4 heading 'Eastern digits', item '٠٥٠١٢٣٤٥٦٧', note 'read digit by digit'. Card 5 heading 'Dialect', item 'MSA, Egyptian, Saudi, Lebanese', note 'one voice per dialect'. Card 6 heading 'English words', item 'Zoom', note 'inside a right-to-left sentence'. Title at the top in a modern clean bold sans-serif: 'Six Arabic tests for a voice before you ship it'. Flat vector style, generous spacing, each card with a thin emerald outline. Arabic text written right to left, with its letters joined exactly as written. No text anywhere other than the title and the cards, no brand name, no caption." */}
+![Six Arabic tests for a text to speech voice: the missing vowels of كتب, the gender of numbers in 3 رجال and 3 نساء, a price of 250 riyals, a phone number in Eastern Arabic digits, the dialect of the voice and an English word inside an Arabic sentence](./arabic-tts-test-sentences.jpg)
+
+## Hosted APIs that speak Arabic
+
+The prices and the language lists come from each vendor's pricing page and documentation, read on December 17, 2026. The first audio figures are what each vendor states, or our own measurements in other languages where we say so. None of them was measured on Arabic text.
+
+| API | Arabic | First audio | Price per 1M characters | Audio generated in the EU |
+| --- | --- | --- | --- | --- |
+| [ElevenLabs](/docs/text-to-speech/elevenlabs) | Every current model, from Flash v2.5 to v4 | About 100 ms median inference for Flash v2.5 and v4 Turbo, by ElevenLabs | $40 on Flash v2.5 and v4 Turbo, $80 on Multilingual v2, v3 and v4 | Enterprise data residency |
+| [Cartesia](/docs/text-to-speech/cartesia) Sonic 3.6 | `ar` language | Under 90 ms, by Cartesia | $37 to $50, depending on the plan | No EU endpoint documented |
+| [Gradium](/docs/text-to-speech/gradium) | 86 voices in beta, in Modern Standard, Egyptian, Lebanese and Saudi Arabic | About 50 ms, by Gradium | $30 to $44, depending on the plan | EU endpoint |
+| [Inworld](/docs/text-to-speech/inworld) TTS-2 and TTS-2 Flash | Tier 1, its top quality level, `ar-SA` by default, `ar-EG` and `ar-MA` among the regional codes | Tens of milliseconds, by Inworld | $25 on TTS-2, $15 on Flash | Enterprise only |
+| [Mistral](/docs/text-to-speech/mistral) Voxtral Speech 3 | Arabic voices | 0.5 to 0.6 s in our tests | $13 | EU endpoint |
+| [Grok](/docs/text-to-speech/grok) | `ar-EG`, `ar-SA` and `ar-AE` | Not published | $15 | Not documented |
+| [Gemini](/docs/text-to-speech/gemini) 3.8 Flash TTS | Standard and Egyptian Arabic, following the language of the text | Not published | $0.50 per 1M text tokens and $9 per 1M audio tokens, doubling on January 1, 2027 | No |
+| [OpenAI](/docs/text-to-speech/openai) `gpt-4o-mini-tts` | Speaks Arabic with voices tuned for English | Not published | $0.60 per 1M text tokens and $12 per 1M audio tokens | No |
+
+Gradium added Arabic and nine other languages to its hosted voices on December 8, 2026, at the same price as English. It has the widest choice of dialects among these APIs. Its [Arabic voice page](https://gradium.ai/voices/languages/arabic) lists 33 Modern Standard Arabic voices, 33 Egyptian, 10 Lebanese and 10 Saudi, such as Asma, Marwa, Ghinwa and Bandar. These voices are in beta and missing from Gradium's voice library, so `GradiumTTS.listVoices` may leave them out too. Copy the voice ID from that page and pass it to the API. The free plan gives 20,000 credits a month, one credit per character, and the paid plans start at $8 a month.
+
+ElevenLabs speaks Arabic on [every current model](https://elevenlabs.io/docs/overview/models). Its voice library has the broadest choice of Arabic voices with regional accents, plus cloning. ElevenLabs leaves text normalization off by default on Flash v2.5 and suggests having the LLM write numbers out, which an Arabic agent needs anyway for gender agreement. Micdrop picks the right WebSocket for the model, so moving from Flash v2.5 to v4 Turbo means changing `modelId`. ElevenLabs and Cartesia differ more on [price and concurrency](/blog/cartesia-vs-elevenlabs) than on latency.
+
+Cartesia Sonic 3.6 takes `ar` as its language, without a dialect code. Inworld puts Arabic in [Tier 1](https://docs.inworld.ai/tts/capabilities/multilingual), its top quality level, on both TTS-2 and TTS-2 Flash. It reads `ar-SA` when you pass `ar`, and takes regional codes such as `ar-EG` for Egypt and `ar-MA` for Morocco. Grok's text to speech has no generic Arabic code at all, so you pick `ar-EG`, `ar-SA` or `ar-AE` for the Emirates. Mistral's Voxtral Speech 3 is the cheapest of the group at $13 per million characters, with Arabic among its preset voices. The Micdrop integration sends it one sentence at a time.
+
+Gemini TTS and OpenAI's `gpt-4o-mini-tts` speak Arabic without an Arabic voice of their own, so keep them for prototypes. Gemini 3.8 Flash TTS lists Standard Arabic and Egyptian Arabic, and doubles its price on January 1, 2027. OpenAI [retires `gpt-4o-mini-tts`](https://developers.openai.com/api/docs/deprecations) on January 6, 2027. Deepgram's Aura-2 voices cover seven languages, none of them Arabic. The hosted APIs also differ on [English latency and voice quality for voice agents](/blog/top-text-to-speech-apis-voice-agents).
+
+Azure AI Speech has the most Arabic locales of any cloud: [16 locales and 34 voices](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support?tabs=tts), from `ar-SA` (Hamed, Zariyah) and `ar-EG` (Salma, Shakir) to Morocco, Lebanon, Jordan, Tunisia and Algeria. Its free tier gives half a million neural characters a month. Google's Chirp 3 HD voices cover Arabic as `ar-XA`, at $30 per million characters after the first million free each month. Two Saudi offers built for the dialect also exist: [HUMAIN Voice](https://voice.humain.com), which covers Najdi and Hijazi Arabic and switches between Arabic and English, and Canopy Labs' [Orpheus Arabic Saudi on Groq](https://console.groq.com/docs/model/canopylabs/orpheus-arabic-saudi), a preview with four Saudi voices at $40 per million characters. You would plug any of them into Micdrop through a [custom TTS integration](/docs/text-to-speech/custom).
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A horizontal bar chart on a dark surface, eight bars read from top to bottom, each with its label on the left and its value at the end of the bar. Bar 1 'Mistral Voxtral Speech 3', value '$13'. Bar 2 'Inworld TTS-2 Flash', value '$15'. Bar 3 'Grok', value '$15'. Bar 4 'Inworld TTS-2', value '$25'. Bar 5 'Gradium', value '$30 to $44'. Bar 6 'Cartesia Sonic 3.6', value '$37 to $50'. Bar 7 'ElevenLabs Flash v2.5, v4 Turbo', value '$40'. Bar 8 'ElevenLabs v4, v3, Multilingual v2', value '$80'. Every bar is one single solid emerald color with no second segment and no other color. Bar lengths strictly proportional to the values, $80 filling the full width. For a range, the bar stops at the low value and the full range text sits after the bar end. Title at the top in a modern clean bold sans-serif: 'Arabic text to speech APIs, price per million characters'. Small footer text: 'List prices read on December 17, 2026'. Flat vector style, generous spacing. No logo, no brand mark, no text other than the title, the labels, the values and the footer."
+    Regenerate if a price changes. Last data sync: 2026-12-17. */}
+![Price per million characters of the Arabic text to speech APIs: Mistral Voxtral Speech 3 $13, Inworld TTS-2 Flash $15, Grok $15, Inworld TTS-2 $25, Gradium $30 to $44, Cartesia Sonic 3.6 $37 to $50, ElevenLabs Flash v2.5 and v4 Turbo $40, ElevenLabs v4, v3 and Multilingual v2 $80](./arabic-tts-api-prices.jpg)
+
+## Phonon 40M Arabic in Node
+
+[Phonon](/docs/text-to-speech/phonon) is Gradium's on-device text to speech model, built on Kyutai's Pocket TTS. Gradium published an Arabic model, `gradium/phonon-40m-ar`, on December 10, 2026, with [nine other languages](https://gradium.ai/blog/phonon-15-languages-dec-2026). Its runtime is compiled to WebAssembly, so `@micdrop/phonon` runs it on a worker thread of your Node process, without a native addon, Python or an API key.
+
+The Phonon voice catalog holds six Arabic voices: Asma, Zainab and Tala, female, and Ammar, Bilal and Suhaib, male. All six names belong to Gradium's Modern Standard Arabic voices on its hosted API, and the [model card](https://huggingface.co/gradium/phonon-40m-ar) names no dialect, so plan on Modern Standard Arabic. You can [play a sample of each voice](https://huggingface.co/gradium/phonon-voices) or listen to the model in Gradium's [demo in the browser](https://huggingface.co/spaces/gradium/phonon) before installing anything.
+
+The English and French Phonon models, 31M and 40M alike, put out the first audio of a sentence 30 to 100 ms after receiving it, on one CPU core of a MacBook Pro M2. The Arabic model has the same 40M size and runtime.
+
+{/* TODO ANECDOTE: first audio of phonon-40m-ar on the MacBook Pro M2 (model loaded), and how Whisper transcribes the Arabic test sentences back (كتب in context, 3 رجال / 3 نساء, 250 ريال written out). Needs an HF token with the model terms accepted. */}
+
+The model sends its audio in frames of 80 ms, so the caller hears the start of a sentence while the end is still being generated. Each Phonon model was trained on one language, so English or French words inside an Arabic sentence may come out with Arabic sounds. Test the brand names your agent says, and have it write them in Arabic letters when they sound wrong, such as زوم for Zoom.
+
+### Arabic questions and Micdrop's sentence splitter
+
+Phonon speaks one sentence at a time. Micdrop cuts the agent's streamed answer into sentences on `.`, `!`, `?`, `…` and line breaks. Arabic text uses the Western full stop and exclamation mark, so statements are cut as soon as they end. The Arabic question mark ؟ is missing from that list. A question in the middle of an answer therefore waits until the next sentence ends before Phonon receives it, so the caller hears a pause where the question should be.
+
+The fix is one line in the system prompt: ask the agent to leave a blank line after each sentence. Micdrop then hands each sentence to Phonon as soon as it is written. Every Micdrop integration that speaks Arabic sentence by sentence needs this line: Phonon, Piper, Mistral, Gemini and OpenAI. ElevenLabs, Cartesia, Gradium, Inworld and Grok receive the text as a stream and cut it on their own servers, so they need no blank lines.
+
+### Other local voices for Arabic
+
+Few local engines speak Arabic. Fewer still run inside Node. Piper's voice repository holds a single Arabic voice, [`ar_JO-kareem`](https://huggingface.co/rhasspy/piper-voices/tree/main/ar), a Jordanian speaker at medium quality, which we have not tested. Micdrop's [Piper integration](/docs/text-to-speech/piper) runs it as a separate process on the CPU. Kokoro and Qwen3-TTS, the two other local engines Micdrop integrates, read no Arabic.
+
+In Python, [Chatterbox Multilingual](https://huggingface.co/ResembleAI/chatterbox) from Resemble AI reads Arabic among 23 languages under the MIT license and clones a voice from a short sample. It runs best on a GPU. Coqui's XTTS v2 reads Arabic too, under the Coqui Public Model License, which allows non-commercial use only. Meta's [MMS-TTS Arabic model](https://huggingface.co/facebook/mms-tts-ara) is under CC BY-NC 4.0. You would run Chatterbox as a separate server and plug it in through a [custom TTS integration](/docs/text-to-speech/custom).
+
+We compared Phonon, Kokoro, Piper and Pocket TTS on English latency, memory and setup in our benchmark of [local text to speech in Node](/blog/local-tts-node-kokoro-vs-piper).
+
+## Licenses before you ship
+
+| Engine | Weights | Arabic voices | Commercial use |
+| --- | --- | --- | --- |
+| Phonon 40M Arabic | CC BY-NC 4.0, gated on Hugging Face | Six in the catalog | With a license from Gradium |
+| Piper `ar_JO-kareem` | The voice's own terms, engine under GPL-3.0 | One, Jordanian | Check the voice's terms |
+| Chatterbox Multilingual | MIT | Cloned from a sample | Yes, on a GPU in Python |
+| XTTS v2 | Coqui Public Model License | Cloned from a sample | No |
+| Hosted APIs | The vendor's terms | The vendor's catalog | Yes, billed per character or token |
+
+Every Phonon model but the English 31M carries the CC BY-NC 4.0 license, the Arabic one included. Gradium licenses them for commercial use through its [sales team](https://gradium.ai/phonon). According to Gradium, a free app or a beta of a product can already count as commercial use. You can build and test with Phonon 40M Arabic today, then ask Gradium for a license before you release a product, a free one or a beta included. The `phonon-voices` catalog is tagged Apache 2.0 and `@micdrop/phonon` is MIT, so the license of the weights is the only one to check.
+
+The Apache 2.0 license of the English Phonon 31M won't help an Arabic agent. In our tests, Phonon 31M read French with English phonemes even with a French voice, since it was trained on English alone. Pick the model for the language of the call, then the voice.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Five horizontal rows on a dark surface, one per engine, each row a rounded card with the engine name on the left, where it runs in the middle, and a verdict badge on the right. Row 1: 'Phonon 40M Arabic', middle 'Node, one CPU core', badge 'Commercial with a Gradium license' in sky blue. Row 2: 'Piper ar_JO-kareem', middle 'Separate process, CPU', badge 'Check the voice terms' in sky blue. Row 3: 'Chatterbox Multilingual', middle 'Python, GPU', badge 'Commercial, MIT' in emerald. Row 4: 'XTTS v2', middle 'Python, GPU', badge 'Non-commercial only' in slate grey. Row 5: 'Hosted APIs', middle 'Vendor servers', badge 'Commercial, billed per use' in emerald. Title at the top in a modern clean bold sans-serif: 'Which Arabic voice can a commercial product ship?'. Small footer text: 'Licenses read on December 17, 2026'. Flat vector style, generous spacing, thin separators between rows."
+    Regenerate if a license changes. Last data sync: 2026-12-17. */}
+![Licenses of the Arabic voices: Phonon 40M Arabic commercial with a Gradium license, Piper ar_JO-kareem under the voice's own terms, Chatterbox Multilingual commercial under MIT on a GPU, XTTS v2 non-commercial only, hosted APIs commercial and billed per use](./arabic-tts-licenses.jpg)
+
+```mermaid
+graph TD
+  A[Arabic voice for a voice agent] --> B{Can the audio leave your servers?}
+  B -->|Yes| C{What matters most?}
+  C -->|The caller's dialect| D[Gradium or Inworld]
+  C -->|Voice quality and cloning| E[ElevenLabs]
+  C -->|Price| F[Mistral Voxtral Speech 3]
+  B -->|No| G{Commercial product?}
+  G -->|Testing or non-commercial| H[Phonon 40M Arabic]
+  G -->|Yes| I[Phonon with a Gradium license, or Chatterbox on a GPU]
+```
+
+## An Arabic voice in Micdrop
+
+[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. It handles the microphone, speech detection, interruptions and audio streaming between the browser and your Node server. Its integrations for hosted APIs and local engines share one TTS interface, so changing voices means changing the object you pass as `tts`.
+
+`phononModelForLanguage('ar')` returns the Arabic Phonon model. An Arabic catalog voice sets the language of the text:
+
+```typescript
+import { phononModelForLanguage, PhononTTS } from '@micdrop/phonon'
+import { MicdropServer } from '@micdrop/server'
+
+const tts = new PhononTTS({
+  model: phononModelForLanguage('ar').model, // gradium/phonon-40m-ar
+  voice: 'Asma', // Arabic voice, also sets the language to ar
+})
+
+new MicdropServer(socket, {
+  tts,
+  // ... stt and agent
+})
+```
+
+The weights are gated on Hugging Face, so accept their terms on the model page and set `HF_TOKEN` before the first run. The package downloads the model once and starts offline afterwards.
+
+The agent's system prompt asks for numbers written as words, brand names in Arabic letters and a blank line after each sentence:
+
+```typescript
+const systemPrompt = `أنت موظف استقبال مهذب على الهاتف. أجب باللغة العربية الفصحى وبجمل قصيرة.
+اكتب الأرقام والمبالغ والتواريخ والأوقات بالحروف، لا بالأرقام، مع مراعاة التذكير والتأنيث.
+اكتب أسماء العلامات التجارية الأجنبية بالحروف العربية.
+اترك سطرًا فارغًا بعد كل جملة.`
+```
+
+For a dialect, change the first line of that prompt, for example "أجب باللهجة المصرية" for Egyptian, and pick a voice recorded in the same dialect. For a hosted voice, [Cartesia](/docs/text-to-speech/cartesia) and [ElevenLabs](/docs/text-to-speech/elevenlabs) take the language as an option:
+
+```typescript
+import { CartesiaTTS } from '@micdrop/cartesia'
+import { ElevenLabsTTS } from '@micdrop/elevenlabs'
+
+const cartesia = new CartesiaTTS({
+  apiKey: process.env.CARTESIA_API_KEY || '',
+  modelId: 'sonic-3.6',
+  voiceId: process.env.CARTESIA_VOICE_ID || '', // An Arabic voice
+  language: 'ar',
+})
+
+const elevenlabs = new ElevenLabsTTS({
+  apiKey: process.env.ELEVENLABS_API_KEY || '',
+  voiceId: process.env.ELEVENLABS_VOICE_ID || '', // An Arabic voice
+  modelId: 'eleven_flash_v2_5',
+  language: 'ar',
+})
+```
+
+`CartesiaTTS.listVoices({ apiKey, language: 'ar' })` and the same method on `ElevenLabsTTS` return the voices that speak Arabic, so your app can offer a choice. [FallbackTTS](/docs/text-to-speech/fallback) chains the two engines and replays the unspoken text to ElevenLabs when Cartesia fails during a call.
+
+The caller's Arabic has to be transcribed too. The [speech to text providers](/docs/speech-to-text) differ on latency, price per hour and how they handle dialects. Deepgram, Gladia and Speechmatics all transcribe Arabic. Set [one language per call](/blog/multilingual-voice-agent) so the transcription, the agent and the voice all use it.
+
+Micdrop is MIT licensed and runs on your server with your own keys, so you pay each provider directly with no platform fee, and nothing per character with a local engine. In exchange, you host the server and build the call history and the dashboard a hosted platform would give you.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="What is the best Arabic text to speech for a voice agent?">
+    Gradium and Inworld cover the most dialects among the streaming APIs built
+    for voice agents, with Egyptian and Saudi voices beside Modern Standard
+    Arabic. ElevenLabs has the largest voice library and voice cloning, and
+    Mistral Voxtral Speech 3 costs the least at $13 per million characters. On
+    your own machine, Phonon 40M Arabic runs on a CPU inside Node, with a
+    license from Gradium for a commercial product.
+  </FaqItem>
+  <FaqItem question="Is there a free text to speech tool for Arabic?">
+    Azure gives half a million neural characters a month, Google Cloud gives
+    one million Chirp 3 HD characters a month, and Gradium's free plan gives
+    20,000 characters a month for testing. A local engine costs nothing per
+    character: Phonon 40M Arabic for non-commercial use, Chatterbox
+    Multilingual under MIT for any use.
+  </FaqItem>
+  <FaqItem question="Which open source text to speech speaks Arabic?">
+    Phonon 40M Arabic is an open weight model under CC BY-NC 4.0 that runs in
+    Node. Chatterbox Multilingual reads Arabic under MIT in Python. Piper has
+    one Jordanian voice, and Coqui XTTS v2 and Meta MMS-TTS read Arabic for
+    non-commercial use only. Kokoro and Qwen3-TTS read no Arabic.
+  </FaqItem>
+  <FaqItem question="Can a text to speech API speak Egyptian or Saudi Arabic?">
+    Yes. Gradium has Egyptian, Lebanese and Saudi voices, Inworld takes
+    regional codes such as ar-EG and ar-MA, Grok takes ar-EG, ar-SA and ar-AE,
+    Gemini reads Egyptian Arabic, and Azure has 16 Arabic locales. Ask your
+    agent to write in the same dialect, since a dialect voice reading Modern
+    Standard Arabic text still sounds formal.
+  </FaqItem>
+  <FaqItem question="Can I use Phonon 40M Arabic in a commercial product?">
+    The weights of Phonon 40M Arabic are licensed under CC BY-NC 4.0, which
+    allows non-commercial use only. According to Gradium, a free app or a beta of a product can
+    count as commercial. Gradium sells a commercial license for every Phonon
+    model under CC BY-NC 4.0.
+  </FaqItem>
+  <FaqItem question="How do I make a voice read Arabic numbers correctly?">
+    Ask the agent in its system prompt to write numbers, prices, dates and
+    times as Arabic words, with the gender agreement Arabic numbers take:
+    ثلاثة رجال but ثلاث نساء. Most hosted APIs normalize digits on their servers,
+    but ElevenLabs Flash v2.5 leaves text normalization off by default.
+    Phonon's word rewrites cover five European languages only. Test
+    phone numbers in Eastern Arabic digits too.
+  </FaqItem>
+</FaqList>
+
+You can [start a first voice call in about five minutes](/docs/getting-started), then swap in the Arabic voice that fits your callers' dialect, your license and your budget.
