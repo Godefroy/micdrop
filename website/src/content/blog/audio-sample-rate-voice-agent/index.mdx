@@ -3,7 +3,7 @@ title: 'Audio Sampling Rate in a Voice Agent: 16, 24 or 48 kHz'
 h1: 'Audio sampling rate in a voice pipeline, from the microphone to the speech model and back'
 summary: 'Browsers record at 44.1 or 48 kHz, speech models read 16 kHz and many voices speak at 24 kHz. Learn the rate each stage expects and what resampling costs.'
 date: 2026-10-14
-update: 2026-11-29
+update: 2026-12-17
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -31,7 +31,7 @@ takeaways:
   - 'Raw 16 bit mono PCM at the rate the model reads is the safest format to stream to a speech to text API.'
 ---
 
-The audio sampling rate, also called the sample rate or sampling frequency, is the number of times per second a recording measures the sound wave, given in hertz: 16,000 measurements a second is 16 kHz. A voice agent handles three rates at once. The browser microphone records at 44.1 or 48 kHz, most speech to text models read 16 kHz (OpenAI's Realtime API wants 24 kHz), and voice engines generate at 16, 22.05 or 24 kHz. Each boundary between two of them needs a conversion. A rate declared wrong at one boundary is the usual reason an agent mishears its user or speaks like a slowed tape. This article lists the rate each stage uses, what a conversion costs, why audio above the model's rate only adds bytes, what PCM audio is and which format to stream to a speech model.
+The audio sampling rate, also called the sample rate or sampling frequency, is the number of times per second a recording measures the sound wave, given in hertz: 16,000 measurements a second is 16 kHz. A voice agent handles three rates at once. The browser microphone records at 44.1 or 48 kHz, most speech to text models read 16 kHz (OpenAI's Realtime API wants 24 kHz), and voice engines generate anywhere from 16 to 48 kHz. Each boundary between two of them needs a conversion. A rate declared wrong at one boundary is the usual reason an agent mishears its user or speaks like a slowed tape. This article lists the rate each stage uses, what a conversion costs, why audio above the model's rate only adds bytes, what PCM audio is and which format to stream to a speech model.
 
 ## What the sample rate and the bit depth of audio measure
 
@@ -96,14 +96,14 @@ Text to speech engines generate audio at these rates:
 
 | Text to speech | Rate it generates |
 | --- | --- |
-| ElevenLabs | Chosen per request, `pcm_16000` among others |
-| Cartesia | Chosen per request, 16 kHz in Micdrop |
-| Gradium | Chosen per request, 8, 16, 24 or 48 kHz |
+| ElevenLabs | Chosen per request, from 8 to 48 kHz, 48 kHz by default in Micdrop |
+| Cartesia | Chosen per request, from 8 to 48 kHz, 48 kHz by default in Micdrop |
+| Gradium | Chosen per request, 8, 16, 24 or 48 kHz, 48 kHz by default in Micdrop |
 | OpenAI TTS and Gemini TTS | 24 kHz |
 | Kokoro and Qwen3-TTS | 24 kHz |
 | Piper | 16 kHz for the low quality voices, 22.05 kHz for the others |
 
-The hosted voices let you ask for the rate you need, so the cheapest conversion is the one the provider does for you. Local engines generate at their own rate, which differs from one [local text to speech engine](/blog/local-tts-node-kokoro-vs-piper) to another. Kokoro and Qwen3-TTS produce 24 kHz, while Piper changes rate from one voice to the next and writes it in the voice's JSON file. A [voice stack that runs entirely on your machine](/docs/local-models) has to convert each of them on the server.
+The hosted voices let you ask for the rate you need, up to 48 kHz. Local engines generate at their own rate, which differs from one [local text to speech engine](/blog/local-tts-node-kokoro-vs-piper) to another. Kokoro and Qwen3-TTS produce 24 kHz, while Piper changes rate from one voice to the next and writes it in the voice's JSON file. A [voice stack that runs entirely on your machine](/docs/local-models) sends each voice at the rate of the model it loaded.
 
 ## A sample rate mismatch makes the voice slow and deep, or fast and high
 
@@ -127,15 +127,15 @@ If the voice sounds normal, the rate is right. If it sounds too slow or too fast
 
 ## What a resampling step costs
 
-Converting audio from one rate to another computes new samples between the old ones. The simplest method, linear interpolation, reads two neighbouring samples and takes a weighted average, but it lets through what the new rate cannot hold: a voice brought down from 48 to 16 kHz keeps its sibilants above 8 kHz, which fold back into the band as a hiss the speech to text has to ignore. Micdrop filters them out first with a windowed sinc, and computes only the samples it keeps. That costs a few dozen multiplications per sample, a negligible load even on a phone, and holds back 1.5 ms of audio at 16 kHz, far below what the network adds.
+Converting audio from one rate to another computes new samples between the old ones. The simplest method, linear interpolation, reads two neighbouring samples and takes a weighted average, but it lets through what the new rate cannot hold: a voice brought down from 48 to 16 kHz keeps its sibilants above 8 kHz, which fold back into the band as a hiss the speech to text has to ignore. Micdrop filters them out first with a windowed sinc, and computes only the samples it keeps. That costs a few dozen multiplications per sample, a negligible load even on a phone, and holds back 1.5 ms of audio at 16 kHz, far below what the network adds. Every Micdrop package runs that same resampler, from `@micdrop/core`.
 
 The hard part is keeping track of the position. Audio arrives in chunks, sometimes with a 16 bit sample cut in two by the network, so the resampler has to carry its position between two samples over from one chunk to the next. A resampler that starts from zero on each chunk adds a tiny jump every 100 ms, which you hear as a regular crackle. Micdrop's server package exports `Pcm16Resampler`, which keeps that state between chunks, so feeding it a stream chunk by chunk gives the same audio as converting it all at once:
 
 ```ts
 import { Pcm16Resampler } from '@micdrop/server'
 
-// A voice engine that returns 24 kHz PCM, sent to a client that plays 16 kHz
-const resampler = new Pcm16Resampler(24000, 16000)
+// A voice engine that returns 24 kHz PCM, sent down an 8 kHz phone line
+const resampler = new Pcm16Resampler(24000, 8000)
 
 for await (const chunk of engineAudio) {
   socket.send(resampler.process(chunk))
@@ -145,7 +145,7 @@ for await (const chunk of engineAudio) {
 resampler.reset()
 ```
 
-Lowering the rate also costs some quality. Before dropping from 48 to 16 kHz, a careful resampler filters out everything above 8 kHz, because sound above the new limit folds back into the audible band as noise, an effect called aliasing. Linear interpolation skips that filter. Micdrop accepts that loss, since speech carries little energy above 8 kHz and the conversion has to run on every chunk in the browser. For music, or a recording you keep, use a filtering resampler such as libsamplerate, the Speex resampler or ffmpeg's `aresample`.
+The hiss of sibilants folding back is called aliasing. The filter matters going up as well: raising a phone line from 8 to 16 kHz with linear interpolation dulls the top of its band, where the consonants sit. The windowed sinc keeps the whole band of the line up to 4 kHz and adds nothing above it. For music, or a recording you keep, use a resampler with a longer filter, such as libsamplerate, the Speex resampler or ffmpeg's `aresample`.
 
 Convert as few times as you can. Each conversion approximates the samples it computes. Going up also adds no information: 16 kHz audio converted to 24 kHz for OpenAI still stops at 8 kHz.
 
@@ -155,7 +155,9 @@ Whisper converts whatever you give it to 16 kHz before computing its spectrogram
 
 The bytes matter on the upload, which is the narrow side of a mobile connection. Raw 16 bit mono PCM weighs 32 KB a second at 16 kHz and 96 KB a second at 48 kHz. An API that takes audio as base64 inside JSON adds a third on top. A fibre line carries that easily. On a weak 4G uplink, a phone takes longer to send it, which delays the moment the model hears the end of the sentence.
 
-The voice going back to the user is the one place where a higher rate can be heard. A 24 kHz voice keeps sound up to 12 kHz, and on good headphones it sounds crisper than the same voice at 16 kHz. Micdrop sends 16 kHz both ways so the client handles a single format. The browser then converts that audio to the rate of the speaker for playback.
+The voice going back to the user is the one place where a higher rate can be heard. A 24 kHz voice keeps sound up to 12 kHz, and on good headphones it sounds crisper than the same voice at 16 kHz.
+
+Micdrop passes each voice through at the rate its provider generates: 48 kHz by default for ElevenLabs, Cartesia and Gradium, 24 kHz for OpenAI and Gemini, the rate of the loaded model for a local engine. The client converts it once, to the rate of the speaker. A voice brought down to 16 kHz on the server, then up to 48 kHz in the browser, would go through two conversions and lose everything above 8 kHz on the way. A phone call is the exception, since the line itself runs at 8 kHz: the [telephony transport](/docs/transports/telephony) brings the voice down to it.
 
 {/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Four horizontal bars on a dark surface, read from top to bottom, comparing one second of mono speech audio. Each bar has its label on the left and its value at the end of the bar, bar length proportional to the value. Bar 1 labelled '8 kHz μ-law (phone)', value '8 KB/s'. Bar 2 labelled '16 kHz PCM16 (speech models)', value '32 KB/s', this bar highlighted in bright emerald. Bar 3 labelled '24 kHz PCM16 (OpenAI Realtime)', value '48 KB/s'. Bar 4 labelled '48 kHz PCM16 (browser microphone)', value '96 KB/s'. Under each label, a small grey line giving the highest frequency kept: '4 kHz', '8 kHz', '12 kHz', '24 kHz'. Each text is written once and only once. Title at the top in a modern clean bold sans-serif: 'One second of voice at each sample rate'. Generous spacing, flat vector style."
     Infographic only: regenerate if the rates compared change. Last data sync: 2026-10-14. */}
@@ -196,15 +198,15 @@ For a live conversation, send raw 16 bit mono PCM at the rate the model reads: 1
 
 For a recorded file, a lossless format at 16 kHz or more keeps everything the model needs. FLAC compresses to about half the size of the same WAV without losing a sample.
 
-Compressed formats trade bytes for quality. Opus keeps a voice clear at a few tens of kilobits per second, which is why WebRTC uses it. Some speech APIs accept it directly. A low bitrate MP3 removes detail the model would have used. Phone audio arrives as 8 kHz μ-law. Converting it to 16 kHz restores nothing above 4 kHz, so pick a model trained for telephone audio rather than resampling it. Sending PCM over a WebSocket or Opus over WebRTC is a separate choice, with its own [trade-offs between WebSocket and WebRTC for a voice agent](/blog/websocket-or-webrtc-voice-agent).
+Compressed formats trade bytes for quality. Opus keeps a voice clear at a few tens of kilobits per second, which is why WebRTC uses it. Some speech APIs accept it directly. A low bitrate MP3 removes detail the model would have used. Phone audio arrives as 8 kHz μ-law. Converting it to 16 kHz restores nothing above 4 kHz, so pick a model trained for telephone audio. Sending PCM over a WebSocket or Opus over WebRTC is a separate choice, with its own [trade-offs between WebSocket and WebRTC for a voice agent](/blog/websocket-or-webrtc-voice-agent).
 
 ## How Micdrop handles sample rates
 
-Micdrop picks one format for the whole conversation: 16 bit mono PCM at 16 kHz, from the browser to the server and back. Every integration converts to and from it, so changing provider never changes what the browser sends. A phone call usually arrives at 8 kHz, and the [telephony transport](/docs/transports/telephony) converts it to that same format on the way in and back on the way out.
+Micdrop carries the user's voice in one format: 16 bit mono PCM at 16 kHz, from the browser to the server. Every speech to text integration reads it, so changing provider never changes what the browser sends. The assistant's voice travels in 16 bit mono PCM too, at the rate of its provider. A phone call usually arrives at 8 kHz. The [telephony transport](/docs/transports/telephony) raises it to 16 kHz on the way in and brings the voice down to 8 kHz on the way out.
 
-On the browser side, `@micdrop/client` reads the rate the device actually delivers, converts each 100 ms of speech to 16 bit PCM at 16 kHz and sends it over the WebSocket. It adapts when the rate changes during a call, for instance when a Bluetooth headset connects. For playback, it converts the 16 kHz audio it receives to the rate of the speaker. All of that happens inside the [Micdrop browser client](/docs/client), which also manages the microphone and the speaker.
+On the browser side, `@micdrop/client` reads the rate the device actually delivers, converts each 100 ms of speech to 16 bit PCM at 16 kHz and sends it over the WebSocket. It adapts when the rate changes during a call, for instance when a Bluetooth headset connects. For playback, it converts the voice it receives to the rate of the speaker, in one step. All of that happens inside the [Micdrop browser client](/docs/client), which also manages the microphone and the speaker.
 
-On the server side, each integration of `@micdrop/server` declares the rate its provider expects. The OpenAI transcription and Realtime integrations convert 16 kHz to 24 kHz on the way in, and OpenAI TTS, Gemini, Kokoro, Piper, Pocket TTS and Qwen3-TTS convert their output to 16 kHz on the way out. ElevenLabs, Cartesia and Gradium are asked for 16 kHz directly.
+On the server side, each integration of `@micdrop/server` declares the rate its provider expects. The OpenAI transcription and Realtime integrations convert 16 kHz to 24 kHz on the way in. On the way out, each voice and realtime integration declares the rate of its audio. The server announces that rate to the client with a `SampleRate` command whenever it changes, since a fallback between two voice providers can switch it in the middle of a call.
 
 ```mermaid
 graph TD
@@ -212,11 +214,11 @@ graph TD
     B -->|WebSocket, 32 KB per second| C[Node server]
     C -->|16 kHz as is| D[Whisper, Voxtral, Gemini, Gladia]
     C -->|Converted to 24 kHz| E[OpenAI transcription and Realtime]
-    F[Voice at 16, 22.05 or 24 kHz] -->|Converted to 16 kHz| C
-    C -->|WebSocket, 16 kHz| G[Browser converts to the speaker rate]
+    F[Voice at 16 to 48 kHz] -->|Native rate| C
+    C -->|WebSocket, rate announced with SampleRate| G[Browser converts once to the speaker rate]
 ```
 
-An integration you write yourself emits 16 kHz PCM, with `Pcm16Resampler` converting the output of a provider that speaks at another rate. You then [pass your integration to `MicdropServer`](/docs/server) like a bundled one.
+A voice integration you write yourself emits 16 bit PCM at its provider's rate and declares that rate in its `sampleRate`. You then [pass your integration to `MicdropServer`](/docs/server) like a bundled one.
 
 Doing the same work by hand means writing an `AudioWorklet`, the float to 16 bit conversion and a resampler that keeps its position between chunks, then handling a rate change in the middle of a call and one conversion per provider and per direction. A hosted platform handles it for you and charges by the minute: ElevenLabs Agents charged $0.08 a minute on every plan, with the LLM billed on top, when we read [its pricing](https://elevenlabs.io/pricing/agents) on September 24, 2026. Micdrop is MIT licensed and runs on your server with your own provider keys. In exchange, you host that server yourself and build the call history and the dashboard a platform would give you.
 
@@ -267,6 +269,6 @@ Doing the same work by hand means writing an `AudioWorklet`, the float to 16 bit
 
 ---
 
-A voice agent uses three sampling rates: the device's rate in the browser, 16 kHz for most speech models, and 16 to 24 kHz for the voices. Read the real rate at the microphone, convert once to what the model reads, keep the resampler's state between chunks, and send 16 bit mono PCM.
+A voice agent uses three sampling rates: the device's rate in the browser, 16 kHz for most speech models, and 16 to 48 kHz for the voices. Read the real rate at the microphone, convert once to what the model reads, keep the resampler's state between chunks, and send 16 bit mono PCM. Let the voice reach the client at its own rate and convert it there, once.
 
-[Micdrop](/) does that conversion in the browser and in each server integration, so your code only sees 16 kHz audio. You can [run a first voice call in about five minutes](/docs/getting-started), then plug in the speech to text and the voice of your choice.
+[Micdrop](/) does those conversions in the browser and in each server integration, so your code never converts a sample rate itself. You can [run a first voice call in about five minutes](/docs/getting-started), then plug in the speech to text and the voice of your choice.
