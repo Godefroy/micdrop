@@ -3,7 +3,7 @@ title: 'Best LLMs for Voice Agents in 2026: 9 Models Ranked'
 h1: 'The best LLMs for voice agents in 2026'
 summary: 'Nine LLMs for voice agents, ranked on a multi-turn voice benchmark and compared on tool calls, time to the first word, price, EU processing and open weights.'
 date: 2026-10-17
-update: 2026-11-30
+update: 2026-12-20
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -23,17 +23,15 @@ takeaways:
   - 'A voice agent needs a language model that calls the right tool on every turn and starts answering within a second. Pick it on a multi-turn voice benchmark rather than on a general intelligence score.'
   - 'Turn reasoning off, or set it to its lowest level, then check tool calls again. On the same model, reasoning can add a second or more of silence before the first word.'
   - 'GLM-5.2 with reasoning off gets the most voice agent turns right among current models that start their median answer within a second and 95% of their answers within 2.5 seconds, 99.7% on a 900 turn benchmark published in August 2026. Qwen3.8 27B gets 98.2% and starts 95% of its answers within 801 ms.'
-  - 'The cheapest models cost between $0.10 and $0.15 per million input tokens in October 2026: Claude Haiku 5.5 on prompts up to 100,000 tokens, GPT-6 Luna, Qwen3.8 Flash, Mistral Small 4 and gpt-oss-120b on Groq. Only gpt-oss has a voice benchmark score yet, 86.3% of turns.'
+  - 'The cheapest models cost between $0.10 and $0.15 per million input tokens at the end of 2026: Claude Haiku 5.5 on prompts up to 100,000 tokens, GPT-6 Luna, Qwen3.8 Flash and Mistral Small 4. Haiku 5.5 passed 97.2% of the turns of a multi-turn voice benchmark with thinking on at low effort.'
   - 'Mistral hosts data in the EEA by default and runs inference in the EU and EFTA on its api.eu.mistral.ai endpoint, for 10% extra. OpenAI, Anthropic through Amazon Bedrock, Google through Vertex AI and Alibaba from Frankfurt can keep it in Europe too.'
 ---
 
-The best language model for a voice agent in October 2026 is GLM-5.2 with reasoning off when tool calls have to be right, and Qwen3.8 27B when every answer has to start fast with a score still above 98%. GLM-5.2 passed 99.7% of the turns of aiewf-eval, the multi-turn voice benchmark run by the team behind Pipecat. Qwen3.8 27B passed 98.2% and started 95% of its answers within 801 ms. Claude Haiku 4.5, OpenAI GPT-5.6 Terra, DeepSeek V4 Pro and Gemini 3.6 Flash complete the top six. This ranking compares nine model families on what the LLM step of a speech to text, LLM and text to speech pipeline needs: correct tool calls and instructions over a long call, the delay before the first word, price, where the data is processed and whether you can host the model yourself.
+A speech to speech model such as GPT Realtime or Gemini Live gives a voice agent the shortest silence, since [a single model hears the caller and speaks the answer over one connection](/blog/top-speech-to-speech-apis-voice-agents). The best language model for a [speech to text, LLM and text to speech pipeline](/blog/openai-realtime-api-vs-pipeline) in 2026 is GLM-5.2 with reasoning off when tool calls have to be right, and Qwen3.8 27B when every answer has to start fast with a score still above 98%. GLM-5.2 passed 99.7% of the turns of aiewf-eval, the multi-turn voice benchmark run by the team behind Pipecat. Qwen3.8 27B passed 98.2% and started 95% of its answers within 801 ms. Claude Haiku 4.5, OpenAI GPT-5.6 Terra, DeepSeek V4 Pro and Gemini 3.6 Flash complete the top six. Groq and Cerebras serve open weight models fastest: gpt-oss-120b starts its median answer after 98 ms on Groq, and Cerebras serves Qwen3.8 27B at about 1,850 tokens per second. This ranking compares nine model families on what the LLM step of a pipeline needs: correct tool calls and instructions over a long call, the delay before the first word, price, where the data is processed and whether you can host the model yourself.
 
 [Micdrop](/), which publishes this ranking, is an open source TypeScript library for real-time voice conversations with AI. It trains no model, so it stays out of the ranking. Raconte, a voice interview product built by Micdrop's maintainer, runs OpenAI and Mistral models on it in production.
 
-Benchmark scores come from the aiewf-eval results table as published after its August 2026 review of current models. Prices come from each vendor's pricing page, collected on 17 October 2026. Vendors rename and retire fast models every few weeks, so check the model ID before you commit.
-
-This ranking leaves out [speech to speech models](/blog/top-speech-to-speech-apis-voice-agents) such as GPT-Live, GPT Realtime and Gemini Live, which hear and answer in one connection.
+Benchmark scores come from the aiewf-eval results table as published after its August 2026 review of current models, the version [Pipecat still publishes](https://www.pipecat.ai/benchmarks/voice-readiness). The benchmark's maintainer had a stricter judge grade every row again in October. The new grades moved most scores by up to five points. The October table leaves out Claude Haiku 4.5 and gpt-oss-120b on Groq. Every score this page labels as October comes from it, including the comparison of the same models with and without reasoning. Prices come from each vendor's pricing page, collected on 17 October 2026. Micdrop checked the prices of OpenAI, Anthropic, Google, Mistral, Groq and Cerebras again on 20 December 2026. Vendors rename and retire fast models every few weeks, so check the model ID before you commit.
 
 ## How the models were ranked
 
@@ -51,17 +49,17 @@ The rules leave out several strong models. Claude Sonnet 4.6 passed every turn, 
 
 ## The comparison at a glance
 
-| Model family and measured route | Turns passed | First word, median and 95th percentile | Price per 1M tokens, input and output | Reasoning can be turned off | EU processing | Open weights |
+| Model family and measured route | Turns passed | First word, median and 95th percentile | Price per 1M tokens, input and output | Lowest reasoning setting | EU processing | Open weights |
 |---|---|---|---|---|---|---|
-| **Z.ai** GLM-5.2, reasoning off, on Baseten | 99.7% | 936 ms, 2,140 ms | $1.40, $4.40 on Z.ai | Yes (GLM-5.3 always reasons) | Self-hosted weights | Yes |
-| **Alibaba** Qwen3.8 27B, thinking off, on Baseten | 98.2% | 649 ms, 801 ms | $0.99, $1.49 on Cerebras | Yes | Qwen3.8 Flash in Frankfurt, or self-hosted weights | Apache 2.0 |
-| **Anthropic** Claude Haiku 4.5 | 98.0% | 637 ms, 1,615 ms | $1, $5 ($0.10, $0.50 for Haiku 5.5 on prompts up to 100,000 tokens) | Yes | Amazon Bedrock EU | No |
-| **OpenAI** GPT-5.6 Terra, medium reasoning | 97.8% | 927 ms, 2,149 ms | $2, $12 ($0.10, $0.50 for GPT-6 Luna) | Yes | EU endpoint, 10% extra | No |
-| **DeepSeek** V4 Pro, low reasoning, on Baseten | 97.3% | 752 ms, 1,477 ms | $1.32, $3.96 on DeepSeek | Yes | Self-hosted weights | Yes |
-| **Google** Gemini 3.6 Flash, minimal thinking | 97.1% | 798 ms, 984 ms | $0.75, $3.75 until 31 December | No, minimal at lowest | Vertex AI EU | No |
-| **Google** Gemma 4 31B, thinking off, on Baseten | 96.6% | 489 ms, 609 ms | Set by the host | Yes | Self-hosted weights | Apache 2.0 |
-| **Moonshot** Kimi K2.6, thinking off, on Baseten | 93.9% | 475 ms, 842 ms | $0.95, $4.00 on Moonshot | Yes (Kimi K3 always thinks) | Self-hosted weights | Yes |
-| **OpenAI** gpt-oss-120b, on Groq | 86.3% | 98 ms, 217 ms | $0.15, $0.60 on Groq | No, low at lowest | Self-hosted weights | Apache 2.0 |
+| **Z.ai** GLM-5.2, reasoning off, on Baseten | 99.7% | 936 ms, 2,140 ms | $1.40, $4.40 on Z.ai | Off (GLM-5.3 always reasons) | Self-hosted weights | Yes |
+| **Alibaba** Qwen3.8 27B, thinking off, on Baseten | 98.2% | 649 ms, 801 ms | $0.99, $1.49 on Cerebras | Off | Qwen3.8 Flash in Frankfurt, or self-hosted weights | Apache 2.0 |
+| **Anthropic** Claude Haiku 4.5 | 98.0% | 637 ms, 1,615 ms | $1, $5 ($0.10, $0.50 for Haiku 5.5 on prompts up to 100,000 tokens) | Off | Amazon Bedrock EU | No |
+| **OpenAI** GPT-5.6 Terra, medium reasoning | 97.8% | 927 ms, 2,149 ms | $2, $12 ($0.10, $0.50 for GPT-6 Luna) | Off | EU endpoint, 10% extra | No |
+| **DeepSeek** V4 Pro, low reasoning, on Baseten | 97.3% | 752 ms, 1,477 ms | $1.32, $3.96 on DeepSeek | Off | Self-hosted weights | Yes |
+| **Google** Gemini 3.6 Flash, minimal thinking | 97.1% | 798 ms, 984 ms | $0.75, $3.75 until 31 December | `minimal` | Vertex AI EU | No |
+| **Google** Gemma 4 31B, thinking off, on Baseten | 96.6% | 489 ms, 609 ms | Set by the host | Off | Self-hosted weights | Apache 2.0 |
+| **Moonshot** Kimi K2.6, thinking off, on Baseten | 93.9% | 475 ms, 842 ms | $0.95, $4.00 on Moonshot | Off (Kimi K3 always thinks) | Self-hosted weights | Yes |
+| **OpenAI** gpt-oss-120b, on Groq | 86.3% | 98 ms, 217 ms | $0.33, $0.71 on Groq | `low` | Self-hosted weights | Apache 2.0 |
 
 The benchmark timed the language model alone, from its own client, so your network and your host add to these delays. It ran gpt-oss on Groq and the other open weight models on Baseten. A price cell names its host when that host differs from the one timed.
 
@@ -93,7 +91,7 @@ Thinking is on by default, so if you forget to turn it off, every turn waits for
 
 [Claude Haiku 4.5](https://www.anthropic.com/claude/haiku) passed 98.0% of the aiewf-eval turns with the fastest median of the top six, 637 ms. It missed an instruction on 2.0% of turns. Its tool errors, on 0.7% of turns, all fell on those same turns. Its slowest 5% of answers took more than 1,615 ms. Its [price](https://platform.claude.com/docs/en/about-claude/pricing) is $1 per million input tokens and $5 per million output tokens.
 
-Anthropic released Claude Haiku 5.5 on 7 October 2026, too late for the August benchmark. It costs a tenth of Haiku 4.5, $0.10 and $0.50 per million tokens for prompts up to 100,000 tokens. Haiku 5.5 thinks by default, so send `thinking: { type: "disabled" }`. It also rejects the `temperature` setting. Measure it on your own calls before you switch.
+Anthropic released Claude Haiku 5.5 on 7 October 2026, too late for the August benchmark. It costs a tenth of Haiku 4.5, $0.10 and $0.50 per million tokens for prompts up to 100,000 tokens. Haiku 5.5 thinks by default, so send `thinking: { type: "disabled" }`. It also rejects the `temperature` setting. Haiku 5.5 passed 94.7% of turns with thinking off in the October rescore of aiewf-eval, at a median of 556 ms, and 97.2% with thinking on at low effort. Measure it on your own calls before you switch.
 
 Anthropic still offers Haiku 4.5 alongside 5.5. Anthropic's own API has no European region. Amazon Bedrock's `eu.` inference profile keeps Haiku in EU regions instead. The voice agent platform Retell already lists Haiku 5.5. Vapi, a similar platform, and ElevenLabs still list Haiku 4.5.
 
@@ -103,9 +101,9 @@ Anthropic still offers Haiku 4.5 alongside 5.5. Anthropic's own API has no Europ
 
 [GPT-5.6 Terra](https://developers.openai.com/api/docs/models/gpt-5.6-terra) passed 97.8% of the aiewf-eval turns at medium reasoning, with a median of 927 ms and 5% of answers above 2,149 ms. OpenAI describes Terra as the tier that replaces the mini models of earlier GPT-5 families. It costs $2 per million input tokens and $12 per million output tokens. Retell uses it as its [default voice agent model](https://docs.retellai.com/api-references/create-retell-llm).
 
-Terra gets faster and less reliable with reasoning off. At `none`, it started its median answer after 621 ms and passed 91.3% of turns. OpenAI requires the Responses API to combine a reasoning effort with function tools. Chat Completions returns an error for that combination.
+Terra gets faster and less reliable with reasoning off. Terra at `none` started its median answer after 621 ms in the August table and passed 91.3% of turns.
 
-[GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), released on 22 September 2026, is the cheap tier at $0.10 and $0.50 per million tokens. The benchmarking site Artificial Analysis, which times a single request rather than a conversation, measures its first token at 0.94 s with reasoning off. aiewf-eval has not scored it yet. Its predecessor GPT-5.6 Luna passed 88.3%.
+[GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), released on 22 September 2026, is the cheap tier at $0.10 and $0.50 per million tokens. The benchmarking site Artificial Analysis, which times a single request rather than a conversation, measures its first token at 1.59 s with reasoning off. Luna passed 91.8% of turns at low reasoning in the October rescore of aiewf-eval. At `none`, it left all 30 of its conversations unfinished. Luna calls functions on Chat Completions only with reasoning at `none`, so a Luna agent that reasons and calls tools needs the Responses API.
 
 OpenAI processes data in Europe through `eu.api.openai.com`, for 10% extra on recent models. It sells no self-hosted version of these models.
 
@@ -127,7 +125,7 @@ DeepSeek's API documentation names no data location. A team that needs the data 
 
 The [price](https://ai.google.dev/gemini-api/docs/pricing) is $0.75 per million input tokens and $3.75 per million output tokens until 31 December 2026, then $1.50 and $7.50. Cached input costs a tenth.
 
-Gemini 3.x keeps some thinking on every request. Gemini 3.6 Flash goes down to `minimal`. The newer Gemini 3.8 Flash stops at `low` and has no aiewf-eval score yet. Gemini 3.5 Flash-Lite starts fast but passed only 68.6% of turns. Vertex AI keeps processing inside its EU multi-region for 3.6 Flash, while the plain Gemini API cannot be pinned to a region.
+Gemini 3.x keeps some thinking on every request. Gemini 3.6 Flash goes down to `minimal`. The newer Gemini 3.8 Flash stops at `low`, where it passed 99.9% of turns in the October rescore but started its median answer after 1,411 ms. Gemini 3.5 Flash-Lite starts fast but passed only 68.6% of turns. Vertex AI keeps processing inside its EU multi-region for 3.6 Flash, while the plain Gemini API cannot be pinned to a region.
 
 ### 7. Google Gemma 4 31B
 
@@ -155,7 +153,7 @@ Moonshot still lists K2.6 on its API next to the newer Kimi K3, released in July
 
 [gpt-oss-120b](https://developers.openai.com/api/docs/models/gpt-oss-120b) is the fastest model in the benchmark. It started its median answer on Groq after 98 ms, with 95% of its answers starting within 217 ms. It passed 86.3% of turns and made a tool error on 9.3% of them. OpenAI released it in August 2025 under Apache 2.0, with 117 billion parameters of which 5.1 billion are active per token.
 
-[Groq](https://console.groq.com/docs/model/openai/gpt-oss-120b) charges $0.15 per million input tokens and $0.60 per million output tokens, at about 500 tokens per second. [Cerebras](https://inference-docs.cerebras.ai/models/openai-oss) serves it at about 3,000 tokens per second for $0.35 and $0.75. Groq names it as the replacement for the Llama 4 and Kimi models it [stopped serving this year](https://console.groq.com/docs/deprecations).
+[Groq](https://console.groq.com/docs/model/openai/gpt-oss-120b) charges $0.33 per million input tokens and $0.71 per million output tokens since December 2026, at about 500 tokens per second. [Cerebras](https://inference-docs.cerebras.ai/models/openai-oss) serves it at about 3,000 tokens per second for $0.35 and $0.75. Groq names it as the replacement for the Llama 4 and Kimi models it [stopped serving this year](https://console.groq.com/docs/deprecations).
 
 gpt-oss reasons at low, medium or high effort, with no off setting. It suits a voice agent with a short script and few tools, where an occasional wrong tool call costs little and speed is what callers notice. Neither Groq nor Cerebras documents a European endpoint, so a European team can host the weights itself on a single H100.
 
@@ -163,21 +161,49 @@ gpt-oss reasons at low, medium or high effort, with no off setting. It suits a v
 
 ![Screenshot of the Mistral AI models page](./mistral.png)
 
-[Mistral Small 4](https://docs.mistral.ai/models/mistral-small-4-0-26-03), released on 16 March 2026 under Apache 2.0, has no aiewf-eval score yet. [Artificial Analysis](https://artificialanalysis.ai/models/mistral-small-4-non-reasoning) measures its first token at 0.91 s on Mistral's API with reasoning off, at about 154 tokens per second. It costs $0.15 per million input tokens and $0.60 per million output tokens. Send `reasoning_effort: "none"` to turn reasoning off.
+[Mistral Small 4](https://docs.mistral.ai/models/mistral-small-4-0-26-03), released on 16 March 2026 under Apache 2.0, has no aiewf-eval score yet. [Artificial Analysis](https://artificialanalysis.ai/models/mistral-small-4-non-reasoning) measures its first token at 1.46 s on Mistral's API with reasoning off, against 11.47 s with reasoning on. It costs $0.15 per million input tokens and $0.60 per million output tokens. Send `reasoning_effort: "none"` to turn reasoning off.
 
-Mistral, a French company based in Paris, hosts data in the EEA by default. Its global endpoint commits to no inference location, while its [EU endpoint](https://docs.mistral.ai/inference/regional-inference), `api.eu.mistral.ai`, runs inference in the EU and EFTA for 10% extra. Mistral Medium 3.5 costs [$1.50 and $7.50 per million tokens](https://mistral.ai/pricing). Mistral Large 4, in public preview since 6 October 2026, costs an introductory $0.68 and $2.09 until the preview ends, less than Medium 3.5. Test either model on your own script before production. Vapi offers Mistral Small and Large. LiveKit and Pipecat have Mistral plugins.
+Mistral, a French company based in Paris, hosts data in the EEA by default. Its global endpoint commits to no inference location, while its [EU endpoint](https://docs.mistral.ai/inference/regional-inference), `api.eu.mistral.ai`, runs inference in the EU and EFTA for 10% extra. [Mistral Large 4](https://docs.mistral.ai/models/mistral-large-4-0), generally available since 29 October 2026, costs $0.70 and $2.10 per million tokens, but it always reasons. Mistral marked Medium 3.5 deprecated on 31 October and will retire it on 30 April 2027. Test any Mistral model on your own script before production. Vapi offers Mistral Small and Large. LiveKit and Pipecat have Mistral plugins.
 
 ## Other models worth knowing
 
-[xAI Grok](https://docs.x.ai/docs/models) 4.20 non-reasoning returns its first token in 0.57 s on Artificial Analysis and costs $1.25 and $2.50 per million tokens. xAI publishes no European region. Artificial Analysis marks the model deprecated, while xAI does not.
+[xAI Grok](https://docs.x.ai/docs/models) 4.20 non-reasoning returns its first token in 0.95 s on Artificial Analysis and costs $1.25 and $2.50 per million tokens. xAI publishes no European region. Artificial Analysis marks the model deprecated, while xAI does not.
 
 [Amazon Nova 2 Lite](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-2-lite.html) keeps reasoning off by default, runs in EU regions on Bedrock, and is the default model of LiveKit's AWS plugin. [MiniMax-M3](https://huggingface.co/MiniMaxAI/MiniMax-M3) can turn thinking off and costs $0.30 and $1.20 per million tokens at its current discount. Cohere publishes the weights of Command A+ under Apache 2.0, so a European team can host that model itself. Grok, Nova, MiniMax and Command A+ have no aiewf-eval score yet.
 
 With Ollama, Whisper and Piper, [a voice agent can run entirely on your own machine](/blog/local-voice-agent-ollama-whisper-piper) and answer in about a second, provided you pick a model that does not reason.
 
+## How much delay reasoning adds
+
+A model that reasons writes its thoughts before its first word, so the caller waits in silence until it has finished thinking. Reasoning added between 95 ms and 1,080 ms to the median first word of the models the October rescore of aiewf-eval measured both ways, and raised their pass rate by 2.5 to 10 points.
+
+| Model | Reasoning off: passed, median, 95th percentile | Lowest level measured with reasoning: passed, median, 95th percentile |
+|---|---|---|
+| Anthropic Claude Haiku 5.5 | 94.7%, 556 ms, 819 ms | `low` effort, thinking on: 97.2%, 651 ms, 1,563 ms |
+| OpenAI GPT-5.4 | 93.0%, 810 ms, 1,257 ms | `low`: 97.7%, 932 ms, 1,458 ms |
+| OpenAI GPT-5.6 Terra | 92.7%, 826 ms, 1,257 ms | `medium`: 99.9%, 1,004 ms, 1,569 ms |
+| OpenAI GPT-6 Luna | No conversation finished | `low`: 91.8%, 917 ms, 1,439 ms |
+| Moonshot Kimi K2.6 | 88.7%, 481 ms, 850 ms | Thinking on: 98.8%, 1,560 ms, 5,393 ms |
+| Z.ai GLM-5.3 | Cannot be turned off | `low`: 97.7%, 2,376 ms, 4,757 ms |
+
+The 95th percentile moves more than the median. Haiku 5.5 starts its median answer 95 ms later with thinking on than with thinking off, but its 95th percentile goes from 819 ms to 1,563 ms. Artificial Analysis, which times single requests, measures a far larger gap on reasoning models left at their default level: Mistral Small 4 starts after 1.46 s without reasoning and 11.47 s with it, Grok 4.20 after 0.95 s and 10.69 s.
+
+Each vendor names the setting differently:
+
+- OpenAI takes `reasoning: { effort: "none" }` on the Responses API and `reasoning_effort: "none"` on Chat Completions, for GPT-5.6 Terra and GPT-6 Luna. The GPT-6 Astra and Sol models refuse `none`.
+- Gemini 3.x always thinks a little. Set `thinking_level` to `minimal` for Gemini 3.6 Flash and to `low` for Gemini 3.8 Flash, the lowest each accepts.
+- Mistral takes `reasoning_effort: "none"` on Mistral Small 4 and Medium 3.5. Mistral Large 4 goes no lower than `low`.
+- xAI sells Grok 4.20 as two models, so pick `grok-4.20-0309-non-reasoning`. Among the newer Grok models, only Grok 4.3 accepts `reasoning_effort: "none"`.
+- Anthropic takes `thinking: { type: "disabled" }` on Claude Haiku 5.5, with the effort at `high` or below. Claude Opus 5.5 always thinks.
+- GLM-5.2, Kimi K2.6 and DeepSeek V4 take `thinking: { type: "disabled" }`. Groq and Cerebras take `reasoning_effort: "none"` for Qwen3.8 27B, which Cerebras otherwise runs at `high`. gpt-oss goes no lower than `low`.
+
+Micdrop's [Mistral integration](/docs/agents/mistral) defaults to `mistral-medium-latest` because Mistral Large 4 reasons even at `low`. Large 4 thinks for over a hundred tokens before the first word of a one sentence answer, which a caller hears as a long silence. Mistral Medium answers without reasoning, which you can lock in with `settings.reasoningEffort: "none"`. Since Mistral plans to retire Medium 3.5 in April 2027, Mistral Small 4 at `none` is the Mistral model to plan a voice agent on.
+
+Run the tasks that need reasoning beside the spoken answer, or after the call. When a turn calls for a decision, such as spotting the caller's intent or a request for a human, a [classifier reads each turn of the user](/docs/classifiers) next to the agent and returns typed answers in a few hundred milliseconds. A model that reasons can take its time to pull the details the caller gave out of the transcript once the call has ended.
+
 ## How to choose between them
 
-Start with reasoning. Set reasoning to off, `none` or `minimal` on every request, then measure. On aiewf-eval, Kimi K2.6 went from 475 ms to 1,560 ms with thinking on. Some models do need a little reasoning, though. GPT-5.6 Terra passed 97.8% of turns at medium reasoning against 91.3% with reasoning off.
+Start with reasoning off, `none` or `minimal` on every request. Raise it only when your own tests show missed tool calls.
 
 Then test tool calls on your own script. A voice agent that books, transfers or hangs up does it through tools. In Micdrop, [tools are declared once on the agent](/docs/server/tools), the hang-up tool `endCallTool()` included. Check that your model calls it when the user says goodbye, since Kimi K2.6 with thinking off and [small local models](/blog/local-voice-agent-ollama-whisper-piper) often keep the line open.
 
@@ -218,7 +244,7 @@ const agent = new FallbackAgent({
 })
 ```
 
-Micdrop's Gemini integration defaults to Gemini 3.8 Flash, which [takes several seconds to answer even at `low` thinking](/docs/agents/gemini), so name `gemini-3.6-flash` explicitly for a call. GLM-5.2, Qwen on Cerebras or Groq, Claude, DeepSeek, Gemma, Kimi and gpt-oss plug in through [the AI SDK integration](/docs/agents/ai-sdk), which accepts any AI SDK model.
+Micdrop's Gemini integration defaults to Gemini 3.8 Flash, which [still thinks at `low`, its lowest level](/docs/agents/gemini). Its median answer started after 1,411 ms in the October rescore of aiewf-eval, so name `gemini-3.6-flash` explicitly for a call. GLM-5.2, Qwen on Cerebras or Groq, Claude, DeepSeek, Gemma, Kimi and gpt-oss plug in through [the AI SDK integration](/docs/agents/ai-sdk), which accepts any AI SDK model.
 
 ## Frequently asked questions
 
@@ -230,7 +256,7 @@ Micdrop's Gemini integration defaults to Gemini 3.8 Flash, which [takes several 
     OpenAI's open weight gpt-oss-120b on Groq started its median answer after 98 ms on aiewf-eval, but passed only 86.3% of turns. Among the ranked models above 95%, Gemma 4 31B started after 489 ms, Claude Haiku 4.5 after 637 ms and Qwen3.8 27B after 649 ms. Cerebras serves Qwen3.8 27B at about 1,850 tokens per second.
   </FaqItem>
   <FaqItem question="Should I turn reasoning off for a voice agent?">
-    Turn it off or set it to its lowest level, then check tool calls on your own script. On aiewf-eval, Kimi K2.6 started its median answer after 475 ms with thinking off and 1,560 ms with it on. GPT-5.6 Terra is the exception worth testing. At medium reasoning it passed 97.8% of turns against 91.3% with reasoning off, for about 300 ms more.
+    Turn it off or set it to its lowest level, then check tool calls on your own script. Kimi K2.6 started its median answer after 481 ms with thinking off in the October rescore of aiewf-eval, and after 1,560 ms with it on. Reasoning does raise the score. GPT-5.6 Terra passed 99.9% of turns in that rescore at medium reasoning against 92.7% at `none`, for about 180 ms more. A task that needs reasoning, such as classifying the caller's intent, can run beside the spoken answer.
   </FaqItem>
   <FaqItem question="Is GPT-4.1 still a good choice for a voice agent?">
     GPT-4.1, which Pipecat's quickstart still uses, passed 96.3% of aiewf-eval turns with a median of 536 ms. OpenAI now marks it deprecated, so plan a move. GPT-5.6 Terra is the highest scoring current OpenAI model on this benchmark, at 97.8%, with a slower median of 927 ms.
@@ -239,7 +265,7 @@ Micdrop's Gemini integration defaults to Gemini 3.8 Flash, which [takes several 
     Mistral hosts data in the EEA by default and runs inference in the EU and EFTA on its api.eu.mistral.ai endpoint, for 10% extra. OpenAI offers an EU endpoint at 10% extra on recent models, Claude runs in EU regions through Amazon Bedrock, Gemini Flash through Vertex AI's EU multi-region, and Alibaba serves Qwen3.8 Flash from Frankfurt. The open weight models, Qwen3.8 27B, Gemma 4, GLM-5.2, DeepSeek V4, Kimi K2.6, gpt-oss and Mistral Small 4, can run on servers you choose.
   </FaqItem>
   <FaqItem question="What is the cheapest LLM for a voice agent?">
-    Claude Haiku 5.5, on prompts up to 100,000 tokens, and GPT-6 Luna cost $0.10 per million input tokens and $0.50 per million output tokens, Qwen3.8 Flash $0.113 and $0.382 in Frankfurt, and Mistral Small 4 and gpt-oss-120b on Groq $0.15 and $0.60. Of these, only gpt-oss-120b has an aiewf-eval score, 86.3% of turns. A ten minute call sends the model about 100,000 input tokens, so at $0.10 per million the model input costs about a cent.
+    Claude Haiku 5.5, on prompts up to 100,000 tokens, and GPT-6 Luna cost $0.10 per million input tokens and $0.50 per million output tokens, Qwen3.8 Flash $0.113 and $0.382 in Frankfurt, and Mistral Small 4 $0.15 and $0.60. Haiku 5.5 passed 97.2% of turns at low effort in the October rescore of aiewf-eval, and GPT-6 Luna 91.8% at low reasoning. A ten minute call sends the model about 100,000 input tokens, so at $0.10 per million the model input costs about a cent.
   </FaqItem>
   <FaqItem question="Can I use an open source LLM for a voice agent?">
     Yes. Qwen3.8 27B and Gemma 4 31B, both under Apache 2.0, passed 98.2% and 96.6% of aiewf-eval turns with medians under 650 ms. The weights of GLM-5.2, DeepSeek V4 and Kimi K2.6 are public too. gpt-oss-120b, also under Apache 2.0, passed 86.3%. A quantized Qwen3.8 27B on a single RTX 5090 passed 97.8% of turns.
