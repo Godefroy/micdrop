@@ -1,9 +1,9 @@
 ---
 title: 'Best Speech to Speech APIs for Voice Agents in 2026'
 h1: 'The best speech to speech APIs for voice agents in 2026'
-summary: 'Eight speech to speech APIs ranked for voice agents on the Artificial Analysis benchmark, compared on price per minute, latency, tools and EU processing.'
+summary: 'Nine speech to speech APIs ranked for voice agents on the Artificial Analysis benchmark, compared on price per minute, latency, tools and EU processing.'
 date: 2026-10-17
-update: 2026-12-06
+update: 2026-12-21
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -22,16 +22,16 @@ similarPosts:
 takeaways:
   - 'A native speech to speech model hears the user and answers with a voice, so it catches the user''s tone and starts its answer sooner than a pipeline of transcription, a language model and a voice.'
   - 'Grok Voice 3.0 tops the Artificial Analysis Speech to Speech Index in October 2026 at 86.9, ahead of GPT-Live-1 at 83.2 and Gemini 3.8 Live Extended Thinking at 82.6.'
-  - 'A minute of conversation split evenly between the user and the agent costs about $0.012 on Gemini 3.8 Live, $0.048 on GPT-Realtime-2.1, $0.05 on GPT-Live-1 before its backend model, and $0.08 on Grok Voice 3.0.'
-  - 'Grok Voice, Higgs Realtime and Inworld accept the events of the OpenAI Realtime API, so a client written for OpenAI reaches them with a new endpoint, a new key and a few adjustments.'
+  - 'A minute of conversation split evenly between the user and the agent costs about $0.012 on Gemini 3.8 Live, $0.048 on GPT-Realtime-2.1, $0.05 on GPT-Live-1 before its backend model, $0.08 on Grok Voice 3.0 and $0.08 plus language model tokens on Eleven Realtime.'
+  - 'Grok Voice, Eleven Realtime, Higgs Realtime and Inworld accept the events of the OpenAI Realtime API, so a client written for OpenAI reaches them with a new endpoint, a new key and a few adjustments.'
   - 'OpenAI, Gemini on Vertex AI, Azure Voice Live in Sweden, Amazon Nova Sonic in Stockholm and Deepslate Opal in Germany can process the audio in Europe.'
 ---
 
-The best speech to speech API for a voice agent in October 2026 is xAI's Grok Voice 3.0, which tops the Artificial Analysis Speech to Speech Index at 86.9. OpenAI's GPT-Live-1 follows at 83.2 and has the best score on agent tasks, while Google's Gemini 3.8 Live costs the least of the leaders, about $0.012 for a minute of conversation against $0.08 for Grok. OpenAI's GPT-Realtime-2.1, Alibaba's Qwen Audio Realtime, Amazon Nova Sonic, Deepslate Opal and Boson AI's Higgs Realtime complete the eight. Each of these APIs hears the user and answers with a voice over a single connection. This ranking compares them on what a voice agent needs: reasoning on spoken questions, tool calls over a long conversation, the delay before the first word, price per minute, the protocol and where the audio is processed.
+The best speech to speech API for a voice agent in October 2026 is xAI's Grok Voice 3.0, which tops the Artificial Analysis Speech to Speech Index at 86.9. OpenAI's GPT-Live-1 follows at 83.2 and has the best score on agent tasks, while Google's Gemini 3.8 Live costs the least of the leaders, about $0.012 for a minute of conversation against $0.08 for Grok. ElevenLabs' Eleven Realtime, OpenAI's GPT-Realtime-2.1, Alibaba's Qwen Audio Realtime, Amazon Nova Sonic, Deepslate Opal and Boson AI's Higgs Realtime complete the nine. Each of these APIs hears the user and answers with a voice over a single connection. This ranking compares them on what a voice agent needs: reasoning on spoken questions, tool calls over a long conversation, the delay before the first word, price per minute, the protocol and where the audio is processed.
 
-Micdrop publishes this ranking. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. It ships integrations for two of the ranked APIs, the OpenAI Realtime API and Gemini Live, so we know first hand how those two behave in a running app. Micdrop trains no model, so it has no place in the ranking.
+Micdrop publishes this ranking. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. It ships integrations for three of the ranked APIs, the OpenAI Realtime API, Gemini Live and Eleven Realtime, so we know first hand how those three behave in a running app. Micdrop trains no model, so it has no place in the ranking.
 
-Scores come from the [Artificial Analysis speech to speech leaderboard](https://artificialanalysis.ai/speech-to-speech). Multi-turn results come from the 16 September 2026 speech table of [aiewf-eval](https://github.com/kwindla/aiewf-eval), a 750 turn benchmark run by the team behind the Pipecat framework. Prices come from each vendor's pricing page. All figures were collected on 17 October 2026. Vendors ship a new voice model every few weeks, so check the model ID and the price again before you commit.
+Scores come from the [Artificial Analysis speech to speech leaderboard](https://artificialanalysis.ai/speech-to-speech). Multi-turn results come from the 16 September 2026 speech table of [aiewf-eval](https://github.com/kwindla/aiewf-eval), a 750 turn benchmark run by the team behind the Pipecat framework. Prices come from each vendor's pricing page. All figures were collected on 17 October 2026, except those of Eleven Realtime, added on 21 December 2026. Vendors ship a new voice model every few weeks, so check the model ID and the price again before you commit.
 
 ## How the APIs were ranked
 
@@ -49,6 +49,8 @@ The leaderboard also reports two measures outside the index. Conversational dyna
 - each API enters with its highest scoring model and setting, ranked by the index
 - APIs the leaderboard has not scored on all four tests come after the others, ranked by their speech reasoning score
 
+Eleven Realtime came out after the October figures. It ranks third because the December index puts it at 80, between GPT-Live-1 at 84 and Gemini 3.8 Live Extended Thinking at 79.
+
 OpenAI's two voice APIs enter separately because they use different endpoints, different events and different prices. Products that run a transcription model, a text model and a voice behind one connection get a section of their own, after the ranking. The leaderboard scores none of these products, which answer the same need with a different architecture.
 
 These rules leave out StepFun's StepAudio 3 Realtime, which has the best speech reasoning score on the leaderboard, 99.7%, but takes 8.83 seconds to start speaking and is still a free preview. Hume's EVI stays out of the ranking too, because Hume [retired the EVI API](https://www.cartesia.ai/learn/top-hume-ai-alternatives) on 13 November 2026. Each model in this ranking can [replace Hume EVI](/blog/hume-evi-alternatives).
@@ -59,6 +61,7 @@ These rules leave out StepFun's StepAudio 3 Realtime, which has the best speech 
 |---|---|---|---|---|---|---|---|
 | **xAI** Grok Voice 3.0 | 86.9 | 99% | 71.6% | 0.81 s | $0.08 | Yes, with small differences | No EU endpoint documented |
 | **OpenAI** GPT-Live-1, Astra backend | 83.2 | 90% | 74.5% | 1.34 s | $0.05 plus the backend | No, its own endpoint | Yes |
+| **ElevenLabs** Eleven Realtime v1 Max | 80, scored in December | 99% | 47.6% | 0.57 s | $0.08 plus language model tokens | Yes | EU residency on Enterprise only |
 | **Google** Gemini 3.8 Live Extended Thinking | 82.6 | 98% | 68.6% | 1.35 s | About $0.012 | No | Vertex AI EU for 3.8 Live |
 | **OpenAI** GPT-Realtime-2.1, high reasoning | 75.2 | 96% | 45.7% | 1.21 s | About $0.048, $0.015 on mini | Reference | Yes |
 | **Alibaba** Qwen Audio 3.0 Realtime Plus | 69.5 | 99% | 54.6% | 1.54 s | About $0.002 on the leaderboard | Similar events | No, Singapore and Beijing |
@@ -74,11 +77,11 @@ One minute of conversation means thirty seconds of the user speaking and thirty 
 
 ![Screenshot of the xAI documentation page for building voice agents with Grok](./grok.png)
 
-xAI, which merged into SpaceX in February 2026, released [Grok Voice 3.0](https://docs.x.ai/developers/model-capabilities/audio/voice-agent) on 14 October 2026. The model tops the Artificial Analysis index at 86.9. It answered 99% of the spoken reasoning questions and passed 97.0% of the conversation tests on pauses, turn taking and interruptions. Its first audio arrives after 0.81 s, the fastest of the four highest scoring APIs. The previous version, Grok Voice 2.0, started after 0.70 s and is now marked deprecated in xAI's documentation.
+xAI, which merged into SpaceX in February 2026, released [Grok Voice 3.0](https://docs.x.ai/developers/model-capabilities/audio/voice-agent) on 14 October 2026. The model tops the Artificial Analysis index at 86.9. It answered 99% of the spoken reasoning questions and passed 97.0% of the conversation tests on pauses, turn taking and interruptions. Its first audio arrives after 0.81 s, sooner than GPT-Live-1 and Gemini 3.8 Live. The previous version, Grok Voice 2.0, started after 0.70 s and is now marked deprecated in xAI's documentation.
 
 xAI ranks Grok Voice 3.0 first on τ-Voice in its documentation. Artificial Analysis and the [τ-bench leaderboard](https://taubench.com) kept by Sierra, the customer service AI company that created the benchmark, both put GPT-Live-1 slightly ahead on those agent tasks, with Grok second.
 
-The API costs a flat $0.08 per minute of session, more than any other ranked API apart from Deepslate Opal at its regular rate. A voice agent built from xAI's separate speech to text, Grok 4.20 and text to speech APIs [costs about a cent a minute](/blog/grok-api-pricing-voice-agent). It listens on `wss://api.x.ai/v1/realtime` and accepts the events of the OpenAI Realtime API, with a few event names that differ. You can [call the Grok Voice API from a Node.js server in TypeScript](/blog/grok-voice-api-typescript) by handling the events that differ from OpenAI's. Tools include your own functions, remote MCP servers, web search and X search. It detects more than 20 languages on its own and clones a voice from a recording of up to 120 seconds. The number of simultaneous sessions grows with what the account has spent, from 10 to 200. xAI documents no European endpoint for its voice APIs. They answer on the global `api.x.ai`, which may route a request between regions. The US endpoint serves no voice API.
+The API costs a flat $0.08 per minute of session. Only Deepslate Opal at its regular rate and Eleven Realtime, which adds language model tokens to the same $0.08, cost more. A voice agent built from xAI's separate speech to text, Grok 4.20 and text to speech APIs [costs about a cent a minute](/blog/grok-api-pricing-voice-agent). It listens on `wss://api.x.ai/v1/realtime` and accepts the events of the OpenAI Realtime API, with a few event names that differ. You can [call the Grok Voice API from a Node.js server in TypeScript](/blog/grok-voice-api-typescript) by handling the events that differ from OpenAI's. Tools include your own functions, remote MCP servers, web search and X search. It detects more than 20 languages on its own and clones a voice from a recording of up to 120 seconds. The number of simultaneous sessions grows with what the account has spent, from 10 to 200. xAI documents no European endpoint for its voice APIs. They answer on the global `api.x.ai`, which may route a request between regions. The US endpoint serves no voice API.
 
 The aiewf-eval speech table came out before Grok Voice 3.0, so it has no score for the new model. An earlier Grok model, Grok Voice Think Fast, passed 97.7% of its turns with a median of 2,496 ms between the end of the question and the answer. Starlink runs its phone sales and support on Grok Voice. According to xAI, the line takes about 20,000 calls a day and resolves about 70% of them without a human. LiveKit and Pipecat both ship a plugin for Grok Voice.
 
@@ -94,7 +97,17 @@ OpenAI bills $0.05 per minute of session, by the second, plus the backend model'
 
 OpenAI added nine voices in German, French, Hindi, Japanese and Korean on 16 October 2026, plus voices you describe in a prompt. GPT-Live-1 can process data in the EU or the US. To weigh its delegation model and its migration path, [compare GPT-Live with GPT-Realtime and Gemini Live](/blog/gpt-live-vs-gpt-realtime-vs-gemini-live).
 
-### 3. Google Gemini 3.8 Live
+### 3. ElevenLabs Eleven Realtime
+
+![Screenshot of the ElevenLabs blog post introducing Eleven Realtime, with its v1 Mini and v1 Max models](./eleven-realtime.png)
+
+ElevenLabs released [Eleven Realtime](https://elevenlabs.io/blog/realtime) on 20 October 2026, in two models, v1 Mini and v1 Max. ElevenLabs builds it from separate models tuned together, then sells it as one speech to speech model with a single model ID. Its internal models exchange text, so you can read what the agent heard and what it decided to say. Artificial Analysis scores it like the native models. It recomputed its index in December and gave v1 Max 80. On that December leaderboard, GPT-Live-1 scores 84 and Gemini 3.8 Live Extended Thinking 79, which puts Eleven Realtime between them. The model answered 98.8% of the spoken reasoning questions and passed 47.6% of the τ-Voice tasks. Its first audio arrives after 0.57 s, sooner than Grok Voice 3.0, GPT-Live-1 and Gemini 3.8 Live. The cheaper v1 Mini scores 66, with 75.9% on spoken reasoning and 0.62 s to the first audio.
+
+Both models [cost $0.08 per minute of connected audio](https://elevenlabs.io/pricing/api) plus the tokens of their language model: $0.20 per million in and $6 per million out on v1 Mini, $1.80 and $9 on v1 Max. Minutes above your plan's limit on simultaneous calls cost $0.16. The models speak more than 90 languages and can use any of the 25,000 voices of the ElevenLabs library.
+
+The API listens on `wss://api.elevenlabs.io/v1/convai/realtime` and [accepts the events of the OpenAI Realtime API](https://elevenlabs.io/docs/eleven-agents/guides/openai-realtime-compatibility), so OpenAI's own Realtime SDK connects to it. It runs over WebSocket only, with 24 kHz audio, and holds a session for up to two hours when the client asks for it. ElevenLabs keeps data in the EU for Enterprise customers, on a separate environment, and documents no EU endpoint for Eleven Realtime. Micdrop runs it with [`ElevenLabsRealtime`](/docs/realtime/eleven-realtime), which reuses the OpenAI Realtime integration and handles the few events where the API behaves differently.
+
+### 4. Google Gemini 3.8 Live
 
 ![Screenshot of the Gemini Live API overview in Google's Gemini API documentation](./gemini-live.png)
 
@@ -106,7 +119,7 @@ Gemini Live tools run without blocking by default, so the model keeps talking wh
 
 A connection lasts about ten minutes. Session resumption reopens the session on a new connection within two hours. Context compression then lets a call run with no time limit. The Gemini API runs over WebSocket, with short-lived tokens for a browser. Gemini 3.8 Live has also run in an EU multi-region on Vertex AI since 24 September 2026, at the same price, with up to 1,000 simultaneous sessions on pay-as-you-go. Google has renamed Vertex AI to Gemini Enterprise Agent Platform. Google documents the Extended Thinking model on the Gemini API only.
 
-### 4. OpenAI GPT-Realtime-2.1
+### 5. OpenAI GPT-Realtime-2.1
 
 ![Screenshot of the OpenAI guide to getting started with the Realtime API](./openai-realtime.png)
 
@@ -114,11 +127,11 @@ A connection lasts about ten minutes. Session resumption reopens the session on 
 
 Audio costs $32 per million tokens heard and $64 per million spoken, about $0.048 for a minute split evenly. History sent again on each turn costs $0.40 per million cached tokens. GPT-Realtime-2.1-mini costs $10 and $20 per million tokens, about $0.015 a minute, but scores 54.4 at minimal reasoning. A session lasts up to 60 minutes with a 128K token context.
 
-The Realtime API runs over WebRTC, WebSocket or SIP. Grok Voice, Higgs Realtime and Inworld accept its events. You set the reasoning effort from minimal to xhigh, add remote MCP servers that OpenAI calls itself, and keep or turn off OpenAI's own detection of the end of the user's turn. `eu.api.openai.com` processes Realtime sessions in Europe.
+The Realtime API runs over WebRTC, WebSocket or SIP. Grok Voice, Eleven Realtime, Higgs Realtime and Inworld accept its events. You set the reasoning effort from minimal to xhigh, add remote MCP servers that OpenAI calls itself, and keep or turn off OpenAI's own detection of the end of the user's turn. `eu.api.openai.com` processes Realtime sessions in Europe.
 
 Developers on OpenAI's forum report that GPT-Realtime-2.1 [drifts into English](https://community.openai.com/t/gpt-realtime-2-1-exhibits-language-drift/1386953) during Spanish, German, Portuguese and French calls. Test your language before production. OpenAI will shut down the older `gpt-realtime`, `gpt-4o-realtime` and `gpt-realtime-mini` models on 20 January 2027.
 
-### 5. Alibaba Qwen Audio Realtime
+### 6. Alibaba Qwen Audio Realtime
 
 ![Screenshot of the Qwen-Omni-Realtime page in Alibaba Cloud Model Studio documentation](./qwen.png)
 
@@ -130,17 +143,17 @@ Artificial Analysis lists Qwen Audio 3.0 Realtime Plus at $0.03 per hour of audi
 
 The API runs over WebSocket or WebRTC with event names close to OpenAI's, though Alibaba claims no compatibility. Realtime models run in Singapore and Beijing only. A Qwen Audio session keeps 50 turns and 300 seconds of audio in context.
 
-### 6. Amazon Nova Sonic
+### 7. Amazon Nova Sonic
 
 ![Screenshot of the Amazon Nova 2 Sonic speech to speech page in the AWS developer guide](./nova-sonic.png)
 
-[Amazon Nova 2.5 Sonic](https://docs.aws.amazon.com/nova/latest/nova2-userguide/using-conversational-speech.html) became generally available on Amazon Bedrock on 5 October 2026, ten months after Nova 2 Sonic, launched in December 2025. The leaderboard has not scored 2.5 yet, so the ranking uses the scores of Nova 2 Sonic. That model answered 88% of the spoken reasoning questions and started speaking after 1.14 s, but completed 57.1% of its tasks, against 87% to 95% for the four highest ranked APIs. Amazon says 2.5 improves reasoning, tool calls and latency.
+[Amazon Nova 2.5 Sonic](https://docs.aws.amazon.com/nova/latest/nova2-userguide/using-conversational-speech.html) became generally available on Amazon Bedrock on 5 October 2026, ten months after Nova 2 Sonic, launched in December 2025. The leaderboard has not scored 2.5 yet, so the ranking uses the scores of Nova 2 Sonic. That model answered 88% of the spoken reasoning questions and started speaking after 1.14 s, but completed 57.1% of its tasks, against 87% to 95% for Grok Voice 3.0, GPT-Live-1, Gemini 3.8 Live and GPT-Realtime-2.1. Amazon says 2.5 improves reasoning, tool calls and latency.
 
 Both versions cost $3 per million speech tokens heard and $12 per million spoken in us-east-1, about $0.011 for a minute split evenly. Artificial Analysis converts that to $0.27 per hour heard and $1.08 per hour spoken. Nova Sonic runs in North Virginia, Oregon, Tokyo and Stockholm. In Stockholm, Nova 2.5 costs about 11% more. It speaks English, French, Italian, German, Spanish, Portuguese and Hindi, with voices that switch language within a session.
 
 The API is Bedrock's bidirectional stream over HTTP/2, so a client written for OpenAI needs rewriting. A connection lasts eight minutes and continues in a new one. Each account gets a fixed quota of 20 simultaneous sessions per region. Tools run without blocking the conversation. Amazon Connect uses Nova Sonic for phone calls. Pipecat and LiveKit have plugins for it. LiveKit users report [agents that stop answering](https://github.com/livekit/agents/issues/5879) after a session renewal.
 
-### 7. Deepslate Opal
+### 8. Deepslate Opal
 
 ![Screenshot of the Deepslate homepage presenting Opal, a speech to speech model hosted in the EU](./deepslate.png)
 
@@ -150,7 +163,7 @@ Opal v2.1 is generally available, with v3.0 in preview on request. Deepslate cha
 
 Opal connects over WebRTC, SIP or WebSocket. Its WebSocket uses protobuf messages, so OpenAI clients need an adapter. It calls tools. Deepslate maintains plugins for LiveKit, in Python and Node, and for Pipecat.
 
-### 8. Boson AI Higgs Realtime
+### 9. Boson AI Higgs Realtime
 
 ![Screenshot of the Boson AI announcement of Higgs Realtime](./higgs.png)
 
@@ -192,7 +205,7 @@ The [AssemblyAI Voice Agent API](https://www.assemblyai.com/docs/voice-agents/vo
 
 Microsoft's [Azure Voice Live API](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/voice-live) serves GPT-Realtime-2.1 at OpenAI's prices, pipelines built on GPT-5 models and Microsoft's own `azure-realtime` model. That model has been generally available in 11 languages since 25 July 2026, but Artificial Analysis has not scored it yet. The `gpt-realtime-2.1-datazone` deployment in Sweden Central keeps the audio in the EU data zone.
 
-ElevenLabs sells a feature called Speech to Speech that turns one voice into another, for dubbing. Its voice agents product, ElevenLabs Agents, chains transcription, a language model and a voice for $0.08 a minute plus the model, with a dashboard and phone numbers. That makes it closer to the [hosted voice agent platforms](/blog/top-ai-voice-agent-platforms) than to an API.
+ElevenLabs sells three products with close names. Eleven Realtime, ranked above, is its speech to speech API. ElevenLabs Agents, its voice agents product, chains transcription, a language model and a voice, or runs an Eleven Realtime model, for $0.08 a minute plus the model, with a dashboard and phone numbers. That makes it closer to the [hosted voice agent platforms](/blog/top-ai-voice-agent-platforms) than to an API. The feature ElevenLabs calls Speech to Speech turns one voice into another, for dubbing.
 
 Four speech to speech models publish their weights: Moshi from the Kyutai lab, StepFun's Step-Audio-R1.1, NVIDIA's Nemotron VoiceChat and Alibaba's Qwen3-Omni. You supply the GPU, the monitoring and the uptime. To run your own pipeline on open components rather than a speech to speech model, compare the [open source voice agent frameworks](/blog/open-source-voice-agent-frameworks).
 
@@ -203,7 +216,8 @@ Decide first whether a speech to speech model suits your agent. One model that h
 Then pick on what your agent needs most:
 
 - GPT-Live-1 for agent tasks and for conversations that have to feel human, with interruptions and backchannels
-- Grok Voice 3.0 for the highest overall score and the fastest first audio among the leaders, at $0.08 a minute
+- Grok Voice 3.0 for the highest overall score, at $0.08 a minute
+- Eleven Realtime for the fastest first audio among the leaders and the 25,000 voices of the ElevenLabs library, on the OpenAI Realtime protocol. Take v1 Max, since v1 Mini answers only 75.9% of the reasoning questions
 - Gemini 3.8 Live for high volumes, at about a quarter of the price of GPT-Realtime-2.1. Its connections last about ten minutes and need session resumption. The base model scores 30.1% on agent tasks, so take the Extended Thinking model when tools matter
 - GPT-Realtime-2.1 for remote MCP servers, a reasoning effort you set per call and sessions of up to an hour. Test your own tasks and language first, since it scores 45.7% on τ-Voice and developers report drift into English in other languages
 - Qwen Audio Realtime or Higgs Realtime when the price per minute matters most and your users are outside Europe
@@ -211,9 +225,9 @@ Then pick on what your agent needs most:
 
 Check who decides when the user has finished speaking. GPT-Live-1 decides on its own, which gives it natural turn taking. The Realtime API and Gemini Live let your application take that decision instead, so a call behaves the same when you switch provider. Gemini 3.8 Live keeps proactive audio on, so the model can choose to stay silent. Run your own script to see when it does.
 
-Count the history in your budget. Most of these APIs bill the whole conversation again on every turn, so a thirty-minute call costs more than thirty separate one-minute calls. Grok Voice and Deepslate bill per minute of session instead. GPT-Live-1 does the same for the voice, with its backend model billed per token on top.
+Count the history in your budget. Most of these APIs bill the whole conversation again on every turn, so a thirty-minute call costs more than thirty separate one-minute calls. Grok Voice and Deepslate bill per minute of session instead. GPT-Live-1 and Eleven Realtime do the same for the voice, then bill the tokens of their language model on top.
 
-Keep the provider swappable. Grok Voice, Higgs Realtime and Inworld accept OpenAI Realtime events, which shortens a migration, though some events, the voices and the tools still differ. [Micdrop](/) runs [GPT-Realtime-2.1](/docs/realtime/openai-realtime) and [Gemini 3.8 Live](/docs/realtime/gemini-live) behind the same browser client and Node server. You pass the [realtime model](/docs/realtime) to the server, so moving to the other provider, or to a pipeline, leaves the front end untouched:
+Keep the provider swappable. Grok Voice, Eleven Realtime, Higgs Realtime and Inworld accept OpenAI Realtime events, which shortens a migration, though some events, the voices and the tools still differ. [Micdrop](/) runs [GPT-Realtime-2.1](/docs/realtime/openai-realtime), [Gemini 3.8 Live](/docs/realtime/gemini-live) and [Eleven Realtime](/docs/realtime/eleven-realtime) behind the same browser client and Node server. You pass the [realtime model](/docs/realtime) to the server, so moving to another provider, or to a pipeline, leaves the front end untouched:
 
 ```typescript
 import { GeminiLive } from '@micdrop/gemini'
@@ -240,7 +254,7 @@ const realtime =
 new MicdropServer(socket, { realtime, firstMessage: { generate: true } })
 ```
 
-Micdrop's client decides when each turn ends for both models. [Tools](/docs/server/tools) run on your server whichever model you pass. Another API from this ranking needs a class of your own that extends the `Realtime` base class. Micdrop is a library you host yourself, so you store the conversations and build any dashboard on your side.
+`ElevenLabsRealtime`, from `@micdrop/elevenlabs/realtime`, takes the place of either class to run Eleven Realtime. Micdrop's client decides when each turn ends for all three models. [Tools](/docs/server/tools) run on your server whichever model you pass. Another API from this ranking needs a class of your own that extends the `Realtime` base class. Micdrop is a library you host yourself, so you store the conversations and build any dashboard on your side.
 
 ## Frequently asked questions
 
@@ -249,19 +263,19 @@ Micdrop's client decides when each turn ends for both models. [Tools](/docs/serv
     Grok Voice 3.0 from xAI tops the Artificial Analysis Speech to Speech Index in October 2026 at 86.9, ahead of OpenAI's GPT-Live-1 at 83.2 and Gemini 3.8 Live Extended Thinking at 82.6. GPT-Live-1 has the best score on spoken agent tasks, 74.5% on τ-Voice. Gemini 3.8 Live costs the least of the leaders, about $0.012 for a minute of conversation.
   </FaqItem>
   <FaqItem question="What is a speech to speech API?">
-    A speech to speech API takes the user's audio and returns a spoken answer over one connection, usually a WebSocket or WebRTC session. A native API such as GPT-Realtime-2.1 or Gemini 3.8 Live hears and speaks with a single model. Other APIs, such as Deepgram's Voice Agent API, chain transcription, a language model and a voice behind the same connection. ElevenLabs uses the name Speech to Speech for a voice changer.
+    A speech to speech API takes the user's audio and returns a spoken answer over one connection, usually a WebSocket or WebRTC session. A native API such as GPT-Realtime-2.1 or Gemini 3.8 Live hears and speaks with a single model. Other APIs, such as Deepgram's Voice Agent API, chain transcription, a language model and a voice behind the same connection. ElevenLabs' Eleven Realtime sits between the two, with models chained and tuned together behind one model ID. ElevenLabs also uses the name Speech to Speech for a voice changer.
   </FaqItem>
   <FaqItem question="How much does a speech to speech API cost per minute?">
-    For a minute where the user and the agent each speak for thirty seconds, Qwen Audio 3.0 Realtime Plus costs about $0.002, Higgs Realtime about $0.008 plus text tokens, Nova Sonic about $0.011, Gemini 3.8 Live about $0.012, GPT-Realtime-2.1-mini about $0.015, GPT-Realtime-2.1 about $0.048, GPT-Live-1 $0.05 plus its backend model, Grok Voice 3.0 $0.08 and Deepslate Opal $0.10 at its regular rate. These figures leave out the conversation history that token-billed APIs charge again on each turn, so longer calls cost more per minute.
+    For a minute where the user and the agent each speak for thirty seconds, Qwen Audio 3.0 Realtime Plus costs about $0.002, Higgs Realtime about $0.008 plus text tokens, Nova Sonic about $0.011, Gemini 3.8 Live about $0.012, GPT-Realtime-2.1-mini about $0.015, GPT-Realtime-2.1 about $0.048, GPT-Live-1 $0.05 plus its backend model, Grok Voice 3.0 $0.08, Eleven Realtime $0.08 plus its language model tokens and Deepslate Opal $0.10 at its regular rate. These figures leave out the conversation history that token-billed APIs charge again on each turn, so longer calls cost more per minute.
   </FaqItem>
   <FaqItem question="How much does the OpenAI speech to speech API cost?">
     GPT-Realtime-2.1 costs $32 per million audio tokens heard and $64 per million spoken, about $0.048 for a minute split evenly, plus $0.40 per million cached tokens for the history. GPT-Realtime-2.1-mini costs $10 and $20 per million tokens, about $0.015 a minute. GPT-Live-1 costs $0.05 per minute of session plus the tokens of its backend model.
   </FaqItem>
   <FaqItem question="What are the alternatives to the OpenAI Realtime API?">
-    Grok Voice 3.0 and Boson AI's Higgs Realtime accept the OpenAI Realtime events on their own endpoints. Gemini 3.8 Live, Amazon Nova Sonic and Deepslate Opal use their own protocols. Alibaba's Qwen Audio Realtime uses event names close to OpenAI's without claiming compatibility. Inworld's Realtime API follows the OpenAI protocol over a pipeline of transcription, a language model and a voice. A pipeline you assemble yourself is the other alternative, with a provider of your choice at each step.
+    Grok Voice 3.0, ElevenLabs' Eleven Realtime and Boson AI's Higgs Realtime accept the OpenAI Realtime events on their own endpoints. Gemini 3.8 Live, Amazon Nova Sonic and Deepslate Opal use their own protocols. Alibaba's Qwen Audio Realtime uses event names close to OpenAI's without claiming compatibility. Inworld's Realtime API follows the OpenAI protocol over a pipeline of transcription, a language model and a voice. A pipeline you assemble yourself is the other alternative, with a provider of your choice at each step.
   </FaqItem>
   <FaqItem question="Which speech to speech API is the fastest?">
-    Deepslate Opal starts speaking after 0.44 s on the Artificial Analysis leaderboard, the fastest of the ranked APIs. Grok Voice 3.0 is the fastest of the four highest scoring APIs, at 0.81 s. GPT-Realtime-2.1 starts after 1.21 s at high reasoning and 0.97 s at minimal reasoning. Gemini 3.8 Live Extended Thinking starts after 1.35 s and the base model after 1.18 s. GPT-Live-1 starts after 1.34 s with an Astra backend.
+    Deepslate Opal starts speaking after 0.44 s on the Artificial Analysis leaderboard, the fastest of the ranked APIs. Eleven Realtime v1 Max starts speaking soonest among the leaders, at 0.57 s, ahead of Grok Voice 3.0 at 0.81 s. GPT-Realtime-2.1 starts after 1.21 s at high reasoning and 0.97 s at minimal reasoning. Gemini 3.8 Live Extended Thinking starts after 1.35 s and the base model after 1.18 s. GPT-Live-1 starts after 1.34 s with an Astra backend.
   </FaqItem>
   <FaqItem question="Which speech to speech APIs can process data in Europe?">
     OpenAI processes GPT-Realtime-2.1 and GPT-Live-1 sessions in Europe through its EU endpoint. Gemini 3.8 Live runs in an EU multi-region on Vertex AI. Amazon Nova Sonic runs in Stockholm, Deepslate Opal in Germany or on your own servers. Azure Voice Live keeps GPT-Realtime-2.1 in the EU data zone from Sweden Central. Deepgram's Voice Agent API, which runs a pipeline, also has a generally available EU endpoint.
@@ -273,22 +287,23 @@ Micdrop's client decides when each turn ends for both models. [Tools](/docs/serv
 
 ## Getting started
 
-Take Grok Voice 3.0 for the highest overall score, GPT-Live-1 for the most human conversation and the best agent tasks, and Gemini 3.8 Live for the lowest price among the leaders. GPT-Realtime-2.1 fits agents that need remote MCP servers and hour-long sessions on the protocol that Grok, Higgs and Inworld also accept. For audio that stays in Europe, OpenAI's EU endpoint, Vertex AI, Nova Sonic in Stockholm and Deepslate Opal all qualify.
+Take Grok Voice 3.0 for the highest overall score, GPT-Live-1 for the most human conversation and the best agent tasks, and Gemini 3.8 Live for the lowest price among the leaders. GPT-Realtime-2.1 fits agents that need remote MCP servers and hour-long sessions on the protocol that Grok, Eleven Realtime, Higgs and Inworld also accept. For audio that stays in Europe, OpenAI's EU endpoint, Vertex AI, Nova Sonic in Stockholm and Deepslate Opal all qualify.
 
-Whichever API you shortlist, play your own conversations to it, in your language and with your tools. Micdrop runs GPT-Realtime-2.1 and Gemini 3.8 Live behind one client, so you can compare them on the same calls:
+Whichever API you shortlist, play your own conversations to it, in your language and with your tools. Micdrop runs GPT-Realtime-2.1, Gemini 3.8 Live and Eleven Realtime behind one client, so you can compare them on the same calls:
 
 ```bash
-npm install @micdrop/server @micdrop/web @micdrop/openai @micdrop/gemini
+npm install @micdrop/server @micdrop/web @micdrop/openai @micdrop/gemini @micdrop/elevenlabs
 ```
 
 [Run a first voice call in about five minutes](/docs/getting-started), then pass the [realtime model](/docs/realtime) you want to test.
 
 <RankingJsonLd
   name="Best speech to speech APIs for voice agents in 2026"
-  description="Hosted speech to speech APIs ranked for voice agents in October 2026, on the Artificial Analysis Speech to Speech Index."
+  description="Hosted speech to speech APIs ranked for voice agents on the Artificial Analysis Speech to Speech Index of October 2026, with Eleven Realtime scored in December."
 >
   <RankingEntry name="xAI Grok Voice 3.0" url="https://docs.x.ai/developers/model-capabilities/audio/voice-agent" />
   <RankingEntry name="OpenAI GPT-Live-1" url="https://developers.openai.com/api/docs/guides/live" />
+  <RankingEntry name="ElevenLabs Eleven Realtime" url="https://elevenlabs.io/blog/realtime" />
   <RankingEntry name="Google Gemini 3.8 Live" url="https://ai.google.dev/gemini-api/docs/live" />
   <RankingEntry name="OpenAI GPT-Realtime-2.1" url="https://developers.openai.com/api/docs/guides/realtime" />
   <RankingEntry name="Alibaba Qwen Audio Realtime" url="https://www.alibabacloud.com/help/en/model-studio/realtime" />
