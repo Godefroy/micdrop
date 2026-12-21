@@ -3,7 +3,7 @@ title: 'Best Voice Agent Testing Tools in 2026'
 h1: 'The best voice agent testing tools in 2026'
 summary: 'Eight voice agent testing platforms ranked on what a web app agent needs: simulated callers without a phone number, regression tests in CI and call monitoring.'
 date: 2026-11-08
-update: 2026-11-29
+update: 2026-12-21
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -22,7 +22,7 @@ similarPosts:
 takeaways:
   - 'Coval, Cekura and Bluejay can call a voice agent through a WebSocket you host, so a web app agent with no phone number gets the same simulated calls as a phone agent.'
   - 'Cekura and Bluejay use the same WebSocket format, with raw 16 kHz mono PCM audio and a JSON event when speech starts and another when it ends.'
-  - 'A simulated minute costs $0.08 on Future AGI after 60 free minutes, $0.15 on Roark and $0.25 on Cekura, all self-serve. Coval starts at $100 a month for 100 simulated minutes.'
+  - 'A simulated minute costs $0.25 on Cekura and Future AGI. Roark charges $0.15 plus $0.04 per metric and per minute, so $0.35 with five metrics, before transcription and provider costs. All three are self-serve. Coval starts at $100 a month for 100 simulated minutes.'
   - 'DeepEval and LangWatch Scenario are open source and run simulated voice conversations from your own test runner. Their custom WebSocket support is Python only.'
   - 'Vapi, Retell, ElevenLabs, LiveKit and Pipecat test only the agents hosted or built on their own platform.'
 ---
@@ -31,7 +31,7 @@ The best voice agent testing tool in 2026 for an agent that lives in a web app i
 
 Most of these platforms were built for phone agents. A voice agent inside a web app has no phone number to dial, so this ranking looks first at how each tool reaches the agent: a WebSocket, a LiveKit or Pipecat WebRTC room, or text only. It then compares the simulated callers, the metrics, the CI integration, the production monitoring and the price.
 
-Micdrop publishes this ranking. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI agents in web apps, mobile apps and phone calls. It is no testing platform, so it has no place in the ranking. It ships a code level testing kit, `@micdrop/testing`, which plays simulated callers from your own test runner, and we show how it fits next to the platforms, with code, in the section on testing a Micdrop agent. We read each tool's documentation, connection guides and pricing page on 8 November 2026. We ran no paid simulation on them. Prices and features change every few months in this category, so check them before you sign up.
+Micdrop publishes this ranking. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI agents in web apps, mobile apps and phone calls. It is no testing platform, so it has no place in the ranking. It ships a code level testing kit, `@micdrop/testing`, which plays simulated callers from your own test runner, and we show how it fits next to the platforms, with code, in the section on testing a Micdrop agent. We read each tool's documentation, connection guides and pricing page on 8 November 2026, and checked the prices of Coval, Cekura, Bluejay, Roark and Future AGI again on 21 December 2026. We ran no paid simulation on them. Prices and features change every few months in this category, so check them before you sign up.
 
 ## How the tools were ranked
 
@@ -58,8 +58,8 @@ The order is our judgement, with no weighted score behind it. We grouped the too
 | **Confident AI** (DeepEval) | A WebSocket from DeepEval in Python, WebRTC on the platform | Yes, voice mode in beta | Yes | Your test runner | DeepEval free, platform from $0 |
 | **LangWatch Scenario** | Text in TypeScript, a custom WebSocket in Python | Yes | On the platform | pytest, Vitest | Free SDK, €29 a seat |
 | **Hamming** | LiveKit, Pipecat over Daily, SIP | Yes | Yes | CI/CD runs | On quote |
-| **Roark** | LiveKit, Pipecat SmallWebRTC | Yes | Yes | CI/CD gate | $0.15 a minute |
-| **Future AGI** | A LiveKit room, or text through a callback | Yes | Yes | Python SDK | 60 free minutes, then $0.08 |
+| **Roark** | LiveKit, Pipecat SmallWebRTC | Yes | Yes | CI/CD gate | $0.15 a minute, plus $0.04 per metric per minute and provider costs |
+| **Future AGI** | A LiveKit room, or text through a callback | Yes | Yes | Python SDK | $0.25 a minute, $20 credit |
 
 CHIRP is the WebSocket format shared by Cekura and Bluejay: raw 16 kHz mono PCM audio in binary frames, with JSON events for the start and end of speech.
 
@@ -87,7 +87,7 @@ Cekura covers simulations with personas, regression tests on every release, mult
 
 The company started in San Francisco in 2024 under the name Vocera, went through Y Combinator and [raised a $2.4M seed in June 2025](https://www.cekura.ai/blogs/fundraise). Its funding post reported more than 60,000 calls evaluated a day. Confido Health, Kastle and Twin Health appear among its customers.
 
-Cekura has the clearest usage price of the three hosted leaders. [Pay as you go](https://www.cekura.ai/pricing) costs $0.25 a minute of voice testing and $0.05 per monitored call, with about 60 free minutes. The Startup plan costs $500 a month for about 2,000 minutes of testing.
+Cekura has the clearest usage price of the three hosted leaders. [Pay as you go](https://www.cekura.ai/pricing) costs $0.25 a minute of voice testing and $0.05 per monitored call, with about 60 free minutes. Many built-in metrics are free, and most of those judged by a model cost about half a cent per call. The Startup plan costs $500 a month for about 2,000 minutes of testing.
 
 ### 3. Bluejay
 
@@ -139,7 +139,9 @@ Sumanyu Sharma and Marius Buleandra founded Hamming in San Francisco in 2024, th
 
 Roark simulates callers with personas, red teams the agent, turns failed production calls into regression tests and scores calls on more than 500 metrics, some of them computed on the audio itself. It ships a Node.js SDK, a Python SDK, a CLI and a CI gate, and sends traces over OpenTelemetry. It holds SOC 2 Type II and HIPAA compliance.
 
-James Zammit leads Roark, a San Francisco company from Y Combinator's winter 2025 batch. Its [Y Combinator page](https://www.ycombinator.com/companies/roark) reports more than 10 million minutes of calls processed in six months. Roark charges [$0.15 a simulated minute](https://roark.ai/pricing) plus provider costs, with $50 of credit for a work email. Only Future AGI publishes a lower price, $0.08 after its free minutes. The Team plan costs $500 a month at $0.10 a minute.
+James Zammit leads Roark, a San Francisco company from Y Combinator's winter 2025 batch. Its [Y Combinator page](https://www.ycombinator.com/companies/roark) reports more than 10 million minutes of calls processed in six months.
+
+Roark charges [$0.15 a simulated minute](https://roark.ai/pricing) plus provider costs at cost, with $50 of credit for a work email. Scoring is billed on top, at $0.04 per metric and per minute, on simulated and live calls alike. A call scored on five metrics therefore costs $0.35 a minute, plus $0.024 for the transcription and the provider costs. That is more than the $0.25 of Cekura or Future AGI, which covers the simulated call itself. The Team plan costs $500 a month, spent as usage, and lowers the rates to $0.10 a minute and $0.02 per metric and per minute.
 
 ### 8. Future AGI
 
@@ -147,7 +149,7 @@ James Zammit leads Roark, a San Francisco company from Y Combinator's winter 202
 
 [Future AGI](https://futureagi.com) is an evaluation and observability platform whose simulation SDK is open source under Apache 2.0. In its [local voice mode](https://docs.futureagi.com/docs/sdk/simulate), a simulated customer joins your agent's LiveKit room over WebRTC. In cloud mode, the SDK calls a function of yours on each turn with the text of the conversation, which works with any agent but leaves the audio out. The SDK runs in Python.
 
-The main Future AGI platform is open source too, with about 2,200 GitHub stars, so you can host it yourself. The platform adds tracing, evaluations and monitoring of production calls. Simulated voice costs nothing for the first 60 minutes, then $0.08 a minute on the [pricing page](https://futureagi.com/pricing), and the paid plans start at $250 a month.
+The main Future AGI platform is open source too, with about 2,200 GitHub stars, so you can host it yourself. The platform adds tracing, evaluations and monitoring of production calls. Simulated voice costs $0.25 a minute on the [pricing page](https://futureagi.com/pricing), with the speech and language models included, and $0.20 on the Business plan. Evaluations are billed apart, from $1 per 1,000 runs with a model as judge. New accounts get up to $20 of one-time credit, and the paid plans start at $29 a month, spent as usage.
 
 ## Testing a Micdrop agent
 
@@ -262,7 +264,7 @@ Start from how your agent can be reached. A voice agent in a web app talks to yo
 
 Then decide what you need the tests to catch. Interruptions and turn taking show up only in audio tests, since a text test has no pause and no overlapping voice. Look for simulated callers who [cut in while the agent speaks](/blog/voice-agent-interruption-barge-in) and pause mid-sentence, which is where [end of turn detection](/blog/end-of-turn-detection-voice-agents) fails. Hamming puts red teaming first, and Cekura, Bluejay and Roark include it too, which matters when the agent can read personal data or take actions.
 
-Budget comes next. A suite of 30 scenarios of three minutes each, run on every release, uses 90 minutes. That costs about $13.50 on Roark, $22.50 on Cekura, and fits in Coval's $100 plan for a team that releases once a month. A team that releases daily uses about 2,700 minutes a month, which costs between $500 and $1,000 on the plans of Cekura, Bluejay and Roark.
+Budget comes next. A suite of 30 scenarios of three minutes each, run on every release, uses 90 minutes. With five metrics on each call, that costs about $23 on Cekura or Future AGI, and $31.50 on Roark before about $2 of transcription and the provider costs. It fits in Coval's $100 plan for a team that releases once a month. A team that releases daily uses about 2,700 minutes a month. That costs about $540 on Future AGI's Business plan, $605 plus provider costs on Roark's Team plan, $700 on Cekura, $925 on Coval and $1,000 on Bluejay.
 
 Keep the free tests running as well. Text-level tests of the prompt and the tools run in your own CI with Scenario, DeepEval or plain assertions, and catch most regressions after a prompt change before any simulated call. Save the paid minutes for what only audio can show: latency, interruptions and mishearing. To make sense of the latency figures these tools report, you can [measure the time spent at each step of a turn](/docs/client/latency).
 
@@ -270,7 +272,7 @@ Keep the free tests running as well. Text-level tests of the prompt and the tool
 
 <FaqList>
   <FaqItem question="What is the best voice agent testing tool in 2026?">
-    Coval suits a team that wants the most ways to connect, including a WebSocket it configures to your agent's own protocol, plus production evals and a CLI for CI. Cekura and Bluejay offer the same kind of platform with self-serve pricing, from $0.25 a minute on Cekura and $25 of free credit on Bluejay. Hamming puts red teaming and security first. Future AGI and Roark publish the lowest prices per simulated minute, $0.08 and $0.15.
+    Coval suits a team that wants the most ways to connect, including a WebSocket it configures to your agent's own protocol, plus production evals and a CLI for CI. Cekura and Bluejay offer the same kind of platform with self-serve pricing, from $0.25 a minute on Cekura and $25 of free credit on Bluejay. Hamming puts red teaming and security first. Future AGI charges $0.25 a minute too. Roark charges $0.15 plus $0.04 per metric and per minute, so it costs more once you score several metrics.
   </FaqItem>
   <FaqItem question="How do you test a voice AI agent?">
     Test it at two levels. Text-level tests check the prompt and the tool calls: a test sends a user message and checks the answer, in your own test runner. Audio-level tests have a simulated caller speak to the agent, with accents, noise, pauses and interruptions, then score the call on latency, turn taking, transcription and task success. Run both on every release, and score a sample of real calls in production.
@@ -282,7 +284,7 @@ Keep the free tests running as well. Text-level tests of the prompt and the tool
     Testing runs simulated calls before a release, with known scenarios and expected outcomes, and can block a deploy when a score drops. Observability watches real calls in production, with traces of each step, latency per turn, alerts and scores on live conversations. Every tool in this ranking does both through its hosted platform. Hamming, Roark and Bluejay turn failed production calls into new test cases.
   </FaqItem>
   <FaqItem question="Which voice agent testing tool is the cheapest?">
-    Future AGI publishes the lowest price per simulated minute, $0.08 after 60 free voice minutes. Roark charges $0.15 plus provider costs, with $50 of credit for a work email. Cekura costs $0.25 a minute with about 60 free minutes. DeepEval and LangWatch Scenario are free open source libraries, and you pay only for the models they call.
+    DeepEval and LangWatch Scenario are free open source libraries, and you pay only for the models they call. Among the hosted platforms with a price per minute, Cekura and Future AGI cost the least for a call scored on several metrics, at about $0.25 a minute, with about 60 free minutes on Cekura and up to $20 of credit on Future AGI. Roark charges $0.15 a minute plus $0.04 per metric and per minute, so $0.35 with five metrics, before transcription and provider costs. It gives $50 of credit for a work email.
   </FaqItem>
   <FaqItem question="Is there an open source voice agent testing tool?">
     DeepEval, from Confident AI, has a voice mode in beta with a connector for agents that speak raw audio over a WebSocket. LangWatch Scenario runs simulated users and judges from pytest or Vitest, with voice adapters for OpenAI Realtime, Gemini Live, ElevenLabs and Pipecat. Future AGI's simulation SDK is open source too. All three are Apache 2.0. DeepEval and Future AGI run their voice features in Python. Scenario has voice adapters in Python and TypeScript, apart from its custom WebSocket adapter, which is Python only.
@@ -297,7 +299,7 @@ Keep the free tests running as well. Text-level tests of the prompt and the tool
 
 ## Getting started
 
-Pick Coval when you want the widest set of connections and production evals, Cekura or Bluejay when you want to start on your own with a WebSocket agent, and Hamming when red teaming comes first. Future AGI and Roark have the cheapest simulated minutes. DeepEval or Scenario keep the tests in your own repository.
+Pick Coval when you want the widest set of connections and production evals, Cekura or Bluejay when you want to start on your own with a WebSocket agent, and Hamming when red teaming comes first. Cekura and Future AGI cost the least per minute when you score several metrics. DeepEval or Scenario keep the tests in your own repository.
 
 If you are still building the agent, Micdrop gives you the browser client and the Node server. A WebSocket tester connects to that server, and `@micdrop/testing` runs simulated calls in your own test runner:
 
