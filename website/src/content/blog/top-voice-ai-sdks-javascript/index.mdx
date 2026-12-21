@@ -94,7 +94,7 @@ A LiveKit call joins a WebRTC room, so the stack includes a media server next to
 
 You pick every provider among [23 packages](/docs/providers): OpenAI, Gemini, Mistral, Deepgram, AssemblyAI, Speechmatics, ElevenLabs, Cartesia, Inworld, Grok, Gladia and Gradium are integrated, local engines such as Whisper and Kokoro run with no API key, and [an interface per role](/docs/providers) takes any other. The call travels over a WebSocket or [WebRTC](/docs/transports/webrtc), and the same server [answers phone calls](/docs/transports/telephony) from Twilio, Vonage, Telnyx and Plivo.
 
-Products such as [Raconte](https://raconte.ai), for voice interviews led by an AI, and [Cibli](https://cibli.fr), a recruitment platform where candidates answer out loud, run it in production. Cibli comes from an independent team, while Micdrop's maintainer also builds Raconte.
+Products such as [Raconte](https://raconte.ai), for voice interviews led by an AI, and [Cibli](https://ciblijob.fr), a recruitment platform where candidates answer out loud, run it in production. Cibli comes from an independent team, while Micdrop's maintainer also builds Raconte.
 
 One maintainer writes Micdrop, which started in 2025 and has 97 GitHub stars. In exchange, the conversation stays in the server you already deploy, with no media server and no per-minute fee between your app and your providers. Micdrop offers no video, hosted dashboard or managed hosting. In their place, a [devtools panel](/docs/client/devtools) draws each turn of a call in the page during development, and [`@micdrop/otel`](/blog/opentelemetry-voice-agent-nodejs) sends every call to your own tracing backend.
 
