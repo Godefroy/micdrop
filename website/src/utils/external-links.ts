@@ -7,6 +7,7 @@ const FOLLOW_LIST = new Set([
   'lonestone.io',
   'raconte.ai',
   'godefroy.me',
+  'telnyx.com',
 ])
 
 export function getExternalLinkRel(element: Element): string[] {
