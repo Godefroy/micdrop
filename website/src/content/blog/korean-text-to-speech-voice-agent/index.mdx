@@ -1,0 +1,240 @@
+---
+title: 'Korean Text to Speech for a Voice Agent, Hosted and Local'
+h1: 'Korean text to speech for a voice agent: hosted APIs and local models compared'
+summary: 'We compare the Korean TTS APIs of ElevenLabs, Cartesia, Gradium, Inworld, Mistral and Grok with Phonon in Node, on voices, price, license and number reading.'
+date: 2026-12-21
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'korean text to speech'
+  - 'korean tts'
+  - 'korean text to speech api'
+  - 'korean tts api'
+  - 'korean voice ai'
+  - 'phonon korean'
+similarPosts:
+  - 'japanese-text-to-speech-voice-agent'
+  - 'french-text-to-speech-voice-agent'
+  - 'multilingual-voice-agent'
+takeaways:
+  - 'The streaming text to speech APIs built for voice agents speak Korean at $13 to $80 per million characters, from Mistral Voxtral Speech 3 to ElevenLabs v4.'
+  - 'Phonon 40M Korean runs on the CPU inside a Node server, with six Korean voices. A commercial product needs a license from Gradium, since the weights are under CC BY-NC 4.0.'
+  - 'Korean counts with two sets of numbers, so 3시 30분 is read 세 시 삼십 분. Phonon spells out numbers in five European languages only, so have a Korean agent write them out in Hangul.'
+  - 'Micdrop cuts a Korean answer into sentences on the Western full stop and question mark, so the voice starts on the first sentence while the agent still writes the next.'
+  - 'Test a Korean voice on times, ages, prices in won, dates, phone numbers and English brand names before you ship it.'
+---
+
+Korean text to speech for a voice agent comes down to two options: a hosted API that streams Korean audio from its servers, or a model that runs next to your Node server. ElevenLabs, Cartesia, Gradium, Inworld, Mistral and Grok all stream Korean to a voice agent today, priced from $13 to $80 per million characters. On your own machine, Gradium's Phonon 40M Korean runs on the CPU inside Node, with six Korean voices, but its weights are for non-commercial use until you buy a license from Gradium. With Phonon, have your agent write numbers out in Hangul, because it spells out numbers in five European languages only.
+
+We read each vendor's documentation and pricing page in December 2026 and checked how Micdrop's integrations handle Korean text. No vendor publishes latency figures measured on Korean, so the first audio times we cite come from vendors and from our own tests in other languages. We compare the options on what a real-time voice agent needs: a fast first word, the right reading of numbers, and a license you can ship.
+
+## The short answer by situation
+
+| Your situation | Pick | Why |
+| --- | --- | --- |
+| The voice is what sells the product | ElevenLabs | The largest Korean catalog, and voice cloning |
+| The lowest price among voice agent APIs | Mistral Voxtral Speech 3 or Inworld TTS-2 Flash | $13 and $15 per million characters, Korean in Inworld's top quality tier |
+| The audio has to be generated in Europe | Gradium or Mistral | Two Paris companies with an EU endpoint |
+| The call never leaves your machine | Phonon 40M Korean | Runs on one CPU core inside Node, with a Gradium license for commercial use |
+| You already pay for Azure or Google Cloud | Their `ko-KR` neural voices | One more API on an account you already have |
+
+## What Korean asks of a text to speech engine
+
+Hangul is phonetic, so an engine reads most Korean words the way they are spelled. Its errors come from the digits, symbols and Latin letters in the agent's text, and from the sound changes between syllables.
+
+- Korean has two sets of numbers. Hours, people and objects take the native Korean numbers, while minutes, dates, money and phone numbers take the Sino-Korean ones. 3시 30분 is "세 시 삼십 분", with both sets in one time.
+- Which set a number takes depends on the counter after it. 학생 3명 is "학생 세 명", but 3층 is "삼 층". An age takes the native numbers before 살 and the Sino-Korean ones before 세, so 25살 is "스물다섯 살" and 25세 is "이십오 세".
+- Korean groups large amounts by ten thousand, 만, so 35,000원 is "삼만 오천 원" and 1,200,000원 "백이십만 원".
+- Two months have an irregular reading. 6월 is "유월" and 10월 is "시월", so 6월 10일 reads "유월 십일".
+- Phone numbers are read digit by digit, with 공 for zero, so 010-1234-5678 becomes "공일공 일이삼사 오육칠팔".
+- Syllables change sound when they meet. 감사합니다 is said [감사함니다] and 신라 is said [실라]. A model learns these rules from Korean speech, so one trained on another language reads the letters as they are spelled.
+- A Korean agent says Zoom, email and product names in their Korean pronunciation, as in 줌 링크를 이메일로 보내드릴게요.
+
+Hosted APIs normalize the text on their servers, though not always by default. ElevenLabs leaves normalization off by default on Flash v2.5 and recommends Multilingual v2 when numbers matter. Phonon's word rewrites, the step that turns digits, prices and dates into words, cover English, French, German, Spanish and Portuguese only. For a local Korean voice, ask the agent in its system prompt to write numbers, prices, dates, times and phone numbers in Hangul. The same prompt helps on Flash v2.5 and does no harm on the other APIs.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A grid of six cards, three columns by two rows, on a dark surface. Each card has a short English heading in emerald, a Korean test sentence in white, large and clear, and below it, in small grey text, how a Korean speaker reads it, in Hangul. Card 1 heading 'Two number sets', sentence '3시 30분에 뵙겠습니다', note '세 시 삼십 분'. Card 2 heading 'Counters', sentence '학생 3명, 3층', note '학생 세 명, 삼 층'. Card 3 heading 'Price', sentence '합계는 35,000원입니다', note '삼만 오천 원'. Card 4 heading 'Date', sentence '6월 10일', note '유월 십일'. Card 5 heading 'Phone number', sentence '010-1234-5678', note '공일공 일이삼사 오육칠팔'. Card 6 heading 'English words', sentence 'Zoom 링크를 보내드릴게요', note 'Zoom is read 줌'. Title at the top in a modern clean bold sans-serif: 'Six Korean sentences to test a voice before you ship it'. Flat vector style, generous spacing, each card with a thin emerald outline. Each card shows its note once. No text anywhere other than the title and the cards, no brand name, no caption." */}
+![Six Korean test sentences for a text to speech voice: a time with both number sets, counters, a price in won, a date with 유월, a phone number read digit by digit and an English word in a Korean sentence](./korean-tts-test-sentences.jpg)
+
+## Hosted APIs that speak Korean
+
+We read the prices on each vendor's pricing page in December 2026 and the language lists in their documentation on December 21, 2026. The first audio figures are what each vendor states, or our own measurements in other languages where we say so. None of them was measured on Korean text.
+
+| API | Korean | First audio | Price per 1M characters | Audio generated in the EU |
+| --- | --- | --- | --- | --- |
+| [ElevenLabs](/docs/text-to-speech/elevenlabs) | Every current model, from Flash v2.5 to v4 | About 100 ms median inference for Flash v2.5 and v4 Turbo, by ElevenLabs | $40 on Flash v2.5 and v4 Turbo, $80 on Multilingual v2, v3 and v4 | Enterprise data residency |
+| [Cartesia](/docs/text-to-speech/cartesia) Sonic 3.6 | `ko` language | Under 90 ms, by Cartesia | $37 to $50, depending on the plan | No EU endpoint documented |
+| [Gradium](/docs/text-to-speech/gradium) | 31 voices in beta since December 8, 2026 | About 50 ms, by Gradium | $30 to $44, depending on the plan | EU endpoint |
+| [Inworld](/docs/text-to-speech/inworld) TTS-2 and TTS-2 Flash | Tier 1, its top quality level, `ko-KR` by default | Tens of milliseconds, by Inworld | $25 on TTS-2, $15 on Flash | Enterprise only |
+| [Mistral](/docs/text-to-speech/mistral) Voxtral Speech 3 | Korean preset voices | 0.5 to 0.6 s in our tests | $13 | EU endpoint |
+| [Grok](/docs/text-to-speech/grok) | `ko` language | Not published | $15 | Not documented |
+| [Gemini](/docs/text-to-speech/gemini) 3.8 Flash TTS | Follows the language of the text | Not published | $0.50 per 1M text tokens and $9 per 1M audio tokens, doubling on January 1, 2027 | No |
+| [OpenAI](/docs/text-to-speech/openai) `gpt-4o-mini-tts` | Speaks Korean with voices tuned for English | Not published | $0.60 per 1M text tokens and $12 per 1M audio tokens | No |
+
+ElevenLabs speaks Korean on [every current model](https://elevenlabs.io/docs/overview/models) and has the broadest choice of Korean voices in its library, plus cloning. Micdrop picks the right WebSocket for the model, so moving from Flash v2.5 to v4 Turbo means changing `modelId`. ElevenLabs and Cartesia differ more on [price and concurrency](/blog/cartesia-vs-elevenlabs) than on latency. Cartesia Sonic 3.6 takes `ko` among its [44 languages](https://docs.cartesia.ai/build-with-cartesia/tts-models/latest).
+
+Gradium added Korean and nine other languages to its hosted voices on December 8, 2026, at the same price as English. Gradium has [31 Korean voices](https://gradium.ai/voices/languages/korean) in standard Korean, such as Eunji, Dongwoo, Minji and Jihoon. These voices are in beta and missing from Gradium's voice library, so `GradiumTTS.listVoices` may leave them out too. Copy the voice ID from Gradium's site and pass it as `voiceId`. The free plan gives 20,000 credits a month, one credit per character. Paid plans start at $8 a month.
+
+Inworld puts Korean in [Tier 1](https://docs.inworld.ai/tts/capabilities/multilingual), its top quality level, on both TTS-2 and TTS-2 Flash. Mistral's Voxtral Speech 3 costs the least of the voice agent APIs at $13 per million characters, with Korean among its preset voices. The Micdrop integration sends it one sentence at a time. Grok's text to speech lists `ko` among its [twenty languages](https://docs.grok.com/developers/model-capabilities/audio/text-to-speech) and streams over a WebSocket.
+
+Gemini TTS and OpenAI's `gpt-4o-mini-tts` speak Korean without a Korean voice of their own, so keep them for prototypes. OpenAI [retires `gpt-4o-mini-tts`](https://developers.openai.com/api/docs/deprecations) on January 6, 2027. Deepgram's Aura-2 voices cover [seven languages](https://developers.deepgram.com/docs/tts-models), none of them Korean. The hosted APIs also differ on [English latency and voice quality for voice agents](/blog/top-text-to-speech-apis-voice-agents).
+
+Azure AI Speech has [13 Korean voices](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-support?tabs=tts) in `ko-KR`, such as SunHi, InJoon and Hyunsu, with HD versions of SunHi and Hyunsu. Its free tier covers half a million neural characters a month. Google's Chirp 3 HD voices cover `ko-KR` at $30 per million characters. Korean companies sell their own voices too. Naver's CLOVA Voice is billed through Naver Cloud. Typecast gives 15,000 credits a month on its free plan, one per character, for non-commercial use. Typecast [prices its Lite plan](https://typecast.ai/kr/learn/korean-tts-api-pricing-comparison/) at $15 a month for 200,000 credits. Supertone, the Seoul company behind Supertonic, also has an API. You would plug any of them into Micdrop through a [custom TTS integration](/docs/text-to-speech/custom).
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A horizontal bar chart on a dark surface, eight bars read from top to bottom, each with its label on the left and its value at the end of the bar. Bar 1 'Mistral Voxtral Speech 3', value '$13'. Bar 2 'Inworld TTS-2 Flash', value '$15'. Bar 3 'Grok', value '$15'. Bar 4 'Inworld TTS-2', value '$25'. Bar 5 'Gradium', value '$30 to $44'. Bar 6 'Cartesia Sonic 3.6', value '$37 to $50'. Bar 7 'ElevenLabs Flash v2.5, v4 Turbo', value '$40'. Bar 8 'ElevenLabs v4, v3, Multilingual v2', value '$80'. Every bar is one single solid emerald color with no second segment and no other color. Bar lengths strictly proportional to the values, $80 filling the full width. For a range, the bar stops at the low value and the full range text sits after the bar end. Title at the top in a modern clean bold sans-serif: 'Korean text to speech APIs, price per million characters'. Small footer text: 'List prices read in December 2026'. Flat vector style, generous spacing. No logo, no brand mark, no text other than the title, the labels, the values and the footer."
+    Regenerate if a price changes. Last data sync: 2026-12-21. */}
+![Price per million characters of the Korean text to speech APIs: Mistral Voxtral Speech 3 $13, Inworld TTS-2 Flash $15, Grok $15, Inworld TTS-2 $25, Gradium $30 to $44, Cartesia Sonic 3.6 $37 to $50, ElevenLabs Flash v2.5 and v4 Turbo $40, ElevenLabs v4, v3 and Multilingual v2 $80](./korean-tts-api-prices.jpg)
+
+## Phonon 40M Korean in Node
+
+[Phonon](/docs/text-to-speech/phonon) is Gradium's on-device text to speech model, built on Kyutai's Pocket TTS. Gradium published a Korean model, `gradium/phonon-40m-ko`, on December 10, 2026, with [nine other languages](https://gradium.ai/blog/phonon-15-languages-dec-2026). Its runtime is compiled to WebAssembly, so `@micdrop/phonon` runs it on a worker thread of your Node process, without a native addon, Python or an API key.
+
+The Phonon voice catalog holds six Korean voices recorded in `ko-KR`: Yerin, Mijin and Hyesun, female, and Hyunwoo, Jinwoo and Kyungmin, male. You can [play a sample of each voice](https://huggingface.co/gradium/phonon-voices) or listen to the model in Gradium's [demo in the browser](https://huggingface.co/spaces/gradium/phonon) before installing anything.
+
+The English and French Phonon models, 31M and 40M alike, put out the first audio of a sentence 30 to 100 ms after receiving it, on one CPU core of a MacBook Pro M2. The Korean model has the same 40M size and runtime.
+
+{/* TODO ANECDOTE: first audio of phonon-40m-ko on the MacBook Pro M2 (model loaded), and how Whisper transcribes the six Korean test sentences back (3시 30분, 학생 3명, 35,000원, 6월 10일, 010-1234-5678, Zoom). Needs an HF token with the model terms accepted. */}
+
+The model sends its audio in frames of 80 ms, so the caller hears the start of a sentence while the end is still being generated. Gradium warns that the Korean model [mispronounces text in another language](https://huggingface.co/gradium/phonon-40m-ko). Have the agent write brand names in Hangul, 줌 rather than Zoom.
+
+Korean puts spaces between words and ends its sentences on the Western `.`, `?` and `!`. Micdrop cuts the agent's streamed answer into sentences on those marks, so each Korean sentence reaches Phonon as soon as the agent has written it. The caller hears the first sentence while the agent writes the next. A Japanese agent needs an extra line in its prompt to get the same result, since Japanese ends its sentences on 。.
+
+### Other local voices for Korean
+
+[Qwen3-TTS](/docs/text-to-speech/qwen-tts) reads ten languages from one checkpoint, Korean among them. One of its nine speakers, `Sohee`, was recorded in Korean. It runs on an Apple Silicon GPU through an mlx-audio server, takes about 2.5 GB of memory, and put out its first sound after about 400 ms in our French and English tests. Its weights are under Apache 2.0, so you can ship it in a commercial product.
+
+Piper's voice repository holds one Korean voice, [`ko_KR-kss`](https://huggingface.co/rhasspy/piper-voices/tree/main/ko/ko_KR), which we have not tested. Micdrop's [Piper integration](/docs/text-to-speech/piper) runs it as a separate process on the CPU. The voice was trained on the KSS dataset, whose author forbids any commercial use. Kokoro reads no Korean.
+
+MyShell's [MeloTTS Korean](https://huggingface.co/myshell-ai/MeloTTS-Korean) runs in real time on a CPU in Python, under the MIT license, so it suits a commercial product. Supertone's Supertonic 3 reads Korean among 31 languages through ONNX Runtime, with examples for Node and the browser, under the OpenRAIL-M license, which restricts some uses such as impersonation. Supertone [archived its repository](https://github.com/supertone-inc/supertonic) on September 9, 2026, so it gets no more fixes. You would run MeloTTS as a separate server and plug it in through a [custom TTS integration](/docs/text-to-speech/custom).
+
+We compared Phonon, Kokoro, Piper and Pocket TTS on English latency, memory and setup in our benchmark of [local text to speech in Node](/blog/local-tts-node-kokoro-vs-piper).
+
+## Licenses before you ship
+
+| Engine | Weights | Korean voices | Commercial use |
+| --- | --- | --- | --- |
+| Phonon 40M Korean | CC BY-NC 4.0, gated on Hugging Face | Six in the catalog | With a license from Gradium |
+| Qwen3-TTS | Apache 2.0 | Nine, `Sohee` recorded in Korean | Yes, on a GPU |
+| Piper `ko_KR-kss` | Trained on the KSS dataset, CC BY-NC-SA 4.0 | One | No |
+| MeloTTS Korean | MIT | One | Yes, in Python |
+| Supertonic 3 | OpenRAIL-M, repository archived | Preset voices | Yes, within the license's use restrictions |
+| Hosted APIs | The vendor's terms | The vendor's catalog | Yes, billed per character or token |
+
+Every Phonon model but the English 31M carries the CC BY-NC 4.0 license, the Korean one included. Gradium licenses them for commercial use through its [sales team](https://gradium.ai/phonon). According to Gradium, a free app or a beta of a product can already count as commercial use. You can build and test with Phonon 40M Korean today, then ask Gradium for a license before you release a product, a free one or a beta included. The `phonon-voices` catalog is tagged Apache 2.0 and `@micdrop/phonon` is MIT, so the license of the weights is the only one to check.
+
+The English Phonon 31M, the only one under Apache 2.0, was trained on English alone. In our tests, it read French with English phonemes even with a French voice. Pick the model for the language of the call, then the voice.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Six horizontal rows on a dark surface, one per engine, each row a rounded card with the engine name on the left, where it runs in the middle, and a verdict badge on the right. Row 1: 'Phonon 40M Korean', middle 'Node, one CPU core', badge 'Commercial with a Gradium license' in sky blue. Row 2: 'Qwen3-TTS', middle 'Apple Silicon GPU', badge 'Commercial, Apache 2.0' in emerald. Row 3: 'Piper ko_KR-kss', middle 'Separate process, CPU', badge 'Non-commercial only' in slate grey. Row 4: 'MeloTTS Korean', middle 'Python, CPU', badge 'Commercial, MIT' in emerald. Row 5: 'Supertonic 3', middle 'ONNX Runtime, archived', badge 'Commercial with use restrictions' in sky blue. Row 6: 'Hosted APIs', middle 'Vendor servers', badge 'Commercial, billed per use' in emerald. Title at the top in a modern clean bold sans-serif, written without any quotation marks: Which Korean voice can a commercial product ship? Small footer text: 'Licenses read on December 21, 2026'. Flat vector style, generous spacing, thin separators between rows."
+    Regenerate if a license changes. Last data sync: 2026-12-21. */}
+![Licenses of the Korean voices: Phonon 40M Korean commercial with a Gradium license, Qwen3-TTS commercial under Apache 2.0, Piper ko_KR-kss non-commercial only, MeloTTS Korean commercial under MIT, Supertonic 3 commercial with use restrictions, hosted APIs commercial and billed per use](./korean-tts-licenses.jpg)
+
+```mermaid
+graph TD
+  A[Korean voice for a voice agent] --> B{Can the audio leave your servers?}
+  B -->|Yes| C{What matters most?}
+  C -->|Voice quality and cloning| D[ElevenLabs]
+  C -->|Price| E[Mistral Voxtral Speech 3 or Inworld TTS-2 Flash]
+  C -->|EU hosting| F[Gradium or Mistral]
+  B -->|No| G{GPU on the machine?}
+  G -->|No| H[Phonon 40M Korean, Gradium license for a product]
+  G -->|Yes| I[Qwen3-TTS]
+```
+
+## A Korean voice in Micdrop
+
+[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. It handles the microphone, speech detection, interruptions and audio streaming between the browser and your Node server. Its integrations for hosted APIs and local engines share one TTS interface, so changing voices means changing the object you pass as `tts`.
+
+`phononModelForLanguage('ko')` returns the Korean Phonon model. A Korean catalog voice sets the language of the text:
+
+```typescript
+import { phononModelForLanguage, PhononTTS } from '@micdrop/phonon'
+import { MicdropServer } from '@micdrop/server'
+
+const tts = new PhononTTS({
+  model: phononModelForLanguage('ko').model, // gradium/phonon-40m-ko
+  voice: 'Yerin', // Korean voice, also sets the language to ko
+})
+
+new MicdropServer(socket, {
+  tts,
+  // ... stt and agent
+})
+```
+
+The weights are gated on Hugging Face, so accept their terms on the model page and set `HF_TOKEN` before the first run. The package downloads the model once and starts offline afterwards.
+
+The agent's system prompt asks for polite speech, numbers in Hangul and English names in their Korean pronunciation:
+
+```typescript
+const systemPrompt = `당신은 친절한 전화 상담원입니다. 존댓말로 짧게 답하세요.
+숫자, 금액, 날짜, 시간, 전화번호는 아라비아 숫자 대신 한글로 풀어 쓰세요.
+예: 3시 30분은 세 시 삼십 분, 35,000원은 삼만 오천 원.
+영어 이름과 브랜드는 한글로 쓰세요. 예: Zoom은 줌.`
+```
+
+For a hosted voice, [Cartesia](/docs/text-to-speech/cartesia) and [ElevenLabs](/docs/text-to-speech/elevenlabs) take the language as an option:
+
+```typescript
+import { CartesiaTTS } from '@micdrop/cartesia'
+import { ElevenLabsTTS } from '@micdrop/elevenlabs'
+
+const cartesia = new CartesiaTTS({
+  apiKey: process.env.CARTESIA_API_KEY || '',
+  modelId: 'sonic-3.6',
+  voiceId: process.env.CARTESIA_VOICE_ID || '', // A Korean voice
+  language: 'ko',
+})
+
+const elevenlabs = new ElevenLabsTTS({
+  apiKey: process.env.ELEVENLABS_API_KEY || '',
+  voiceId: process.env.ELEVENLABS_VOICE_ID || '', // A Korean voice
+  modelId: 'eleven_flash_v2_5',
+  language: 'ko',
+})
+```
+
+`CartesiaTTS.listVoices({ apiKey, language: 'ko' })` and the same method on `ElevenLabsTTS` return the voices that speak Korean, so your app can offer a choice. [FallbackTTS](/docs/text-to-speech/fallback) chains the two engines and replays the unspoken text to ElevenLabs when Cartesia fails during a call.
+
+The voice is half of a Korean call. The other half is transcription, where Gradium covers Korean too and the [speech to text providers](/docs/speech-to-text) differ on latency and price per hour. Set [one language per call](/blog/multilingual-voice-agent) so the transcription, the agent and the voice all use it.
+
+Micdrop is MIT licensed and runs on your server with your own keys, so you pay each provider directly with no platform fee, and nothing per character with a local engine. In exchange, you host the server and build the call history and the dashboard a hosted platform would give you.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="What is the best Korean text to speech for a voice agent?">
+    ElevenLabs has the largest Korean catalog and voice cloning. Mistral
+    Voxtral Speech 3 costs the least of the voice agent APIs at $13 per million
+    characters, then Inworld TTS-2 Flash and Grok at $15. Gradium and Mistral
+    generate Korean on European servers. On your own machine, Phonon 40M Korean runs on
+    a CPU inside Node, with a license from Gradium for a commercial product.
+    Qwen3-TTS runs on a GPU under Apache 2.0.
+  </FaqItem>
+  <FaqItem question="Is there a free Korean text to speech API?">
+    Gradium's free plan gives 20,000 characters a month, Azure half a million
+    neural characters and Typecast 15,000 credits for non-commercial use. A
+    local engine costs nothing per character: Phonon 40M Korean for
+    non-commercial use, Qwen3-TTS and MeloTTS Korean for any use.
+  </FaqItem>
+  <FaqItem question="Which open source text to speech speaks Korean?">
+    Phonon 40M Korean is an open weight model that reads Korean only, under
+    CC BY-NC 4.0. Qwen3-TTS reads Korean with all nine of its speakers under
+    Apache 2.0. MeloTTS Korean runs on a CPU in Python under MIT. Piper has one
+    Korean voice, trained on a dataset licensed for non-commercial use only.
+  </FaqItem>
+  <FaqItem question="Can I use Phonon 40M Korean in a commercial product?">
+    Its weights are licensed under CC BY-NC 4.0, which allows non-commercial
+    use only. According to Gradium, a free app or a beta of a product can
+    count as commercial. Gradium sells a commercial license for every Phonon
+    model under CC BY-NC 4.0. The English Phonon 31M is under Apache 2.0, but
+    it speaks English only.
+  </FaqItem>
+  <FaqItem question="How do I make a voice read Korean numbers correctly?">
+    Ask the agent in its system prompt to write numbers, prices, dates, times
+    and phone numbers in Hangul, such as 세 시 삼십 분 for 3시 30분. Phonon's
+    word rewrites cover five European languages only. ElevenLabs Flash v2.5
+    leaves normalization off by default. Test counters such as 3명 and
+    3층, and the months 6월 and 10월, which change the reading of the number.
+  </FaqItem>
+</FaqList>
+
+You can [start a first voice call in about five minutes](/docs/getting-started), then swap in the Korean voice that fits your license and your budget.
