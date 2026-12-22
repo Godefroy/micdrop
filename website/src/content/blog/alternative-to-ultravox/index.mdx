@@ -119,7 +119,7 @@ Every message of the call fires a `Message` event on your server, so [saving the
 
 `@micdrop/client` captures the microphone, plays the answer, runs [voice activity detection in the browser](/docs/client/vad) and handles interruptions. `@micdrop/react` adds hooks for the call state and the audio levels, so the voice mode uses your own components. A React Native package connects mobile apps to the same server. That server answers phone calls from Twilio, Vonage, Telnyx or Plivo through [`@micdrop/telephony`](/docs/transports/telephony). Client and server share their types, so a protocol change breaks the build before it reaches a call. `FallbackTTS` and its speech-to-text and agent counterparts switch to a second provider when the first one fails mid-call.
 
-Products already run on Micdrop. [Raconte.ai](https://raconte.ai), built by Micdrop's maintainer, conducts voice interviews. [Cibli](https://cibli.fr), a recruitment platform where candidates answer out loud, is built by a separate team.
+Products already run on Micdrop. [Raconte.ai](https://raconte.ai), built by Micdrop's maintainer, conducts voice interviews. [Cibli](https://ciblijob.fr), a recruitment platform where candidates answer out loud, is built by a separate team.
 
 ```mermaid
 graph TD

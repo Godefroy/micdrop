@@ -142,7 +142,7 @@ new MicdropServer(socket, {
 
 Without Micdrop, you have two ways to put these engines in a voice agent. The first is to write the clients yourself. Micdrop's Cartesia client is about 300 lines of TypeScript and each of its two ElevenLabs clients about 400, most of them spent on interruptions, reconnections and keep-alives. You would also write the browser side: the microphone, speech detection and a playback that stops when the user talks. The second is to rent a hosted platform. [ElevenLabs Agents](https://elevenlabs.io/pricing/agents) charged $0.08 a minute on September 24, 2026, with the LLM billed on top.
 
-Micdrop is MIT licensed and runs on your server with your own API keys, so you only pay each vendor's price per character. In exchange, you host the server and build the call history and the dashboard a platform would give you. Products such as [Raconte](https://raconte.ai) and [Cibli](https://cibli.fr) run on its browser and server packages. Raconte, built by Micdrop's maintainer, runs voice interviews led by an AI. Cibli is a recruiting platform where candidates answer by voice. Pipecat and LiveKit Agents integrate both vendors too, in Python.
+Micdrop is MIT licensed and runs on your server with your own API keys, so you only pay each vendor's price per character. In exchange, you host the server and build the call history and the dashboard a platform would give you. Products such as [Raconte](https://raconte.ai) and [Cibli](https://ciblijob.fr) run on its browser and server packages. Raconte, built by Micdrop's maintainer, runs voice interviews led by an AI. Cibli is a recruiting platform where candidates answer by voice. Pipecat and LiveKit Agents integrate both vendors too, in Python.
 
 ## Using both with FallbackTTS
 

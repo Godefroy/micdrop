@@ -128,7 +128,7 @@ graph TD
 
 [Semantic turn detection](/docs/server/semantic-turn-detection) asks a model whether the user finished their sentence instead of counting milliseconds of silence. [Noise filtering](/docs/server/noise-filtering) drops the "uh" before it triggers a model call, and [conversation resume](/docs/server/resume-conversation) restores the agent after a dropped connection. When a turn goes wrong, its [metrics](/docs/server/metrics) say which step spent the time, [`@micdrop/otel`](/docs/server/opentelemetry) shows it as a trace in Langfuse or any OpenTelemetry backend, and you can set a breakpoint in your own process and replay it.
 
-Products already run on Micdrop. [Raconte.ai](https://raconte.ai), built by Micdrop's maintainer, conducts voice interviews. [Cibli](https://cibli.fr), a recruitment platform where candidates answer out loud, is built by a separate team.
+Products already run on Micdrop. [Raconte.ai](https://raconte.ai), built by Micdrop's maintainer, conducts voice interviews. [Cibli](https://ciblijob.fr), a recruitment platform where candidates answer out loud, is built by a separate team.
 
 ## Synthflow vs Micdrop, feature by feature
 

@@ -156,7 +156,7 @@ On that connection, the [Micdrop protocol](/docs/server/protocol) works like thi
 - If the user speaks over the agent, the server cancels the answer and the browser stops playing it.
 - When the connection drops, the client reconnects on its own and exposes an `isReconnecting` state for your interface.
 
-The same `MicdropServer` handles calls from the [browser client](/docs/client) and the React Native client, and runs inside the [Node server](/docs/server) you already deploy. Products like [Raconte](https://raconte.ai), built by the maintainer of Micdrop, and [Cibli](https://cibli.fr) run their voice calls this way in production.
+The same `MicdropServer` handles calls from the [browser client](/docs/client) and the React Native client, and runs inside the [Node server](/docs/server) you already deploy. Products like [Raconte](https://raconte.ai), built by the maintainer of Micdrop, and [Cibli](https://ciblijob.fr) run their voice calls this way in production.
 
 For users on weak networks, [`@micdrop/webrtc`](/docs/transports/webrtc) carries the same call over WebRTC, in the browser and on React Native. The audio travels as Opus tracks, and the protocol on a data channel. The client posts its offer to an HTTP route of your server, which takes the place of a signaling server, and your Node server answers it with werift, a WebRTC stack written in TypeScript. The call still runs in that one server, with no media server or SFU. The server needs open UDP ports, and users behind strict networks need a TURN server you provide.
 
