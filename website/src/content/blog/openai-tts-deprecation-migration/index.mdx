@@ -1,0 +1,310 @@
+---
+title: 'OpenAI tts-1 Shutdown: Migrate Your TTS in Node.js'
+h1: 'tts-1 and gpt-4o-mini-tts shut down on January 6, 2027: how to migrate a Node.js app'
+summary: 'The speech endpoint models stop on January 6, 2027. See what replaces each one, the voices that go, the price per minute before and after, and a checklist.'
+date: 2026-12-22
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'tts-1'
+  - 'tts-1 deprecation'
+  - 'gpt-4o-mini-tts deprecation'
+  - 'openai tts pricing'
+  - 'openai tts api'
+  - 'gpt-realtime-2.1-mini'
+  - 'openai tts migration'
+similarPosts:
+  - 'top-text-to-speech-apis-voice-agents'
+  - 'openai-realtime-api-pricing'
+  - 'gemini-3-8-flash-tts-voice-agent'
+takeaways:
+  - 'OpenAI shuts down tts-1, tts-1-hd and gpt-4o-mini-tts on January 6, 2027. Requests naming them fail from that day.'
+  - 'OpenAI names gpt-realtime-2.1-mini as the replacement. It runs only on the Realtime API, so a call to /v1/audio/speech becomes a WebSocket session that streams audio events.'
+  - 'The fable, nova and onyx voices are missing from the Realtime API. Pick a new voice before you migrate. OpenAI recommends marin or cedar.'
+  - 'A minute of speech costs about $0.025 on gpt-realtime-2.1-mini, against about $0.011 on tts-1, $0.023 on tts-1-hd and $0.015 on gpt-4o-mini-tts.'
+  - 'gpt-realtime-2.1-mini is a voice model that can reword a sentence now and then. Compare its transcript with your text when the wording matters.'
+  - 'Inworld TTS-2 Flash, Voxtral Speech 3 and AssemblyAI TTS-1 cost less than half as much per minute as gpt-realtime-2.1-mini, the OpenAI replacement. AssemblyAI accepts the same /audio/speech request as OpenAI.'
+---
+
+OpenAI shuts down `tts-1`, `tts-1-hd` and `gpt-4o-mini-tts` on January 6, 2027, and names `gpt-realtime-2.1-mini` as the replacement for all three. The replacement runs only on the Realtime API, so moving to it means rewriting the call: a WebSocket session that streams audio events replaces the request to `/v1/audio/speech`. The `fable`, `nova` and `onyx` voices disappear on the way. A minute of speech also costs about $0.025 on the new model, more than twice the price of `tts-1`. This post lists what replaces what, shows the Node.js code before and after, converts both prices to a minute of speech, and compares the replacement with the other text to speech APIs you can move to instead.
+
+The dates and prices come from [OpenAI's deprecations page](https://developers.openai.com/api/docs/deprecations) and [its API pricing](https://developers.openai.com/api/docs/pricing), read on December 22, 2026.
+
+## What OpenAI shuts down on January 6, 2027
+
+OpenAI announced the deprecation on October 1, 2026. Every text to speech model of the speech endpoint goes, the dated snapshots included:
+
+| Model | What it was | Shutdown | Replacement named by OpenAI |
+|---|---|---|---|
+| `tts-1` | The original fast model, billed per character | January 6, 2027 | `gpt-realtime-2.1-mini` |
+| `tts-1-hd` | The higher quality variant, at twice the price | January 6, 2027 | `gpt-realtime-2.1-mini` |
+| `gpt-4o-mini-tts` and its snapshots `2025-03-20` and `2025-12-15` | The model that follows delivery instructions | January 6, 2027 | `gpt-realtime-2.1-mini` |
+
+[OpenAI's text to speech guide](https://developers.openai.com/api/docs/guides/text-to-speech) says existing integrations keep working until the shutdown. After it, a request naming one of these models fails. From then on the endpoint has no text to speech model left, because `gpt-realtime-2.1-mini` runs only on the Realtime API, the single endpoint its [model page](https://developers.openai.com/api/docs/models/gpt-realtime-2.1-mini) lists.
+
+The speech to text models follow a few weeks later. OpenAI shuts down `whisper-1`, `gpt-4o-transcribe` and `gpt-4o-mini-transcribe` on February 26, 2027. We compare [gpt-4o-transcribe with Gemini Transcribe and Voxtral for streaming speech to text](/blog/gpt-4o-transcribe-vs-gemini-vs-voxtral). An app that both listens and speaks through OpenAI has two migrations to plan.
+
+## What changes when you move to gpt-realtime-2.1-mini
+
+### A WebSocket session replaces the HTTP request
+
+The speech endpoint took one HTTP request per text and returned an audio file, or streamed it with chunked transfer encoding. The Realtime API keeps a session open over WebSocket, WebRTC or SIP. You configure the voice and the instructions once for the session, then ask for each text with a `response.create` event and read the audio from `response.output_audio.delta` events, encoded in base64.
+
+A session lasts an hour at most, so a server that speaks all day has to open a new connection when OpenAI closes it. Several responses can run side by side in one session when you send them outside the conversation (`conversation: 'none'`). That lets a voice agent ask for the next sentence while the current one is still playing.
+
+### The fable, nova and onyx voices are gone
+
+The Realtime API offers ten voices: `alloy`, `ash`, `ballad`, `coral`, `echo`, `sage`, `shimmer`, `verse`, `marin` and `cedar`. OpenAI advises anyone on `fable`, `nova` or `onyx` to choose a different voice before migrating, and recommends `marin` or `cedar` for the best quality. An app that stored a voice name per user or per character needs a mapping from the old names to the new ones.
+
+### Delivery instructions for every voice, speed up to 1.5
+
+`gpt-realtime-2.1-mini` takes delivery instructions (tone, accent, emotion, pace) in the session `instructions`, as `gpt-4o-mini-tts` did with its `instructions` field. Coming from `tts-1`, you gain that control. Speed goes from `0.25` to `1.5` on the Realtime API, where `tts-1` went up to `4.0`. `gpt-4o-mini-tts` ignored the `speed` parameter, so on that model only the instructions changed the pace.
+
+### The audio comes as raw samples
+
+The speech endpoint returned MP3 by default, or Opus, AAC, FLAC, WAV and PCM on request. The Realtime API streams raw PCM, 16 bits at 24 kHz, or G.711 for telephony. An app that saved MP3 files or served them to a browser `<audio>` tag now encodes them itself, with ffmpeg or an encoder library. A voice agent that already played PCM keeps its audio code as it is.
+
+### The model can reword a sentence
+
+`gpt-realtime-2.1-mini` is a conversational voice model that you ask to read. OpenAI warns on its deprecations page that the generated speech may not match the input text exactly. It can turn "I am" into "I'm", for example. The Realtime API also returns a transcript of what the model said, in `response.output_audio_transcript.done`. Compare it with your text when the exact wording matters, as with a legal notice, an order number or a price. Check the voice, the audio format and the data retention terms too, which OpenAI asks you to confirm before you migrate.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Two tall cards side by side on a dark surface, same size, separated by a thin vertical gap with a small emerald arrow pointing from left to right. Left card titled 'Speech endpoint (until Jan 6, 2027)', outlined in muted slate. Right card titled 'gpt-realtime-2.1-mini', outlined in bright emerald. Each card lists five rows, each with a small label above a large value. Left card rows: 'Call' / 'HTTP POST /v1/audio/speech'; 'Voices' / '13, fable, nova and onyx included'; 'Speed' / '0.25 to 4.0 on tts-1'; 'Audio' / 'MP3, Opus, AAC, FLAC, WAV, PCM'; 'Per minute of speech' / '$0.011 to $0.023'. Right card rows: 'Call' / 'Realtime WebSocket session'; 'Voices' / '10, marin and cedar recommended'; 'Speed' / '0.25 to 1.5'; 'Audio' / 'PCM 24 kHz or G.711'; 'Per minute of speech' / 'about $0.025'. Title at the top in a modern clean bold sans-serif: 'What changes when tts-1 shuts down'. Small footer text: 'OpenAI docs and pricing, read on December 22, 2026'. Flat vector style, generous spacing. Render only the text written in this scene, exactly once each: no other caption, subtitle, brand line or extra symbol anywhere in the image."
+    Infographic only: regenerate if OpenAI changes the voices, the speed range or the prices. Last data sync: 2026-12-22. */}
+![The speech endpoint against gpt-realtime-2.1-mini: an HTTP request against a Realtime WebSocket session, 13 voices against 10, speed up to 4.0 against 1.5, MP3 and five other formats against PCM or G.711, $0.011 to $0.023 against about $0.025 per minute of speech](./speech-endpoint-vs-realtime.jpg)
+
+## OpenAI TTS pricing before and after, per minute of speech
+
+OpenAI bills `tts-1` and `tts-1-hd` per character, and `gpt-4o-mini-tts` and `gpt-realtime-2.1-mini` per token. To compare them, we count 750 characters per minute of speech, the 45,000 characters an hour that the text to speech provider Gradium counts for its voices. On the Realtime API, OpenAI's [cost guide](https://developers.openai.com/api/docs/guides/voice-latency-cost) counts one audio token per 50 ms of model speech, so 1,200 tokens a minute.
+
+| Model | Published price | Per minute of speech | 1,000 hours of speech |
+|---|---|---|---|
+| `tts-1` | $15 per 1M characters | $0.011 | $675 |
+| `tts-1-hd` | $30 per 1M characters | $0.023 | $1,350 |
+| `gpt-4o-mini-tts` | $0.60 per 1M text tokens, $12 per 1M audio tokens | About $0.015 | About $870 |
+| `gpt-realtime-2.1-mini` | $0.60 per 1M text tokens, $20 per 1M audio tokens out | About $0.025 | About $1,500 |
+
+The figure for `gpt-4o-mini-tts` assumes it counts audio tokens at the rate of the Realtime API, since OpenAI publishes no rate for it. For `gpt-realtime-2.1-mini`, the audio alone comes to $0.024 a minute. The text sent with each sentence, the session instructions and the few reasoning tokens at the `minimal` effort, billed as text output at $2.40 per million, add well under a tenth of a cent a minute.
+
+So the bill more than doubles for a `tts-1` app, rises by about two thirds from `gpt-4o-mini-tts`, and stays about the same from `tts-1-hd`. A voice agent that speaks half of a ten minute call spends about $0.12 of voice per call on the replacement, against $0.06 on `tts-1`. When the model also listens and answers, the same rates apply. [A Realtime API conversation costs more as the call goes on](/blog/openai-realtime-api-pricing), because OpenAI bills the history again at each answer.
+
+## Migrate a Node.js app to the Realtime API
+
+Before the shutdown, a Node.js app called the speech endpoint through the official `openai` package:
+
+```typescript
+import OpenAI from 'openai'
+
+const openai = new OpenAI()
+
+const response = await openai.audio.speech.create({
+  model: 'gpt-4o-mini-tts', // or 'tts-1', 'tts-1-hd'
+  voice: 'nova',
+  input: 'Your order has shipped and arrives on Friday.',
+  instructions: 'Speak in a calm and friendly tone',
+  response_format: 'pcm',
+})
+const audio = Buffer.from(await response.arrayBuffer())
+```
+
+After it, the same sentence goes through a Realtime session with the `ws` package. The session instructions tell the model once that it reads text aloud. Each sentence is then sent as a response outside the conversation, so the model never takes the previous sentences as context. OpenAI recommends [wrapping text that must be repeated exactly](https://developers.openai.com/api/docs/guides/voice-prompting) in a JSON envelope with `require_repeat_verbatim`, as `speak()` does.
+
+```typescript
+import WebSocket from 'ws'
+
+const ws = new WebSocket(
+  'wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1-mini',
+  { headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` } }
+)
+
+const chunks: Buffer[] = []
+
+function speak(text: string) {
+  ws.send(
+    JSON.stringify({
+      type: 'response.create',
+      response: {
+        conversation: 'none', // Each sentence is read on its own
+        input: [
+          {
+            type: 'message',
+            role: 'user',
+            content: [
+              {
+                type: 'input_text',
+                text: JSON.stringify({
+                  response_text: text,
+                  require_repeat_verbatim: true,
+                }),
+              },
+            ],
+          },
+        ],
+        output_modalities: ['audio'],
+      },
+    })
+  )
+}
+
+ws.on('message', (data) => {
+  const event = JSON.parse(data.toString())
+  switch (event.type) {
+    case 'session.created':
+      ws.send(
+        JSON.stringify({
+          type: 'session.update',
+          session: {
+            type: 'realtime',
+            instructions:
+              'You are a text-to-speech engine. Read the "response_text" of each message aloud, word for word. Say nothing else.\nDelivery: speak in a calm and friendly tone.',
+            output_modalities: ['audio'],
+            reasoning: { effort: 'minimal' },
+            audio: {
+              input: { turn_detection: null }, // Nothing is ever heard
+              output: {
+                format: { type: 'audio/pcm', rate: 24000 },
+                voice: 'marin', // nova is gone
+              },
+            },
+          },
+        })
+      )
+      speak('Your order has shipped and arrives on Friday.')
+      break
+    case 'response.output_audio.delta':
+      chunks.push(Buffer.from(event.delta, 'base64'))
+      break
+    case 'response.output_audio_transcript.done':
+      console.log('Read as:', event.transcript)
+      break
+    case 'response.done':
+      // Buffer.concat(chunks) is raw PCM, 16 bits, mono, 24 kHz
+      break
+    case 'error':
+      console.error(event.error)
+      break
+  }
+})
+```
+
+That covers one sentence. A production app also needs to match each audio event to its response when several run at once (set the `metadata` field of `response.create` for that), cancel a response with `response.cancel`, open the session again when it closes, and retry a sentence that failed.
+
+## Migrate a voice agent with Micdrop
+
+[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. Its `OpenaiTTS` class runs both APIs. Since `@micdrop/openai` 1.11.0, released on December 8, 2026, `gpt-realtime-2.1-mini` is its default model. The class reads each sentence as a response outside the conversation, asks for the next one while the current one plays, opens the session again when it closes, and logs any sentence the model read differently. Upgrading the package and changing the voice is the whole migration:
+
+```typescript
+import { OpenaiTTS } from '@micdrop/openai'
+import { MicdropServer } from '@micdrop/server'
+
+new MicdropServer(socket, {
+  tts: new OpenaiTTS({
+    apiKey: process.env.OPENAI_API_KEY || '',
+    // Default since 1.11.0. Remove model: 'tts-1' or 'gpt-4o-mini-tts'
+    model: 'gpt-realtime-2.1-mini',
+    voice: 'marin', // Default. fable, nova and onyx are gone
+    instructions: 'Speak in a calm and friendly tone',
+  }),
+  // ... speech to text and agent
+})
+```
+
+`OpenaiTTS.listVoices({ model: 'gpt-realtime-2.1-mini' })` returns the voices the new model accepts, so a voice picker in your app shows only valid names. The docs list [every option of `OpenaiTTS`](/docs/text-to-speech/openai). Until January 6, pass `model: 'gpt-4o-mini-tts'` to keep the old endpoint and compare the two voices on your own sentences before you switch.
+
+Every text to speech class in Micdrop implements the same `TTS` interface. You can move to another provider by replacing one class, or [add a fallback voice](/docs/text-to-speech/fallback) so the agent keeps speaking if OpenAI fails.
+
+```mermaid
+graph TD
+  A[Your app calls tts-1 or gpt-4o-mini-tts] --> B{Does it speak in real time?}
+  B -->|No, it generates files| C{Do you want to keep the /audio/speech code?}
+  C -->|Yes| D[AssemblyAI TTS-1 through its OpenAI compatible route]
+  C -->|No| E[Gemini, ElevenLabs or Voxtral over HTTP]
+  B -->|Yes, it is a voice agent| F{Do you want to stay with OpenAI?}
+  F -->|Yes| G[gpt-realtime-2.1-mini on the Realtime API]
+  F -->|No| H[Inworld, Voxtral, Gemini, Cartesia or ElevenLabs]
+```
+
+## Alternatives to OpenAI's replacement
+
+Since the migration rewrites the call anyway, the deadline is a good moment to compare. Several APIs cost less than `gpt-realtime-2.1-mini`. Most of these APIs run models built to read text aloud, so they say it as written.
+
+| API | Per minute of speech | Request format | In Micdrop |
+|---|---|---|---|
+| `gpt-realtime-2.1-mini` | About $0.025 | Realtime WebSocket session | [`OpenaiTTS`](/docs/text-to-speech/openai) |
+| Mistral Voxtral Speech 3 | About $0.010 | Own API, realtime WebSocket | [`MistralTTS`](/docs/text-to-speech/mistral) |
+| Inworld TTS-2 Flash | About $0.011 | Own API, WebSocket | [Inworld integration](/docs/text-to-speech/inworld) |
+| AssemblyAI TTS-1 | About $0.011 | OpenAI compatible `/audio/speech` | Through a [custom `TTS` class](/docs/text-to-speech/custom) |
+| Gemini 3.8 Flash-Lite TTS | $0.018 from January 1, 2027 | Interactions API | [`GeminiTTS`](/docs/text-to-speech/gemini) |
+| Cartesia | $0.030 to $0.040 | Own API, WebSocket | [Cartesia integration](/docs/text-to-speech/cartesia) |
+| ElevenLabs Eleven v4 Turbo | $0.04 | Own API, WebSocket | [ElevenLabs integration](/docs/text-to-speech/elevenlabs) |
+| Kokoro or Phonon, local | Your server's compute | In your Node process | [Kokoro](/docs/text-to-speech/kokoro), [Phonon](/docs/text-to-speech/phonon) |
+
+We convert the prices billed per character at the same 750 characters per minute of speech as for OpenAI.
+
+AssemblyAI is the shortest path for an app that only generates audio files. Since November 18, 2026, it documents [a move from OpenAI that keeps the `/audio/speech` request](https://www.assemblyai.com/blog/migrate-openai-tts-to-assemblyai). You change the base URL, the key and the model name, at $15 per million characters, the price of `tts-1`. OpenAI voice names map to the default voice of the language, so `alloy` and `nova` sound the same there until you pick a voice from its catalog. AssemblyAI refuses the Opus, AAC and FLAC formats, and only accepts a `speed` of 1.
+
+ElevenLabs has no OpenAI compatible route, so [moving from OpenAI to ElevenLabs](https://elevenlabs.io/docs/eleven-api/guides/how-to/text-to-speech/migrate-from-openai) means a new request format and replacement voices you pick yourself. Gemini's prices double on January 1, 2027, five days before OpenAI's shutdown, so price Gemini at its 2027 rate when you compare. The [Gemini 3.8 TTS models](/blog/gemini-3-8-flash-tts-voice-agent) start speaking a sentence in under a second in our tests.
+
+For a voice agent, latency and how each API stops when the caller interrupts matter as much as price. We rank [the text to speech APIs for voice agents](/blog/top-text-to-speech-apis-voice-agents) on first audio, voice quality, languages and price per hour. When the bill matters more than the voice, the [open source text to speech models](/blog/top-open-source-text-to-speech-models) cost only the compute of your own machine.
+
+## Migration checklist before January 6, 2027
+
+- Find every call to the old models: search your code for `audio.speech.create`, `/v1/audio/speech`, `tts-1` and `gpt-4o-mini-tts`, in jobs and scripts too.
+- Map each stored voice name. Replace `fable`, `nova` and `onyx`, and listen to `marin` and `cedar` first.
+- Move the `instructions` of `gpt-4o-mini-tts` into the session instructions, and add some for a `tts-1` voice that should sound a certain way.
+- Bring any `speed` above `1.5` back within range.
+- Check the audio format. Encode MP3 or Opus yourself where the app stored or served them.
+- Set the reasoning effort to `minimal` so the model starts reading without thinking first.
+- Compare the transcript of each response with its text wherever the wording must be exact.
+- Reopen the Realtime session when OpenAI closes it, which happens within an hour.
+- Update your cost forecast at about $0.025 a minute of speech, or price an alternative from the table.
+- Check the data retention terms of the Realtime API against your own commitments.
+- Ship before January 6, and keep the old model behind a flag until then so you can compare the two voices on real traffic.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A checklist card centered on a dark surface, outlined in bright emerald, with eight rows, each starting with an emerald check box. Rows, in this order: 'Find every call to tts-1, tts-1-hd and gpt-4o-mini-tts'; 'Replace the fable, nova and onyx voices'; 'Move instructions into the session'; 'Keep speed between 0.25 and 1.5'; 'Encode MP3 yourself if you need it'; 'Set reasoning effort to minimal'; 'Compare the transcript with the text'; 'Budget about $0.025 per minute of speech'. Above the card, a title in a modern clean bold sans-serif: 'Before January 6, 2027'. Small footer text: 'OpenAI text to speech migration to gpt-realtime-2.1-mini'. Flat vector style, generous spacing. Render only the text written in this scene, exactly once each: no other caption, subtitle, brand line or extra symbol anywhere in the image."
+    Infographic only: regenerate if the checklist above changes. Last data sync: 2026-12-22. */}
+![Checklist before January 6, 2027: find every call to tts-1, tts-1-hd and gpt-4o-mini-tts, replace the fable, nova and onyx voices, move instructions into the session, keep speed between 0.25 and 1.5, encode MP3 yourself, set reasoning effort to minimal, compare the transcript with the text, budget about $0.025 per minute of speech](./migration-checklist.jpg)
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="When does OpenAI shut down tts-1?">
+    OpenAI shuts down `tts-1`, `tts-1-hd` and `gpt-4o-mini-tts`, its dated
+    snapshots included, on January 6, 2027. It announced the deprecation on
+    October 1, 2026. Requests naming these models fail after the shutdown.
+  </FaqItem>
+  <FaqItem question="What replaces tts-1 and gpt-4o-mini-tts?">
+    OpenAI names `gpt-realtime-2.1-mini` as the replacement for `tts-1`,
+    `tts-1-hd` and `gpt-4o-mini-tts`. It runs only on the Realtime API, over
+    WebSocket, WebRTC or SIP, so the migration replaces the call to
+    `/v1/audio/speech` with a Realtime session.
+  </FaqItem>
+  <FaqItem question="How much does OpenAI TTS cost per minute?">
+    Counting 750 characters per minute of speech, `tts-1` costs about $0.011 a
+    minute and `tts-1-hd` about $0.023. `gpt-4o-mini-tts` comes to about $0.015.
+    OpenAI bills the replacement, `gpt-realtime-2.1-mini`, $20 per million
+    audio tokens out, about $0.025 a minute of speech.
+  </FaqItem>
+  <FaqItem question="Can I keep using the /v1/audio/speech endpoint after January 6, 2027?">
+    Not with an OpenAI model, since every text to speech model of the endpoint
+    shuts down and the replacement runs only on the Realtime API. AssemblyAI
+    accepts the same `/audio/speech` request under its own base URL, with its
+    own model and voice names.
+  </FaqItem>
+  <FaqItem question="Which OpenAI voices are available on gpt-realtime-2.1-mini?">
+    The Realtime API has `alloy`, `ash`, `ballad`, `coral`, `echo`, `sage`,
+    `shimmer`, `verse`, `marin` and `cedar`. `fable`, `nova` and `onyx` are
+    missing. OpenAI recommends `marin` or `cedar` for the best quality.
+  </FaqItem>
+  <FaqItem question="Does gpt-realtime-2.1-mini read the text exactly?">
+    It reads the text exactly most of the time. It is a voice model asked to
+    read, so it can reword a sentence now and then, such as "I'm" for "I am". Send the text in a JSON
+    envelope with `require_repeat_verbatim`, and compare the transcript the
+    API returns with your text when the wording must be exact.
+  </FaqItem>
+</FaqList>
+
+---
+
+`tts-1`, `tts-1-hd` and `gpt-4o-mini-tts` stop answering on January 6, 2027. Moving to `gpt-realtime-2.1-mini` means a Realtime session in place of an HTTP request, a new voice for anyone on `fable`, `nova` or `onyx`, and a bill that can double. The rewrite is also the moment to price Voxtral, Inworld or AssemblyAI, which cost less than half as much per minute.
+
+In a voice agent built with Micdrop, the change is a package upgrade and a voice name. Any other text to speech provider plugs in through the same interface. You can [run a first voice call in about five minutes](/docs/getting-started) with your own OpenAI key, then try the replacement and the alternatives on your own sentences.
