@@ -1,13 +1,14 @@
 ---
 title: 'What Is Automatic Speech Recognition? ASR for Voice Agents'
 h1: 'What is automatic speech recognition (ASR), and what does a voice agent need from it?'
-summary: 'Automatic speech recognition turns speech into text. Learn how ASR models work, what word error rate hides and what a live voice agent needs from one.'
+summary: 'Automatic speech recognition (ASR) turns speech into text. Learn how ASR models work, how accurate they are in 2026 and what a voice agent needs from one.'
 date: 2026-11-10
-update: 2026-12-02
+update: 2026-12-22
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
   - 'automatic speech recognition'
+  - 'asr speech'
   - 'what is automatic speech recognition'
   - 'automatic speech recognition systems'
   - 'what is asr'
@@ -17,6 +18,7 @@ keywords:
   - 'asr model'
   - 'how does speech recognition work'
   - 'word error rate'
+  - 'speech recognition accuracy'
 similarPosts:
   - 'top-speech-to-text-apis-voice-agents'
   - 'real-time-transcription-websocket-typescript'
@@ -30,13 +32,13 @@ takeaways:
   - 'A voice agent either chains speech to text, a language model and text to speech, or sends the audio to one speech to speech model that hears and answers by itself.'
 ---
 
-Automatic speech recognition (ASR) is software that turns spoken audio into written text. You will also see it called speech to text, or STT. Modern ASR systems are neural networks trained on thousands of hours of recorded speech paired with its transcript. For a developer building a voice agent, ASR is the first step of the call: the agent can only answer what the model heard. This guide explains how an ASR model turns sound into words, the difference between batch and streaming recognition, what partial and final transcripts are, what word error rate measures and what it misses, and how to choose between a cloud API and an open model you run yourself.
+Automatic speech recognition (ASR) is software that turns spoken audio into written text. You will also see it called speech recognition, speech to text, or STT. Modern ASR systems are neural networks trained on thousands of hours of recorded speech paired with its transcript. The most accurate streaming ASR APIs now get 96 to 99 words in 100 right on benchmark audio, but make several times more errors on phone calls. For a developer building a voice agent, ASR is the first step of the call: the agent can only answer what the model heard. This guide explains how an ASR model turns sound into words, the difference between batch and streaming recognition, what partial and final transcripts are, how accurate speech recognition is and what word error rate misses, and how to choose between a cloud API and an open model you run yourself.
 
 ## What ASR means
 
 ASR stands for automatic speech recognition, software that turns spoken audio into written text. An ASR model usually adds punctuation and capitals to that text, sometimes a timestamp for each word. Speech to text is another name for the same thing, the one most API vendors use.
 
-Three neighbouring terms describe jobs other than ASR:
+These neighbouring terms describe jobs other than ASR:
 
 - Voice recognition, or speaker recognition, identifies **who** is speaking. ASR identifies **what** was said.
 - Natural language understanding works on the transcript afterwards, to find the intent or the facts in it. In a voice agent, a language model usually does that job.
@@ -94,7 +96,7 @@ A streaming model sends two kinds of results. A partial transcript is its curren
 
 Say the user is asking "Can I book a table for four at eight?". The partials might read "Can I", then "Can I book a", then "Can I book a table for". The final arrives a few hundred milliseconds after the last word, with punctuation, and maybe with "eight" written as "8".
 
-- Partials suit two uses: live captions that a person reads along with, and a page that shows the user they were heard.
+- Partials suit live captions that a person reads along with, and a page that shows the user they were heard.
 - The final transcript is what a voice agent sends to its language model. An agent that answers a partial may answer half a question, or a guess that the next partial rewrites.
 
 So the delay that counts for a voice agent is the one between the last word and the final transcript. The person waits for that transcript, then for the language model to start writing, then for the voice to start speaking. [Coval](https://benchmarks.coval.ai), a benchmark that tests hosted speech to text APIs continuously, measured a median time to the final transcript of 195 ms across every model it tracked in October 2026, with the fastest APIs under 100 ms. You can compare ten [streaming speech to text APIs for voice agents](/blog/top-speech-to-text-apis-voice-agents) on that delay and on accuracy.
@@ -107,32 +109,43 @@ So the delay that counts for a voice agent is the one between the last word and 
 
 Endpointing is how a streaming system decides that a sentence is over and the final transcript can go out. It is the same decision as turn detection in a voice agent: when the person stopped talking, and whether they finished their thought.
 
-Most systems wait for a stretch of silence, which forces a compromise. A short silence cuts off people who pause to find a word, while a long one slows down every answer. Micdrop, for instance, closes a turn about 760 ms after the last word with the default settings of its browser voice detector. That is usually longer than the model needs to return the final text. A voice agent can detect [the end of a turn](/blog/end-of-turn-detection-voice-agents) from three signals: a length of silence, the sound of the sentence, or its words.
+Most systems wait for a stretch of silence, which forces a compromise. A short silence cuts off people who pause to find a word, while a long one slows down every answer. Micdrop, for instance, closes a turn about 760 ms after the last word with the default settings of its browser voice detector. That is usually longer than the model needs to return the final text. A voice agent can detect [the end of a turn](/blog/end-of-turn-detection-voice-agents) from a length of silence, the sound of the sentence, or its words.
 
 Several streaming APIs now detect the end of turn themselves, from silence and from meaning. Others expect your code to send a signal that the sentence is over, under a different name at each provider. Either works, as long as one part of the system owns the decision. When the detection runs in the browser, only speech travels to the provider, which also lowers the bill on a model priced per minute of audio.
 
 ## Word error rate, and what it hides
 
-Word error rate (WER) is the standard measure of ASR accuracy. It aligns the model's transcript with a reference written by a person, then counts three kinds of mistakes:
+Word error rate (WER) is the standard measure of ASR accuracy. To compute it, you align the model's transcript with a reference written by a person, then count the mistakes of each kind:
 
 - substitutions, a wrong word in place of the right one
 - deletions, a word the model missed
 - insertions, a word the model added
 
-WER is the sum of the three divided by the number of words in the reference. Take the reference "book a table for four at eight". If the model writes "book the table for four eight", it made one substitution ("the" for "a") and one deletion ("at"), so its WER is 2 errors over 7 words, about 29%. Because insertions have no ceiling, a model that writes words over silence can score [above 100%](https://huggingface.co/learn/audio-course/chapter5/evaluation).
+WER is the sum of these mistakes divided by the number of words in the reference. Take the reference "book a table for four at eight". If the model writes "book the table for four eight", it made one substitution ("the" for "a") and one deletion ("at"), so its WER is 2 errors over 7 words, about 29%. Because insertions have no ceiling, a model that writes words over silence can score [above 100%](https://huggingface.co/learn/audio-course/chapter5/evaluation).
 
 {/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Two rows of word tiles stacked on a dark surface, aligned word by word in columns. Top row labelled 'Reference' on its left edge, with seven tiles: 'book', 'a', 'table', 'for', 'four', 'at', 'eight'. Bottom row labelled 'Model' on its left edge, with tiles aligned under them: 'book', 'the', 'table', 'for', 'four', an empty dashed tile, 'eight'. The tile 'the' has a sky blue outline and a small tag 'substitution' under it. The empty dashed tile has a sky blue outline and a small tag 'deletion' under it. Every other tile has a thin emerald outline. On the right, a large emerald formula block reading 'WER = (1 substitution + 1 deletion + 0 insertions) / 7 words = 29%'. Each label and each word is written once and only once. Title at the top in a modern clean bold sans-serif: 'How word error rate is counted'. Generous spacing, flat vector style."
     Infographic only: no data to sync. Last data sync: 2026-11-10. */}
 ![Word error rate counted on one sentence: one substitution and one deletion over seven reference words gives 29%](./word-error-rate-example.jpg)
 
-For a voice agent, a single WER figure hides four things:
+For a voice agent, a single WER figure hides a lot:
 
 - Every word weighs the same. Missing "the" costs as much as writing the wrong street name or the wrong amount. An agent that takes bookings or payments breaks on names and numbers, so test those words in particular.
 - Text normalization changes the score. Benchmarks usually lowercase both texts and remove punctuation before comparing them, and some also write numbers out as words. A model that writes "8" where the reference says "eight" scores worse without that step. You can compare two WER figures only when both used the same normalization.
 - Benchmark audio differs from your calls. Models make far fewer errors on read audiobooks than on phone calls with background noise and accents. The Hugging Face Open ASR Leaderboard dropped LibriSpeech, a set of read audiobooks, from its average on 2 November 2026 and added meetings, earnings calls and accented English, so the error rates on it went up. Compare two models within one benchmark and one version of it.
 - WER says nothing about speed. A batch model and a streaming model can have the same error rate and a very different delay before the final transcript.
 
-AssemblyAI Universal-3.6 Pro, the most accurate streaming API on Coval in October 2026, had a word error rate of 2.1%. NVIDIA Nemotron 3.5 Transcribe, the best open model on the Open ASR Leaderboard in November 2026, averaged 6.10% in English. Those two figures come from different benchmarks, so you cannot compare them with each other. Both mean that the leading models get more than nine words in ten right on these benchmarks. The errors left can still fall on the names and numbers your agent cares about.
+### How accurate is speech recognition?
+
+The most accurate streaming APIs get 96 to 99 words in 100 right on benchmark audio, while the best open models get about 94. AssemblyAI STT 3.7 Realtime-Agent had the lowest word error rate of the 31 streaming models Coval tracked on 3 December 2026, at 1.4%. Among the [leading speech to text APIs](/blog/top-speech-to-text-apis-voice-agents), ElevenLabs Scribe v3 Live came next at 2.8%, then Gemini 3.5 Transcribe at 3.1%. NVIDIA Nemotron 3.5 Transcribe, the best open model on the Open ASR Leaderboard in November 2026, averaged 6.10% in English. Those figures come from different benchmarks, so compare the APIs with each other and the open models with each other.
+
+The error rate goes up as soon as the audio looks like a real call:
+
+- AssemblyAI's model makes about three times more errors on real calls. On 12,460 English voice agent calls of its own, [AssemblyAI measured 4.53%](https://www.assemblyai.com/blog/introducing-assemblyai-stt-3-7) for the same model that scores 1.4% on Coval.
+- A phone line carries 8 kHz audio, which loses part of the consonants. On its set of 8 kHz support calls, [xAI reports](https://grok.com/news/grok-voice-transcribe-2) 7.1% for Grok Voice Transcribe 2.0, 12.4% for Deepgram Nova-3 and 15.8% for Whisper large-v3.
+- Accents and dialects raise the error rate too. In 2020, Allison Koenecke, then a doctoral student at Stanford University, and her coauthors [tested five commercial recognizers](https://pmc.ncbi.nlm.nih.gov/articles/PMC7149386/), from Amazon, Apple, Google, IBM and Microsoft. They measured an average word error rate of 35% for Black speakers against 19% for white speakers.
+- A television or a second person in the room adds words to the transcript. AssemblyAI reports that its latest model adds 47% fewer of them than the previous one while the caller is silent.
+
+The errors left often fall on the names and numbers your agent cares about, so test a model on your own recordings before you choose it.
 
 ## Cloud API or an open model in Node
 
@@ -191,7 +204,7 @@ new MicdropServer(socket, {
 })
 ```
 
-Micdrop's browser client runs [voice activity detection](/blog/what-is-voice-activity-detection), so only speech reaches the provider. The client also decides when each sentence ends. Each integration sends the end of sentence signal its provider expects and waits four seconds at most for the final transcript, then passes on whatever text it has. [`FallbackSTT`](/docs/speech-to-text/fallback) moves to the next provider when one fails and replays the audio of the sentence in progress. Write a [custom speech to text class](/docs/speech-to-text/custom) with a single `transcribe()` method to connect Deepgram, AssemblyAI or any other provider without a ready integration.
+Micdrop's browser client runs [voice activity detection](/blog/what-is-voice-activity-detection), so only speech reaches the provider. The client also decides when each sentence ends. Each integration sends the end of sentence signal its provider expects and waits four seconds at most for the final transcript, then passes on whatever text it has. [`FallbackSTT`](/docs/speech-to-text/fallback) moves to the next provider when one fails and replays the audio of the sentence in progress. Write a [custom speech to text class](/docs/speech-to-text/custom) with a single `transcribe()` method to connect Soniox or any other provider without a ready integration.
 
 Micdrop passes the final transcript of each sentence to your agent, which answers it. Since Micdrop is a library, you run the server yourself, keep your own provider keys, and store the transcripts and the call history.
 
@@ -215,11 +228,12 @@ Micdrop passes the final transcript of each sentence to your agent, which answer
     for instance, was trained on 680,000 hours of audio. Early recognizers from the 1950s compared
     the sound with patterns built by hand, and knew only a handful of words.
   </FaqItem>
-  <FaqItem question="How does speech recognition work?">
-    The model resamples the audio, usually to 16 kHz, and turns it into a spectrogram, a map of the
-    energy of each frequency over time. An encoder converts the spectrogram into vectors that
-    describe the sounds. A decoder then picks the most likely words from those sounds and from what
-    it knows of the language. Streaming models do this on small chunks while the person speaks.
+  <FaqItem question="How does a speech recognition system work?">
+    A speech recognition system works in three steps on audio resampled, usually to 16 kHz. It
+    turns the audio into a spectrogram, a map of the energy of each frequency over time. An
+    encoder converts the spectrogram into vectors that describe the sounds. A decoder then picks
+    the most likely words from those sounds and from what it knows of the language. Streaming
+    models do this on small chunks while the person speaks.
   </FaqItem>
   <FaqItem question="What is an ASR model?">
     An ASR model is the trained neural network that does the transcription, such as Whisper,
@@ -227,11 +241,18 @@ Micdrop passes the final transcript of each sentence to your agent, which answer
     minute of audio, or download its weights and run it on your own hardware. Models differ on
     accuracy, languages, whether they stream, and the hardware they need.
   </FaqItem>
+  <FaqItem question="How accurate is speech recognition?">
+    The most accurate streaming APIs get 96 to 99 words in 100 right on benchmark audio. On the
+    Coval benchmark of 3 December 2026, AssemblyAI STT 3.7 Realtime-Agent had a 1.4% word error
+    rate and ElevenLabs Scribe v3 Live 2.8%. Accuracy drops on phone calls, with background noise
+    and with accents. On 8 kHz support calls, xAI reports 7.1% for Grok Voice Transcribe 2.0 and 15.8% for
+    Whisper large-v3.
+  </FaqItem>
   <FaqItem question="What is a good word error rate?">
-    A good word error rate depends on the audio. The most accurate streaming APIs scored around 2 to 4% on the Coval
-    benchmark in October 2026. Phone calls with noise and accents get a higher error rate than read speech.
-    Compare models on the same benchmark only, then test them on your own recordings, especially on
-    names and numbers.
+    The most accurate streaming APIs scored between 1.4 and 3.5% on the Coval benchmark in December
+    2026, so a figure in that range is good on benchmark audio. On 8 kHz support calls, the models xAI
+    tested scored between 7.1 and 15.9%. Compare models on the same benchmark only, then test them
+    on your own recordings, especially on names and numbers.
   </FaqItem>
   <FaqItem question="What is the difference between ASR and TTS?">
     ASR turns speech into text. TTS, or text to speech, turns text into a spoken voice. A voice
