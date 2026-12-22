@@ -3,7 +3,7 @@ title: 'Best Speech to Text APIs for Voice Agents in 2026'
 h1: 'The best speech to text APIs for voice agents in 2026'
 summary: 'We ranked ten streaming speech recognition APIs for voice agents on accuracy, time to the final transcript, turn detection, languages and price per minute.'
 date: 2026-10-16
-update: 2026-12-03
+update: 2026-12-22
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -55,7 +55,7 @@ An API enters the ranking once it is generally available and documents how it ha
 |---|---|---|---|---|---|---|
 | **AssemblyAI** STT 3.7 Realtime-Agent | $0.0075 | 1.4%, 95 ms | 3.2%, 100 ms | 32, code switching | Yes | EU endpoint |
 | **ElevenLabs** Scribe v3 Live | $0.0037 | 2.8%, 82 ms | 2.9%, 81 ms | 90+, code switching | Yes | Enterprise plan only |
-| **Deepgram** Flux, Nova-3 | $0.0077 | 5.4 to 6.6%, 119 to 121 ms | 6.6%, 70 ms (Nova-3) | About 100 (Nova-3), switching in 10 | Yes, model based (Flux) | EU endpoint |
+| **Deepgram** Flux, Nova-3 | $0.0077 | 5.4 to 6.6%, 119 to 121 ms | 6.6%, 70 ms (Nova-3) | About 100 (Nova-3), switching in 55 | Yes, model based (Flux) | EU endpoint |
 | **Soniox** stt-rt-v6 | $0.002 | 3.3%, 127 ms | 4.5%, 50 ms (stt-rt-v5) | 60+, code switching | Yes | EU region on request |
 | **Google** Gemini 3.5 Transcribe Live | About $0.009 | 3.1%, 338 ms | 4.0%, 395 ms | 85+, code switching | Voice detection | EU endpoint on Google Cloud |
 | **Speechmatics** Linden 1 | $0.005 | 3.5%, 214 ms | Not listed | 55+, one per stream | Silence based | EU endpoint, on premises |
@@ -74,7 +74,7 @@ The two benchmarks measure on different audio, so compare APIs within one column
 
 [AssemblyAI](https://www.assemblyai.com/blog/introducing-assemblyai-stt-3-7) released STT 3.7 Realtime-Agent on 18 November 2026 to replace Universal-3.6 Pro. Coval gives it the lowest error rate of 31 streaming models, 1.4% WER, with its final transcripts within 95 ms of the end of speech. On 12,460 English voice agent calls of its own, AssemblyAI reports 4.53% WER and 80% fewer errors on numbers than Universal-3.6 Pro.
 
-The model decides from punctuation and meaning when the user has finished. It keeps the turn open while the caller is still spelling out a phone number, an email address or a street name. Booking and support agents often cut the caller off at that moment. It also picks up less of the speech around the caller. When the caller is silent, it adds 47% fewer words than Universal-3.6 Pro, by AssemblyAI's count. You can add up to 100 keyterms and change them in the middle of a stream. It handles 32 languages in one stream, like Universal-3.6 Pro, which switches between them inside a sentence.
+The model decides from punctuation and meaning when the user has finished. It keeps the turn open while the caller is still spelling out a phone number, an email address or a street name. Booking and support agents often cut the caller off at that moment. It also picks up less of the speech around the caller. When the caller is silent, it adds 47% fewer words than Universal-3.6 Pro, by AssemblyAI's count. You can add up to 100 keyterms and change them in the middle of a stream. Like Universal-3.6 Pro, it handles 32 languages in one stream and switches between them inside a sentence.
 
 The [price](https://www.assemblyai.com/pricing) is $0.45 an hour, about $0.0075 a minute, keyterms included. STT 3.7 Realtime, the same model without the tuning for voice agents, costs $0.30 an hour. AssemblyAI bills the whole length of the session, idle time included, so close the stream between turns. It has an EU streaming endpoint, SOC 2 Type 2 and HIPAA, and sells self-hosted streaming from a $20,000 commitment. Its JavaScript SDK runs on the server only. Retell, LiveKit, Zoom and Metaview appear among its customers.
 
@@ -94,7 +94,7 @@ Scribe v3 Live [costs $0.22 an hour](https://elevenlabs.io/pricing/api), about $
 
 [Deepgram](https://deepgram.com) Nova-3 returns its final transcripts within 119 ms of the end of speech on Coval, and Flux within 121 ms. Twilio, Daily, LiveKit and Granola appear among the customers on Deepgram's homepage.
 
-Flux is the model to pick for a conversation. A neural model, rather than a silence timer, decides when the user is done, and sends `EndOfTurn`, `EagerEndOfTurn` and `TurnResumed` events. The eager event lets the agent start preparing its answer before the turn is confirmed. Deepgram warns that this raises language model calls by 50 to 70%. Nova-3 now covers about 100 languages, since Deepgram added 40 to its 63 in November 2026. Both models switch between 10 languages within one call.
+Flux is the model to pick for a conversation. A neural model, rather than a silence timer, decides when the user is done, and sends `EndOfTurn`, `EagerEndOfTurn` and `TurnResumed` events. The eager event lets the agent start preparing its answer before the turn is confirmed. Deepgram warns that this raises language model calls by 50 to 70%. Nova-3 now covers about 100 languages, since Deepgram added 40 to its 63 in November 2026. It switches between 55 of them within one call. Flux switches between 10 languages, or 55 on its version 1.5.
 
 Deepgram trails the leaders on accuracy. Coval puts Nova-3 at 5.4% WER and Flux at 6.6%. Streaming [costs $0.0077](https://deepgram.com/pricing) a minute for Flux English and for Nova-3 in one language, and $0.0092 for Nova-3 multilingual. Deepgram runs a generally available EU endpoint and sells self-hosting with an Enterprise licence. Its TypeScript SDK runs in Node and the browser.
 
@@ -116,7 +116,7 @@ Soniox publishes no latency or accuracy figure of its own and names a single cus
 
 The live version, `gemini-3.5-transcribe-live`, streams over the Gemini Live API and recognises more than 85 languages, including several in the same session. It accepts up to 1,000 custom vocabulary terms. Turn detection runs on voice activity, automatic or driven by your own signal.
 
-The [price](https://ai.google.dev/gemini-api/docs/pricing) is $3.50 per million audio tokens in and $21 per million tokens out, which Google estimates at about $0.009 a minute. A live session lasts ten minutes at most, so your code has to open a new one for a longer call. The model is in public preview on the Gemini API and generally available on Google Cloud's Gemini Enterprise Agent Platform, with an `eu` endpoint there. The `@google/genai` SDK issues ephemeral tokens for the browser.
+The [price](https://ai.google.dev/gemini-api/docs/pricing) is $3.50 per million audio tokens in and $21 per million tokens out, which Google estimates at about $0.009 a minute. A live session lasts ten minutes at most, so your code has to open a new one for a longer call. The model is in public preview on the Gemini API and generally available on Google Cloud's Gemini Enterprise Agent Platform, with an `eu` endpoint there. The `@google/genai` SDK issues ephemeral tokens for the browser. Google released its successor, `gemini-transcribe-live-1`, on 10 December 2026, with the same request format and 88 languages. Google reports that Artificial Analysis measures it at 2.6% WER. Every other Gemini figure on this page measures version 3.5.
 
 ### 6. Speechmatics Linden 1
 
@@ -192,6 +192,25 @@ Deepgram, Cartesia and ElevenLabs take the μ-law stream of the line at 8 kHz as
 
 Few tests measure accuracy on real phone audio. Telnyx, which sells its own speech to text, ran one in October 2026 over [real phone lines](https://telnyx.com/resources/telnyx-stt-vs-elevenlabs-scribe-benchmark), with older versions of most models ranked here. Speechmatics Linden 1 made the fewest errors, 15.7 wrong words per 100, ahead of Deepgram Nova-3 Medical and ElevenLabs Scribe v2 Realtime. In its own tests, [xAI reports](https://grok.com/news/grok-voice-transcribe-2) 7.1% WER for Grok Voice Transcribe 2.0 on 8 kHz support calls against 12.4% for Deepgram Nova-3. Cartesia's own tests put Ink-2 ahead of Flux and Scribe v2 on call center audio. Run your shortlist on a hundred of your own recorded calls before you choose.
 
+## Which speech recognition APIs detect the spoken language automatically
+
+AssemblyAI, ElevenLabs, Soniox, Gemini, xAI, Cartesia and Mistral detect the spoken language with no setting. Deepgram Nova-3 detects it once you set `language=multi`. OpenAI and Speechmatics Linden 1 expect you to name the languages. A caller who switches from English to Spanish also needs an API that follows the change within the same stream, which vendors call code switching. The documentation of each ranked API, read on 22 December 2026, gives these settings:
+
+- AssemblyAI detects the language with no setting and follows a switch in the middle of a sentence across its 32 languages. Add `language_detection: true` to get a `language_code` on each turn. `language_codes` only biases the model, so leave it out when you don't know the caller's language.
+- ElevenLabs Scribe v3 Live detects the language by default. It follows a switch in the middle of a sentence once you set `multilang_mode=true`, which works over a direct WebSocket connection only for now. `include_language_detection=true` returns the language of each segment.
+- Deepgram Nova-3 follows switches in the middle of a sentence across 55 languages with `language=multi`, and labels every word with its language. Flux does the same on the `flux-general-multi` model, in 10 languages today and in 55 on `flux-general-multi-v1.5`.
+- Soniox detects the language with no setting and follows a switch within a sentence across 60+ languages. `enable_language_identification: true` adds a language to each token.
+- Gemini detects the language when you leave `language_codes` empty, handles several languages in one session and reports a `language_code` for each finished turn.
+- xAI Grok Voice Transcribe 2.0 detects the language by default and follows a switch partway through a recording. Its optional `language` parameter only biases the model.
+- Cartesia Ink-2 detects which of its five languages the caller speaks and takes no `language` parameter. The ink-preview model covers 44 languages and returns the ones it detected, with a confidence score.
+- Mistral Voxtral Realtime 3 detects the language when you set neither `language` nor `languages`, and returns it with the final transcript. Mistral documents no switch within a session.
+- OpenAI gpt-live-transcribe and gpt-transcribe take a `languages` list of the languages to expect. OpenAI documents no detection when the list is left out. Only gpt-transcribe returns the language it heard.
+- Speechmatics Linden 1 needs the `language` of each stream. Speechmatics follows switches across 55+ languages with `language: multi` on its Melia 1 model, which runs on its standard real-time API rather than on Agent STT.
+
+Which API is most accurate across languages depends on the benchmark. AssemblyAI streamed 18 languages of the FLEURS recordings through its own API and those of its competitors, and published the results on its [benchmarks page](https://www.assemblyai.com/benchmarks), updated on 20 November 2026. Gemini 3.5 Transcribe Live had the lowest average error, 6.0%, ahead of ElevenLabs Scribe v3 Live at 6.8%, Soniox at 6.9% and AssemblyAI STT 3.7 Realtime-Agent at 7.35%. Deepgram Nova-3 came last at 15.0%. AssemblyAI's own models come first on the Common Voice recordings of the same page, at 6.9% for the agent model. Gemini falls to 8.9% there. The third-party [Speko multilingual benchmark](https://speko.com/benchmarks/stt-multilingual) puts Soniox stt-rt-v6 first or second in about half of its 19 languages, most of them Asian, and AssemblyAI Universal-3.6 Pro first in Spanish, German and French. Neither benchmark has tested Gemini Transcribe Live 1 yet.
+
+For a multilingual agent, shortlist Soniox, Gemini and ElevenLabs, or AssemblyAI when callers speak the main European languages, then test them on recordings in your callers' languages. You can then [answer each caller in their language, with a matching voice](/blog/multilingual-voice-agent).
+
 ## Which APIs add sentiment analysis to real-time transcription
 
 None of the ten ranked APIs returns sentiment or emotion on its streaming connection, according to their documentation on 12 November 2026. AssemblyAI and [Speechmatics](https://docs.speechmatics.com/speech-to-text/batch/speech-intelligence/sentiment-analysis) offer sentiment analysis on recorded files only. Deepgram marks its [sentiment analysis](https://developers.deepgram.com/docs/sentiment-analysis), intent and topic detection as unavailable in streaming. Speechmatics tags laughter, applause and music as [audio events](https://docs.speechmatics.com/speech-to-text/features/audio-events) in its standard real-time API, but Agent STT, the Linden 1 service ranked here, returns none of them.
@@ -207,7 +226,7 @@ A voice agent rarely needs an extra service to read the caller's mood. It alread
 
 ## How to choose between them
 
-Start from the language of your calls. An English agent can use any ranked API. When callers switch language mid-call, pick AssemblyAI, Soniox, Gemini, ElevenLabs or xAI, or Deepgram within its 10 switching languages. Cartesia covers five languages and Mistral more than 40.
+Start from the language of your calls. An English agent can use any ranked API. When callers switch language mid-call, pick AssemblyAI, Soniox, Gemini, ElevenLabs, xAI or Deepgram Nova-3. Each one [detects and follows the language its own way](#which-speech-recognition-apis-detect-the-spoken-language-automatically). Cartesia covers five languages and Mistral more than 40.
 
 Then look at the time to the final transcript, measured from where your server runs. ElevenLabs, AssemblyAI, Deepgram and Soniox return it within 130 ms on Coval, against 697 ms for OpenAI gpt-realtime-whisper. In [Micdrop](/docs/providers), the voice detection in the browser closes the turn and tells the API the sentence is complete, so the delay that counts is the one after that signal. On 28 September 2026 we measured that delay for two of the integrated providers, with [Gemini at about 320 ms median and Gladia at about 480 ms](/blog/gpt-4o-transcribe-vs-gemini-vs-voxtral).
 
@@ -224,6 +243,9 @@ Plan for outages too, since a voice agent stops answering when its transcription
 <FaqList>
   <FaqItem question="What is the best speech to text API for voice agents in 2026?">
     AssemblyAI STT 3.7 Realtime-Agent had the lowest error rate on the Coval benchmark on 3 December 2026, at 1.4%. ElevenLabs Scribe v3 Live follows at 2.8% and returns the fastest final transcripts of the ranked APIs. Deepgram Flux detects the end of turn with a model and can signal it early. Soniox costs the least, at about $0.002 a minute. Gemini 3.5 Transcribe suits multilingual agents.
+  </FaqItem>
+  <FaqItem question="Which speech to text APIs detect the language automatically?">
+    AssemblyAI, ElevenLabs Scribe v3 Live, Soniox, Gemini, xAI Grok Voice Transcribe 2.0, Cartesia Ink-2 and Mistral Voxtral Realtime 3 detect the spoken language with no setting. Deepgram Nova-3 detects it when you set the language to multi. AssemblyAI, Soniox and Deepgram also follow a caller who switches language in the middle of a sentence, like ElevenLabs once you turn on its multilingual mode. OpenAI's models take a list of the languages to expect. Speechmatics Linden 1 needs one language per stream. Gemini 3.5 Transcribe Live, ElevenLabs Scribe v3 Live and Soniox made the fewest errors in a streaming test that AssemblyAI ran on 18 languages of the FLEURS recordings.
   </FaqItem>
   <FaqItem question="Which speech to text API is best for phone and support calls?">
     Pick an API that takes the 8 kHz μ-law audio of the phone line, such as Deepgram, Cartesia, ElevenLabs or AssemblyAI, or decode it on your server first. In a test on real phone lines run by Telnyx in October 2026, Speechmatics Linden 1 made the fewest errors. xAI and Cartesia each report fewer errors than Deepgram on support calls in their own tests. Phone audio loses part of the consonants, so test the shortlist on your own recorded calls.
