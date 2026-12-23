@@ -1,9 +1,9 @@
 ---
 title: 'gpt-4o-transcribe vs Gemini Transcribe vs Voxtral'
 h1: 'gpt-4o-transcribe, Gemini Transcribe or Voxtral: streaming speech to text for a voice agent'
-summary: 'OpenAI, Gemini, Voxtral and Gladia compared for live transcription in a voice agent: price per minute, languages, streaming accuracy and time to transcript.'
+summary: 'OpenAI, Gemini, Voxtral, Gladia and ElevenLabs Scribe compared for live transcription in a voice agent: price per minute, languages, streaming accuracy and time to transcript.'
 date: 2026-09-28
-update: 2026-11-10
+update: 2026-12-23
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -31,9 +31,10 @@ takeaways:
   - 'Streaming costs accuracy. A model that transcribes while the user speaks usually makes more errors than the same model reading the whole recording.'
   - 'Mistral publishes the weights of its first Voxtral Realtime model under Apache 2.0, so a team can start on the API and later run that model on its own GPU.'
   - 'Gladia recognises the most languages, more than 100, switches between them within a call and stores the data in Europe or in the United States.'
+  - 'ElevenLabs Scribe v3 Live gets 2.9% of words wrong in streaming on the Artificial Analysis benchmark, against 4.0% for Gemini 3.5 Transcribe, and costs about $0.0037 a minute, less than gpt-transcribe.'
 ---
 
-To transcribe a live call for a voice agent in 2026, start with Gemini 3.5 Transcribe: it has the lowest published error rate of the streaming models, understands more than 85 languages, takes up to 1,000 custom words and costs about $0.009 a minute. Pick gpt-4o-mini-transcribe when price comes first, at $0.003 a minute, then move to gpt-transcribe at $0.0045 once OpenAI shuts the mini model down in February 2027. Voxtral Realtime suits a team that wants a European provider, or open weights to run on its own GPU later. Gladia suits calls that switch languages, and calls in a language Voxtral lacks when the data must stay in Europe. This article compares the four providers, with the prices published in November 2026 and the delays we measured on Gemini, Voxtral and Gladia, and shows how to switch from one to another in a TypeScript server.
+To transcribe a live call for a voice agent in 2026, start with ElevenLabs Scribe v3 Live. Of the models compared here, it makes the fewest errors in streaming on the Artificial Analysis and Coval benchmarks, understands more than 90 languages and costs about $0.0037 a minute. Take Gemini 3.5 Transcribe when your calls are full of names and jargon, since it takes up to 1,000 custom words, in more than 85 languages, for about $0.009 a minute. Pick gpt-4o-mini-transcribe when price comes first, at $0.003 a minute, then move to gpt-transcribe at $0.0045 once OpenAI shuts the mini model down in February 2027. Voxtral Realtime suits a team that wants a European provider, or open weights to run on its own GPU later. Gladia suits calls that switch languages, and calls in a language Voxtral lacks when the data must stay in Europe. This article compares the five providers, with the prices published in November and December 2026 and the delays we measured on Gemini, Voxtral and Gladia, and shows how to switch from one to another in a TypeScript server.
 
 ## What a voice agent needs from speech to text
 
@@ -147,24 +148,43 @@ const stt = new GladiaSTT({
 
 Gladia closes a sentence after `endpointing` seconds of silence, 50 ms by default. With that default, our French test sentence "je voudrais décaler mon rendez-vous de mardi à jeudi, dix-sept heures trente" came back cut at the comma, so the agent received it in two pieces. Setting `endpointing` to half a second kept the sentence whole.
 
+## ElevenLabs Scribe v3 Live
+
+ElevenLabs released Scribe v3 Live in November 2026, at [$0.22 an hour](https://elevenlabs.io/pricing/api), about $0.0037 a minute. That is less than gpt-transcribe and under half the price of Gemini. Of the models compared here, only gpt-4o-mini-transcribe costs less, until OpenAI shuts it down in February 2027. Scribe v2 Realtime, the previous model, costs the same and still runs on the same endpoint.
+
+Scribe v3 Live recognises more than 90 languages. In multilingual mode, it follows a speaker who switches language in the middle of a sentence. Keyterms help it with names and cost $0.05 more per hour of audio.
+
+Artificial Analysis measures Scribe v3 Live at 2.9% of words wrong in streaming, against 4.0% for Gemini 3.5 Transcribe on the same benchmark. Coval gave it 2.8% on 3 December 2026, against 3.1% for Gemini. Both benchmarks also rank its final transcript among the fastest of the [speech to text APIs for voice agents](/blog/top-speech-to-text-apis-voice-agents). We timed only Gemini, Gladia and Voxtral ourselves.
+
+```typescript
+import { ElevenLabsSTT } from '@micdrop/elevenlabs'
+
+const stt = new ElevenLabsSTT({
+  apiKey: process.env.ELEVENLABS_API_KEY || '', // Language detected, as none is set
+  keyterms: ['Micdrop', 'Lonestone'], // Up to 100 terms, billed on top
+  params: { multilang_mode: true }, // Follows a switch of language mid-sentence
+})
+```
+
+The [ElevenLabs speech to text integration](/docs/speech-to-text/elevenlabs) runs `scribe_v3_live` by default and takes `scribe_v2_realtime` through `model`. It commits each turn when the voice activity detection of Micdrop closes it, so the agent receives each sentence whole, whatever pauses the user makes. The same package holds the ElevenLabs voices, so one API key covers what the agent hears and what it says. ElevenLabs keeps the audio in Europe for Enterprise contracts only.
+
 ## Whisper as the baseline
 
 OpenAI's `whisper-1` costs $0.006 a minute, the same as gpt-4o-transcribe, but it only reads recorded files. gpt-4o-transcribe makes fewer errors for the same price, according to OpenAI. Both shut down on 26 February 2027, so move a hosted pipeline to gpt-transcribe.
 
 Whisper keeps its place on your own server, where it costs nothing per minute and no audio leaves the machine. We compared it with Parakeet, Moonshine and Vosk when [running speech to text locally in Node](/blog/local-speech-to-text-node), and the docs say [which Whisper checkpoint to run locally](/docs/local-models/speech-to-text) for the language of your calls.
 
-## Other streaming speech to text APIs
+## Other streaming speech to text APIs in Micdrop
 
-Micdrop integrates the providers above, plus Gradium for transcription. Several other APIs stream transcription and are worth knowing:
+- [Deepgram](/docs/speech-to-text/deepgram), whose Nova-3 and Flux models are built for voice agents, with end of turn detection in Flux
+- [AssemblyAI](/docs/speech-to-text/assemblyai), with a streaming model tuned for voice agents
+- [Speechmatics](/docs/speech-to-text/speechmatics), which also deploys on your own servers
+- [Grok](/docs/speech-to-text/grok), the streaming transcription of xAI
+- [Gradium](/docs/speech-to-text/gradium), a French provider with an EU endpoint
 
-- Deepgram, whose Nova and Flux models are built for voice agents, with end of turn detection in the model
-- AssemblyAI and its Universal Streaming model
-- Speechmatics, which also deploys on your own servers
-- ElevenLabs Scribe, from the voice provider
+We compare Deepgram, AssemblyAI, Speechmatics and Grok with OpenAI, Gemini, Voxtral and Scribe on accuracy and time to the final transcript in a ranking of [the best speech to text APIs for voice agents](/blog/top-speech-to-text-apis-voice-agents).
 
-All four sit next to gpt-4o-transcribe, Gemini and Voxtral, compared on accuracy and time to the final transcript, in a ranking of [the best speech to text APIs for voice agents](/blog/top-speech-to-text-apis-voice-agents).
-
-You can plug any of them into Micdrop by writing a [custom speech to text class](/docs/speech-to-text/custom) with a single `transcribe()` method.
+To use Soniox, Cartesia Ink or another API missing from this list, write a [custom speech to text class](/docs/speech-to-text/custom) with a single `transcribe()` method.
 
 ## Price, languages and accuracy side by side
 
@@ -174,11 +194,12 @@ You can plug any of them into Micdrop by writing a [custom speech to text class]
 | gpt-4o-transcribe, until February 2027 | $0.006 | Many, set per call | Prompt | No | Not published |
 | gpt-transcribe | $0.0045 | Many, set per call | Prompt | No | Not published |
 | gpt-live-transcribe | $0.017 | Many | Prompt and keywords | No | 19.7% Common Voice, reported by OpenAI |
-| Gemini 3.5 Transcribe live | About $0.009 | 85+, code switching | Up to 1,000 | No | 4.0% Artificial Analysis, 5.5% FLEURS, reported by Google |
+| Gemini 3.5 Transcribe live | About $0.009 | 85+, code switching | Up to 1,000 | No | 3.1% Coval, and 4.0% Artificial Analysis and 5.5% FLEURS reported by Google |
 | Voxtral Realtime 3 | $0.008 | 35+ | Yes, not exposed in Micdrop | February version, Apache 2.0 | FLEURS, charted by delay, reported by Mistral |
 | Gladia real time | About €0.011 | 100+, code switching | Yes | No | Not published |
+| ElevenLabs Scribe v3 Live | About $0.0037 | 90+, code switching | Up to 100, $0.05 more per hour | No | 2.9% Artificial Analysis, 2.8% Coval |
 
-Prices come from each provider's pricing page, read in November 2026. The error rates come from different benchmarks, so compare two rows only when they share a benchmark.
+Prices come from each provider's pricing page, read in November 2026, and in December 2026 for ElevenLabs. The error rates come from different benchmarks, so compare two rows only when they share a benchmark.
 
 ## Time to the final transcript, measured
 
@@ -196,9 +217,9 @@ All three models wrote the times and order numbers of our sentences in digits, r
 
 {/* TODO ANECDOTE: run the same four sentences through gpt-4o-transcribe, gpt-4o-mini-transcribe and gpt-live-transcribe (OPENAI_API_KEY was missing from examples/advanced/.env), and add their rows to this table. Method: macOS `say` (Samantha, Thomas) converted to 16 kHz PCM, streamed in 20 ms chunks at real pace, timed from stream end to the Transcript event. */}
 
-{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Four vertical cards side by side on a dark surface, one per model, each with a thin emerald top border and a single simple abstract audio waveform glyph at the top of the card, with no text inside the glyph. Under the glyph, each card shows its title then exactly three lines of text, each written once and only once, with nothing else on the card. Card 1 titled 'gpt-transcribe', lines '$0.0045 / min', 'Many languages', 'Replaces gpt-4o-transcribe'. Card 2 titled 'Gemini 3.5 Transcribe', lines 'About $0.009 / min', '85+ languages', 'Up to 1,000 custom words', plus a small emerald badge at the bottom of the card reading 'Lowest error rate'. Card 3 titled 'Voxtral Realtime 3', lines '$0.008 / min', '35+ languages', 'European provider'. Card 4 titled 'Gladia', lines 'From €0.68 / hour', '100+ languages', 'EU or US hosting'. Title at the top in a modern clean bold sans-serif: 'Streaming speech to text for a voice agent'. Small footer text: 'Prices published in November 2026'."
-    Infographic only: regenerate if a provider changes its price, its language count or its models. Last data sync: 2026-11-10. */}
-![Comparison of gpt-transcribe, Gemini 3.5 Transcribe, Voxtral Realtime 3 and Gladia on price per minute, languages and one distinctive feature](./streaming-stt-comparison.jpg)
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Five vertical cards side by side on a dark surface, one per model, each with a thin emerald top border and a single simple abstract audio waveform glyph at the top of the card, with no text inside the glyph. Under the glyph, each card shows its title then exactly three lines of text. Card 1 titled 'gpt-transcribe', lines '$0.0045 / min', 'Many languages', 'Replaces gpt-4o-transcribe'. Card 2 titled 'Gemini 3.5 Transcribe', lines 'About $0.009 / min', '85+ languages', 'Up to 1,000 custom words'. Card 3 titled 'Voxtral Realtime 3', lines '$0.008 / min', '35+ languages', 'European provider'. Card 4 titled 'Gladia', lines 'From €0.68 / hour', '100+ languages', 'EU or US hosting'. Card 5 titled 'ElevenLabs Scribe v3 Live', lines 'About $0.0037 / min', '90+ languages', 'Code switching', plus a small emerald badge reading 'Lowest error rate'. Title at the top in a modern clean bold sans-serif: 'Streaming speech to text for a voice agent'. Small footer text: 'Prices published in November and December 2026'."
+    Infographic only: regenerate if a provider changes its price, its language count or its models. Last data sync: 2026-12-23. */}
+![Comparison of gpt-transcribe, Gemini 3.5 Transcribe, Voxtral Realtime 3, Gladia and ElevenLabs Scribe v3 Live on price per minute, languages and one distinctive feature](./streaming-stt-comparison.jpg)
 
 ## Swapping one for another, and FallbackSTT
 
@@ -234,7 +255,8 @@ Two providers from different companies rarely go down on the same day. Pair Mist
 
 ## Which one to pick
 
-- Start with Gemini 3.5 Transcribe for a new voice agent. It has the best published accuracy, many languages and the longest vocabulary list, for about $0.009 a minute.
+- Start with ElevenLabs Scribe v3 Live for a new voice agent. It understands more than 90 languages and, of the models compared here, makes the fewest errors in streaming on Artificial Analysis and Coval, for about $0.0037 a minute.
+- Take Gemini 3.5 Transcribe when your calls are full of names and jargon. Its list of custom words is the longest, up to 1,000, for about $0.009 a minute.
 - Take gpt-4o-mini-transcribe when the volume is high and the calls are in English. At $0.003 a minute, a thousand hours of calls costs $180, and $270 on gpt-transcribe once the mini model shuts down in February 2027.
 - Choose gpt-transcribe if the rest of your stack already runs on OpenAI and you want a single bill.
 - Pick Voxtral Realtime if you want a European provider at $0.008 a minute, or plan to host its open weights version yourself.
@@ -288,7 +310,10 @@ You can [compare every transcription, agent and voice integration](/docs/provide
   </FaqItem>
   <FaqItem question="Which speech to text model has the lowest latency for a voice agent?">
     Gemini 3.5 Transcribe returned its final transcript in about 320 ms median in our test, against
-    about 480 ms for Gladia and 590 ms for Voxtral Realtime 3. Voxtral lets you set its delay up to
+    about 480 ms for Gladia and 590 ms for Voxtral Realtime 3. ElevenLabs Scribe v3 Live was outside
+    our test. On the Coval benchmark, it returns 95% of its final transcripts within 82 ms of the
+    end of speech, the fastest of the hosted APIs we rank. Coval gives a 95th percentile rather than
+    a median, so compare that figure with other Coval figures only. Voxtral lets you set its delay up to
     2.4 s, and gpt-live-transcribe has a delay setting of its own. Network distance to the provider
     changes these figures, so measure from where your server runs.
   </FaqItem>
