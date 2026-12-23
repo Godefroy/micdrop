@@ -6,7 +6,7 @@ order: 2
 
 # Client (Browser)
 
-Micdrop client handles real-time voice conversations in the browser with microphone input, speaker output, [voice activity detection](./vad), and a connection to the server over a WebSocket by default, or over [WebRTC](../transports/webrtc).
+Micdrop client handles real-time voice conversations in the browser with microphone input, speaker output, [voice activity detection](./vad), and a connection to the server over a WebSocket by default, or over [WebRTC](../transports/webrtc). In each turn of a conversation with [a real-time voice AI agent](../how-it-works), the client detects when the user speaks and plays the answer, while the server runs speech to text, the LLM and text to speech.
 
 ## Installation
 

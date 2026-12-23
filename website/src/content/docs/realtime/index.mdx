@@ -107,7 +107,9 @@ model that loses its connection mid answer never says the answer ended:
 By default, the client listens to the microphone and tells the server when the
 user starts and stops speaking. A server given a [VAD](../server/vad) finds the
 turns itself, as a phone call needs. The provider's own voice detection stays
-off, so the call behaves the same whatever the model.
+off, so the call behaves the same whatever the model. Without a realtime model,
+[a voice agent's turn](../how-it-works) goes through speech to text, an LLM and
+text to speech.
 
 1. The user starts speaking. The server opens a turn and streams the audio to
    the model as it arrives.
