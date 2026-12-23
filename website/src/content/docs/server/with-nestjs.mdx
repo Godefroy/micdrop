@@ -15,7 +15,7 @@ A NestJS WebSocket gateway runs a Micdrop voice call in a few lines: switch the 
 npm install @micdrop/server @nestjs/websockets @nestjs/platform-ws
 ```
 
-Add the packages of the AI providers you call, here `@micdrop/openai`, `@micdrop/gladia` and `@micdrop/elevenlabs`.
+Add the packages of the AI providers you call, here `@micdrop/openai`, `@micdrop/gladia` and `@micdrop/elevenlabs`. Their peer dependencies include `zod` 4 for the tool calls of `@micdrop/openai`, as in any [Micdrop server setup](./installation).
 
 ## Use the ws adapter
 

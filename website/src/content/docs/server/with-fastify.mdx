@@ -15,7 +15,7 @@ A Fastify server runs Micdrop voice calls with the `@fastify/websocket` plugin: 
 npm install @micdrop/server @fastify/websocket fastify
 ```
 
-Add the packages of the AI providers you call, here `@micdrop/openai`, `@micdrop/gladia` and `@micdrop/elevenlabs`.
+Add the packages of the AI providers you call, here `@micdrop/openai`, `@micdrop/gladia` and `@micdrop/elevenlabs`. `@micdrop/openai` also needs `zod` 4, one of the [peer dependencies of the Micdrop server packages](./installation).
 
 The Micdrop examples run on Fastify 5 with version 11 of `@fastify/websocket`, the version that declares Fastify 5 as its peer dependency. On Fastify 4, stay on version 10 of the plugin.
 

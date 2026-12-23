@@ -66,7 +66,9 @@ wss.on('connection', (socket) => {
 
 Set the four environment variables, then run the file. This example uses
 OpenAI, Gladia and ElevenLabs, and any other
-[provider](./providers) takes their place with one line.
+[provider](./providers) takes their place with one line. You can then
+[set the server up for production](./server/installation), with the keys in a
+`.env` file and the socket served over `wss://` behind nginx.
 
 ### Connect the browser
 
