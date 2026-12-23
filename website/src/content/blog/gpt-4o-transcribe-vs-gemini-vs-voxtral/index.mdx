@@ -102,7 +102,7 @@ const stt = new GeminiSTT({
 
 Mistral released Voxtral Mini Transcribe Realtime 3 in October 2026, as `voxtral-mini-transcribe-realtime-3-0`. It costs $0.008 a minute, a third more than gpt-4o-transcribe, and recognises more than 35 languages, against 13 for the first version, released in February 2026. Mistral announces a final transcript in under 500 ms. For recorded files, Mistral sells Voxtral Mini Transcribe 3 at $0.0035 a minute and Voxtral Small Transcribe 3 at $0.004, both able to tell speakers apart and to take custom words.
 
-Mistral publishes the weights of its first realtime model, the 4 billion parameter `voxtral-mini-transcribe-realtime-2602`, under the Apache 2.0 license. A team can start on the API and move that model onto its own GPU later. It is the only model in this comparison with open weights. Version 3 runs on Mistral's API, or on your servers through a deal with Mistral.
+Mistral publishes the weights of its first realtime model, the 4 billion parameter `voxtral-mini-transcribe-realtime-2602`, under the Apache 2.0 license. A team can start on the API and move that model onto its own GPU later. It is the only model in this comparison with open weights. Version 3 runs on Mistral's API, or on your servers through a deal with Mistral. Mistral's offline [Voxtral Mini 3B also runs on a CPU in Node](/docs/local-models/explorations/voxtral-stt), at about 16.6 seconds per sentence, too slow for a call.
 
 Voxtral makes you choose how long it waits before writing a word. Mistral charts how the error rate of version 3 drops on the FLEURS benchmark as the wait grows from 240 ms to 2.4 s.
 

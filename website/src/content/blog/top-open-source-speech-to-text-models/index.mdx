@@ -88,7 +88,7 @@ Both run in NVIDIA's NeMo toolkit and in sherpa-onnx, which has int8 exports for
 
 It had 1.54 million downloads in the last 30 days, the most among the streaming models that Hugging Face counts. It averages 9.59% in English on the Open ASR Leaderboard and 9.36% across its multilingual set. Mistral serves the same model through its API, where the Pipecat benchmark measured a median 525 ms to the final transcript.
 
-Mistral recommends vLLM, which exposes a `/v1/realtime` WebSocket on one GPU with at least 16 GB of memory. Transformers runs it too, as do Transformers.js through an ONNX export and community ports for Apple Silicon (mlx-audio) and plain C. The plain C port can run on a CPU, though nobody has published a CPU timing for it.
+Mistral recommends vLLM, which exposes a `/v1/realtime` WebSocket on one GPU with at least 16 GB of memory. Transformers runs it too, as do Transformers.js through an ONNX export and community ports for Apple Silicon (mlx-audio) and plain C. The plain C port can run on a CPU, though nobody has published a CPU timing for it. The offline Voxtral Mini 3B took about 16.6 seconds per French sentence when we timed [local Voxtral transcription](/docs/local-models/explorations/voxtral-stt) through Transformers.js on a CPU.
 
 ### 3. Moonshine v2 Streaming by Moonshine AI
 
