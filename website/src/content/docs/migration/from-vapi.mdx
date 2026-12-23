@@ -168,7 +168,9 @@ webhook to your server, and that webhook decides which agent answers:
 | Plivo | `https://<host>/plivo/answer` |
 
 A number you imported into Vapi from Twilio or Telnyx already lives in your
-account at that provider: change its webhook, and it rings your server. A free
+account at that provider: change its webhook, and it rings your server. On
+Telnyx, that webhook answers the call with a Call Control command that starts the
+[Telnyx media stream](../transports/telnyx). A free
 number of Vapi stays on Vapi, so buy one at your telephony provider.
 
 To answer several numbers with different assistants, read `transport.call.to`,
