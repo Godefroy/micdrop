@@ -58,6 +58,11 @@ const DEEPGRAM_KEY: EnvVar = {
   comment: 'https://console.deepgram.com',
   required: true,
 }
+const ELEVENLABS_KEY: EnvVar = {
+  name: 'ELEVENLABS_API_KEY',
+  comment: 'https://elevenlabs.io/app/settings/api-keys',
+  required: true,
+}
 const XAI_KEY: EnvVar = {
   name: 'XAI_API_KEY',
   comment: 'https://console.x.ai',
@@ -164,6 +169,20 @@ export const PROVIDERS: Provider[] = [
     ],
     code: `new AssemblyAISTT({ apiKey: env('ASSEMBLYAI_API_KEY') })`,
     docs: 'https://micdrop.dev/docs/speech-to-text/assemblyai',
+  },
+  {
+    id: 'elevenlabs',
+    kind: 'stt',
+    label: 'ElevenLabs',
+    hint: 'Scribe',
+    dependencies: { '@micdrop/elevenlabs': '*' },
+    imports: { '@micdrop/elevenlabs': ['ElevenLabsSTT'] },
+    env: [ELEVENLABS_KEY],
+    code: `new ElevenLabsSTT({
+    apiKey: env('ELEVENLABS_API_KEY'),
+    language: 'en',
+  })`,
+    docs: 'https://micdrop.dev/docs/speech-to-text/elevenlabs',
   },
   {
     id: 'speechmatics',
@@ -375,11 +394,7 @@ const assistant = new Agent({
     dependencies: { '@micdrop/elevenlabs': '*' },
     imports: { '@micdrop/elevenlabs': ['ElevenLabsTTS'] },
     env: [
-      {
-        name: 'ELEVENLABS_API_KEY',
-        comment: 'https://elevenlabs.io/app/settings/api-keys',
-        required: true,
-      },
+      ELEVENLABS_KEY,
       {
         name: 'ELEVENLABS_VOICE_ID',
         comment: 'Any voice of your library, Rachel by default',

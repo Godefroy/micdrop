@@ -177,7 +177,7 @@ Detailed comparisons with [Vapi](https://micdrop.dev/blog/alternative-to-vapi), 
 | [`@micdrop/speechmatics`](./packages/speechmatics)   |       ✅        |                                                                    |                   |                    |
 | [`@micdrop/deepgram`](./packages/deepgram)           | ✅ Nova-3, Flux |                                                                    |     ✅ Aura-2     |                    |
 | [`@micdrop/assemblyai`](./packages/assemblyai)       |       ✅        |                                                                    |                   |                    |
-| [`@micdrop/elevenlabs`](./packages/elevenlabs)       |                 |                                                                    |        ✅         | ✅ Eleven Realtime |
+| [`@micdrop/elevenlabs`](./packages/elevenlabs)       |    ✅ Scribe    |                                                                    |        ✅         | ✅ Eleven Realtime |
 | [`@micdrop/cartesia`](./packages/cartesia)           |                 |                                                                    |        ✅         |                    |
 | [`@micdrop/inworld`](./packages/inworld)             |                 |                                                                    |        ✅         |                    |
 

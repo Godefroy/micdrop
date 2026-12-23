@@ -1,0 +1,215 @@
+---
+title: 'ElevenLabs Realtime Speech to Text in Node.js'
+sidebarLabel: 'ElevenLabs'
+description: 'Transcribe a live call with ElevenLabs Scribe v3 Live from your Node.js server in TypeScript. A complete voice agent example, every option, keyterms, languages and price.'
+order: 46.17
+---
+
+# ElevenLabs Realtime Speech to Text in Node.js
+
+`@micdrop/elevenlabs` streams the voice of your users to the
+[realtime speech to text](https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime)
+of ElevenLabs from a [@micdrop/server](../server) voice agent, in TypeScript.
+`ElevenLabsSTT` runs the `scribe_v3_live` model by default, which
+transcribes 90+ languages, and hands over one transcript per turn of the user.
+
+The same package also holds the [ElevenLabs text to speech](../text-to-speech/elevenlabs),
+so one API key gives your agent its ears and its voice.
+
+## Installation
+
+```bash
+npm install @micdrop/server @micdrop/elevenlabs ws
+```
+
+Create an API key on the [API keys page of ElevenLabs](https://elevenlabs.io/app/settings/api-keys)
+and set it as `ELEVENLABS_API_KEY`. A restricted key needs access to Speech to
+Text, without which ElevenLabs answers `You must be authenticated to use this endpoint`.
+
+## A complete voice agent with ElevenLabs
+
+This server answers every browser that connects on port 8081. Scribe
+transcribes the user, an OpenAI model writes the answer and an ElevenLabs voice
+speaks it.
+
+```typescript
+import { ElevenLabsSTT, ElevenLabsTTS } from '@micdrop/elevenlabs'
+import { OpenaiAgent } from '@micdrop/openai'
+import { MicdropServer } from '@micdrop/server'
+import { WebSocketServer } from 'ws'
+
+const wss = new WebSocketServer({ port: 8081 })
+
+wss.on('connection', (socket) => {
+  new MicdropServer(socket, {
+    firstMessage: 'Hello, how can I help you today?',
+    stt: new ElevenLabsSTT({
+      apiKey: process.env.ELEVENLABS_API_KEY || '',
+      language: 'en',
+    }),
+    agent: new OpenaiAgent({
+      apiKey: process.env.OPENAI_API_KEY || '',
+      systemPrompt: 'You are a friendly assistant. Answer in one or two sentences.',
+    }),
+    tts: new ElevenLabsTTS({
+      apiKey: process.env.ELEVENLABS_API_KEY || '',
+      voiceId: process.env.ELEVENLABS_VOICE_ID || '',
+    }),
+  })
+})
+```
+
+The browser starts the call with [`@micdrop/web`](../client):
+
+```typescript
+import { Micdrop } from '@micdrop/web'
+
+button.onclick = () => Micdrop.start({ url: 'ws://localhost:8081' })
+
+Micdrop.on('StateChange', (state) => console.log(state.conversation))
+```
+
+Any [agent](../agents) and any [text to speech](../text-to-speech) fit in, and
+with `ElevenLabsSTT` as the only component, the server
+[transcribes the call without answering](../server/dictation).
+
+## Options
+
+| Option                 | Type                           | Default                | Description                                                                                       |
+| ---------------------- | ------------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `apiKey`               | `string`                       | Required               | Your ElevenLabs API key                                                                           |
+| `model`                | `string`                       | `'scribe_v3_live'`     | `scribe_v3_live` or `scribe_v2_realtime`                                                          |
+| `language`             | `string`                       | Detected               | Language spoken, as an ISO 639-1 or ISO 639-3 code such as `en` or `fra`                          |
+| `secondaryLanguages`   | `string[]`                     | Optional               | Other languages to expect, which limits the detection to them                                     |
+| `keyterms`             | `string[]`                     | Optional               | Words and names to recognize better, up to 100 terms and 1000 characters in all, billed on top    |
+| `noVerbatim`           | `boolean`                      | Optional               | Leaves out the filler words and the disfluencies                                                  |
+| `params`               | `Record<string, ...>`          | Optional               | Any other query parameter of the endpoint, sent as is                                             |
+| `onPartial`            | `(transcript: string) => void` | Optional               | Receives the transcript of the turn under way as it grows                                         |
+| `apiUrl`               | `string`                       | ElevenLabs             | Address of the API, `wss://api.elevenlabs.io` by default                                          |
+| `transcriptionTimeout` | `number`                       | `4000`                 | Milliseconds a turn waits for its last words once it ended                                        |
+| `connectionTimeout`    | `number`                       | `5000`                 | Milliseconds a connection attempt may take                                                        |
+| `retryDelay`           | `number`                       | `1000`                 | Milliseconds between two connection attempts                                                      |
+| `maxRetry`             | `number`                       | `3`                    | Failed attempts in a row before `Failed`                                                          |
+
+The constructor throws without `apiKey`, and on `keyterms` over the limits.
+`params` reaches every parameter but `audio_format` and `commit_strategy`, which
+`ElevenLabsSTT` sets itself.
+
+## Models
+
+Both models run on the same endpoint and cost the same.
+
+| Model                | Languages | What ElevenLabs says of it                                                                         |
+| -------------------- | --------- | -------------------------------------------------------------------------------------------------- |
+| `scribe_v3_live`     | 90+       | A semantic word error rate 44% lower than `scribe_v2_realtime` on FLEURS, no latency published yet |
+| `scribe_v2_realtime` | 90+       | The previous model, with a median of about 150 ms to the committed transcript, network excluded    |
+
+## Languages
+
+ElevenLabs detects the language when `language` is left out. Set it when you
+know what your users speak. When they may speak one of a few languages,
+`secondaryLanguages` limits the detection to the ones you list:
+
+```typescript
+const stt = new ElevenLabsSTT({
+  apiKey: process.env.ELEVENLABS_API_KEY || '',
+  language: 'en',
+  secondaryLanguages: ['es', 'fr'],
+})
+```
+
+With the default model, `params: { multilang_mode: true }` follows a speaker who
+switches language in the middle of a sentence.
+
+## Keyterms
+
+Keyterms help Scribe recognize the names your users say, such as a product, a
+brand or a person:
+
+```typescript
+const stt = new ElevenLabsSTT({
+  apiKey: process.env.ELEVENLABS_API_KEY || '',
+  keyterms: ['Micdrop', 'Lonestone'],
+})
+```
+
+## How a turn ends
+
+Each stream given to `transcribe()` is one turn of the user and gets exactly
+one `Transcript` event. When the stream ends, `ElevenLabsSTT` commits the audio
+and ElevenLabs answers with the final transcript of the turn. A turn whose
+answer never comes ends after `transcriptionTimeout` with the words heard so
+far, and the next one goes to a new session.
+
+Micdrop detects the turns itself, with the [voice activity detection](../client/vad)
+of the client or of the server and an optional [turn detector](../client/turn-detection),
+so `ElevenLabsSTT` always uses the `manual` commit strategy of ElevenLabs rather
+than its voice detection.
+
+ElevenLabs advises to commit every 20 to 30 seconds. During a longer turn,
+`ElevenLabsSTT` commits on the first pause after 20 seconds of audio, or at 30
+seconds, then joins the pieces into one transcript.
+
+## Usage without MicdropServer
+
+```typescript
+import { ElevenLabsSTT } from '@micdrop/elevenlabs'
+import { createReadStream } from 'fs'
+
+const stt = new ElevenLabsSTT({ apiKey: process.env.ELEVENLABS_API_KEY || '' })
+
+stt.on('Transcript', (text) => console.log('Transcript:', text))
+stt.on('Failed', (chunks) => console.error('Failed:', chunks.length, 'chunks'))
+
+// Audio is raw PCM, 16 bits, 16 kHz, mono
+stt.transcribe(createReadStream('speech.pcm'))
+```
+
+## Events
+
+| Event        | Payload    | Description                                                                  |
+| ------------ | ---------- | ---------------------------------------------------------------------------- |
+| `Transcript` | `string`   | Transcription of one turn. The text is empty when nothing was recognized.    |
+| `Failed`     | `Buffer[]` | Transcription gave up after its retries, with the audio chunks left pending. |
+
+See the [STT interface](./custom) for the full contract.
+
+## Connection and retries
+
+The connection opens with the instance, so it is ready when the first turn
+starts. ElevenLabs closes a connection that receives nothing for 15 seconds, so
+`ElevenLabsSTT` sends 100 ms of silence after 10 seconds without audio. A
+connection closed between two turns stays closed until the next turn opens a
+new one.
+
+A connection that drops in the middle of a turn opens again, and the audio of
+every turn still waiting for its transcript goes to the new session, at up to
+six times real time since ElevenLabs refuses a faster burst. A session that
+ends with an error before giving any transcript, on an exhausted quota for
+instance, counts as a failed attempt. After more than `maxRetry` of them in a
+row, `Failed` hands the audio back, ready for a [`FallbackSTT`](./fallback) to
+transcribe it with another provider. The next turn then tries to connect again.
+
+## Regions
+
+ElevenLabs serves the same endpoint from [several regions](https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime).
+Pass the address of the one you use as `apiUrl`, here the European one:
+
+```typescript
+const stt = new ElevenLabsSTT({
+  apiKey: process.env.ELEVENLABS_API_KEY || '',
+  apiUrl: 'wss://api.eu.residency.elevenlabs.io',
+})
+```
+
+## Price and limits
+
+ElevenLabs lists both models at [$0.22 per hour of audio](https://elevenlabs.io/pricing/api)
+in December 2026, billed per second, and keyterms at $0.05 more per hour. It
+bills all the audio it receives, silence included. Micdrop only sends the turns
+of the user and the short silences that keep the connection open, so the time
+the assistant speaks is left out.
+
+Each call holds one connection from start to end. ElevenLabs allows
+[6 realtime transcriptions at once](https://elevenlabs.io/docs/overview/models#concurrency-and-priority)
+on its free plan, 30 on Pro and 45 on Scale.

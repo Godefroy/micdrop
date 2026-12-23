@@ -17,7 +17,7 @@ ElevenLabs and every other voice engine in Micdrop implement the same interface,
 npm install @micdrop/elevenlabs
 ```
 
-The same package also provides [Eleven Realtime](../realtime/eleven-realtime), a model that hears the user and answers with an ElevenLabs voice.
+The same package also provides [ElevenLabs speech to text](../speech-to-text/elevenlabs), which transcribes the user with Scribe, and [Eleven Realtime](../realtime/eleven-realtime), a model that hears the user and answers with an ElevenLabs voice.
 
 ## ElevenLabs TTS (Text-to-Speech)
 
@@ -204,7 +204,7 @@ new MicdropServer(socket, {
 
 You create API keys on the [API keys page of your ElevenLabs settings](https://elevenlabs.io/app/settings/api-keys). Name each key after the server that uses it, so you can revoke one server's key and leave the other servers running.
 
-Restrict the key to Text to Speech access. `@micdrop/elevenlabs` only opens the Text to Speech and Text to Dialogue WebSockets, so that one permission covers everything the package does. A leaked key can then only generate speech. Add Voices read access if your own code lists the voices of your account. You can also give each key a monthly credit limit and an IP allowlist, so the key stops once it has spent its credits for the month and works only from your servers' addresses.
+Restrict the key to Text to Speech access. `ElevenLabsTTS` only opens the Text to Speech and Text to Dialogue WebSockets, so that one permission covers it. A leaked key can then only generate speech. Add Speech to Text access if the same key also serves [`ElevenLabsSTT`](../speech-to-text/elevenlabs). Add Voices read access if your own code lists the voices of your account. You can also give each key a monthly credit limit and an IP allowlist, so the key stops once it has spent its credits for the month and works only from your servers' addresses.
 
 Set the key in the `ELEVENLABS_API_KEY` environment variable of your server, then pass `process.env.ELEVENLABS_API_KEY` as `apiKey`, as the code samples on this page do:
 
@@ -253,7 +253,7 @@ It returns `MicdropModel` objects: `id`, the value the `model` option takes, the
   <FaqItem question="How do I get an API key for ElevenLabs?">
     Sign in to ElevenLabs, open the API keys page of your settings and create
     a key. Restrict it to Text to Speech access, which covers everything
-    `@micdrop/elevenlabs` does, then set it as `ELEVENLABS_API_KEY` on your
+    `ElevenLabsTTS` does, then set it as `ELEVENLABS_API_KEY` on your
     server. A free account gets a key too, with the
     [monthly character quota of the free plan](/blog/elevenlabs-api-pricing-voice-agent).
     You can also give the key a

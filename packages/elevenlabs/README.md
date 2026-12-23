@@ -1,8 +1,8 @@
 # @micdrop/elevenlabs
 
-[Micdrop website](https://micdrop.dev) | [Documentation](https://micdrop.dev/docs/text-to-speech/elevenlabs)
+[Micdrop website](https://micdrop.dev) | [Text to speech docs](https://micdrop.dev/docs/text-to-speech/elevenlabs) | [Speech to text docs](https://micdrop.dev/docs/speech-to-text/elevenlabs)
 
-`@micdrop/elevenlabs` streams ElevenLabs text to speech for [@micdrop/server](https://micdrop.dev/docs/server). It works with Eleven v4 Turbo, Eleven v4, Eleven v3, Flash v2.5, Turbo v2.5 and Multilingual v2, and picks the WebSocket each model needs. It also runs [Eleven Realtime](#eleven-realtime-speech-to-speech), a model that hears the user and answers with its own voice.
+`@micdrop/elevenlabs` streams ElevenLabs text to speech for [@micdrop/server](https://micdrop.dev/docs/server). It works with Eleven v4 Turbo, Eleven v4, Eleven v3, Flash v2.5, Turbo v2.5 and Multilingual v2, and picks the WebSocket each model needs. It also [transcribes the user](#elevenlabs-stt-speech-to-text) with the realtime Scribe models, and runs [Eleven Realtime](#eleven-realtime-speech-to-speech), a model that hears the user and answers with its own voice.
 
 ## Installation
 
@@ -75,6 +75,36 @@ See the [TTS interface](https://micdrop.dev/docs/text-to-speech/custom) for the 
 `voiceSettings` takes the `VoiceSettings` type of the ElevenLabs SDK, with its keys in camel case. Eleven v3 and v4 only read its `stability`.
 
 ElevenLabs counts each open connection to the Text to Dialogue WebSocket as one of the [dialogue sessions your plan allows at once](https://elevenlabs.io/docs/overview/models#text-to-dialogue-concurrency), so each call holds one session from start to end.
+
+## ElevenLabs STT (Speech-to-Text)
+
+`ElevenLabsSTT` streams the voice of the user to the realtime Scribe models and
+gives one transcript per turn.
+
+```typescript
+import { ElevenLabsSTT } from '@micdrop/elevenlabs'
+import { MicdropServer } from '@micdrop/server'
+
+new MicdropServer(socket, {
+  stt: new ElevenLabsSTT({
+    apiKey: process.env.ELEVENLABS_API_KEY || '',
+    model: 'scribe_v3_live', // Default, or scribe_v2_realtime
+    language: 'en', // Optional, detected otherwise
+    keyterms: ['Micdrop'], // Optional, billed on top by ElevenLabs
+    onPartial: (text) => console.log(text), // Optional, the turn under way
+  }),
+  // ... other options
+})
+```
+
+| Event        | Payload    | Description                                                             |
+| ------------ | ---------- | ----------------------------------------------------------------------- |
+| `Transcript` | `string`   | Transcription of one turn, empty when nothing was recognized.           |
+| `Failed`     | `Buffer[]` | The audio left pending when `ElevenLabsSTT` gives up after its retries. |
+
+It expects raw PCM, 16 bits, 16 kHz, mono, the audio Micdrop hands over. The
+[speech to text page](https://micdrop.dev/docs/speech-to-text/elevenlabs) gives
+every option and what happens when a connection drops.
 
 ## Eleven Realtime (speech to speech)
 

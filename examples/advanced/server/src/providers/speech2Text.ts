@@ -1,5 +1,6 @@
 import { AssemblyAISTT } from '@micdrop/assemblyai'
 import { DeepgramFluxSTT, DeepgramSTT } from '@micdrop/deepgram'
+import { ElevenLabsSTT } from '@micdrop/elevenlabs'
 import { GeminiSTT } from '@micdrop/gemini'
 import { GladiaSTT } from '@micdrop/gladia'
 import { GradiumSTT } from '@micdrop/gradium'
@@ -68,6 +69,23 @@ const speech2Text: ProviderRegistry<STT> = {
       new AssemblyAISTT({
         apiKey: process.env.ASSEMBLYAI_API_KEY || '',
         keyterms: ['Micdrop'],
+      }),
+  },
+
+  elevenlabs: {
+    label: 'ElevenLabs',
+    requiredEnv: ['ELEVENLABS_API_KEY'],
+    models: [
+      { id: 'scribe_v3_live', label: 'Scribe v3 Live' },
+      { id: 'scribe_v2_realtime', label: 'Scribe v2 Realtime' },
+    ],
+    defaultModel: 'scribe_v3_live',
+    create: ({ lang, model }) =>
+      new ElevenLabsSTT({
+        apiKey: process.env.ELEVENLABS_API_KEY || '',
+        model,
+        // ElevenLabs wants a bare language code, the call carries a full locale
+        language: lang.split('-')[0],
       }),
   },
 
