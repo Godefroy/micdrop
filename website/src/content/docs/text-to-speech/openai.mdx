@@ -10,7 +10,7 @@ order: 47.45
 Two ways to synthesize, picked by `model`:
 
 - **Realtime API** (default): `gpt-realtime-2.1-mini`, the replacement OpenAI names for the speech endpoint. Each sentence is sent as an out-of-band response with instructions to read it word for word. The model is a voice model rather than a reader, so it can reword a sentence now and then (a contraction such as "I'm" for "I am"), and `OpenaiTTS` logs the transcript of any sentence it reads differently.
-- **Speech endpoint**: `gpt-4o-mini-tts`, its dated snapshots, `tts-1` and `tts-1-hd`. OpenAI [deprecated](https://developers.openai.com/api/docs/deprecations) all of them, and the endpoint shuts down on **January 6, 2027**. Until then, they work when passed as `model`.
+- **Speech endpoint**: `gpt-4o-mini-tts`, its dated snapshots, `tts-1` and `tts-1-hd`. OpenAI [deprecated](https://developers.openai.com/api/docs/deprecations) all of them, and they shut down on **January 6, 2027**. Until then, they work when passed as `model`. We compare [the voices and the price per minute before and after the migration](/blog/openai-tts-deprecation-migration).
 
 Since 1.11.0, `gpt-realtime-2.1-mini` is the default, in place of `gpt-4o-mini-tts`. Without a `model`, the voice defaults to `marin`, `fable`, `nova` and `onyx` are unavailable, and `speed` is clamped between `0.25` and `1.5`. To stay on the speech endpoint until it shuts down, pass `model: 'gpt-4o-mini-tts'`.
 
