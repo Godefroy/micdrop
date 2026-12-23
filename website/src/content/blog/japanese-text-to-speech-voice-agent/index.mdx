@@ -101,7 +101,7 @@ The model sends its audio in frames of 80 ms, so the caller hears the start of a
 
 Phonon speaks one sentence at a time. Micdrop cuts the agent's streamed answer into sentences on `.`, `!`, `?`, `…` and line breaks. The Japanese full stop 。 and the full-width ！ and ？ are missing from that list. An answer punctuated in Japanese therefore reaches Phonon in one piece, once the agent has finished writing it, so the caller waits for the whole answer before hearing the first word.
 
-The fix is one line in the system prompt: ask the agent to leave a blank line after each sentence. Micdrop then hands each sentence to Phonon as soon as it is written. Every Micdrop integration that speaks sentence by sentence needs this line: Phonon, Qwen3-TTS, Piper, Kokoro, Mistral, Gemini, OpenAI and Deepgram. ElevenLabs, Cartesia, Gradium and Inworld receive the text as a stream and cut it on their own servers, so they need no blank lines.
+The fix is one line in the system prompt: ask the agent to leave a blank line after each sentence. Micdrop then hands each sentence to Phonon as soon as it is written. Every Micdrop integration that speaks sentence by sentence needs this line: Phonon, Qwen3-TTS, Piper, Kokoro, Mistral, Gemini, OpenAI and Deepgram. ElevenLabs, Cartesia, Gradium and Inworld receive the text as a stream and cut it on their own servers, so they need no blank lines. Korean sentences end with the Western full stop, so a [Korean voice on Phonon](/blog/korean-text-to-speech-voice-agent) gets each sentence as soon as the agent writes it.
 
 ### Other local voices for Japanese
 

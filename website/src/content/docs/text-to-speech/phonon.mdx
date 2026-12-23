@@ -193,9 +193,13 @@ By default the word rewrites cover numbers, currency, emails and urls.
 `rewrites: 'all'` adds phone numbers, times and dates, and `'none'` turns them
 off. They read English, French, German, Spanish and Portuguese only. In the
 ten other languages, ask your agent to write numbers and symbols out as words.
+An [Arabic voice agent on Phonon](/blog/arabic-text-to-speech-voice-agent) also
+has to write them with the gender agreement Arabic numbers take.
 A [Japanese voice agent on Phonon](/blog/japanese-text-to-speech-voice-agent)
 also needs a blank line after each sentence, because Micdrop splits sentences
-on Western punctuation only.
+on Western punctuation only. Korean sentences end with the Western full stop
+and question mark, so a [Korean voice agent on Phonon](/blog/korean-text-to-speech-voice-agent)
+only needs its numbers written out in Hangul.
 
 ## Options
 
