@@ -1,8 +1,9 @@
 ---
-title: 'Best Open Source Text to Speech Models in 2026: 10 Ranked'
+title: 'Open Source Text to Speech: 10 Best TTS Models in 2026'
 h1: 'The best open source text to speech models in 2026'
-summary: 'This ranking compares ten open source text to speech models for voice agents on first audio delay, CPU fit, languages, voice cloning and license.'
+summary: 'We compare ten of the best text to speech models with open weights for voice agents, on first audio delay, CPU fit, languages, cloning and commercial use.'
 date: 2026-10-27
+update: 2026-12-24
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -21,18 +22,18 @@ similarPosts:
   - 'on-device-ai-voice-agent'
   - 'french-text-to-speech-voice-agent'
 takeaways:
-  - 'Phonon 31M from Gradium starts speaking 30 to 100 ms after it receives a sentence, on one CPU core of a MacBook Pro M2. It starts sooner than any other open model measured on that laptop. Its Apache 2.0 license allows commercial use.'
-  - 'Read the license of the weights before the leaderboard. The two best scored open models on Artificial Analysis in October 2026, Fish Audio Drama 3 and Breeze TTS 2, both restrict commercial use.'
-  - 'Ming-3.0-tts from Ant Group has the best Artificial Analysis score of any open model a company of any size can ship, 1188 in October 2026, under MIT. Its publisher documents no streaming mode.'
-  - 'Kokoro is still the most downloaded open text to speech model, with 10.6 million downloads on Hugging Face in a month. It synthesizes a whole sentence before playing it, which takes about a second on a laptop CPU.'
+  - 'Phonon 31M from Gradium starts speaking 30 to 100 ms after it receives a sentence, on one CPU core of a MacBook Pro M2. It starts sooner than any other open model measured on that laptop, scores 1105 on Artificial Analysis, and its Apache 2.0 license allows commercial use.'
+  - 'Read the license of the weights before the leaderboard. The two best scored open models on Artificial Analysis in December 2026, Fish Audio Drama 3 at 1281 and Breeze TTS 2 at 1234, both restrict commercial use.'
+  - 'Ming-3.0-tts from Ant Group has the best Artificial Analysis score of any open model a company of any size can ship, 1175 in December 2026, under MIT. Its publisher documents no streaming mode.'
+  - 'Kokoro is still the most downloaded open text to speech model, with 13.7 million downloads on Hugging Face in a month. It synthesizes a whole sentence before playing it, which takes about a second on a laptop CPU.'
   - 'For a commercial voice in a language other than English on a CPU, Piper covers 53 languages under a GPL engine. Qwen3-TTS reads ten languages and clones a voice from three seconds of audio, on a GPU.'
 ---
 
-The best open source text to speech model for a real-time voice agent in October 2026 is Phonon 31M when the voice runs on a CPU, and Qwen3-TTS when you can give it a GPU. Phonon, which the Paris voice company Gradium released on 20 October, started speaking 30 to 100 ms after it received a sentence, on one CPU core of a MacBook Pro M2. It speaks English and is licensed Apache 2.0. Qwen3-TTS from Alibaba reads ten languages and clones a voice from three seconds of audio. Alibaba measured its first audio after about 100 ms on a GPU. Pocket TTS, Piper and Kokoro complete the CPU models. Chatterbox, CosyVoice 3, MOSS-TTS-Realtime, Ming-3.0-tts and NVIDIA's Magpie complete the GPU models. This ranking compares ten models with published weights on what the voice of a live agent needs: the delay before the first sound, whether the model streams, the hardware it needs, languages, voice cloning and whether a company can ship the weights as published.
+The best open source text to speech model for a real-time voice agent in December 2026 is Phonon 31M when the voice runs on a CPU, and Qwen3-TTS when you can give it a GPU. Phonon, which the Paris voice company Gradium released on 20 October, started speaking 30 to 100 ms after it received a sentence, on one CPU core of a MacBook Pro M2. It speaks English and is licensed Apache 2.0. Qwen3-TTS from Alibaba reads ten languages and clones a voice from three seconds of audio. Alibaba measured its first audio after about 100 ms on a GPU. Pocket TTS, Piper and Kokoro complete the CPU models. Chatterbox, CosyVoice 3, MOSS-TTS-Realtime, Ming-3.0-tts and NVIDIA's Magpie complete the GPU models. This ranking compares ten open source text to speech models on what the voice of a live agent needs: the delay before the first sound, whether the model streams, the hardware it needs, languages, voice cloning and whether a company can ship the weights commercially as published.
 
 [Micdrop](/), which publishes this ranking, is an open source TypeScript library for real-time voice conversations with AI. It trains no model, so it stays out of the ranking. Micdrop ships integrations for five of the ranked models, Phonon, Pocket TTS, Piper, Kokoro and Qwen3-TTS, and measured all five itself on the same laptop. Those five also hold the top five places, so keep that in mind when you read how the models were ranked. Micdrop also integrates Gradium's hosted voices.
 
-Benchmark scores come from the Artificial Analysis leaderboard, read on 27 October 2026. Model sizes, licenses and vendor latencies come from each model card or repository on the same day. Hosted text to speech APIs such as ElevenLabs and Cartesia stay out, and so does the browser's built-in `speechSynthesis`, since neither publishes weights you can run.
+Benchmark scores come from the Artificial Analysis leaderboard, read on 24 December 2026. Model sizes, licenses and vendor latencies come from each model card or repository on the same day. Hosted text to speech APIs such as ElevenLabs and Cartesia stay out, and so does the browser's built-in `speechSynthesis`, since neither publishes weights you can run.
 
 ## How the models were ranked
 
@@ -45,28 +46,28 @@ The models that passed then split into a CPU group and a GPU group. A model join
 
 The latency that ranks each GPU model is its vendor's own figure for one request at a time, often measured on a datacenter GPU the vendor does not always name. Independent tests often find slower numbers. On an NVIDIA L4, users of the vLLM-Omni server reported 164 ms for Qwen3-TTS once tuned, and two to three seconds before tuning.
 
-## TTS leaderboards in October 2026
+## TTS leaderboards in December 2026
 
-[Artificial Analysis](https://artificialanalysis.ai/text-to-speech/leaderboard) runs the most useful public leaderboard for open models. Listeners compare two voices reading the same text and vote for one. The votes give each model an Elo score, with Zyphra's open Zonos model fixed at 1000. On 27 October 2026 it listed 98 models, 18 of them with open weights. ElevenLabs Eleven v4 led the board at 1336. The best open model, Fish Audio Drama 3 Preview, scored 1245, and Ming-3.0-tts led the open models a company can ship freely, at 1188. Kokoro scored 1061 and Chatterbox 1023. Phonon, Pocket TTS, Piper and the open Qwen3-TTS weights have no score there yet.
+[Artificial Analysis](https://artificialanalysis.ai/text-to-speech/leaderboard) runs the most useful public leaderboard for open models. Listeners compare two voices reading the same text and vote for one. The votes give each model an Elo score, with Zyphra's open Zonos model fixed at 1000. On 24 December 2026 it listed 113 models, 20 of them with open weights. Alibaba's hosted Qwen-Audio-3.1-TTS-Plus led the board at 1365, ahead of ElevenLabs Eleven v4 Turbo at 1347. The best open model, the final release of Fish Audio Drama 3, scored 1281. Ming-3.0-tts led the open models a company can ship freely, at 1175, followed by Phonon 31M at 1105. Kokoro scored 1060 and Chatterbox 1021. Pocket TTS, Piper, CosyVoice 3 and the open Qwen3-TTS weights have no score there yet.
 
-The [TTS Arena](https://huggingface.co/spaces/TTS-AGI/TTS-Arena-V2) on Hugging Face now ranks mostly hosted APIs. Kokoro, the best known model it marks as open, is 32nd with an Elo of 1464. The arena no longer collects votes for it, so that score no longer changes.
+The [TTS Arena](https://huggingface.co/spaces/TTS-AGI/TTS-Arena-V2) on Hugging Face now ranks mostly hosted APIs. Kokoro, the best known model it marks as open, is 28th with an Elo of 1476. The arena no longer collects new votes for it.
 
-So for the small CPU models, the only side by side comparisons come from vendors. Gradium published a blind listening test and a word error test of Phonon against Pocket TTS, Kokoro, NeuTTS and Magpie. Picovoice, which sells a closed on-device voice, published a CPU latency test of nine engines. This ranking cites both with their source.
+So for the small CPU models, most side by side comparisons come from vendors. Gradium published a blind listening test and a word error test of Phonon against Pocket TTS, Kokoro, NeuTTS and Magpie. Picovoice, which sells a closed on-device voice, published a CPU latency test of nine engines. This ranking cites both with their source.
 
 ## The comparison at a glance
 
-| Model and publisher | Size | Weights license | Languages | Voice cloning | First audio | Runs on | Artificial Analysis Elo |
+| Model and publisher | Size | Weights license and commercial use | Languages | Voice cloning | First audio | Runs on | Artificial Analysis Elo |
 |---|---|---|---|---|---|---|---|
-| **Phonon 31M**, Gradium | 31M | Apache 2.0 (40M models CC BY-NC 4.0) | English (five with the 40M models) | Through Gradium's API, then local | 30 to 100 ms, M2 CPU, one core | CPU, WebAssembly, Rust, Python, Swift | Not scored |
-| **Pocket TTS**, Kyutai | 100M, and English models from 1.9M to 18.2M | CC BY 4.0 | 7 | Yes, from a short recording | 250 to 430 ms, M2 CPU | CPU, Python, ONNX | Not scored |
-| **Piper**, Open Home Foundation | 21 to 137 MB per voice | GPL-3.0 engine, each voice licensed separately | 53 | No | About 390 ms, M2 CPU | CPU, binary, Python, C++ | Not scored |
-| **Kokoro 82M**, hexgrad | 82M | Apache 2.0 | 9 upstream, English in `kokoro-js` | No | 900 to 1300 ms, M2 CPU, whole sentence | CPU, ONNX, Transformers.js | 1061 |
-| **Qwen3-TTS**, Alibaba | 0.6B and 1.7B | Apache 2.0 | 10 | Yes, from 3 seconds | 97 to 101 ms (Alibaba, GPU not named) | GPU, vLLM-Omni, mlx-audio | Not scored |
-| **Chatterbox**, Resemble AI | 110M to 0.5B | MIT | English, at least 23 in Multilingual V3 | Yes, from 5 to 10 seconds | 118 ms for Flash (Resemble, GPU not named) | GPU, Python, ONNX for Turbo | 1023 |
-| **CosyVoice 3**, Alibaba Tongyi Lab | 0.5B | Apache 2.0 | 9, and 18 Chinese dialects | Yes, across languages | 150 ms (Tongyi Lab, hardware not named) | GPU, vLLM, TensorRT-LLM | Not scored |
-| **MOSS-TTS-Realtime**, OpenMOSS | 1.7B | Apache 2.0 | 20 | Yes, from 3 to 10 seconds | 180 ms (OpenMOSS, one L20 GPU) | GPU, SGLang, vLLM-Omni, llama.cpp | Not scored |
-| **Ming-3.0-tts**, Ant Group | 0.5B | MIT | 7, and Cantonese and Sichuanese | Yes | Not published | GPU, vLLM-Omni, mlx-audio | 1188 |
-| **Magpie TTS Multilingual**, NVIDIA | 357M | NVIDIA Open Model License | 12 | No, five preset voices | Not published | GPU, NeMo, Riva, GGUF | 1066 |
+| **Phonon 31M**, Gradium | 31M | Apache 2.0, commercial use allowed. The other Phonon models are CC BY-NC 4.0, commercial use with a Gradium license | English (15 with the other models) | Through Gradium's API, then local | 30 to 100 ms, M2 CPU, one core | CPU, WebAssembly, Rust, Python, Swift | 1105 |
+| **Pocket TTS**, Kyutai | 100M, and English models from 1.9M to 18.2M | CC BY 4.0, commercial use with attribution | 7 | Yes, from a short recording | 250 to 430 ms, M2 CPU | CPU, Python, ONNX | Not scored |
+| **Piper**, Open Home Foundation | 21 to 137 MB per voice | GPL-3.0 engine, commercial use if you meet the GPL terms. Each voice licensed separately | 53 | No | About 390 ms, M2 CPU | CPU, binary, Python, C++ | Not scored |
+| **Kokoro 82M**, hexgrad | 82M | Apache 2.0, commercial use allowed | 9 upstream, English in `kokoro-js` | No | 900 to 1300 ms, M2 CPU, whole sentence | CPU, ONNX, Transformers.js | 1060 |
+| **Qwen3-TTS**, Alibaba | 0.6B and 1.7B | Apache 2.0, commercial use allowed | 10 | Yes, from 3 seconds | 97 to 101 ms (Alibaba, GPU not named) | GPU, vLLM-Omni, mlx-audio | Not scored |
+| **Chatterbox**, Resemble AI | 110M to 0.5B | MIT, commercial use allowed, no longer maintained | English, at least 23 in Multilingual V3 | Yes, from 5 to 10 seconds | 118 ms for Flash (Resemble, GPU not named) | GPU, Python, ONNX for Turbo | 1021 |
+| **CosyVoice 3**, Alibaba Tongyi Lab | 0.5B | Apache 2.0, commercial use allowed | 9, and 18 Chinese dialects | Yes, across languages | 150 ms (Tongyi Lab, hardware not named) | GPU, vLLM, TensorRT-LLM | Not scored |
+| **MOSS-TTS-Realtime**, OpenMOSS | 1.7B | Apache 2.0, commercial use allowed | 20 | Yes, from 3 to 10 seconds | 180 ms (OpenMOSS, one L20 GPU) | GPU, SGLang, vLLM-Omni, llama.cpp | Not scored |
+| **Ming-3.0-tts**, Ant Group | 0.5B | MIT, commercial use allowed | 7, and Cantonese and Sichuanese | Yes | Not published | GPU, vLLM-Omni, mlx-audio | 1175 |
+| **Magpie TTS Multilingual**, NVIDIA | 357M | NVIDIA Open Model License, commercial use allowed | 12 | No, five preset voices | Not published | GPU, NeMo, Riva, GGUF | 1061 |
 
 The M2 figures come from Micdrop's measurements. Kokoro's figure counts the whole first sentence, because Kokoro plays nothing before the sentence is finished. Alibaba gives 97 ms for the 0.6B model and 101 ms for the 1.7B one. On that same M2, Micdrop measured about 400 ms for Qwen3-TTS on the Apple Silicon GPU through mlx-audio.
 
@@ -76,11 +77,11 @@ The M2 figures come from Micdrop's measurements. Kokoro's figure counts the whol
 
 ![Screenshot of the Hugging Face page of Phonon 31M English, published by Gradium](./phonon.png)
 
-[Phonon](https://huggingface.co/gradium/phonon-31m-en) is the on-device text to speech family that Gradium released as open weights on 20 October 2026. Phonon builds on Pocket TTS and Kyutai's Mimi codec, since Gradium was founded in September 2025 by the founding team of Kyutai, the Paris research lab behind Pocket TTS. The 31M English model weighs 64 MB, ships 37 voices and is licensed Apache 2.0. The 40M models, one each for English, French, German, Spanish and Portuguese plus a multilingual one, are gated on Hugging Face under CC BY-NC 4.0, which forbids commercial use.
+[Phonon](https://huggingface.co/gradium/phonon-31m-en) is the on-device text to speech family that Gradium released as open weights on 20 October 2026. Phonon builds on Pocket TTS and Kyutai's Mimi codec, since Gradium was founded in September 2025 by the founding team of Kyutai, the Paris research lab behind Pocket TTS. The 31M English model weighs 64 MB and is licensed Apache 2.0, like the catalog of 165 voices it reads from. Every other Phonon model is gated on Hugging Face under CC BY-NC 4.0, so a product needs a license from Gradium to ship one commercially. These gated models are a 40M model for each of 15 languages (English, French, German, Spanish, Portuguese, Italian, Dutch, Polish, Swedish, Norwegian, Finnish, Arabic, Hindi, Japanese and Korean), a multilingual 40M model, and three smaller English models of 13.3M, 6.8M and 4.5M. The 4.5M one weighs 11.5 MB and speaks nine built-in voices.
 
 On a MacBook Pro M2, Phonon 31M started speaking 30 to 100 ms after it received a sentence, on one CPU core, and generated about five times faster than real time while the Node process held about 450 MB. It hands its audio over in 80 ms frames, so playback starts before the sentence is finished.
 
-In Gradium's own tests, Phonon scores above the other small models. In a blind English listening test of 17,270 votes, Phonon 31M scored 2098 against 2056 for Pocket TTS, 2043 for Kokoro, 2034 for NeuTTS and 1939 for Magpie. On 500 hard English sentences full of phone numbers and email addresses, it got 1.70% of words wrong against 3.50% for Kokoro. These are vendor figures, on Gradium's [own test set](https://gradium.ai/blog/release-phonon-open-weight).
+In Gradium's own tests, Phonon scores above the other small models. In a blind English listening test of 17,270 votes, Phonon 31M scored 2098 against 2056 for Pocket TTS, 2043 for Kokoro, 2034 for NeuTTS and 1939 for Magpie. On 500 hard English sentences full of phone numbers and email addresses, it got 1.70% of words wrong against 3.50% for Kokoro. These are vendor figures, on Gradium's [own test set](https://gradium.ai/blog/release-phonon-open-weight). On Artificial Analysis, where listeners vote, Phonon 31M scores 1105, the best score of any CPU model in this ranking.
 
 Gradium's runtime ships for Rust, Python, Swift, Android and WebAssembly. Its npm package `phonon-tts` targets browsers. Micdrop runs that same WebAssembly build in Node instead, on a worker thread, in [@micdrop/phonon](/docs/text-to-speech/phonon). A custom voice goes through Gradium's API: you send about ten seconds of a recording and get back a voice file that then runs locally.
 
@@ -92,23 +93,23 @@ Gradium's runtime ships for Rust, Python, Swift, Android and WebAssembly. Its np
 
 Kyutai states about 200 ms before the first audio and about six times real time on two cores of a MacBook Air M4. On a MacBook Pro M2, Micdrop measured 250 to 430 ms before the first sound and about 600 MB of memory while the model generates. Picovoice's CPU test, run on an AMD Ryzen 7 5700X while simulating an LLM writing its answer, put Pocket TTS at 1,713 ms before the first audio, against 1,720 ms for Piper and 3,658 ms for Kokoro.
 
-Pocket TTS reads English, French, German, Portuguese, Italian, Spanish and Dutch. On 20 October 2026 it released three smaller English models of 18.2M, 6.9M and 1.9M parameters, and says the largest of them matches the quality of the original. The ONNX export Micdrop uses through the sherpa-onnx addon exists for English only, so [Pocket TTS in Node](/docs/text-to-speech/pocket-tts) speaks English today.
+Pocket TTS reads English, French, German, Portuguese, Italian, Spanish and Dutch. On 20 October 2026 it released three smaller English models of 18.2M, 6.9M and 1.9M parameters, and says the largest of them matches the quality of the original. In December 2026, Kyutai added an English model fine-tuned to make fewer word errors. The ONNX export Micdrop uses through the sherpa-onnx addon exists for English only, so [Pocket TTS in Node](/docs/text-to-speech/pocket-tts) speaks English today.
 
 ### 3. Piper by the Open Home Foundation
 
 ![Screenshot of the OHF-Voice piper1-gpl repository on GitHub](./piper.png)
 
-[Piper](https://github.com/OHF-Voice/piper1-gpl) is the local voice of Home Assistant, now maintained by the Open Home Foundation. Each voice is a small VITS model of 21 to 137 MB trained on one language. The catalog lists 178 voices in 53 languages, the most of any ranked CPU model. Version 1.8.0 came out on 4 September 2026. The `piper-tts` package was downloaded 1.3 million times from PyPI in the last month.
+[Piper](https://github.com/OHF-Voice/piper1-gpl) is the local voice of Home Assistant, now maintained by the Open Home Foundation. Each voice is a small VITS model of 21 to 137 MB trained on one language. The catalog lists 178 voices in 53 languages, the most of any ranked CPU model. The `piper-tts` package was downloaded 4.6 million times from PyPI in the last month.
 
 The original `rhasspy/piper` repository was archived in 2025 under MIT. The maintained engine is GPL-3.0, because it now embeds espeak-ng to turn text into phonemes. Each voice carries the terms of the dataset it was trained on, so read the model card of the voice you pick.
 
-On a MacBook Pro M2, Piper started speaking about 390 ms after receiving a sentence. It generates much faster than real time, so the rest of an answer costs little once the first sentence plays. Piper clones no voice and sounds flatter than the newer models. Its maintainers plan streaming inside the engine for the next release, with first audio after about 0.2 seconds on a long sentence. Micdrop drives the Piper binary as a subprocess in [@micdrop/piper](/docs/text-to-speech/piper).
+On a MacBook Pro M2, Piper started speaking about 390 ms after receiving a sentence. It generates much faster than real time, so the rest of an answer costs little once the first sentence plays. Piper clones no voice and sounds flatter than the newer models. Since version 1.9, released in December 2026, the engine also streams from a voice split into an encoder and a decoder, with first audio after about 0.2 seconds whatever the length of the sentence. Micdrop drives the Piper binary as a subprocess in [@micdrop/piper](/docs/text-to-speech/piper).
 
 ### 4. Kokoro 82M by hexgrad
 
 ![Screenshot of the Hugging Face page of Kokoro-82M by hexgrad](./kokoro.png)
 
-[Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) is the most downloaded open text to speech model, with 10.6 million downloads on Hugging Face in the last 30 days. Its 82 million parameters are under Apache 2.0. The `q8` ONNX build weighs 92 MB. Kokoro is the only ranked CPU model with an Artificial Analysis score, 1061, which puts it above Chatterbox at 1023.
+[Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) is the most downloaded open text to speech model, with 13.7 million downloads on Hugging Face in the last 30 days. Its 82 million parameters are under Apache 2.0. The `q8` ONNX build weighs 92 MB. Kokoro scores 1060 on Artificial Analysis, below Phonon at 1105 and above Chatterbox at 1021.
 
 Kokoro ships 54 voices in nine languages. `kokoro-js`, its JavaScript port on Transformers.js, runs in Node and in the browser, and lists only the 28 American and British English voices. Kokoro clones no voice.
 
@@ -122,17 +123,17 @@ Kokoro synthesizes a whole sentence before playing any of it. On a MacBook Pro M
 
 Alibaba's technical report gives 97 ms before the first audio for the 0.6B model and 101 ms for the 1.7B model, at one request, on a GPU it does not name. With three requests at once, the 1.7B model took 195 ms. On an NVIDIA L4, [users of the vLLM-Omni server](https://github.com/vllm-project/vllm-omni/issues/938) reported 164 ms for the 0.6B model once tuned, and two to three seconds before tuning.
 
-The 1.7B Base checkpoint had 3.2 million downloads on Hugging Face in the last 30 days. It runs behind an OpenAI-compatible endpoint with vLLM-Omni, and on Apple Silicon with mlx-audio. On a MacBook Pro M2, Micdrop measured about 400 ms before the first audio through [@micdrop/qwen-tts](/docs/text-to-speech/qwen-tts), with 2.5 GB held by the mlx-audio server.
+The 1.7B Base checkpoint had 4.5 million downloads on Hugging Face in the last 30 days. Qwen3-TTS runs behind an OpenAI-compatible endpoint with vLLM-Omni, and on Apple Silicon with mlx-audio. On a MacBook Pro M2, Micdrop measured about 400 ms before the first audio through [@micdrop/qwen-tts](/docs/text-to-speech/qwen-tts), with 2.5 GB held by the mlx-audio server. Alibaba's newer voice, Qwen-Audio-3.1, which leads Artificial Analysis, is a hosted API whose weights stay private.
 
 ### 6. Chatterbox by Resemble AI
 
 ![Screenshot of the resemble-ai chatterbox repository on GitHub](./chatterbox.png)
 
-[Chatterbox](https://github.com/resemble-ai/chatterbox) is a family of models from Resemble AI, all under MIT. The original 0.5B model reads English. Multilingual V3, released on 10 June 2026, reads at least 23 languages. Turbo, Flash and Nano are faster English versions. Every model clones a voice from 5 to 10 seconds of audio and takes an emotion setting. Turbo and Nano also take tags such as `[laugh]`.
+[Chatterbox](https://github.com/resemble-ai/chatterbox) is a family of models from Resemble AI, all under MIT. Resemble stopped maintaining it in August 2026 and now calls it retired research. The code and weights stay public in their last version, with no updates or support. The original 0.5B model reads English. Multilingual V3, released on 10 June 2026, reads at least 23 languages. Turbo, Flash and Nano are faster English versions. Every model clones a voice from 5 to 10 seconds of audio and takes an emotion setting. Turbo and Nano also take tags such as `[laugh]`.
 
 Resemble states 118 ms before the first audio for Chatterbox Flash, at its default settings, on a GPU it does not name. Nano, with 110M parameters, generates three times faster than real time on eight CPU cores according to Resemble. In Picovoice's CPU test, Turbo took 48 seconds before the first audio.
 
-Chatterbox scores 1023 on Artificial Analysis. The repository has 27,000 stars on GitHub. The original model had two million downloads on Hugging Face in the last 30 days. Every output carries Resemble's PerTh watermark. Resemble publishes an official ONNX export for Turbo. On Apple Silicon, mlx-audio runs the whole family.
+Chatterbox scores 1021 on Artificial Analysis. The repository has 29,000 stars on GitHub. The original model had 4.5 million downloads on Hugging Face in the last 30 days. Every output carries Resemble's PerTh watermark. Resemble publishes an official ONNX export for Turbo. On Apple Silicon, mlx-audio runs the whole family.
 
 ### 7. CosyVoice 3 by Alibaba Tongyi Lab
 
@@ -142,7 +143,7 @@ Chatterbox scores 1023 on Artificial Analysis. The repository has 27,000 stars o
 
 CosyVoice streams in both directions: it accepts text as the language model writes it and returns audio as it goes. Tongyi Lab states a latency as low as 150 ms, without naming the hardware. You can serve it with vLLM or NVIDIA's TensorRT-LLM, as the repository documents, or behind an OpenAI-compatible endpoint with vLLM-Omni.
 
-CosyVoice 3 had 257,000 downloads on Hugging Face in the last 30 days. It gives its best results in Chinese. Its model card also shows lower speaker similarity for the tuned checkpoint than for the base one. It needs several companion models to run, a text frontend, a flow model and a vocoder.
+CosyVoice 3 had 134,000 downloads on Hugging Face in the last 30 days. It gives its best results in Chinese. Its model card also shows lower speaker similarity for the tuned checkpoint than for the base one. It needs several companion models to run, a text frontend, a flow model and a vocoder.
 
 ### 8. MOSS-TTS-Realtime by OpenMOSS
 
@@ -152,7 +153,7 @@ CosyVoice 3 had 257,000 downloads on Hugging Face in the last 30 days. It gives 
 
 OpenMOSS gives 180 ms before the first audio, after a warm-up, on one NVIDIA L20 GPU. In the same measurement, with a Qwen3.5 9B language model on vLLM writing the first sentence, the spoken answer starts after 377 ms. Among the ranked GPU models, OpenMOSS is the only publisher that names the GPU behind its latency.
 
-SGLang and vLLM-Omni serve the family, and so does llama.cpp, which needs no PyTorch. The Realtime model had 17,700 downloads on Hugging Face in the last 30 days. The family also includes an 8B dialogue model for up to five speakers and a 100M Nano model, whose card has no license file yet.
+SGLang and vLLM-Omni serve the family, and so does llama.cpp, which needs no PyTorch. The Realtime model had 10,000 downloads on Hugging Face in the last 30 days. The family also includes an 8B dialogue model for up to five speakers and a 100M Nano model, whose card has no license file yet.
 
 ### 9. Ming-3.0-tts by Ant Group
 
@@ -160,9 +161,9 @@ SGLang and vLLM-Omni serve the family, and so does llama.cpp, which needs no PyT
 
 [Ming-3.0-tts](https://huggingface.co/inclusionAI/Ming-3.0-tts-0.5B) comes from inclusionAI, the AI research team of Ant Group, which published it in September 2026 under MIT. Its backbone has 0.5 billion parameters. It reads Chinese, English, German, Spanish, French, Korean and Japanese, plus Cantonese and Sichuanese, and outputs 44.1 kHz audio.
 
-Ming-3.0-tts scores 1188 on Artificial Analysis, the best score of any open model a company of any size can ship, and 1071 on the board where every model clones the same voices, also first among open models. It clones a voice, designs one from a description, and takes emotion, speed, pitch and volume settings with 14 tags such as laughter.
+Ming-3.0-tts scores 1175 on Artificial Analysis, the best score of any open model a company of any size can ship, and 1074 on the board where every model clones the same voices, also first among open models. It clones a voice, designs one from a description, and takes emotion, speed, pitch and volume settings with 14 tags such as laughter.
 
-Its publisher gives no latency figure and documents no streaming mode, which is why it ranks after the GPU models whose publishers state one. vLLM-Omni and mlx-audio serve it. It had 5,500 downloads on Hugging Face in the last 30 days.
+Its publisher gives no latency figure and documents no streaming mode, which is why it ranks after the GPU models whose publishers state one. vLLM-Omni and mlx-audio serve it. It had 19,500 downloads on Hugging Face in the last 30 days.
 
 ### 10. Magpie TTS Multilingual by NVIDIA
 
@@ -172,37 +173,39 @@ Its publisher gives no latency figure and documents no streaming mode, which is 
 
 NVIDIA publishes no latency figure and no streaming mode for the open model, and limits a generation to about 20 seconds. Gradium, which makes Phonon, measured 239 ms before the first audio and 2.3 times real time on four threads of a MacBook Air M5 CPU, and 27.51% word errors on its hard English sentences.
 
-Magpie scores 1066 on Artificial Analysis. It runs in NVIDIA's NeMo toolkit and Riva servers, on GPUs down to the L4 and the Jetson boards. NVIDIA also publishes official GGUF files of 332 MB in `Q8_0`.
+Magpie scores 1061 on Artificial Analysis. It runs in NVIDIA's NeMo toolkit and Riva servers, on GPUs down to the L4 and the Jetson boards. NVIDIA also publishes official GGUF files of 332 MB in `Q8_0`.
 
 ## Other small models that run on a CPU
 
 These models run on a CPU. Some pass the license gate and some fall short of it, as each line says. They stay out of the ranking because Micdrop did not measure them on the MacBook Pro M2 behind the CPU ranking.
 
-- [Kitten TTS](https://github.com/KittenML/KittenTTS) 0.8 comes in 15M, 40M and 80M sizes under Apache 2.0, with eight English voices. Its smallest file weighs 25 MB. It got 7.40% of the words wrong on the hard sentences of Gradium, which makes Phonon, and Picovoice measured 10.5 seconds before the first audio for the nano model. Kitten TTS 2, released on 30 September 2026, is a different 1.7B model whose license ends free commercial use above USD 1 million of revenue or funding.
-- [NeuTTS](https://github.com/neuphonic/neutts) from Neuphonic clones a voice from three seconds of audio. NeuTTS Air is Apache 2.0. NeuTTS Nano, which also reads French, German and Spanish, limits commercial use to companies under USD 5 million of annual revenue. Every NeuTTS repository is gated. Picovoice measured 2,952 ms before the first audio for Nano.
+- [Kitten TTS](https://github.com/KittenML/KittenTTS) 0.8 comes in 15M, 40M and 80M sizes under Apache 2.0, with eight English voices. Its smallest file weighs 25 MB. It got 7.40% of the words wrong on the hard sentences of Gradium, which makes Phonon, and Picovoice measured 10.5 seconds before the first audio for the nano model. Kitten TTS 2, released on 30 September 2026, is a different 1.7B model whose license ends free commercial use above USD 1 million of revenue or funding. Its three small versions of November 2026 are Apache 2.0 and run on a CPU from ONNX files: Mini (82M, 16 languages, 118 voices), Nano (17M per language) and Pico (7.2M per language).
+- [NeuTTS](https://github.com/neuphonic/neutts) from Neuphonic clones a voice from three seconds of audio. NeuTTS Air is Apache 2.0. NeuTTS Nano, which also reads French, German and Spanish, limits commercial use to companies under USD 1 million of annual revenue. So does NeuTTS Mini 1, released on 22 December 2026 with nine languages and streaming. Every NeuTTS repository is gated. Picovoice measured 2,952 ms before the first audio for Nano.
 - [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) from Supertone reads 31 languages with about 99M parameters, under the OpenRAIL-M license, which allows commercial use with use restrictions, and ships official examples for Node and the browser. Supertone archived the project on 9 September 2026 and ended support.
 - [Soprano](https://github.com/ekwek1/soprano) 1.1, 80M parameters under Apache 2.0, reads English with a single voice. Picovoice measured 1,702 ms before the first audio, close to Pocket TTS and Piper. It has had no release since January 2026.
 
 ## Other GPU models worth knowing
 
-- [VoxCPM2](https://github.com/OpenBMB/VoxCPM) from OpenBMB, 2B parameters under Apache 2.0, reads 30 languages, streams, and runs on 8 GB of VRAM. Its repository has 40,700 stars, but OpenBMB publishes no first audio delay.
+- [ZONOS3-Mini](https://huggingface.co/Zyphra/ZONOS3-Mini) from Zyphra, released in November 2026 under Apache 2.0, is a mixture of experts with 800M parameters, about 100M of them active. It reads 43 languages, streams and clones a voice. Zyphra states 80 ms before the first audio on one H100 serving eight requests at once, whereas the ranking compares single requests. Zyphra's own test is the only published measure of its quality. Its larger sibling, ZONOS3-Small, needs Hopper GPUs.
+- [VoxCPM2](https://github.com/OpenBMB/VoxCPM) from OpenBMB, 2B parameters under Apache 2.0, reads 30 languages, streams, and runs on 8 GB of VRAM. Its repository has 44,600 stars, but OpenBMB publishes no first audio delay.
 - [Kyutai TTS 1.6B](https://huggingface.co/kyutai/tts-1.6b-en_fr) starts speaking as soon as the first few words of the answer arrive, which suits a language model that streams its tokens. It reads English and French under CC BY 4.0. Kyutai has not updated it since 2025.
-- [Maya2](https://huggingface.co/maya-research/maya2-native) from Maya Research, released on 25 October 2026 under Apache 2.0, reads English and 11 Indian languages. Its publisher states 14 ms before the first audio on an H100, a vendor figure like the other GPU latencies here, published two days before this ranking.
+- [Maya2](https://huggingface.co/maya-research/maya2-native) from Maya Research, released on 25 October 2026 under Apache 2.0, reads English and 11 Indian languages. Its publisher states 14 ms before the first audio on an H100, a vendor figure like the other GPU latencies here.
 - [VibeVoice](https://github.com/microsoft/VibeVoice) from Microsoft is labeled for research only. Microsoft removed its long-form TTS code in September 2025. The Realtime 0.5B model clones no voice.
 - Orpheus, Dia and Sesame CSM, which drew attention in 2025, have had no update since late 2025. The license of Higgs TTS 2 caps commercial use at 100,000 annual active users. IndexTTS 2.5 streams no audio.
 
 ## Strong models whose license blocks a commercial agent
 
-- [Fish Audio Drama 3](https://huggingface.co/fishaudio/drama-3) has the best Artificial Analysis score of any open model, 1245, and Fish Audio states 88.9 ms before the first audio on an H200. Its community license allows commercial use under USD 500,000 of annual revenue and never covers resale as a hosted voice API. Fish Audio S2 Pro is research only.
-- [Breeze TTS 2](https://huggingface.co/BreezeBlue/Breeze-TTS-2) scores 1228. Its publisher states under 40 ms before the first audio on an H100, but the license covers research and non-commercial use only.
-- [Voxtral TTS](https://huggingface.co/mistralai/Voxtral-4B-TTS-2603) from Mistral scores 1090 and reads nine languages, under CC BY-NC 4.0. Commercial use goes through Mistral's API.
-- [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) reads more than 600 languages and had 2.4 million downloads in the last 30 days. Its weights are CC BY-NC because of their training data. F5-TTS and Spark-TTS have the same restriction.
-- [XTTS-v2](https://huggingface.co/coqui/XTTS-v2) from Coqui still had 6.1 million downloads in the last 30 days. Its license allows non-commercial use only, and Coqui closed in January 2024, so nobody sells the commercial license anymore. It scores 915 on Artificial Analysis.
-- Higgs TTS 3 from Boson AI and the 40M Phonon models are free for non-commercial use only.
+- [Fish Audio Drama 3](https://huggingface.co/fishaudio/drama-3) has the best Artificial Analysis score of any open model, 1281 for its final weights, and Fish Audio states 88.9 ms before the first audio on an H200. Its community license allows commercial use under USD 500,000 of annual revenue and never covers resale as a hosted voice API. Fish Audio S2 Pro is research only.
+- [Breeze TTS 2](https://huggingface.co/BreezeBlue/Breeze-TTS-2) scores 1234. Its publisher states under 40 ms before the first audio on an H100, but the license covers research and non-commercial use only.
+- [Voxtral TTS](https://huggingface.co/mistralai/Voxtral-4B-TTS-2603) from Mistral scores 1095 and reads nine languages, under CC BY-NC 4.0. Commercial use goes through Mistral's API.
+- [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) reads more than 600 languages and had 2.9 million downloads in the last 30 days. Its weights are CC BY-NC because of their training data. F5-TTS and Spark-TTS have the same restriction.
+- [XTTS-v2](https://huggingface.co/coqui/XTTS-v2) from Coqui still had 4.6 million downloads in the last 30 days. Its license allows non-commercial use only, and Coqui closed in January 2024, so nobody sells the commercial license anymore. It scores 915 on Artificial Analysis.
+- [VoXtream3](https://huggingface.co/herimor/voxtream3), released in December 2026 by researchers at the KTH Royal Institute of Technology in Stockholm, streams word by word in more than 80 languages under CC BY-NC 4.0.
+- Higgs TTS 3 from Boson AI and every Phonon model but Phonon 31M are free for non-commercial use only.
 
 ## How to choose between them
 
-Start with the language and the license. For a commercial voice in English, all ten models qualify. For French, German, Spanish or Portuguese on a CPU, Piper and Pocket TTS are the commercial options, since Phonon's models for those languages are non-commercial. Pocket TTS reads those languages from Python only, since its ONNX export covers English. On a GPU, Qwen3-TTS, CosyVoice 3, MOSS-TTS, Ming-3.0-tts and Magpie all read French, German and Spanish.
+Start with the language and the license. For a commercial voice in English, all ten models qualify. For French, German, Spanish or Portuguese on a CPU, Piper and Pocket TTS are the commercial options among the ranked models, since Phonon's models for those languages need a commercial license from Gradium. Pocket TTS reads those languages from Python only, since its ONNX export covers English. On a GPU, Qwen3-TTS, CosyVoice 3, MOSS-TTS, Ming-3.0-tts and Magpie all read French, German and Spanish.
 
 Then look at where the voice runs. A CPU model fits next to your app and costs nothing per call. Phonon, Pocket TTS and Piper start speaking in under half a second on a laptop, while Kokoro takes about a second because it plays nothing before the sentence is finished. A GPU model sounds closer to a hosted voice. Every ranked GPU model except Magpie also clones voices. In exchange you run a GPU server, and the vendor latencies come from datacenter GPUs that your server may not match.
 
@@ -247,10 +250,13 @@ When you measure them side by side from Node, the [local TTS engines differ most
 
 <FaqList>
   <FaqItem question="What is the best open source text to speech model in 2026?">
-    For a real-time voice agent on a CPU, Phonon 31M from Gradium started speaking 30 to 100 ms after receiving a sentence on one core of a MacBook Pro M2, under Apache 2.0, in English. On a GPU, Qwen3-TTS from Alibaba reads ten languages, clones a voice from three seconds of audio, and starts after about 100 ms by Alibaba's measurement. For quality alone, Ming-3.0-tts from Ant Group has the best Artificial Analysis score among open models a company can ship freely, 1188 in October 2026.
+    Among the best text to speech models with open weights, Phonon 31M from Gradium leads for a real-time voice agent on a CPU. It speaks English under Apache 2.0 and started speaking 30 to 100 ms after receiving a sentence on one core of a MacBook Pro M2. On a GPU, Qwen3-TTS from Alibaba reads ten languages, clones a voice from three seconds of audio, and starts after about 100 ms by Alibaba's measurement. For quality alone, Ming-3.0-tts from Ant Group has the best Artificial Analysis score among open models a company can ship freely, 1175 in December 2026.
   </FaqItem>
   <FaqItem question="Is there a completely free text to speech tool?">
     Yes. The weights of Phonon 31M, Kokoro, Qwen3-TTS, CosyVoice 3, MOSS-TTS, Chatterbox and Ming-3.0-tts are under Apache 2.0 or MIT, so you can run them on your own machine and use them commercially at no cost. The Pocket TTS license, CC BY 4.0, asks for attribution. Piper's engine is GPL-3.0. You pay only for the hardware that runs them.
+  </FaqItem>
+  <FaqItem question="Which open source TTS models can a product use commercially?">
+    A company can ship all ten ranked models in a commercial product. Phonon 31M, Kokoro, Qwen3-TTS, CosyVoice 3, MOSS-TTS, Chatterbox and Ming-3.0-tts are under Apache 2.0 or MIT, Pocket TTS asks for attribution, Piper's engine is GPL-3.0 and Magpie uses NVIDIA's Open Model License. The license of Fish Audio Drama 3 allows commercial use under USD 500,000 of annual revenue. Breeze TTS 2, Voxtral TTS and XTTS-v2 are licensed for non-commercial use only. The other Phonon models need a commercial license from Gradium.
   </FaqItem>
   <FaqItem question="Is Google text to speech open source?">
     No. Google's Cloud Text-to-Speech and Gemini voices are hosted services billed per character, and Google publishes no weights for them. The Google voices built into Android and Chrome are closed too. Phonon, Kokoro and Qwen3-TTS are open alternatives you can run yourself.
@@ -265,10 +271,10 @@ When you measure them side by side from Node, the [local TTS engines differ most
     No. XTTS-v2 is licensed under the Coqui Public Model License, which allows non-commercial use only, and Coqui closed in January 2024, so nobody sells the commercial license anymore. Qwen3-TTS and Chatterbox clone voices under Apache 2.0 and MIT.
   </FaqItem>
   <FaqItem question="Where can I compare open TTS models on a leaderboard?">
-    Artificial Analysis runs the most complete public text to speech leaderboard, with 18 open models among 98 in October 2026. Fish Audio Drama 3 scored 1245 and Ming-3.0-tts 1188, against 1336 for ElevenLabs Eleven v4. The TTS Arena on Hugging Face now ranks mostly hosted APIs. Phonon, Pocket TTS, Piper and the open Qwen3-TTS weights appear on neither board.
+    Artificial Analysis runs the most complete public text to speech leaderboard, with 20 open models among 113 in December 2026. Fish Audio Drama 3 scored 1281, Ming-3.0-tts 1175 and Phonon 31M 1105, against 1365 for Alibaba's hosted Qwen-Audio-3.1-TTS-Plus. The TTS Arena on Hugging Face now ranks mostly hosted APIs. Pocket TTS, Piper and the open Qwen3-TTS weights appear on neither board.
   </FaqItem>
   <FaqItem question="Which open source TTS model speaks French?">
-    For a commercial product on a CPU, Piper has French voices such as fr_FR-siwis-medium, and Pocket TTS reads French from Python. On a GPU, Qwen3-TTS, CosyVoice 3, MOSS-TTS, Ming-3.0-tts and Magpie read French. Phonon's French 40M model and Voxtral TTS read it too, but both are licensed for non-commercial use only.
+    For a commercial product on a CPU, Piper has French voices such as fr_FR-siwis-medium, and Pocket TTS reads French from Python. On a GPU, Qwen3-TTS, CosyVoice 3, MOSS-TTS, Ming-3.0-tts and Magpie read French. Phonon's French 40M model and Voxtral TTS read it too, under non-commercial licenses. For commercial use, Gradium sells a license for the Phonon model and Mistral sells Voxtral through its API.
   </FaqItem>
 </FaqList>
 
@@ -280,7 +286,7 @@ Whichever model you choose, play your agent's own sentences through it, phone nu
 
 <RankingJsonLd
   name="Best open source text to speech models in 2026"
-  description="Open weights text to speech models ranked for real-time voice agents in October 2026, on commercial license, time to first audio and hardware."
+  description="Open weights text to speech models ranked for real-time voice agents in December 2026, on commercial license, time to first audio and hardware."
 >
   <RankingEntry name="Phonon 31M (Gradium)" url="https://huggingface.co/gradium/phonon-31m-en" />
   <RankingEntry name="Pocket TTS (Kyutai)" url="https://github.com/kyutai-labs/pocket-tts" />
