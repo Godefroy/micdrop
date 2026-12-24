@@ -111,7 +111,7 @@ So a voice feature costs you what those three providers charge, plus the server 
 
 ### Any provider, with a backup when it fails
 
-[Provider integrations](/docs/providers) ship as 23 packages: speech to text from Deepgram, AssemblyAI, Speechmatics, Gladia, OpenAI and others, voices from ElevenLabs, Cartesia, Inworld, Deepgram and others, models from OpenAI, Gemini, Mistral or any model of the Vercel AI SDK, agents built with Mastra or the OpenAI Agents SDK, and local models that need no API key. Moving from one to another is changing a constructor. A call can also run on one [speech-to-speech model](/docs/realtime), OpenAI Realtime, Gemini Live or Grok Voice, in place of separate speech-to-text, model and text-to-speech providers. The browser code stays the same either way.
+[Provider integrations](/docs/providers) ship as 23 packages: speech to text from Deepgram, [AssemblyAI](/docs/speech-to-text/assemblyai), Speechmatics, Gladia, OpenAI and others, voices from ElevenLabs, Cartesia, Inworld, Deepgram and others, models from OpenAI, Gemini, Mistral or any model of the Vercel AI SDK, agents built with Mastra or the OpenAI Agents SDK, and local models that need no API key. Moving from one to another is changing a constructor. A call can also run on one [speech-to-speech model](/docs/realtime), OpenAI Realtime, Gemini Live or Grok Voice, in place of separate speech-to-text, model and text-to-speech providers. The browser code stays the same either way.
 
 Outages are handled in the same place. `FallbackTTS` takes a list of factories and walks down it when a provider stops answering:
 
