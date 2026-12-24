@@ -68,8 +68,8 @@ with no limit (see the `reconnect` option). The usual causes:
 
 ## `InternalServer`, `Unauthorized`, `BadRequest` or `NotFound`
 
-These come from the server closing the socket. `InternalServer` means your
-connection handler threw: `handleError` prints the error in the server console,
+These come from the server closing the socket. `InternalServer` means [your
+connection handler threw](./server/error-handling): `handleError` prints the error in the server console,
 most often a missing environment variable. The other three are the
 `MicdropError` your own code throws when it checks the
 [parameters and authentication](./server/auth-and-parameters), and the client

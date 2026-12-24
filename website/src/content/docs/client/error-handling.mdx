@@ -103,6 +103,8 @@ Micdrop.on('Error', (error) => {
 })
 ```
 
+`BadRequest`, `NotFound`, `Unauthorized` and `InternalServer` come from the server. When [your connection handler throws an error](../server/error-handling), `handleError` closes the socket with the matching code.
+
 ### Microphone Error
 
 ```typescript

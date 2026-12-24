@@ -202,4 +202,4 @@ A free text parameter, such as a system prompt the user writes, needs a length l
 | `MicdropError` with `NotFound` | 4404 | `NotFound` | Stops the call |
 | Any other error passed to `handleError` | 1011 | `InternalServer` | Reconnects |
 
-On the client, [show the user a message for each code](../client/error-handling). Every frame of a call, from the params to the close, is described in [the Micdrop WebSocket protocol](./protocol).
+Wrap your connection handler in a `try` block whose `catch` calls `handleError`, so that [each error your handler throws](./error-handling) reaches the client with one of these codes. On the client, [show the user a message for each code](../client/error-handling). Every frame of a call, from the params to the close, is described in [the Micdrop WebSocket protocol](./protocol).
