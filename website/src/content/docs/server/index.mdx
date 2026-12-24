@@ -56,7 +56,7 @@ wss.on('connection', (socket) => {
 A socket handed to `MicdropServer` runs the call over a WebSocket. The server
 also takes a [transport](../transports), which carries the same call over
 [WebRTC](../transports/webrtc) or over a [phone line](../transports/telephony)
-from Twilio, Vonage, Telnyx or Plivo:
+from Twilio, the [Vonage Voice API](../transports/vonage), Telnyx or Plivo:
 
 ```typescript
 import { TwilioTransport } from '@micdrop/telephony'
