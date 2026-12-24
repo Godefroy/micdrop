@@ -3,7 +3,7 @@ title: 'Best Voice Agent Testing Tools in 2026'
 h1: 'The best voice agent testing tools in 2026'
 summary: 'Eight voice agent testing platforms ranked on what a web app agent needs: simulated callers without a phone number, regression tests in CI and call monitoring.'
 date: 2026-11-08
-update: 2026-12-21
+update: 2026-12-24
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -29,9 +29,16 @@ takeaways:
 
 The best voice agent testing tool in 2026 for an agent that lives in a web app is Coval, followed by Cekura and Bluejay. All three can call your agent through a WebSocket you host, play a simulated caller with a persona and background noise, then score the call and rerun it on every release. Confident AI with its open source DeepEval library, LangWatch Scenario, Hamming, Roark and Future AGI complete the ranking of eight.
 
-Most of these platforms were built for phone agents. A voice agent inside a web app has no phone number to dial, so this ranking looks first at how each tool reaches the agent: a WebSocket, a LiveKit or Pipecat WebRTC room, or text only. It then compares the simulated callers, the metrics, the CI integration, the production monitoring and the price.
+Whatever the stack, test the whole call before production: whether the agent hears names and numbers right, what it answers and which tools it calls, how fast it answers and how natural its voice sounds, how it takes turns and recovers when the caller interrupts, and how it holds up under noise, under load and against attempts to extract personal data. Each kind of tool tests some of these behaviours:
 
-Micdrop publishes this ranking. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI agents in web apps, mobile apps and phone calls. It is no testing platform, so it has no place in the ranking. It ships a code level testing kit, `@micdrop/testing`, which plays simulated callers from your own test runner, and we show how it fits next to the platforms, with code, in the section on testing a Micdrop agent. We read each tool's documentation, connection guides and pricing page on 8 November 2026, and checked the prices of Coval, Cekura, Bluejay, Roark and Future AGI again on 21 December 2026. We ran no paid simulation on them. Prices and features change every few months in this category, so check them before you sign up.
+- unit tests written with LiveKit Agents or Pipecat Evals check the answers and the tool calls in text, from your own test runner
+- simulation platforms, such as the eight ranked here, play a caller with a persona, an accent and background noise, then score latency, turn taking and task success on every release
+- phone line testers such as Cyara and Sipfront call the agent over a real carrier or SIP line and measure the audio quality of the call
+- LLM evaluation tools cover the text, with regression and red team tests in Promptfoo or DeepEval, and traces of production calls in Langfuse or Braintrust
+
+Most simulation platforms were built for phone agents. A voice agent inside a web app has no phone number to dial, so this ranking looks first at how each tool reaches the agent: a WebSocket, a LiveKit or Pipecat WebRTC room, or text only. It then compares the simulated callers, the metrics, the CI integration, the production monitoring and the price.
+
+Micdrop publishes this ranking. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI agents in web apps, mobile apps and phone calls. It is no testing platform, so it has no place in the ranking. It ships a code level testing kit, `@micdrop/testing`, which plays simulated callers from your own test runner. We show how it fits next to the platforms, with code, in the section on testing a Micdrop agent. We read each tool's documentation, connection guides and pricing page on 8 November 2026, and checked all eight pricing pages again between 21 and 24 December 2026. We ran no paid simulation on them. Prices and features change every few months in this category, so check them before you sign up.
 
 ## How the tools were ranked
 
@@ -87,7 +94,7 @@ Cekura covers simulations with personas, regression tests on every release, mult
 
 The company started in San Francisco in 2024 under the name Vocera, went through Y Combinator and [raised a $2.4M seed in June 2025](https://www.cekura.ai/blogs/fundraise). Its funding post reported more than 60,000 calls evaluated a day. Confido Health, Kastle and Twin Health appear among its customers.
 
-Cekura has the clearest usage price of the three hosted leaders. [Pay as you go](https://www.cekura.ai/pricing) costs $0.25 a minute of voice testing and $0.05 per monitored call, with about 60 free minutes. Many built-in metrics are free, and most of those judged by a model cost about half a cent per call. The Startup plan costs $500 a month for about 2,000 minutes of testing.
+Cekura has the clearest usage price of the three hosted leaders. [Pay as you go](https://www.cekura.ai/pricing) costs $0.25 a minute of voice testing and $0.05 per monitored call, with about 60 free minutes. Many built-in metrics are free, while most of those judged by a model cost about half a cent per call. The Startup plan costs $500 a month for about 2,000 minutes of testing.
 
 ### 3. Bluejay
 
@@ -95,7 +102,7 @@ Cekura has the clearest usage price of the three hosted leaders. [Pay as you go]
 
 [Bluejay](https://getbluejay.ai) speaks the same CHIRP protocol as Cekura. Bluejay [connects to your WebSocket server for each test call](https://docs.getbluejay.ai/integrations/websockets.md), in raw 16 kHz mono PCM, and passes an `X-Simulation-Result-Id` header your agent can use to report its tool calls and traces against the test. LiveKit, Pipecat Cloud, OpenAI Realtime, SIP, phone numbers, Vapi and Retell work too, and text agents connect through an HTTP webhook or an OpenAI-compatible endpoint.
 
-Bluejay calls its simulated callers "digital humans", with accents, languages, background noise and replays of production calls. It runs load tests and red teaming, fails a CI build when the score drops, and its Monitor module adds logs, traces, alerts and uptime checks on live agents. Bluejay also publishes MISTT, a speech to text benchmark.
+Bluejay calls its simulated callers "digital humans", with accents, languages, background noise and replays of production calls. It runs load tests and red teaming, and fails a CI build when the score drops. Its Monitor module adds logs, traces, alerts and uptime checks on live agents. Bluejay also publishes MISTT, a speech to text benchmark.
 
 Rohan Vasishth and Faraz Siddiqi, formerly at Amazon and Microsoft, founded Bluejay in 2025 through Y Combinator. Bluejay raised a [$4M seed](https://www.homebrew.co/blog-posts/ai-models-are-evolving-fast-but-their-use-is-gated-by-how-easy-it-is-to-test-bluejay-makes-testing-voice-and-text-ai-agents-easy-with-a-usd4-million-seed) in August 2025 from the venture funds Homebrew, Floodgate and Peak XV. Google and DoorDash appear on its homepage.
 
@@ -105,7 +112,7 @@ Rohan Vasishth and Faraz Siddiqi, formerly at Amazon and Microsoft, founded Blue
 
 ![Screenshot of the Confident AI homepage, presenting monitoring, traces and evals for AI teams](./confident-ai.png)
 
-[Confident AI](https://www.confident-ai.com) builds DeepEval, an open source evaluation library under the Apache 2.0 licence with about 19,000 GitHub stars. Its conversation simulator has a voice mode, still marked beta, that calls your agent and plays a simulated user. DeepEval's [voice connectors](https://deepeval.com/docs/conversation-simulator-voice-connectors) include a `WebSocketConnector` for custom agents that send and receive raw audio over a WebSocket. You set the URL, the headers, the sample rate, binary or JSON frames, the JSON keys and the message that ends a turn. Other connectors cover LiveKit, Pipecat, Vapi, ElevenLabs, phone numbers, SIP and plain WebRTC.
+[Confident AI](https://www.confident-ai.com) builds DeepEval, an open source evaluation library under the Apache 2.0 licence with about 20,500 GitHub stars. Its conversation simulator has a voice mode, still marked beta, that calls your agent and plays a simulated user. DeepEval's [voice connectors](https://deepeval.com/docs/conversation-simulator-voice-connectors) include a `WebSocketConnector` for custom agents that send and receive raw audio over a WebSocket. You set the URL, the headers, the sample rate, binary or JSON frames, the JSON keys and the message that ends a turn. Other connectors cover LiveKit, Pipecat, Vapi, ElevenLabs, phone numbers, SIP and plain WebRTC.
 
 DeepEval's voice metrics score naturalness, intelligibility, audio glitches, turn taking, responsiveness and transcription accuracy, and record the latency and interruptions of each turn. The library runs in Python, inside your own test suite.
 
@@ -117,7 +124,7 @@ The hosted platform adds tracing, production monitoring and simulations over Web
 
 [Scenario](https://langwatch.ai/scenario/) is an open source testing framework from LangWatch, an Amsterdam company, under the Apache 2.0 licence. A test runs a simulated user against your agent and a judge agent that checks the conversation against your criteria, from pytest or Vitest. It is the only ranked tool with a TypeScript SDK that runs inside your own test suite.
 
-The [voice adapters](https://langwatch.ai/scenario/voice/choosing-an-adapter) cover OpenAI Realtime, Gemini Live, ElevenLabs, Pipecat over WebSocket, Twilio and a composable pipeline of your own speech to text, model and voice, in both languages. A custom WebSocket adapter, for an agent that speaks its own protocol, exists in Python only. The documentation lists its TypeScript port as work in progress. Scenario can add background noise and interruptions to a share of the turns, and records the audio of each run.
+The [voice adapters](https://langwatch.ai/scenario/voice/choosing-an-adapter) cover OpenAI Realtime, Gemini Live, ElevenLabs, Pipecat over WebSocket, Twilio and a composable pipeline of your own speech to text, model and voice, in both languages. A custom WebSocket adapter, for an agent that speaks its own protocol, exists in Python only. The documentation says its TypeScript version is still to come. Scenario can add background noise and interruptions to a share of the turns, and records the audio of each run.
 
 The SDK is free. The LangWatch platform has a free Developer plan limited to three scenarios, then Growth at €29 per seat a month. Voice agent support on the platform is in private beta.
 
@@ -155,7 +162,7 @@ The main Future AGI platform is open source too, with about 2,200 GitHub stars, 
 
 Keep a layer of tests in your own repository, whichever platform you pick. A voice agent breaks in two places, the conversation logic and the audio around it. You can test the logic without paying for a single simulated minute.
 
-[`@micdrop/testing`](/docs/server/testing) runs your own `MicdropServer` config in node:test, vitest or jest, with fakes in place of the speech to text and the voice. Each `say()` is a turn of the user given as text, and the assertions check the answer, the tool calls, the handoffs and the end of the call. The only requests that leave the test are those of your agent to its model:
+[`@micdrop/testing`](/docs/server/testing) runs your own `MicdropServer` config in node:test, vitest or jest, with fakes in place of the speech to text and the voice. Each `say()` is a turn of the user given as text. The assertions check the answer, the tool calls, the handoffs and the end of the call. The only requests that leave the test are those of your agent to its model:
 
 ```typescript
 import { it } from 'node:test'
@@ -177,11 +184,11 @@ it('looks an order up before answering', async () => {
 })
 ```
 
-The same package plays a simulated caller with `simulateConversation()`: a persona played by a model, or a script, talks to your agent until one of them hangs up, then judges grade the call. `ScriptedAgent` replaces the model when a test should run offline in a few milliseconds, and `AudioTestCall` plays WAV files in real time through your real speech to text, VAD and turn detector, to check turn taking and barge-in. The [testing tutorial](/blog/testing-voice-agent-simulated-callers) walks through the three levels.
+The same package plays a simulated caller with `simulateConversation()`: a persona played by a model, or a script, talks to your agent until one of them hangs up, then judges grade the call. `ScriptedAgent` replaces the model when a test should run offline in a few milliseconds. `AudioTestCall` plays WAV files in real time through your real speech to text, VAD and turn detector, to check turn taking and barge-in. The [testing tutorial](/blog/testing-voice-agent-simulated-callers) walks through the three levels.
 
-The kit runs in your repository and your CI, with no dashboard, no production monitoring and no simulated phone network, which is why it sits outside the ranking. It covers the logic and the turn taking. The platforms below add accents, noise libraries, scores on live calls and reports for the rest of the team.
+The kit runs in your repository and your CI. It leaves dashboards, production monitoring and a simulated phone network to the platforms, which is why it sits outside the ranking. It covers the logic and the turn taking. The ranked platforms add accents, noise libraries, scores on live calls and reports for the rest of the team.
 
-The testing platforms help on the audio side. Connecting a Micdrop server to them takes little code. A Micdrop call already carries raw 16 kHz mono PCM in binary WebSocket frames, the format CHIRP uses, and the browser signals each turn with `StartSpeaking` and `StopSpeaking` text commands described in the [Micdrop protocol](/docs/server/protocol). A small wrapper turns the tester's speech events into those commands. You pass that wrapper to `MicdropServer` in place of the browser socket. This sketch, written from the Cekura and Bluejay documentation, is a starting point to adapt:
+The testing platforms help on the audio side. Connecting a Micdrop server to them takes little code. A Micdrop call already carries raw 16 kHz mono PCM in binary WebSocket frames, the format CHIRP uses. The browser signals each turn with `StartSpeaking` and `StopSpeaking` text commands described in the [Micdrop protocol](/docs/server/protocol). A small wrapper turns the tester's speech events into those commands. You pass that wrapper to `MicdropServer` in place of the browser socket. This sketch, written from the Cekura and Bluejay documentation, is a starting point to adapt:
 
 ```typescript
 import { EventEmitter } from 'node:events'
@@ -244,7 +251,7 @@ new WebSocketServer({ port: 8090 }).on('connection', (socket) => {
 })
 ```
 
-The tester's voice then goes through your real speech to text, agent and voice, with the same [server configuration](/docs/server) as a browser call. The buffer of 15 chunks assumes the 20 ms frames both vendors recommend. Coval's message types are configurable, so check its WebSocket guide for the events it can send before you reuse this wrapper. The same bridge can also be written as a [custom transport](/docs/transports/custom), and a `turns.vad` in the server config lets it [find the turns itself](/docs/server/vad) in the tester's audio.
+The tester's voice then goes through your real speech to text, agent and voice, with the same [server configuration](/docs/server) as a browser call. The buffer of 15 chunks assumes the 20 ms frames both vendors recommend. Coval's message types are configurable, so check its WebSocket guide for the events it can send before you reuse this wrapper. The same bridge can also be written as a [custom transport](/docs/transports/custom). A `turns.vad` in the server config lets the bridge [find the turns itself](/docs/server/vad) in the tester's audio.
 
 For production, every turn reports its [latency and usage](/docs/server/metrics), `MicdropServer` emits an `End` event with the whole conversation and the metrics of the call, and `MicdropRecorder` [records the audio of each message](/docs/server/recording-audio) on both sides. You can [save every message as it arrives](/docs/server/save-messages), or upload the recordings to a tool that scores real calls, such as Roark. Dashboards, call history and scores on live calls come from the platforms of this ranking or from your own code.
 
@@ -252,17 +259,17 @@ For production, every turn reports its [latency and usage](/docs/server/metrics)
 
 Vapi, Retell AI and ElevenLabs each test the agents they host. [Vapi Simulations](https://docs.vapi.ai/observability/simulations-overview) pair a scenario with an AI tester and target a Vapi assistant by its id. [Retell's simulation and batch tests](https://docs.retellai.com/test/test-overview) run on Retell agents and exclude agents built on its custom LLM WebSocket. ElevenLabs runs simulation, next reply and tool call tests by agent id, from its API or CLI. They suit a team whose agent already runs on one of these [hosted voice agent platforms](/blog/top-ai-voice-agent-platforms).
 
-Two open source frameworks ship testing for the agents built on them. [LiveKit Agents](https://docs.livekit.io/agents/build/testing/) runs text-level unit tests in pytest or Vitest, and its hosted Agent Simulations measure latency, turn taking and transcription errors on LiveKit Cloud. [Pipecat Evals](https://docs.pipecat.ai/pipecat/evals/overview.md) runs scripted or simulated scenarios against a Pipecat bot, in text or audio, with latency budgets per event.
+Two open source frameworks ship testing for the agents built on them. [LiveKit Agents](https://docs.livekit.io/agents/build/testing/) runs text-level unit tests in pytest or Vitest. Its hosted Agent Simulations measure latency, turn taking and transcription errors on LiveKit Cloud. [Pipecat Evals](https://docs.pipecat.ai/pipecat/evals/overview.md) runs scripted or simulated scenarios against a Pipecat bot, in text or audio, with latency budgets per event.
 
-[Maxim AI](https://www.getmaxim.ai) simulates voice calls by dialing a phone number, through Twilio or Vapi. [Relyable](https://relyable.ai) tests custom agents through a phone number too, and was closed to new sign-ups in November 2026. Klearcom tests phone lines and IVRs across carriers. Fixa, an open source phone tester, has had no commit since January 2025, and Evalion moved from voice testing to clinical trials in 2026.
+[Maxim AI](https://www.getmaxim.ai) simulates voice calls by dialing a phone number, through Twilio or Vapi. [Relyable](https://relyable.ai) tests custom agents through a phone number too, and was closed to new sign-ups in November 2026. [Cyara](https://cyara.com), long used to test contact center IVRs, now plays callers with personas, noise and interruptions against AI agents over a real carrier call. It scores accuracy, policy compliance and data leaks next to jitter, packet loss and MOS, a score of call audio quality. Cyara sells on quote. [Sipfront](https://sipfront.com), an Austrian telephony testing company, calls a bot over SIP, the phone network or WebRTC with its Echo product. Echo checks the transcript and the timing of each phrase, and catches intent regressions and personal data leaks. Sipfront's plans start at €89 a month. Echo comes with the Enterprise plan. Klearcom tests phone lines and IVRs across carriers. Fixa, an open source phone tester, has had no commit since January 2025. Evalion moved from voice testing to clinical trials in 2026.
 
-Generic LLM evaluation tools cover the text half of a voice agent. [Langfuse](https://langfuse.com), open source, traces Pipecat and LiveKit agents over OpenTelemetry, with spans for transcription, the model and the voice. [Braintrust](https://www.braintrust.dev) and LangSmith accept audio attachments on traces and datasets, and Arize Phoenix scores captured audio with an audio-capable model. None of them plays a simulated caller, so they score conversations you already have. On a Micdrop server, [`@micdrop/otel`](/blog/opentelemetry-voice-agent-nodejs) sends each call to Langfuse or any OTLP backend as a trace, with a span per turn and per step.
+Generic LLM evaluation tools cover the text half of a voice agent. [Langfuse](https://langfuse.com), open source, traces Pipecat and LiveKit agents over OpenTelemetry, with spans for transcription, the model and the voice. [Braintrust](https://www.braintrust.dev) and LangSmith accept audio attachments on traces and datasets. Arize Phoenix scores captured audio with an audio-capable model. [Promptfoo](https://www.promptfoo.dev), an open source CLI under the MIT licence, runs evals and red team tests from GitHub Actions. It can send recorded audio to OpenAI's live audio model and turn attack prompts into speech. OpenAI agreed to acquire Promptfoo in March 2026. [Helicone](https://www.helicone.ai), an open source AI gateway, logs OpenAI Realtime sessions with their audio. It has been in maintenance mode since Mintlify bought it in March 2026. Experiential Labs bought it in December and is moving it to its own infrastructure. None of them plays a simulated caller in a live call with your agent, so they mostly score conversations you already have. On a Micdrop server, [`@micdrop/otel`](/blog/opentelemetry-voice-agent-nodejs) sends each call to Langfuse or any OTLP backend as a trace, with a span per turn and per step.
 
 ## How to choose between them
 
 Start from how your agent can be reached. A voice agent in a web app talks to your server over a WebSocket or a WebRTC connection, [two transports with different trade-offs](/blog/websocket-or-webrtc-voice-agent). A WebSocket agent connects most directly to Coval, Cekura or Bluejay, or to DeepEval and Scenario from Python. An agent on LiveKit or Pipecat can use seven of the eight ranked tools. An agent on a hosted platform can start with that platform's own simulations.
 
-Then decide what you need the tests to catch. Interruptions and turn taking show up only in audio tests, since a text test has no pause and no overlapping voice. Look for simulated callers who [cut in while the agent speaks](/blog/voice-agent-interruption-barge-in) and pause mid-sentence, which is where [end of turn detection](/blog/end-of-turn-detection-voice-agents) fails. Hamming puts red teaming first, and Cekura, Bluejay and Roark include it too, which matters when the agent can read personal data or take actions.
+Then decide what you need the tests to catch. Interruptions and turn taking show up only in audio tests, since a text test has no pause and no overlapping voice. Look for simulated callers who [cut in while the agent speaks](/blog/voice-agent-interruption-barge-in) and pause mid-sentence, which is where [end of turn detection](/blog/end-of-turn-detection-voice-agents) fails. Hamming puts red teaming first. Cekura, Bluejay and Roark include it too. Red teaming matters when the agent can read personal data or take actions.
 
 Budget comes next. A suite of 30 scenarios of three minutes each, run on every release, uses 90 minutes. With five metrics on each call, that costs about $23 on Cekura or Future AGI, and $31.50 on Roark before about $2 of transcription and the provider costs. It fits in Coval's $100 plan for a team that releases once a month. A team that releases daily uses about 2,700 minutes a month. That costs about $540 on Future AGI's Business plan, $605 plus provider costs on Roark's Team plan, $700 on Cekura, $925 on Coval and $1,000 on Bluejay.
 
@@ -283,8 +290,11 @@ Keep the free tests running as well. Text-level tests of the prompt and the tool
   <FaqItem question="What is the difference between voice agent testing and voice agent observability?">
     Testing runs simulated calls before a release, with known scenarios and expected outcomes, and can block a deploy when a score drops. Observability watches real calls in production, with traces of each step, latency per turn, alerts and scores on live conversations. Every tool in this ranking does both through its hosted platform. Hamming, Roark and Bluejay turn failed production calls into new test cases.
   </FaqItem>
+  <FaqItem question="What are the best Cekura alternatives?">
+    Bluejay is the closest Cekura alternative, since it speaks the same CHIRP WebSocket protocol and can call a server written for Cekura with little change. Coval dials a WebSocket server too, with a format you configure to match it. Hamming and Roark suit an agent on LiveKit or Pipecat, with red teaming and scores on production calls. Cyara and Sipfront test the phone line itself, carrier and audio quality included. Promptfoo and DeepEval run regression tests on the prompt and the tool calls in your own CI. LangWatch Scenario does the same from a TypeScript test suite. For a Micdrop agent, `@micdrop/testing` plays simulated callers inside your test runner and has judges grade each call, with no fee per minute.
+  </FaqItem>
   <FaqItem question="Which voice agent testing tool is the cheapest?">
-    DeepEval and LangWatch Scenario are free open source libraries, and you pay only for the models they call. Among the hosted platforms with a price per minute, Cekura and Future AGI cost the least for a call scored on several metrics, at about $0.25 a minute, with about 60 free minutes on Cekura and up to $20 of credit on Future AGI. Roark charges $0.15 a minute plus $0.04 per metric and per minute, so $0.35 with five metrics, before transcription and provider costs. It gives $50 of credit for a work email.
+    DeepEval and LangWatch Scenario are free open source libraries, so you pay only for the models they call. Among the hosted platforms with a price per minute, Cekura and Future AGI cost the least for a call scored on several metrics, at about $0.25 a minute, with about 60 free minutes on Cekura and up to $20 of credit on Future AGI. Roark charges $0.15 a minute plus $0.04 per metric and per minute, so $0.35 with five metrics, before transcription and provider costs. It gives $50 of credit for a work email.
   </FaqItem>
   <FaqItem question="Is there an open source voice agent testing tool?">
     DeepEval, from Confident AI, has a voice mode in beta with a connector for agents that speak raw audio over a WebSocket. LangWatch Scenario runs simulated users and judges from pytest or Vitest, with voice adapters for OpenAI Realtime, Gemini Live, ElevenLabs and Pipecat. Future AGI's simulation SDK is open source too. All three are Apache 2.0. DeepEval and Future AGI run their voice features in Python. Scenario has voice adapters in Python and TypeScript, apart from its custom WebSocket adapter, which is Python only.
@@ -301,7 +311,7 @@ Keep the free tests running as well. Text-level tests of the prompt and the tool
 
 Pick Coval when you want the widest set of connections and production evals, Cekura or Bluejay when you want to start on your own with a WebSocket agent, and Hamming when red teaming comes first. Cekura and Future AGI cost the least per minute when you score several metrics. DeepEval or Scenario keep the tests in your own repository.
 
-If you are still building the agent, Micdrop gives you the browser client and the Node server. A WebSocket tester connects to that server, and `@micdrop/testing` runs simulated calls in your own test runner:
+If you are still building the agent, Micdrop gives you the browser client and the Node server. A WebSocket tester connects to that server. `@micdrop/testing` runs simulated calls in your own test runner:
 
 ```bash
 npm install @micdrop/server @micdrop/web @micdrop/openai
@@ -312,7 +322,7 @@ You can [set up the voice pipeline on your server](/docs/server), then [run a fi
 
 <RankingJsonLd
   name="Best voice agent testing tools in 2026"
-  description="Voice agent testing and evaluation platforms ranked for agents that run in a web app, in November 2026."
+  description="Voice agent testing and evaluation platforms ranked for agents that run in a web app, in December 2026."
 >
   <RankingEntry name="Coval" url="https://www.coval.ai" />
   <RankingEntry name="Cekura" url="https://www.cekura.ai" />
