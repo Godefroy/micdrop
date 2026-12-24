@@ -1,34 +1,33 @@
-# @micdrop/qwen-tts
+<div align="center">
 
-[Micdrop website](https://micdrop.dev) | [Documentation](https://micdrop.dev/docs/text-to-speech/qwen-tts)
+# 🖐️🎤 @micdrop/qwen-tts
 
-Local [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) text to speech for
-[@micdrop/server](https://micdrop.dev/docs/server).
+**Qwen3-TTS on your machine, in ten languages with one model**
 
-Qwen3-TTS is an open source text to speech model from Alibaba. It is the only
-local voice in Micdrop that speaks ten languages with one checkpoint: Chinese,
-English, French, German, Italian, Japanese, Korean, Portuguese, Russian and
-Spanish. It accepts an instruction such as `"Very happy"` or `"speak slowly"`
-that changes how a sentence is read, and it can clone a voice from three
-seconds of reference audio.
+[![npm version](https://img.shields.io/npm/v/@micdrop/qwen-tts?color=blue)](https://www.npmjs.com/package/@micdrop/qwen-tts)
+[![npm downloads](https://img.shields.io/npm/dm/@micdrop/qwen-tts)](https://www.npmjs.com/package/@micdrop/qwen-tts)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/Godefroy/micdrop/blob/main/LICENSE)
 
-The model runs in a separate server, so generation uses the GPU while your app
-keeps its own process. On a Mac, that server is
-[mlx-audio](https://github.com/Blaizzy/mlx-audio), which uses the Apple Silicon
-GPU through MLX. Nothing leaves the machine and there is no API key.
+[Documentation](https://micdrop.dev/docs/text-to-speech/qwen-tts) · [Local models](https://micdrop.dev/docs/local-models) · [GitHub](https://github.com/Godefroy/micdrop/tree/main/packages/qwen-tts) · [Website](https://micdrop.dev)
 
-Qwen3-TTS needs more computation than the other local voices, because it
-generates audio with a language model. On a machine without a GPU, use
-[@micdrop/piper](https://micdrop.dev/docs/text-to-speech/piper)
-or
-[@micdrop/kokoro](https://micdrop.dev/docs/text-to-speech/kokoro).
+</div>
+
+[Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) is an open source text to speech model from Alibaba.
+
+- **Ten languages with one checkpoint**: Chinese, English, French, German, Italian, Japanese, Korean, Portuguese, Russian and Spanish.
+- **Directed with words**, such as `"Very happy"` or `"speak slowly"`.
+- **Voice cloning** from three seconds of reference audio.
+
+The model runs in a separate server, so generation uses the GPU while your app keeps its own process. On a Mac, that server is [mlx-audio](https://github.com/Blaizzy/mlx-audio), which uses the Apple Silicon GPU through MLX. Nothing leaves the machine and there is no API key.
+
+Qwen3-TTS needs more computation than the other local voices, because it generates audio with a language model. On a machine without a GPU, use [`@micdrop/piper`](https://github.com/Godefroy/micdrop/tree/main/packages/piper) or [`@micdrop/kokoro`](https://github.com/Godefroy/micdrop/tree/main/packages/kokoro).
 
 ## Installation
 
 Install the package:
 
 ```bash
-npm install @micdrop/qwen-tts
+npm install @micdrop/server @micdrop/qwen-tts
 ```
 
 Start an mlx-audio server next to your app, on Python 3.10 or above:
@@ -41,7 +40,7 @@ uv run --with "mlx-audio[server]" python -m mlx_audio.server --port 8000
 server downloads the checkpoint on the first request, 2.6 GB for the default
 one, and keeps it in memory.
 
-## Usage with MicdropServer
+## Quick start
 
 ```typescript
 import { MicdropServer } from '@micdrop/server'
@@ -60,30 +59,6 @@ new MicdropServer(socket, {
 })
 ```
 
-## Usage without MicdropServer
-
-```typescript
-import { Qwen3TTS } from '@micdrop/qwen-tts'
-import { Readable } from 'stream'
-
-const tts = new Qwen3TTS({ voice: 'Ryan' })
-
-// Audio is raw PCM, 16 bits, mono, at tts.sampleRate
-tts.on('Audio', (chunk) => console.log('Audio:', chunk.length, 'bytes'))
-tts.on('Failed', (texts) => console.error('Failed:', texts))
-
-tts.speak(Readable.from(['Hello! ', 'What can I do for you?']))
-```
-
-## Events
-
-| Event    | Payload    | Description                                                                            |
-| -------- | ---------- | -------------------------------------------------------------------------------------- |
-| `Audio`  | `Buffer`   | A chunk of audio, PCM 16 bits, mono, at `tts.sampleRate` (24 kHz), ready to be played. |
-| `Failed` | `string[]` | The server answered with an error, with the text that stayed unspoken.                 |
-
-See the [TTS interface](https://micdrop.dev/docs/text-to-speech/custom) for the full contract.
-
 ## Options
 
 | Option              | Default                                              | Description                                                                  |
@@ -92,9 +67,9 @@ See the [TTS interface](https://micdrop.dev/docs/text-to-speech/custom) for the 
 | `model`             | `mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-6bit` | Checkpoint the server loads.                                                 |
 | `voice`             | `Ryan`                                               | Preset speaker of the CustomVoice checkpoints.                               |
 | `language`          | Guessed from the text                                | A code (`fr`), a locale (`fr-FR`) or the name the checkpoint uses (`french`) |
-| `instruct`          | —                                                    | How the sentence is read, or the voice to invent on VoiceDesign.             |
-| `refAudio`          | —                                                    | Path, on the server, to a few seconds of speech to clone.                    |
-| `refText`           | —                                                    | What the reference audio says.                                               |
+| `instruct`          | None                                                 | How the sentence is read, or the voice to invent on VoiceDesign.             |
+| `refAudio`          | None                                                 | Path, on the server, to a few seconds of speech to clone.                    |
+| `refText`           | None                                                 | What the reference audio says.                                               |
 | `streamingInterval` | `0.5`                                                | Audio generated before a chunk is sent, in seconds.                          |
 | `temperature`       | `0.9`                                                | Sampling temperature.                                                        |
 | `topK`              | `50`                                                 | Sampling window, in number of candidates.                                    |
@@ -168,14 +143,44 @@ OpenAI fields (`model`, `input`, `voice`) and the Qwen fields (`instruct`,
 `lang_code`, `ref_audio`, `ref_text`), with `stream` set to true and
 `response_format` set to `pcm`.
 
-## Documentation
+<details>
+<summary><b>Use <code>Qwen3TTS</code> on its own, and its events</b></summary>
 
-Read full [documentation of the Qwen3-TTS integration for Micdrop](https://micdrop.dev/docs/text-to-speech/qwen-tts) on the [website](https://micdrop.dev), and the [guide on running Micdrop with local models](https://micdrop.dev/docs/local-models).
+<br />
+
+```typescript
+import { Qwen3TTS } from '@micdrop/qwen-tts'
+import { Readable } from 'stream'
+
+const tts = new Qwen3TTS({ voice: 'Ryan' })
+
+// Audio is raw PCM, 16 bits, mono, at tts.sampleRate
+tts.on('Audio', (chunk) => console.log('Audio:', chunk.length, 'bytes'))
+tts.on('Failed', (texts) => console.error('Failed:', texts))
+
+tts.speak(Readable.from(['Hello! ', 'What can I do for you?']))
+```
+
+| Event    | Payload    | Description                                                                            |
+| -------- | ---------- | -------------------------------------------------------------------------------------- |
+| `Audio`  | `Buffer`   | A chunk of audio, PCM 16 bits, mono, at `tts.sampleRate` (24 kHz), ready to be played. |
+| `Failed` | `string[]` | The server answered with an error, with the text that stayed unspoken.                 |
+
+See the [TTS interface](https://micdrop.dev/docs/text-to-speech/custom) for the full contract.
+
+</details>
+
+## About Micdrop
+
+[Micdrop](https://micdrop.dev) is an open source TypeScript SDK for real-time voice conversations with AI, in the browser, in React Native and on the phone, running on your own Node server. `@micdrop/qwen-tts` plugs into [`@micdrop/server`](https://github.com/Godefroy/micdrop/tree/main/packages/server) and combines with any [other provider](https://micdrop.dev/docs/providers).
+
+- [Getting started](https://micdrop.dev/docs/getting-started), a first call in a few minutes
+- [Examples and demos](https://micdrop.dev/docs/examples), from 150 lines to a talking planet
+- [All the packages](https://github.com/Godefroy/micdrop#-packages)
+- [Issues](https://github.com/Godefroy/micdrop/issues) and pull requests are welcome
 
 ## License
 
 MIT
 
-## Author
-
-Originally developed for [Raconte.ai](https://www.raconte.ai), created and open sourced by [Godefroy de Compreignac](https://github.com/Godefroy)
+Created by [Godefroy de Compreignac](https://github.com/Godefroy), first for [Raconte](https://www.raconte.ai).

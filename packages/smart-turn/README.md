@@ -1,16 +1,22 @@
-# 🖐️🎤 Micdrop: Real-Time Voice Conversations with AI
+<div align="center">
 
-[Micdrop website](https://micdrop.dev) | [Documentation](https://micdrop.dev/docs/client) | [Basic example](../../examples/basic) | [Demo](../../examples/advanced)
+# 🖐️🎤 @micdrop/smart-turn
 
-Micdrop is a set of open source Typescript packages to build real-time voice conversations with AI agents. It handles all the complexities on the client and server side (microphone, speaker, VAD, network communication, etc) and provides ready-to-use implementations for various AI providers.
+**Know when a speaker has finished their sentence, from the sound of it**
 
-# @micdrop/smart-turn
+[![npm version](https://img.shields.io/npm/v/@micdrop/smart-turn?color=blue)](https://www.npmjs.com/package/@micdrop/smart-turn)
+[![npm downloads](https://img.shields.io/npm/dm/@micdrop/smart-turn)](https://www.npmjs.com/package/@micdrop/smart-turn)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/Godefroy/micdrop/blob/main/LICENSE)
 
-Semantic end of turn detection in Typescript, for the browser and for Node. It tells you whether a speaker has finished their sentence, from the sound of it, so an agent can answer as soon as a question lands and keep waiting through a hesitation.
+[Documentation](https://micdrop.dev/docs/client/turn-detection) · [On a server](https://micdrop.dev/docs/server/semantic-turn-detection) · [Model](https://huggingface.co/pipecat-ai/smart-turn-v3) · [GitHub](https://github.com/Godefroy/micdrop/tree/main/packages/smart-turn) · [Website](https://micdrop.dev)
 
-This package stands on its own. Its only Micdrop dependency is `@micdrop/core`, a small library that runs in the browser and in Node, so any voice application can use it.
+</div>
 
-It runs [Smart Turn v3](https://huggingface.co/pipecat-ai/smart-turn-v3), the open model published by the Pipecat team at Daily under a BSD 2 clause licence.
+Semantic end of turn detection in TypeScript, for the browser, Node and React Native. An agent can answer as soon as a question lands, and keep waiting through a hesitation.
+
+- **Hears the sentence, not only the silence**, with [Smart Turn v3](https://huggingface.co/pipecat-ai/smart-turn-v3), the open model published by the Pipecat team at Daily.
+- **Answers in about 25 ms** in a browser with WebGPU, see the [measurements](#measurements).
+- **Works in any voice app.** Its only Micdrop dependency is [`@micdrop/core`](https://github.com/Godefroy/micdrop/tree/main/packages/core), a small library that runs everywhere.
 
 ## What it adds to a voice detector
 
@@ -127,21 +133,21 @@ The streaming path stops its window shortly after the last word rather than at t
 
 Model, on the balanced French and English subset of [smart-turn-data-v3.1-test](https://huggingface.co/datasets/pipecat-ai/smart-turn-data-v3.1-test), 240 turns:
 
-| Checkpoint | Size | French | English |
-| --- | --- | --- | --- |
-| `smart-turn-v3.2-gpu` (full precision) | 31 MB | 95.8% | 99.2% |
-| `smart-turn-v3.2-cpu` (quantised) | 8.3 MB | 93.3% | 96.7% |
+| Checkpoint                             | Size   | French | English |
+| -------------------------------------- | ------ | ------ | ------- |
+| `smart-turn-v3.2-gpu` (full precision) | 31 MB  | 95.8%  | 99.2%   |
+| `smart-turn-v3.2-cpu` (quantised)      | 8.3 MB | 93.3%  | 96.7%   |
 
 Time to answer once the speaker pauses, Apple M2, Chromium, with the features already built:
 
-| Where | Backend | Laptop | Mid range phone | Slow phone |
-| --- | --- | --- | --- | --- |
-| Browser | WebGPU | 25 ms | 26 ms | 27 ms |
-| Browser | WebAssembly, one thread | 194 ms | 837 ms | 1244 ms |
-| Browser | WebAssembly, four threads | 68 ms | 232 ms | 345 ms |
-| Node | one core | 37 ms | | |
-| Node | four cores | 14 ms | | |
-| React Native | native runtime | not measured | | |
+| Where        | Backend                   | Laptop       | Mid range phone | Slow phone |
+| ------------ | ------------------------- | ------------ | --------------- | ---------- |
+| Browser      | WebGPU                    | 25 ms        | 26 ms           | 27 ms      |
+| Browser      | WebAssembly, one thread   | 194 ms       | 837 ms          | 1244 ms    |
+| Browser      | WebAssembly, four threads | 68 ms        | 232 ms          | 345 ms     |
+| Node         | one core                  | 37 ms        |                 |            |
+| Node         | four cores                | 14 ms        |                 |            |
+| React Native | native runtime            | not measured |                 |            |
 
 The phone columns emulate a processor four and six times slower than the M2. WebGPU barely moves between them, since the work leaves the processor. Four WebAssembly threads need the page to be cross origin isolated.
 
@@ -160,10 +166,17 @@ Memory, on top of the 38 MB an ONNX runtime already holds for Silero: 18 MB for 
 - `reset()` starts the next turn, `release()` frees the runtime it loaded. A `model` passed to the constructor stays with its owner, who releases it, so one model can serve several conversations
 - `setSmartTurnOptions({ model, executionProvider, wasmPath })` says where the checkpoint comes from
 
+## About Micdrop
+
+[Micdrop](https://micdrop.dev) is an open source TypeScript SDK for real-time voice conversations with AI, in the browser, in React Native and on the phone, running on your own Node server.
+
+- [Getting started](https://micdrop.dev/docs/getting-started), a first call in a few minutes
+- [Examples and demos](https://micdrop.dev/docs/examples), from 150 lines to a talking planet
+- [All the packages](https://github.com/Godefroy/micdrop#-packages)
+- [Issues](https://github.com/Godefroy/micdrop/issues) and pull requests are welcome
+
 ## License
 
 MIT for this package, BSD 2 clause for the model.
 
-## Author
-
-Originally developed for [Raconte.ai](https://www.raconte.ai), created and open sourced by [Godefroy de Compreignac](https://github.com/Godefroy)
+Created by [Godefroy de Compreignac](https://github.com/Godefroy), first for [Raconte](https://www.raconte.ai).

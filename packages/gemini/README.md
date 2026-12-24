@@ -1,18 +1,34 @@
-# @micdrop/gemini
+<div align="center">
 
-[Micdrop website](https://micdrop.dev) | [Documentation](https://micdrop.dev/docs/providers)
+# 🖐️🎤 @micdrop/gemini
 
-Google Gemini implementation for [@micdrop/server](https://micdrop.dev/docs/server).
+**Google Gemini for your voice agent, from transcription to Gemini Live**
 
-This package provides an agent (`GeminiAgent`), a speech-to-text (`GeminiSTT`) and a text-to-speech (`GeminiTTS`) running on the Gemini API. `GeminiLive` is a [realtime model](https://micdrop.dev/docs/realtime) running on the Gemini Live API: it hears the user and answers with its own voice, in place of the three. `GeminiClassifier` answers typed questions about each turn of the user with the [Decisions API](https://aistudio.google.com/docs/decisions-api).
+[![npm version](https://img.shields.io/npm/v/@micdrop/gemini?color=blue)](https://www.npmjs.com/package/@micdrop/gemini)
+[![npm downloads](https://img.shields.io/npm/dm/@micdrop/gemini)](https://www.npmjs.com/package/@micdrop/gemini)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/Godefroy/micdrop/blob/main/LICENSE)
+
+[Agent](https://micdrop.dev/docs/agents/gemini) · [Speech to text](https://micdrop.dev/docs/speech-to-text/gemini) · [Text to speech](https://micdrop.dev/docs/text-to-speech/gemini) · [Gemini Live](https://micdrop.dev/docs/realtime/gemini-live) · [GitHub](https://github.com/Godefroy/micdrop/tree/main/packages/gemini) · [Website](https://micdrop.dev)
+
+</div>
+
+One package for every part of a call. Take the three stages, only the one you need, or Gemini Live alone.
+
+| Class                             | Role                                          | Default model                |
+| --------------------------------- | --------------------------------------------- | ---------------------------- |
+| [`GeminiAgent`](#agent)           | Writes the answers and calls your tools       | `gemini-3.8-flash`           |
+| [`GeminiSTT`](#speech-to-text)    | Transcribes the user                          | `gemini-3.5-transcribe-live` |
+| [`GeminiTTS`](#text-to-speech)    | Speaks the answers                            | `gemini-3.8-flash-tts`       |
+| [`GeminiLive`](#speech-to-speech) | Hears the user and answers with its own voice | `gemini-3.8-live`            |
+| [`GeminiClassifier`](#classifier) | Answers typed questions about each turn       | `gemini-decision-1`          |
 
 ## Installation
 
 ```bash
-npm install @micdrop/gemini
+npm install @micdrop/server @micdrop/gemini
 ```
 
-## Gemini Agent, STT and TTS
+## Quick start
 
 ```typescript
 import { GeminiAgent, GeminiSTT, GeminiTTS } from '@micdrop/gemini'
@@ -42,9 +58,49 @@ new MicdropServer(socket, {
 
 Each one can be combined with the providers of other packages.
 
-## Gemini Live
+## Agent
 
-### Usage with MicdropServer
+| Option          | Type                      | Default              | Description                                                    |
+| --------------- | ------------------------- | -------------------- | -------------------------------------------------------------- |
+| `apiKey`        | `string`                  | Required\*           | Your Gemini API key (required if `genai` not provided)         |
+| `genai`         | `GoogleGenAI`             | Optional             | Client of `@google/genai` (alternative to `apiKey`)            |
+| `model`         | `string`                  | `'gemini-3.8-flash'` | Model to use (`gemini-3.8-flash`, `gemini-3.5-flash-lite`...)  |
+| `thinkingLevel` | `string`                  | Model default        | How long the model thinks (`minimal`, `low`, `medium`, `high`) |
+| `settings`      | `Record<string, unknown>` | `undefined`          | Other generation settings, such as `temperature`               |
+| `maxRetry`      | `number`                  | `3`                  | Attempts after a failed request                                |
+| `retryDelay`    | `number`                  | `1000`               | Delay between two attempts, in milliseconds                    |
+| `maxSteps`      | `number`                  | `5`                  | Requests in a row when the model keeps calling tools           |
+
+`systemPrompt`, `tools`, `transforms` and `onBeforeAnswer` work as with [every agent](https://micdrop.dev/docs/agents/custom).
+
+## Speech to text
+
+| Option                 | Type                    | Default                        | Description                                         |
+| ---------------------- | ----------------------- | ------------------------------ | --------------------------------------------------- |
+| `apiKey`               | `string`                | Required                       | Your Gemini API key                                 |
+| `model`                | `string`                | `'gemini-3.5-transcribe-live'` | Transcription model                                 |
+| `language`             | `string`                | `undefined`                    | Language of the user, as a BCP-47 code like `fr-FR` |
+| `vocabulary`           | `string[]`              | `undefined`                    | Words to recognize, up to 1,000                     |
+| `mode`                 | `'SMART' \| 'VERBATIM'` | Model default                  | Cleans up hesitations, or keeps every word as said  |
+| `transcriptionTimeout` | `number`                | `4000`                         | How long to wait for a transcript, in milliseconds  |
+| `connectionTimeout`    | `number`                | `5000`                         | Time to open the connection, in milliseconds        |
+| `retryDelay`           | `number`                | `1000`                         | Delay before reconnecting, in milliseconds          |
+| `maxRetry`             | `number`                | `3`                            | Reconnection attempts before giving up              |
+
+## Text to speech
+
+| Option         | Type          | Default                  | Description                                              |
+| -------------- | ------------- | ------------------------ | -------------------------------------------------------- |
+| `apiKey`       | `string`      | Required\*               | Your Gemini API key (required if `genai` not provided)   |
+| `genai`        | `GoogleGenAI` | Optional                 | Client of `@google/genai` (alternative to `apiKey`)      |
+| `model`        | `string`      | `'gemini-3.8-flash-tts'` | Speech model to use                                      |
+| `voice`        | `string`      | `'Kore'`                 | One of the 30 prebuilt voices, such as `Puck` or `Aoede` |
+| `instructions` | `string`      | `undefined`              | How to say the text, such as `Say cheerfully`            |
+| `maxRetry`     | `number`      | `2`                      | Attempts after Gemini blocked a sentence by mistake      |
+
+The [30 prebuilt voices](https://micdrop.dev/docs/text-to-speech/gemini) are listed with their tone in the documentation.
+
+## Speech to speech
 
 ```typescript
 import { GeminiLive } from '@micdrop/gemini'
@@ -68,7 +124,24 @@ new MicdropServer(socket, {
 
 The Micdrop client detects when the user speaks, so the automatic activity detection of Gemini is turned off. Tools are added with `addTool()` right after creating the model, since Gemini reads them when the session opens. When the user interrupts the answer while a tool runs, its result goes in the conversation and reaches the model silently, so it keeps quiet about it.
 
-### Events
+| Option              | Type     | Default             | Description                                                                                                                                                                                                                                                                                                          |
+| ------------------- | -------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apiKey`            | `string` | Required            | Your Gemini API key                                                                                                                                                                                                                                                                                                  |
+| `systemPrompt`      | `string` | Required            | Instructions of the model                                                                                                                                                                                                                                                                                            |
+| `model`             | `string` | `'gemini-3.8-live'` | Live model to use                                                                                                                                                                                                                                                                                                    |
+| `voice`             | `string` | `undefined`         | Name of a prebuilt voice, such as `Kore` or `Puck`                                                                                                                                                                                                                                                                   |
+| `thinkingLevel`     | `string` | `undefined`         | Reasoning level, required by `gemini-3.8-live-extended-thinking`                                                                                                                                                                                                                                                     |
+| `tools`             | `Tool[]` | `[]`                | [Tools](https://micdrop.dev/docs/server/tools) the model can call, such as the built-in [`endCallTool()`](https://micdrop.dev/docs/server/auto-end-call), [`semanticTurnTool()`](https://micdrop.dev/docs/server/semantic-turn-detection) and [`ignoreNoiseTool()`](https://micdrop.dev/docs/server/noise-filtering) |
+| `connectionTimeout` | `number` | `5000`              | Time to open the connection, in milliseconds                                                                                                                                                                                                                                                                         |
+| `retryDelay`        | `number` | `1000`              | Delay before reconnecting, in milliseconds                                                                                                                                                                                                                                                                           |
+| `maxRetry`          | `number` | `3`                 | Reconnection attempts before giving up                                                                                                                                                                                                                                                                               |
+
+`gemini-3.8-live-extended-thinking` reasons before answering and needs a `thinkingLevel`, such as `'low'`.
+
+<details>
+<summary><b>Events of <code>GeminiLive</code></b></summary>
+
+<br />
 
 | Event                   | Payload                   | Description                                                            |
 | ----------------------- | ------------------------- | ---------------------------------------------------------------------- |
@@ -81,9 +154,9 @@ The Micdrop client detects when the user speaks, so the automatic activity detec
 | `EndCall`               | none                      | The model decided that the call is over.                               |
 | `Failed`                | none                      | The connection could not be restored after its retries.                |
 
-`gemini-3.8-live-extended-thinking` reasons before answering and needs a `thinkingLevel`, such as `'low'`.
+</details>
 
-## Gemini Classifier
+## Classifier
 
 Classifies each turn of the user with the [Decisions API](https://aistudio.google.com/docs/decisions-api): yes or no questions, choices and scores answered with calibrated probabilities by `gemini-decision-1`, on text, images, audio, video or PDF.
 
@@ -111,14 +184,19 @@ new MicdropServer(socket, {
 })
 ```
 
-## Documentation
+See [Gemini Decisions](https://micdrop.dev/docs/classifiers/gemini-decisions) to read the answers and route the call.
 
-Read full [documentation of the Gemini integration for Micdrop](https://micdrop.dev/docs/providers) on the [website](https://micdrop.dev).
+## About Micdrop
+
+[Micdrop](https://micdrop.dev) is an open source TypeScript SDK for real-time voice conversations with AI, in the browser, in React Native and on the phone, running on your own Node server. `@micdrop/gemini` plugs into [`@micdrop/server`](https://github.com/Godefroy/micdrop/tree/main/packages/server) and combines with any [other provider](https://micdrop.dev/docs/providers).
+
+- [Getting started](https://micdrop.dev/docs/getting-started), a first call in a few minutes
+- [Examples and demos](https://micdrop.dev/docs/examples), from 150 lines to a talking planet
+- [All the packages](https://github.com/Godefroy/micdrop#-packages)
+- [Issues](https://github.com/Godefroy/micdrop/issues) and pull requests are welcome
 
 ## License
 
 MIT
 
-## Author
-
-Originally developed for [Raconte.ai](https://www.raconte.ai), created and open sourced by [Godefroy de Compreignac](https://github.com/Godefroy)
+Created by [Godefroy de Compreignac](https://github.com/Godefroy), first for [Raconte](https://www.raconte.ai).

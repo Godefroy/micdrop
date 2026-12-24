@@ -1,17 +1,22 @@
+<div align="center">
+
 # 🖐️🎤 create-micdrop
 
-[Micdrop website](https://micdrop.dev) | [Documentation](https://micdrop.dev/docs/templates)
+**Start a voice AI app in one command**
 
-Start a voice AI app with [Micdrop](https://micdrop.dev) in one command: the
-client, the Node server that runs the AI, a `.env` to fill and a README.
+[![npm version](https://img.shields.io/npm/v/create-micdrop?color=blue)](https://www.npmjs.com/package/create-micdrop)
+[![npm downloads](https://img.shields.io/npm/dm/create-micdrop)](https://www.npmjs.com/package/create-micdrop)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/Godefroy/micdrop/blob/main/LICENSE)
+
+[Documentation](https://micdrop.dev/docs/templates) · [GitHub](https://github.com/Godefroy/micdrop/tree/main/packages/create-micdrop) · [Website](https://micdrop.dev)
+
+</div>
 
 ```bash
 npm create micdrop@latest
 ```
 
-It asks for a folder, a template and the AI that runs the call, then offers to
-install the dependencies. `pnpm create micdrop`, `yarn create micdrop` and
-`bun create micdrop` work the same way.
+It asks for a folder, a template and the AI that runs the call, then writes the client, the Node server, a `.env` to fill and a README, and offers to install the dependencies. `pnpm create micdrop`, `yarn create micdrop` and `bun create micdrop` work the same way.
 
 ## Templates
 
@@ -57,6 +62,17 @@ pnpm test:templates --install vite-react   # one template, installed from npm an
 `test:templates` needs the packages of the repository built (`pnpm build` at
 its root). Neither command calls an AI provider.
 
+## About Micdrop
+
+[Micdrop](https://micdrop.dev) is an open source TypeScript SDK for real-time voice conversations with AI, in the browser, in React Native and on the phone, running on your own Node server.
+
+- [Getting started](https://micdrop.dev/docs/getting-started), a first call in a few minutes
+- [Examples and demos](https://micdrop.dev/docs/examples), from 150 lines to a talking planet
+- [All the packages](https://github.com/Godefroy/micdrop#-packages)
+- [Issues](https://github.com/Godefroy/micdrop/issues) and pull requests are welcome
+
 ## License
 
 MIT
+
+Created by [Godefroy de Compreignac](https://github.com/Godefroy), first for [Raconte](https://www.raconte.ai).

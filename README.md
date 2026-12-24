@@ -247,6 +247,7 @@ Any other provider plugs into the same interfaces: write a [custom agent](https:
 | [`@micdrop/mcp`](./packages/mcp)                   | The tools of any MCP server, as tools of the agent                                    |
 | [`@micdrop/otel`](./packages/otel)                 | The metrics of each turn as OpenTelemetry spans and metrics                           |
 | [`@micdrop/devtools`](./packages/devtools)         | A panel in your page with a live timeline of each turn                                |
+| [`@micdrop/testing`](./packages/testing)           | Simulated calls and callers for your voice agent, in any test runner                  |
 | [`create-micdrop`](./packages/create-micdrop)      | `npm create micdrop`: a working project in one command                                |
 
 ## 🧪 Examples

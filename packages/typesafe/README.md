@@ -1,16 +1,26 @@
-# @micdrop/typesafe
+<div align="center">
 
-[Micdrop website](https://micdrop.dev) | [Documentation](https://micdrop.dev/docs/classifiers/jev)
+# 🖐️🎤 @micdrop/typesafe
 
-[Jev](https://docs.typesafe.ai) implementation for [@micdrop/server](https://micdrop.dev/docs/server). Jev is the System One model of TypeSafe, answering typed questions about what the user says (choice, score, yes or no) with calibrated probabilities, in a few hundred ms.
+**Typed decisions about what the user says, in a few hundred milliseconds**
+
+[![npm version](https://img.shields.io/npm/v/@micdrop/typesafe?color=blue)](https://www.npmjs.com/package/@micdrop/typesafe)
+[![npm downloads](https://img.shields.io/npm/dm/@micdrop/typesafe)](https://www.npmjs.com/package/@micdrop/typesafe)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/Godefroy/micdrop/blob/main/LICENSE)
+
+[Documentation](https://micdrop.dev/docs/classifiers/jev) · [Classifiers](https://micdrop.dev/docs/classifiers) · [Jev](https://docs.typesafe.ai) · [GitHub](https://github.com/Godefroy/micdrop/tree/main/packages/typesafe) · [Website](https://micdrop.dev)
+
+</div>
+
+[Jev](https://docs.typesafe.ai) is the System One model of TypeSafe. It answers typed questions about each turn of the user (a choice, a score, a yes or no) with calibrated probabilities, so you can route the call, alert a human or answer before the agent writes a single token.
 
 ## Installation
 
 ```bash
-npm install @micdrop/typesafe
+npm install @micdrop/server @micdrop/typesafe
 ```
 
-## Usage with MicdropServer
+## Quick start
 
 The server classifies each turn of the user when it ends. Jev reads it as `turn`, with the turn before and its answer as `history`:
 
@@ -88,7 +98,7 @@ const classification = await classifier.classify({
 console.log(classification?.result.answers.urgent.noul)
 ```
 
-## State
+## What Jev reads
 
 The input is sent to Jev as its state, as is. In a call, it is the `MicdropTurnInput` of the server, `{ history, turn }`, so questions point at `turn` and `history` by name, between backticks. Pass `state` to build what Jev reads from the input, to add your own fields next to it for instance.
 
@@ -112,10 +122,17 @@ The server options (`sendToClient`, `waitBeforeAnswer`, `maxWait`, `history`) go
 
 See the [Classifier interface](https://micdrop.dev/docs/classifiers/custom) for the full contract.
 
-## Documentation
+## About Micdrop
 
-Read full [documentation of the Jev integration for Micdrop](https://micdrop.dev/docs/classifiers/jev) on the [website](https://micdrop.dev).
+[Micdrop](https://micdrop.dev) is an open source TypeScript SDK for real-time voice conversations with AI, in the browser, in React Native and on the phone, running on your own Node server. `@micdrop/typesafe` plugs into [`@micdrop/server`](https://github.com/Godefroy/micdrop/tree/main/packages/server) and combines with any [other provider](https://micdrop.dev/docs/providers).
+
+- [Getting started](https://micdrop.dev/docs/getting-started), a first call in a few minutes
+- [Examples and demos](https://micdrop.dev/docs/examples), from 150 lines to a talking planet
+- [All the packages](https://github.com/Godefroy/micdrop#-packages)
+- [Issues](https://github.com/Godefroy/micdrop/issues) and pull requests are welcome
 
 ## License
 
 MIT
+
+Created by [Godefroy de Compreignac](https://github.com/Godefroy), first for [Raconte](https://www.raconte.ai).

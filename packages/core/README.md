@@ -1,50 +1,130 @@
-# 🖐️🎤 Micdrop: Real-Time Voice Conversations with AI
+<div align="center">
 
-[Micdrop website](https://micdrop.dev) | [Documentation](https://micdrop.dev/docs)
+# 🖐️🎤 @micdrop/core
 
-Micdrop is a set of open source Typescript packages to build real-time voice conversations with AI agents. It handles all the complexities on the client and server side (microphone, speaker, VAD, network communication, etc) and provides ready-to-use implementations for various AI providers.
+**Turn taking, voice detection and the protocol of a voice call, on any JavaScript runtime**
 
-# @micdrop/core
+[![npm version](https://img.shields.io/npm/v/@micdrop/core?color=blue)](https://www.npmjs.com/package/@micdrop/core)
+[![npm downloads](https://img.shields.io/npm/dm/@micdrop/core)](https://www.npmjs.com/package/@micdrop/core)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/Godefroy/micdrop/blob/main/LICENSE)
 
-What the Micdrop client and server share: the protocol between them, the conversation and the metrics of a call, turn taking, voice activity detection, audio filters and the logger. The browser runs turn taking on its microphone, the server on the audio of a phone line or of a client that streams its whole microphone, and a turn starts and ends at the same place on both sides.
+[Protocol](https://micdrop.dev/docs/server/protocol) · [Voice detection](https://micdrop.dev/docs/client/vad) · [Logging](https://micdrop.dev/docs/server/logging) · [GitHub](https://github.com/Godefroy/micdrop/tree/main/packages/core) · [Website](https://micdrop.dev)
 
-It runs in the browser, in React Native, in Node and on Cloudflare Workers. It imports nothing from Node and stays small, so it costs nothing to a web bundle. The ONNX runtimes that run Silero live in [`@micdrop/silero`](../silero), one entry per platform.
+</div>
 
-You rarely install it yourself: `@micdrop/client` re-exports all of it, and `@micdrop/server` depends on it.
+`@micdrop/core` works out when someone starts and stops speaking, from any audio source. It holds everything [`@micdrop/client`](https://github.com/Godefroy/micdrop/tree/main/packages/client) and [`@micdrop/server`](https://github.com/Godefroy/micdrop/tree/main/packages/server) share: turn taking, voice activity detection, audio filters, the logger and the protocol between the two. A turn starts and ends at the same place whether the browser finds it on its microphone or the server finds it on a phone line.
+
+It runs in the browser, in React Native, in Node and on Cloudflare Workers. It imports nothing from Node, has a single small dependency and stays under 50 kB minified.
+
+## Installation
+
+Both sides of Micdrop already include it, and `@micdrop/web` re-exports all of it. Install it on its own to detect speech or handle audio outside a call:
 
 ```bash
 npm install @micdrop/core
 ```
 
-## What lives here
+## Find the turns in any audio
 
-- The protocol: the commands and messages of a call, and their text encoding (`encodeServerMessage`, `decodeClientMessage`…)
-- The conversation of a call, its tool calls and classifications, and the latency and usage metrics of each turn
-- `VolumeVAD`, `SileroVAD`, `MultipleVAD`: voice activity detection, the same on every platform
-- `MicRecorder`: the reserve of audio that keeps the first syllable, the chunking at 16 kHz, the wiring to the VAD and to a turn detector, and a streaming mode for when someone else finds the turns
-- `AudioInput`: a source of samples fed by hand, to run all of the above on audio that comes from anywhere
-- `AudioFilterChain`: the filters the audio goes through before turn taking, noise suppression for instance
-- `VolumeMeter`, `LevelTracker`: the level the volume VAD and the level meters read
-- `Logger`: levels, call context, and adapters for pino or winston
-- PCM helpers, a streaming resampler, and the storage of the settings that outlive a call
-- The lazy loading and the single run queue the ONNX models of Micdrop share
-
-## Turns on any audio
+Feed samples from a file, a socket or a phone line, and get the speech back in 16 kHz chunks, first syllable included.
 
 ```typescript
 import { AudioInput, MicRecorder } from '@micdrop/core'
-import '@micdrop/silero/node'
 
 const input = new AudioInput()
-const recorder = new MicRecorder('silero')
+const recorder = new MicRecorder('volume')
+
 recorder.on('StartSpeaking', () => console.log('Speaking'))
 recorder.on('Chunk', (pcm) => send(pcm)) // PCM16 at 16 kHz, speech only
 recorder.on('StopSpeaking', () => console.log('Done'))
+
 await recorder.start(input)
 
-input.pushPcm16(samples, 8000) // whatever the rate
+input.pushPcm16(samples, 8000) // Whatever the rate
 ```
+
+`new MicRecorder('silero')` runs the [Silero](https://github.com/Godefroy/micdrop/tree/main/packages/silero) model instead, once you import the entry of your platform, such as `@micdrop/silero/node`. A `TurnDetector` as second argument, [`SmartTurn`](https://github.com/Godefroy/micdrop/tree/main/packages/smart-turn) for instance, keeps the turn open through a hesitation.
+
+## Tune the voice detection
+
+```typescript
+import { SileroVAD, VolumeVAD } from '@micdrop/core'
+
+await Micdrop.start({
+  url: 'wss://example.com/call',
+  vad: [
+    new VolumeVAD({ threshold: -45 }),
+    new SileroVAD({ redemptionFrames: 12 }),
+  ],
+})
+```
+
+| Detector    | Option                    | Default | Description                                           |
+| ----------- | ------------------------- | ------- | ----------------------------------------------------- |
+| `VolumeVAD` | `threshold`               | `-55`   | Level above which audio counts as speech, in decibels |
+| `VolumeVAD` | `history`                 | `5`     | Recent samples kept to decide                         |
+| `SileroVAD` | `positiveSpeechThreshold` | `0.18`  | Probability above which a window counts as speech     |
+| `SileroVAD` | `negativeSpeechThreshold` | `0.11`  | Probability below which it counts as silence          |
+| `SileroVAD` | `minSpeechFrames`         | `4`     | Windows of speech, 32 ms each, that confirm a turn    |
+| `SileroVAD` | `redemptionFrames`        | `8`     | Windows of silence tolerated inside a turn            |
+
+`MultipleVAD` combines several detectors, which is what an array does. Extend `VAD` to write your own.
+
+## Filter the audio
+
+An `AudioFilter` receives mono samples and returns them transformed. [`RnnoiseFilter`](https://github.com/Godefroy/micdrop/tree/main/packages/rnnoise) is one, and so is any object with this shape:
+
+```typescript
+import type { AudioFilter } from '@micdrop/core'
+
+const gain: AudioFilter = {
+  process: (frames) => frames.map((sample) => sample * 2),
+}
+```
+
+Pass filters to `audioFilters` on the server, or run them on any audio with `AudioFilterChain`.
+
+## Speak the protocol
+
+Write a client in another environment, or a test, with the encoders of the real one:
+
+```typescript
+import { decodeServerMessage, encodeClientMessage } from '@micdrop/core'
+
+socket.send(encodeClientMessage({ type: 'StartSpeaking' }))
+
+const message = decodeServerMessage(text)
+if (message?.type === 'Message') console.log(message.message)
+```
+
+[The protocol page](https://micdrop.dev/docs/server/protocol) describes every frame.
+
+## Exports
+
+| Export                                                                                                        | What it is for                                                                                        |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `encodeServerMessage`, `decodeServerMessage`, `encodeClientMessage`, `decodeClientMessage`                    | The text format of the protocol                                                                       |
+| `MicdropConversation`, `MicdropToolCall`, `MicdropClassification`, `MicdropTurnMetrics`, `MicdropCallSummary` | The types of a call                                                                                   |
+| `MicRecorder`, `AudioInput`                                                                                   | Turn taking, on any source of audio                                                                   |
+| `VAD`, `VolumeVAD`, `SileroVAD`, `MultipleVAD`                                                                | Voice activity detection                                                                              |
+| `TurnDetector`                                                                                                | The interface of a semantic turn detector                                                             |
+| `AudioFilter`, `AudioFilterChain`                                                                             | Filters on the audio                                                                                  |
+| `Resampler`, `resample`, `floatToPcm16`, `pcm16ToFloat`                                                       | Audio conversion                                                                                      |
+| `VolumeMeter`, `getVolume`                                                                                    | Levels, in decibels                                                                                   |
+| `Logger`, `toLogger`, `setDefaultLogger`                                                                      | [Leveled logs](https://micdrop.dev/docs/server/logging), with adapters for pino, winston or `console` |
+| `setMicdropStorage`                                                                                           | Where the settings that outlive a call are kept                                                       |
+
+## About Micdrop
+
+[Micdrop](https://micdrop.dev) is an open source TypeScript SDK for real-time voice conversations with AI, in the browser, in React Native and on the phone, running on your own Node server.
+
+- [Getting started](https://micdrop.dev/docs/getting-started), a first call in a few minutes
+- [Examples and demos](https://micdrop.dev/docs/examples), from 150 lines to a talking planet
+- [All the packages](https://github.com/Godefroy/micdrop#-packages)
+- [Issues](https://github.com/Godefroy/micdrop/issues) and pull requests are welcome
 
 ## License
 
 MIT
+
+Created by [Godefroy de Compreignac](https://github.com/Godefroy), first for [Raconte](https://www.raconte.ai).

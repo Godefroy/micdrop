@@ -1,41 +1,36 @@
-# 🖐️🎤 Micdrop: Real-Time Voice Conversations with AI
+<div align="center">
 
-[Micdrop website](https://micdrop.dev) | [Documentation](https://micdrop.dev/docs/react-native) | [Example app](../../examples/react-native)
+# 🖐️🎤 @micdrop/react-native
 
-Micdrop is a set of open source Typescript packages to build real-time voice conversations with AI agents. It handles all the complexities on the client and server side (microphone, speaker, VAD, network communication, etc) and provides ready-to-use implementations for various AI providers.
+**Let your users talk to your iOS and Android app**
 
-# @micdrop/react-native
+[![npm version](https://img.shields.io/npm/v/@micdrop/react-native?color=blue)](https://www.npmjs.com/package/@micdrop/react-native)
+[![npm downloads](https://img.shields.io/npm/dm/@micdrop/react-native)](https://www.npmjs.com/package/@micdrop/react-native)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/Godefroy/micdrop/blob/main/LICENSE)
 
-The React Native implementation of [Micdrop](https://micdrop.dev), for iOS and Android.
+[Documentation](https://micdrop.dev/docs/react-native) · [Getting started](https://micdrop.dev/docs/getting-started) · [Example app](https://github.com/Godefroy/micdrop/tree/main/examples/react-native) · [GitHub](https://github.com/Godefroy/micdrop/tree/main/packages/react-native) · [Website](https://micdrop.dev)
 
-It talks to the same [@micdrop/server](https://micdrop.dev/docs/server) as the browser client, over the same protocol, so a web app and a mobile app share one backend.
+</div>
 
-## Features
+The voice client for iOS and Android. It talks to the same [`@micdrop/server`](https://github.com/Godefroy/micdrop/tree/main/packages/server) as the browser, with the same API, so a web app and a mobile app share one backend and most of their code.
 
-- 🎤 Real-time microphone recording and playback, with the audio session set up for a phone call
-- 🗣️ Voice activity detection (VAD), so the user just talks
-- 🔊 Loudspeaker or earpiece, and the input devices the OS offers
-- ⚛️ React hooks for the whole call state
-- 🔌 Reconnection, mute, pause and interruption handled for you
-- 🌐 WebSocket audio streaming, 16 kHz PCM from the microphone, the voice at the rate of its provider
+- 🎤 **Native microphone and playback**, with the audio session set up for a phone call and its echo cancellation.
+- 🗣️ **Voice detection on the device**, by volume or with the [Silero](#silero) model.
+- 🔊 **Loudspeaker or earpiece**, and the input devices the system offers.
+- ⚛️ **The same [React hooks](https://github.com/Godefroy/micdrop/tree/main/packages/react)** as on the web.
+- 🔌 **Reconnection, mute, pause and interruptions** handled for you.
 
 ## Installation
 
 ```bash
-npm install @micdrop/react-native react-native-audio-api
+npm install @micdrop/react-native @micdrop/react react-native-audio-api
 ```
 
-Audio is captured and played through [`react-native-audio-api`](https://github.com/software-mansion/react-native-audio-api), which needs native code: the app runs from a development build rather than from Expo Go.
-
-For the React hooks:
-
-```bash
-npm install @micdrop/react
-```
+[`react-native-audio-api`](https://github.com/software-mansion/react-native-audio-api) captures and plays the audio with native code, so the app runs from a development build rather than from Expo Go.
 
 ### Expo
 
-Add the config plugin to `app.json`, so the microphone permission and the audio service land in the native projects:
+Add the config plugin to `app.json`. It writes the microphone permission and the audio service into the native projects:
 
 ```json
 {
@@ -64,7 +59,7 @@ Then build the app once with `npx expo run:ios` or `npx expo run:android`.
 
 ### Bare React Native
 
-Add `NSMicrophoneUsageDescription` to `Info.plist`, `RECORD_AUDIO` to `AndroidManifest.xml`, and run `pod install`.
+Add `NSMicrophoneUsageDescription` to `Info.plist`, `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS` to `AndroidManifest.xml`, and run `pod install`. [Installation](https://micdrop.dev/docs/react-native/installation#bare-react-native) has the exact lines.
 
 ## Quick start
 
@@ -83,7 +78,7 @@ export default function Call() {
 
   return (
     <View>
-      <Text>{state.isUserSpeaking ? 'Listening' : 'Your turn'}</Text>
+      <Text>{state.activity}</Text>
       <Button
         title={state.isStarted ? 'Hang up' : 'Start the call'}
         onPress={handlePress}
@@ -93,95 +88,108 @@ export default function Call() {
 }
 ```
 
-`Micdrop.start()` asks for the microphone permission, opens the audio session, connects to the server and starts listening. There is nothing else to wire.
+`Micdrop.start()` asks for the microphone permission, opens the audio session, connects to the server and starts listening.
 
-See the [example app](../../examples/react-native) for a complete screen with the conversation, the level meters and the call controls.
+A phone has its own `localhost`: reach a development server by the address of your machine on the network, as [explained here](https://micdrop.dev/docs/react-native/installation#reaching-the-server). The [example app](https://github.com/Godefroy/micdrop/tree/main/examples/react-native) is a complete screen with the conversation, the level meters and the call controls.
 
 ## Call state
 
-`useMicdropState()` returns the whole state, and re-renders when any of it changes:
+`useMicdropState()` returns the whole state, and renders again when any of it changes:
 
-| Field                           | Meaning                                     |
-| ------------------------------- | ------------------------------------------- |
-| `isStarting`, `isStarted`       | Where the call is                           |
-| `isListening`, `isUserSpeaking` | The microphone side                         |
-| `isProcessing`                  | The server is working on an answer          |
-| `isAssistantSpeaking`           | The answer is being played                  |
-| `isMuted`, `isPaused`           | What the user asked for                     |
-| `isReconnecting`                | The connection dropped and is being retried |
-| `conversation`                  | Everything said so far                      |
-| `speakerDeviceId`               | `speaker` or `earpiece`                     |
-| `micDevices`, `speakerDevices`  | What the OS offers                          |
-| `error`                         | The last error, if any                      |
+| Field                          | Meaning                                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------------------------- |
+| `status`                       | Where the call stands: `stopped`, `starting`, `started` or `reconnecting`                   |
+| `activity`                     | Who has the floor: `idle`, `listening`, `userSpeaking`, `processing` or `assistantSpeaking` |
+| `isMuted`, `isPaused`          | What the user asked for                                                                     |
+| `conversation`                 | Everything said so far                                                                      |
+| `speakerDeviceId`              | `speaker` or `earpiece`                                                                     |
+| `micDevices`, `speakerDevices` | What the system offers                                                                      |
+| `error`                        | The last error, if any                                                                      |
 
-## Hooks
+The options of `start()`, the methods and the events are those of [`@micdrop/client`](https://github.com/Godefroy/micdrop/tree/main/packages/client#api).
 
-The hooks live in [`@micdrop/react`](../react) and are the same ones a web app uses.
+## Loudspeaker or earpiece
 
-- `useMicdropState` for the state above
-- `useMicdropError` when the microphone is refused or the server is unreachable
-- `useMicdropEndCall` when the assistant hangs up on its own
-- `useMicdropToolCall` when the agent runs a tool
-- `useMicVolume` and `useSpeakerVolume` for level meters
+```typescript
+import { EARPIECE_DEVICE, Micdrop, SPEAKER_DEVICE } from '@micdrop/react-native'
 
-## Differences with the browser
+await Micdrop.changeSpeakerDevice(EARPIECE_DEVICE)
+await Micdrop.changeSpeakerDevice(SPEAKER_DEVICE)
+```
 
-The call itself is the very same code, [`@micdrop/client`](../client), which this package and [`@micdrop/web`](../web) both build on. What changes is the hardware underneath:
-
-- Outputs are routes rather than devices: `Micdrop.changeSpeakerDevice('speaker' | 'earpiece')`. Headphones and Bluetooth are routed by the operating system.
-- The audio session is configured as a phone call, which is what turns on echo cancellation. When a call still hears the assistant in its first seconds, it [turns interruptions off](https://micdrop.dev/docs/client/vad#echo-and-interruptions)
-- Settings are not persisted unless the app installs a storage with `setMicdropStorage()`
+Plugging in headphones or connecting Bluetooth moves the call over, whatever was chosen here.
 
 ## Voice activity detection
 
-`VolumeVAD` follows the level of the room and costs nothing. It is the default and needs no extra package.
+The default detector follows the level of the room, and needs no extra package.
 
-`SileroVAD` runs a small model that hears the difference between a voice and a noise. It needs `onnxruntime-react-native`, and version 1.24.3 needs one patch, fixing two things, before it runs on Expo SDK 57:
+### Silero
 
-- Delete its `unimodule.json`. Expo autolinking reads that file, decides the package is an Expo module and leaves it out of the React Native side, so `OnnxruntimePackage` is never registered and the app throws `Cannot read property 'install' of null` on the first import. Without the file, autolinking treats it as the plain React Native module it is.
-- In `android/build.gradle`, replace `VersionNumber.parse(REACT_NATIVE_VERSION) < VersionNumber.parse("0.71")` with `REACT_NATIVE_MINOR_VERSION < 71`. `VersionNumber` is gone from Gradle 9.
+Silero is a small model that hears the difference between a voice and a noise. It runs on `onnxruntime-react-native`:
 
-Adding the package to `plugins` in `app.json` looks like the answer and is not: its config plugin adds the Gradle project and the pod, neither of which registers the native module. Bare React Native never meets the first half, since the community autolinking ignores `unimodule.json`.
-
-The finished patch lives at [`patches/onnxruntime-react-native@1.24.3.patch`](https://github.com/Godefroy/micdrop/blob/main/patches/onnxruntime-react-native%401.24.3.patch), so with pnpm you drop it in your own `patches/`, name it under `pnpm.patchedDependencies` and install. [Installation](https://micdrop.dev/docs/react-native/installation#the-onnx-runtime) has that and the npm and Yarn route.
-
-```ts
+```typescript
+import { Micdrop } from '@micdrop/react-native'
 import '@micdrop/react-native/silero'
 
-await Micdrop.start({ url, vad: 'silero' })
+await Micdrop.start({ url: 'wss://example.com/call', vad: 'silero' })
 ```
 
 The model is about two megabytes, fetched once on the first call. To ship it with the app instead:
 
-```ts
+```typescript
 import { setSileroOptions } from '@micdrop/react-native/silero'
 
 setSileroOptions({ model: '/path/on/the/device/silero_vad_v5.onnx' })
 ```
 
-Both detectors, and the algorithm behind them, come from `@micdrop/client` and behave exactly as they do in a browser.
+<details>
+<summary><b>Patch <code>onnxruntime-react-native</code> 1.24.3 for Expo SDK 57</b></summary>
+
+<br />
+
+That version needs two edits before it runs:
+
+- Delete its `unimodule.json`. Expo autolinking reads that file, decides the package is an Expo module and leaves it out of the React Native side, so `OnnxruntimePackage` is never registered and the app throws `Cannot read property 'install' of null` on the first import.
+- In `android/build.gradle`, replace `VersionNumber.parse(REACT_NATIVE_VERSION) < VersionNumber.parse("0.71")` with `REACT_NATIVE_MINOR_VERSION < 71`. `VersionNumber` is gone from Gradle 9.
+
+The finished patch lives at [`patches/onnxruntime-react-native@1.24.3.patch`](https://github.com/Godefroy/micdrop/blob/main/patches/onnxruntime-react-native%401.24.3.patch). With pnpm, drop it in your own `patches/`, name it under `pnpm.patchedDependencies` and install. [Installation](https://micdrop.dev/docs/react-native/installation#the-onnx-runtime) has that and the npm and Yarn route.
+
+Adding the package to `plugins` in `app.json` leaves the problem in place: its config plugin adds the Gradle project and the pod, neither of which registers the native module. Bare React Native only needs the Gradle edit.
+
+</details>
+
+## Differences with the browser
+
+The call runs the very same code, [`@micdrop/client`](https://github.com/Godefroy/micdrop/tree/main/packages/client). What changes is the hardware underneath:
+
+- Outputs are routes, `speaker` or `earpiece`, rather than devices.
+- When a call still hears the assistant in its first seconds, it [turns interruptions off](https://micdrop.dev/docs/client/vad#echo-and-interruptions).
+- Settings are kept from one launch to the next once the app installs a storage with `setMicdropStorage()`.
 
 ## Using another audio library
 
 Recording and playback sit behind two small interfaces, so `react-native-audio-api` can be swapped out:
 
-```ts
-import { Mic, MicDriver, Speaker, SpeakerDriver } from '@micdrop/react-native'
+```typescript
+import { Mic, Speaker } from '@micdrop/react-native'
 
 Mic.setDriver(myMicDriver)
 Speaker.setDriver(mySpeakerDriver)
 ```
 
-A `MicDriver` emits `Frames` with mono float samples, a `SpeakerDriver` plays PCM16 at the sample rate it is given. Everything above them, from the voice activity detection to the protocol, stays the same.
+A `MicDriver` emits `Frames` with mono float samples, a `SpeakerDriver` plays PCM16 at the sample rate it is given. See [custom audio](https://micdrop.dev/docs/react-native/custom-audio).
 
-## Documentation
+## About Micdrop
 
-Read the full [React Native documentation](https://micdrop.dev/docs/react-native) on the [website](https://micdrop.dev).
+[Micdrop](https://micdrop.dev) is an open source TypeScript SDK for real-time voice conversations with AI, in the browser, in React Native and on the phone, running on your own Node server.
+
+- [Getting started](https://micdrop.dev/docs/getting-started), a first call in a few minutes
+- [Examples and demos](https://micdrop.dev/docs/examples), from 150 lines to a talking planet
+- [All the packages](https://github.com/Godefroy/micdrop#-packages)
+- [Issues](https://github.com/Godefroy/micdrop/issues) and pull requests are welcome
 
 ## License
 
 MIT
 
-## Author
-
-Originally developed for [Raconte.ai](https://www.raconte.ai), created and open sourced by [Godefroy de Compreignac](https://github.com/Godefroy)
+Created by [Godefroy de Compreignac](https://github.com/Godefroy), first for [Raconte](https://www.raconte.ai).

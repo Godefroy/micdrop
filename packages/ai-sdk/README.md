@@ -1,28 +1,28 @@
-# @micdrop/ai-sdk
+<div align="center">
 
-[Micdrop website](https://micdrop.dev) | [Documentation](https://micdrop.dev/docs/agents/ai-sdk)
+# 🖐️🎤 @micdrop/ai-sdk
 
-AI SDK implementation for [@micdrop/server](https://micdrop.dev/docs/server).
+**Give a voice to any AI SDK model**
+
+[![npm version](https://img.shields.io/npm/v/@micdrop/ai-sdk?color=blue)](https://www.npmjs.com/package/@micdrop/ai-sdk)
+[![npm downloads](https://img.shields.io/npm/dm/@micdrop/ai-sdk)](https://www.npmjs.com/package/@micdrop/ai-sdk)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/Godefroy/micdrop/blob/main/LICENSE)
+
+[Documentation](https://micdrop.dev/docs/agents/ai-sdk) · [GitHub](https://github.com/Godefroy/micdrop/tree/main/packages/ai-sdk) · [Website](https://micdrop.dev)
+
+</div>
+
+`AiSdkAgent` turns any [AI SDK](https://ai-sdk.dev) model into the agent of a voice call: Anthropic, OpenAI, Google, Mistral, Groq, a local model on Ollama, and every other provider of the AI SDK.
 
 ## Installation
 
-Install AI SDK:
-
 ```bash
-npm install @micdrop/ai-sdk
+npm install @micdrop/server @micdrop/ai-sdk @ai-sdk/openai
 ```
 
-And install the provider you want to use, for example OpenAI:
+Replace `@ai-sdk/openai` with the provider you want. This package relies on AI SDK 7, which needs Node.js 22 or later and providers from the same major version, such as `@ai-sdk/openai` 4.
 
-```bash
-npm install @ai-sdk/openai
-```
-
-This package relies on AI SDK 7, which needs Node.js 22 or later and providers from the same major version, such as `@ai-sdk/openai` 4.
-
-## AI SDK Agent
-
-### Usage with MicdropServer
+## Quick start
 
 ```typescript
 import { AiSdkAgent } from '@micdrop/ai-sdk'
@@ -64,7 +64,37 @@ new MicdropServer(socket, {
 })
 ```
 
-### Usage without MicdropServer
+## Options
+
+| Option            | Type                | Default     | Description                                                                                                                                                                                                                                                                                                          |
+| ----------------- | ------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model`           | `LanguageModel`     | Required    | Any AI SDK compatible language model                                                                                                                                                                                                                                                                                 |
+| `systemPrompt`    | `string`            | Required    | System prompt for the agent                                                                                                                                                                                                                                                                                          |
+| `maxRetry`        | `number`            | `3`         | Maximum number of retries on API failures                                                                                                                                                                                                                                                                            |
+| `tools`           | `Tool[]`            | `[]`        | [Tools](https://micdrop.dev/docs/server/tools) the model can call, such as the built-in [`endCallTool()`](https://micdrop.dev/docs/server/auto-end-call), [`semanticTurnTool()`](https://micdrop.dev/docs/server/semantic-turn-detection) and [`ignoreNoiseTool()`](https://micdrop.dev/docs/server/noise-filtering) |
+| `transforms`      | `AnswerTransform[]` | `[]`        | [Rework the answers](https://micdrop.dev/docs/server/extract), with `extractJson()` to read a JSON object                                                                                                                                                                                                            |
+| `onBeforeAnswer`  | `function`          | `undefined` | Hook called before answer generation, returns `true` to skip it or a text to answer instead                                                                                                                                                                                                                          |
+| `settings`        | `CallSettings`      | `{}`        | Additional AI SDK parameters                                                                                                                                                                                                                                                                                         |
+| `providerOptions` | `ProviderOptions`   | `{}`        | Provider specific parameters, keyed by provider name                                                                                                                                                                                                                                                                 |
+
+## Change the model
+
+Install its provider and pass another model, the rest of the call stays the same:
+
+```typescript
+import { anthropic } from '@ai-sdk/anthropic'
+import { google } from '@ai-sdk/google'
+
+new AiSdkAgent({ model: anthropic('claude-haiku-5-5'), systemPrompt })
+new AiSdkAgent({ model: google('gemini-3.8-flash'), systemPrompt })
+```
+
+A model that reasons thinks before its first word, so set its lowest level in `providerOptions`. The AI SDK lists [its providers](https://ai-sdk.dev/providers/ai-sdk-providers), and the [local models guide](https://micdrop.dev/docs/local-models/agent) runs one on your machine.
+
+<details>
+<summary><b>Use <code>AiSdkAgent</code> on its own, and its events</b></summary>
+
+<br />
 
 ```typescript
 import { AiSdkAgent } from '@micdrop/ai-sdk'
@@ -83,8 +113,6 @@ agent.addUserMessage('Hello, what can you do?')
 agent.answer().on('data', (chunk) => process.stdout.write(chunk))
 ```
 
-### Events
-
 | Event                   | Payload                   | Description                                                             |
 | ----------------------- | ------------------------- | ----------------------------------------------------------------------- |
 | `Message`               | `MicdropConversationItem` | A message, a tool call or a tool result was added to the conversation.  |
@@ -96,24 +124,19 @@ agent.answer().on('data', (chunk) => process.stdout.write(chunk))
 
 See the [Agent interface](https://micdrop.dev/docs/agents/custom) for the full contract.
 
-### Supported Providers
+</details>
 
-The AI SDK Agent supports any provider compatible with the Vercel AI SDK:
+## About Micdrop
 
-- **OpenAI**: `openai('gpt-4o')`, `openai('gpt-5.6-luna')`
-- **Anthropic**: `anthropic('claude-3-5-sonnet-20241022')`
-- **Google**: `google('gemini-1.5-pro')`, `google('gemini-1.5-flash')`
-- **Mistral**: `mistral('mistral-medium-latest')`
-- **And many more**: See [AI SDK Providers](https://sdk.vercel.ai/providers/ai-sdk-providers)
+[Micdrop](https://micdrop.dev) is an open source TypeScript SDK for real-time voice conversations with AI, in the browser, in React Native and on the phone, running on your own Node server. `@micdrop/ai-sdk` plugs into [`@micdrop/server`](https://github.com/Godefroy/micdrop/tree/main/packages/server) and combines with any [other provider](https://micdrop.dev/docs/providers).
 
-## Documentation
-
-Read full [documentation of the AI SDK integration for Micdrop](https://micdrop.dev/docs/agents/ai-sdk) on the [website](https://micdrop.dev).
+- [Getting started](https://micdrop.dev/docs/getting-started), a first call in a few minutes
+- [Examples and demos](https://micdrop.dev/docs/examples), from 150 lines to a talking planet
+- [All the packages](https://github.com/Godefroy/micdrop#-packages)
+- [Issues](https://github.com/Godefroy/micdrop/issues) and pull requests are welcome
 
 ## License
 
 MIT
 
-## Author
-
-Originally developed for [Raconte.ai](https://www.raconte.ai), created and open sourced by [Godefroy de Compreignac](https://github.com/Godefroy)
+Created by [Godefroy de Compreignac](https://github.com/Godefroy), first for [Raconte](https://www.raconte.ai).

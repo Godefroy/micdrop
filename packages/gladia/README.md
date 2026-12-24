@@ -1,16 +1,26 @@
-# @micdrop/gladia
+<div align="center">
 
-[Micdrop website](https://micdrop.dev) | [Documentation](https://micdrop.dev/docs/speech-to-text/gladia)
+# 🖐️🎤 @micdrop/gladia
 
-Gladia implementation for [@micdrop/server](https://micdrop.dev/docs/server).
+**Gladia real-time speech to text for your voice agent**
+
+[![npm version](https://img.shields.io/npm/v/@micdrop/gladia?color=blue)](https://www.npmjs.com/package/@micdrop/gladia)
+[![npm downloads](https://img.shields.io/npm/dm/@micdrop/gladia)](https://www.npmjs.com/package/@micdrop/gladia)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/Godefroy/micdrop/blob/main/LICENSE)
+
+[Documentation](https://micdrop.dev/docs/speech-to-text/gladia) · [GitHub](https://github.com/Godefroy/micdrop/tree/main/packages/gladia) · [Website](https://micdrop.dev)
+
+</div>
+
+`GladiaSTT` streams the voice of the user to a Gladia live session while they speak, and hands the transcript to your agent as soon as the turn ends. When the connection drops, it opens again within its retries.
 
 ## Installation
 
 ```bash
-npm install @micdrop/gladia
+npm install @micdrop/server @micdrop/gladia
 ```
 
-## Usage with MicdropServer
+## Quick start
 
 ```typescript
 import { GladiaSTT } from '@micdrop/gladia'
@@ -27,7 +37,23 @@ new MicdropServer(socket, {
 })
 ```
 
-## Usage without MicdropServer
+## Options
+
+| Option                 | Type                                    | Default  | Description                                                                        |
+| ---------------------- | --------------------------------------- | -------- | ---------------------------------------------------------------------------------- |
+| `apiKey`               | `string`                                | Required | Your Gladia API key                                                                |
+| `settings`             | `DeepPartial<GladiaLiveSessionPayload>` | Optional | Advanced configuration for Gladia live session                                     |
+| `connectionTimeout`    | `number`                                | `5000`   | Timeout in milliseconds for the session request, then for the WebSocket connection |
+| `transcriptionTimeout` | `number`                                | `4000`   | Timeout in milliseconds to wait for transcription                                  |
+| `retryDelay`           | `number`                                | `1000`   | Delay in milliseconds between reconnection attempts                                |
+| `maxRetry`             | `number`                                | `3`      | Maximum number of failed attempts in a row before `Failed`                         |
+
+`settings` takes any field of a Gladia live session, languages and custom vocabulary included. The [documentation](https://micdrop.dev/docs/speech-to-text/gladia) shows the common ones.
+
+<details>
+<summary><b>Use <code>GladiaSTT</code> on its own, and its events</b></summary>
+
+<br />
 
 ```typescript
 import { GladiaSTT } from '@micdrop/gladia'
@@ -44,8 +70,6 @@ stt.on('Failed', (chunks) => console.error('Failed:', chunks.length, 'chunks'))
 stt.transcribe(createReadStream('speech.pcm'))
 ```
 
-## Events
-
 | Event        | Payload    | Description                                                                    |
 | ------------ | ---------- | ------------------------------------------------------------------------------ |
 | `Transcript` | `string`   | Transcription of one utterance. The text is empty when nothing was recognized. |
@@ -53,14 +77,19 @@ stt.transcribe(createReadStream('speech.pcm'))
 
 See the [STT interface](https://micdrop.dev/docs/speech-to-text/custom) for the full contract.
 
-## Documentation
+</details>
 
-Read full [documentation of the Gladia integration for Micdrop](https://micdrop.dev/docs/speech-to-text/gladia) on the [website](https://micdrop.dev).
+## About Micdrop
+
+[Micdrop](https://micdrop.dev) is an open source TypeScript SDK for real-time voice conversations with AI, in the browser, in React Native and on the phone, running on your own Node server. `@micdrop/gladia` plugs into [`@micdrop/server`](https://github.com/Godefroy/micdrop/tree/main/packages/server) and combines with any [other provider](https://micdrop.dev/docs/providers).
+
+- [Getting started](https://micdrop.dev/docs/getting-started), a first call in a few minutes
+- [Examples and demos](https://micdrop.dev/docs/examples), from 150 lines to a talking planet
+- [All the packages](https://github.com/Godefroy/micdrop#-packages)
+- [Issues](https://github.com/Godefroy/micdrop/issues) and pull requests are welcome
 
 ## License
 
 MIT
 
-## Author
-
-Originally developed for [Raconte.ai](https://www.raconte.ai), created and open sourced by [Godefroy de Compreignac](https://github.com/Godefroy)
+Created by [Godefroy de Compreignac](https://github.com/Godefroy), first for [Raconte](https://www.raconte.ai).

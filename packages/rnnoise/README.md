@@ -1,14 +1,22 @@
-# 🖐️🎤 Micdrop: Real-Time Voice Conversations with AI
+<div align="center">
 
-[Micdrop website](https://micdrop.dev) | [Documentation](https://micdrop.dev/docs/server/audio-filters) | [Basic example](../../examples/basic) | [Demo](../../examples/advanced)
+# 🖐️🎤 @micdrop/rnnoise
 
-Micdrop is a set of open source Typescript packages to build real-time voice conversations with AI agents. It handles all the complexities on the client and server side (microphone, speaker, VAD, network communication, etc) and provides ready-to-use implementations for various AI providers.
+**Noise suppression in WebAssembly, for the audio of a call**
 
-# @micdrop/rnnoise
+[![npm version](https://img.shields.io/npm/v/@micdrop/rnnoise?color=blue)](https://www.npmjs.com/package/@micdrop/rnnoise)
+[![npm downloads](https://img.shields.io/npm/dm/@micdrop/rnnoise)](https://www.npmjs.com/package/@micdrop/rnnoise)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/Godefroy/micdrop/blob/main/LICENSE)
 
-Noise suppression for the audio of a call, with [RNNoise](https://github.com/xiph/rnnoise) 0.2 compiled to WebAssembly. It runs in Node with no native module and no service to call, and removes the street, the car or the open space around a caller before turn detection and speech to text hear them.
+[Documentation](https://micdrop.dev/docs/server/audio-filters) · [GitHub](https://github.com/Godefroy/micdrop/tree/main/packages/rnnoise) · [Website](https://micdrop.dev)
 
-It matters most on a phone line, whose audio reaches the server as it was captured, where a browser would have cleaned it.
+</div>
+
+[RNNoise](https://github.com/xiph/rnnoise) 0.2 compiled to WebAssembly, to remove the street, the car or the open space around a caller before turn detection and speech to text hear them.
+
+- **No native module, no service to call.** It runs in Node, Bun, Deno and browsers.
+- **About 15 ms of CPU per second of audio**, and 22 ms of delay.
+- **Made for phone lines**, whose audio reaches the server as it was captured, where a browser would have cleaned it.
 
 ## Installation
 
@@ -80,6 +88,17 @@ Each stream holds about 75 KB, and the 1.4 MB model is loaded once for the whole
 
 `wasm/rnnoise.wasm` is built from the RNNoise 0.2 release by `pnpm build:wasm`, with Emscripten in Docker (`scripts/build-wasm.sh`). It is a standalone module with WebAssembly SIMD and no JavaScript glue, which Node 18 and later, Bun, Deno and browsers instantiate.
 
+## About Micdrop
+
+[Micdrop](https://micdrop.dev) is an open source TypeScript SDK for real-time voice conversations with AI, in the browser, in React Native and on the phone, running on your own Node server.
+
+- [Getting started](https://micdrop.dev/docs/getting-started), a first call in a few minutes
+- [Examples and demos](https://micdrop.dev/docs/examples), from 150 lines to a talking planet
+- [All the packages](https://github.com/Godefroy/micdrop#-packages)
+- [Issues](https://github.com/Godefroy/micdrop/issues) and pull requests are welcome
+
 ## License
 
 MIT for this package. RNNoise is under the BSD 3 clause license, copyright Jean-Marc Valin, Xiph.Org Foundation, Mozilla and Amazon, reproduced in `wasm/COPYING`.
+
+Created by [Godefroy de Compreignac](https://github.com/Godefroy), first for [Raconte](https://www.raconte.ai).
