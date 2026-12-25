@@ -7,19 +7,17 @@ order: 48.1
 
 # Vercel AI SDK Voice Agent in Node.js
 
-AI SDK implementation for [@micdrop/server](../server).
-
-This package provides an AI agent implementation using the [Vercel AI SDK](https://sdk.vercel.ai/), allowing you to use any compatible language model provider.
+`@micdrop/ai-sdk` is an agent for [@micdrop/server](../server) built on the [Vercel AI SDK](https://ai-sdk.dev), so your voice agent can answer with any model the AI SDK supports, from OpenAI, Anthropic, Google, Mistral, OpenRouter or a local server.
 
 ## Installation
 
-Install AI SDK:
+Install the agent:
 
 ```bash
 npm install @micdrop/ai-sdk
 ```
 
-And install the provider you want to use, for example OpenAI:
+Then install the provider of your model, OpenAI for example:
 
 ```bash
 npm install @ai-sdk/openai
@@ -37,7 +35,7 @@ import { MicdropServer } from '@micdrop/server'
 import { openai } from '@ai-sdk/openai' // or any other provider
 
 const agent = new AiSdkAgent({
-  model: openai('gpt-4o'), // Use any AI SDK compatible model
+  model: openai('gpt-5.2'), // Use any AI SDK compatible model
   systemPrompt: 'You are a helpful assistant',
 
   // Custom AI SDK settings (optional)
@@ -89,28 +87,27 @@ agent.answer().on('data', (chunk) => process.stdout.write(chunk))
 | `EndCall`               | none                      | The agent decided that the call is over.                                |
 | `Failed`                | none                      | The agent gave up generating an answer after its retries.               |
 
-See the [Agent interface](./custom) for the full contract.
+Every agent shares the methods and events of the [Agent interface](./custom).
 
 ### Supported Providers
 
-The AI SDK Agent supports any provider compatible with the Vercel AI SDK:
+`AiSdkAgent` runs with any provider of the Vercel AI SDK, for example:
 
-- **OpenAI**: `openai('gpt-4o')`, `openai('gpt-5.6-luna')`
-- **Anthropic**: `anthropic('claude-3-5-sonnet-20241022')`
-- **Google**: `google('gemini-1.5-pro')`, `google('gemini-1.5-flash')`
-- **Mistral**: `mistral('mistral-medium-latest')`
-- **And many more**: See [AI SDK Providers](https://sdk.vercel.ai/providers/ai-sdk-providers)
+- OpenAI, with `openai('gpt-5.2')` or `openai('gpt-5.4-mini')`
+- Anthropic, with `anthropic('claude-haiku-5-5')`
+- Google, with `google('gemini-3.5-flash-lite')` or `google('gemini-3.8-flash')`
+- Mistral, with `mistral('mistral-medium-latest')`
+- OpenRouter, with `openrouter('google/gemini-3.5-flash-lite')`, which reaches the models of every lab with one key
+- the [other AI SDK providers](https://ai-sdk.dev/providers/ai-sdk-providers)
 
 ### Reasoning
 
-A model that reasons thinks before its first token, which delays every answer. `AiSdkAgent` leaves the level to the model, so set the lowest one it accepts in `providerOptions`, under the name of its provider, as shown below.
+A model that reasons thinks before writing its first token, which delays every answer. `AiSdkAgent` leaves the reasoning level to the model, so set the lowest level the model accepts in `providerOptions`, under the name of its provider.
 
-### Provider specific options
-
-`settings` carries the parameters every provider understands, such as the
-temperature. Parameters read by a single provider go in `providerOptions`,
-under the name of that provider. Turning reasoning down is the common case in
-a call:
+`settings` holds the parameters every provider understands, such as the
+temperature. `providerOptions` holds the ones a single provider reads, like
+the reasoning level. With OpenAI, `reasoningEffort` takes `none` from GPT-5.1 on,
+`minimal` on the first GPT-5 models and `low` on the o series:
 
 ```typescript
 const agent = new AiSdkAgent({
@@ -122,9 +119,88 @@ const agent = new AiSdkAgent({
 })
 ```
 
-The same option reaches a [local server](../local-models) behind
-`createOpenAI`. Ollama maps it to its own `think` flag, and a model without a
-reasoning mode ignores it.
+A [local model server](../local-models) called through `createOpenAI` reads
+the same option. Ollama maps it to its own `think` flag and llama.cpp passes it
+to the chat template. A model without a reasoning mode ignores it.
+
+### OpenRouter
+
+[OpenRouter](https://openrouter.ai) gives one key for the models of every lab. Install its provider with `npm install @openrouter/ai-sdk-provider` and set `OPENROUTER_API_KEY` in the environment:
+
+```typescript
+import { openrouter } from '@openrouter/ai-sdk-provider'
+
+const agent = new AiSdkAgent({
+  model: openrouter('google/gemini-3.5-flash-lite'),
+  systemPrompt: 'You are a helpful assistant',
+  providerOptions: {
+    openrouter: { reasoning: { effort: 'none', exclude: true } },
+  },
+})
+```
+
+OpenRouter translates the effort for each lab and [turns reasoning off with `none`](https://openrouter.ai/docs/use-cases/reasoning-tokens). A model without reasoning ignores the option. Once you give the agent tools, the built-in ones included, it needs a model able to call them. Pick one whose `supported_parameters` include `tools` in the [OpenRouter catalog](https://openrouter.ai/api/v1/models).
+
+### Mistral
+
+Install `@ai-sdk/mistral`, which reads `MISTRAL_API_KEY` from the environment:
+
+```typescript
+import { mistral } from '@ai-sdk/mistral'
+
+const agent = new AiSdkAgent({
+  model: mistral('mistral-medium-latest'),
+  systemPrompt: 'You are a helpful assistant',
+  providerOptions: {
+    mistral: { reasoningEffort: 'none' },
+  },
+})
+```
+
+Mistral Medium and Mistral Small skip reasoning once given `none`. Mistral Large 4 always reasons, so give it `low`, its lowest level. `MistralAgent`, from [@micdrop/mistral](./mistral), calls the same models without the AI SDK.
+
+### Gemini
+
+Install `@ai-sdk/google`. It reads `GOOGLE_GENERATIVE_AI_API_KEY` from the environment. To pass another key, such as `GEMINI_API_KEY`, create the provider with `createGoogleGenerativeAI`:
+
+```typescript
+import { createGoogleGenerativeAI } from '@ai-sdk/google'
+
+const google = createGoogleGenerativeAI({
+  apiKey: process.env.GEMINI_API_KEY,
+})
+
+const agent = new AiSdkAgent({
+  model: google('gemini-3.8-flash'),
+  systemPrompt: 'You are a helpful assistant',
+  providerOptions: {
+    google: { thinkingConfig: { thinkingLevel: 'low' } },
+  },
+})
+```
+
+The lowest thinking level depends on the model:
+
+- `low` for Gemini 3.8 Flash, the Pro models and Gemini 4
+- `minimal` for Gemini 3.6 Flash and Gemini 3 Flash
+- no option for the Flash-Lite models, which already think at their minimum. `gemini-3.5-flash-lite` answers in about a second, where `gemini-3.8-flash` takes about four
+- a `thinkingBudget` in place of a level for Gemini 2.5
+
+### Token usage
+
+`AiSdkAgent` reports every request it sends to the model, with the figures the AI SDK returns: the model that answered, the input tokens, the output tokens and the cached input tokens. The server adds the tokens up per turn in the [call metrics](../server/metrics). Each [OpenTelemetry trace](../server/opentelemetry) records them as well.
+
+```typescript
+server.on('Metrics', (turn) => {
+  console.log(turn.model, turn.usage.inputTokens, turn.usage.outputTokens)
+})
+```
+
+An answer that runs tools takes up to five requests to the model. The agent reports every one of them.
+
+### Tools that skip the answer
+
+A [tool](../server/tools) declared with `skipAnswer`, such as `semanticTurnTool()` or `ignoreNoiseTool()`, ends the turn as soon as it runs. The agent stops at the request that called the tool, so the call pays for that request alone.
 
 ### Options
 
@@ -139,14 +215,12 @@ reasoning mode ignores it.
 | `settings`            | `CallSettings`                                                                                                                    | `{}`        | Additional AI SDK parameters                                             |
 | `providerOptions`     | `ProviderOptions`                                                                                                                 | `{}`        | Provider specific parameters, keyed by provider name                     |
 
-The AI SDK Agent supports adding and removing custom tools to extend its capabilities. For detailed information about tool management, see the [Tools documentation](../server/tools).
-
 ### Advanced Features
 
-The AI SDK Agent supports advanced features for improved conversation handling:
+The agent can also:
 
-- **[Auto End Call](../server/auto-end-call)**: Automatically detect when users want to end the conversation
-- **[Semantic Turn Detection](../server/semantic-turn-detection)**: Handle incomplete sentences for natural flow
-- **[User Noise Filtering](../server/noise-filtering)**: Filter out meaningless sounds and filler words
-- **[Extract Value from Answer](../server/extract)**: Extract structured data from responses
-- **[Tools](../server/tools)**: Add custom tools to the agent
+- [end the call](../server/auto-end-call) when the user wants to hang up
+- [wait for the end of an unfinished sentence](../server/semantic-turn-detection) before answering
+- [ignore noises and filler words](../server/noise-filtering) from the user
+- [extract structured data](../server/extract) from its answers
+- call [your own tools](../server/tools), which you add or remove with `addTool()` and `removeTool()`
