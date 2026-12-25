@@ -7,22 +7,85 @@ order: 48.15
 
 # Mastra Voice Agent in Node.js
 
-`@micdrop/mastra` answers a call with an agent built with
-[Mastra](https://mastra.ai). It keeps everything the agent already has: its
-instructions, model, tools, workflows and memory.
+`@micdrop/mastra` lets an agent built with [Mastra](https://mastra.ai) answer
+a live voice call. The agent keeps everything it already has: its
+instructions, model, tools, workflows and memory. Mastra's own voice module
+converts speech one recording or one session at a time. Micdrop adds what a
+live call needs around the agent: turn taking, interruptions, streamed
+answers and phone calls, in the Node server you already have.
+
+## What Mastra voice covers
+
+The [voice module of Mastra](https://mastra.ai/docs/voice/overview) gives an
+agent a `voice` property with these methods:
+
+- `speak()` turns text into audio, through OpenAI, Azure, ElevenLabs, Google,
+  Deepgram, Inworld, Speechify, Sarvam or Murf.
+- `listen()` turns a recording into text, through most of the same providers
+  or Cloudflare. `CompositeVoice` combines the speech to text of one
+  provider with the text to speech of another.
+- `connect()` opens a session with a speech to speech model, such as OpenAI
+  Realtime, Gemini Live, AWS Nova Sonic, Inworld or xAI, then `send()` streams
+  the microphone to it.
+
+Each of these methods handles one recording or one session at a time. The app
+runs the loop of the conversation: it detects when the user starts and stops
+speaking, cuts the voice when they talk over it, and carries the audio between
+a browser or a phone and the server. Mastra relies on
+[LiveKit](https://mastra.ai/integrations/voice/livekit) for that loop: `@mastra/livekit`
+calls the Mastra agent from a LiveKit worker. That worker is a second Node
+process running beside a LiveKit server or a LiveKit Cloud project. Phone
+calls come in through LiveKit SIP.
+
+## What Micdrop adds for a live call
+
+Micdrop runs that loop in the Node server you already have. The Mastra agent
+still writes each answer with its own model, tools and memory, while Micdrop
+handles the call around it:
+
+- the client runs [voice activity detection](../client/vad) and sends audio
+  only while the user speaks
+- the server can wait for the
+  [end of the sentence](../server/semantic-turn-detection) before it answers
+- the assistant stops at once when the user
+  [speaks over it](/blog/voice-agent-interruption-barge-in)
+- the voice starts while the agent is still writing its answer
+- the same server answers [phone calls](../transports/telephony) through
+  Twilio, Vonage, Telnyx or Plivo
+- the call runs over a WebSocket by default, or over
+  [WebRTC](../transports/webrtc)
+
+The Mastra agent works with every [speech to text](../speech-to-text) and
+[text to speech](../text-to-speech) that Micdrop integrates. To hand the whole
+call to a speech to speech model instead, use [realtime mode](../realtime).
+The client code stays the same.
 
 ## Installation
 
 ```bash
-npm install @micdrop/mastra @mastra/core
+npm install @micdrop/mastra @mastra/core @micdrop/server @micdrop/gladia @micdrop/elevenlabs ws zod
 ```
 
 ## Usage
 
+The server answers each WebSocket connection with the Mastra agent:
+
 ```typescript
 import { Agent } from '@mastra/core/agent'
+import { createTool } from '@mastra/core/tools'
+import { ElevenLabsTTS } from '@micdrop/elevenlabs'
+import { GladiaSTT } from '@micdrop/gladia'
 import { MastraAgent } from '@micdrop/mastra'
 import { endCallTool, MicdropServer } from '@micdrop/server'
+import { WebSocketServer } from 'ws'
+import { z } from 'zod'
+
+const getOrder = createTool({
+  id: 'get_order',
+  description: 'Reads the status of an order',
+  inputSchema: z.object({ id: z.string() }),
+  execute: async ({ id }) => ({ id, status: 'shipped' }),
+})
 
 const supportAgent = new Agent({
   id: 'support',
@@ -33,26 +96,49 @@ const supportAgent = new Agent({
   tools: { getOrder },
 })
 
-new MicdropServer(socket, {
-  stt,
-  tts,
-  agent: new MastraAgent({
-    agent: supportAgent,
-    tools: [endCallTool()],
-  }),
+const wss = new WebSocketServer({ port: 8081 })
+
+wss.on('connection', (socket) => {
+  new MicdropServer(socket, {
+    firstMessage: 'Hello, how can I help with your order?',
+    stt: new GladiaSTT({ apiKey: process.env.GLADIA_API_KEY }),
+    tts: new ElevenLabsTTS({
+      apiKey: process.env.ELEVENLABS_API_KEY,
+      voiceId: process.env.ELEVENLABS_VOICE_ID,
+    }),
+    agent: new MastraAgent({
+      agent: supportAgent,
+      tools: [endCallTool()],
+    }),
+  })
 })
 ```
 
-The answer reaches the voice as the agent writes it. The tools the Mastra agent
-runs are recorded in the conversation of the call, so the client and your
-transcripts see them. The tools of the call, such as `endCallTool()`,
-[`handoffTool()`](./handoff) or [MCP tools](./mcp), are added to the agent's
-own.
+The browser starts the call with `@micdrop/web`:
+
+```typescript
+import { Micdrop } from '@micdrop/web'
+
+// Browsers unlock audio after a click, so the call starts from one
+document.querySelector('#call')!.addEventListener('click', () => {
+  Micdrop.start({ url: 'ws://localhost:8081' })
+})
+
+Micdrop.on('StateChange', (state) => {
+  console.log(state.conversation)
+})
+```
+
+Every tool the Mastra agent runs is recorded in the conversation of the call,
+so it reaches the client and appears in your transcripts. The tools you pass
+to `MastraAgent`, such as `endCallTool()`, [`handoffTool()`](./handoff) or
+[MCP tools](./mcp), are added to the agent's own.
 
 ## Memory
 
-With `memory`, the call goes into a thread of the agent's memory. Mastra holds
-the history, and each answer sends only what was said since the last one:
+With `memory`, the call goes into a thread of the agent's memory. Mastra keeps
+the history, so for each answer Micdrop sends only what was said since the
+previous one:
 
 ```typescript
 new MastraAgent({
@@ -62,7 +148,7 @@ new MastraAgent({
 ```
 
 Working memory and semantic recall then work during the call as they do in
-chat. Without `memory`, the whole conversation is sent at each answer.
+chat. Without `memory`, Micdrop sends the whole conversation with each answer.
 
 ## Options
 
@@ -75,5 +161,6 @@ chat. Without `memory`, the whole conversation is sent at each answer.
 | `tools`         | `Tool[]`                 | Tools of the call, added to the agent's own                     |
 | `transforms`    | `AnswerTransform[]`      | Rework the answers, see [extract](../server/extract)            |
 
-A spoken answer starts sooner with reasoning off: set it in `modelSettings` or
-in the `providerOptions` of `streamOptions`, as the model accepts.
+A spoken answer starts sooner with reasoning off. Turn it off in
+`modelSettings` or in the `providerOptions` of `streamOptions`, depending on
+the model.
