@@ -59,7 +59,7 @@ When the process stops while a tool runs, the saved conversation ends with a too
 - A tool declared `idempotent` runs again, with the same `toolCallId`, and its result goes in the conversation and through the `Message` event, so you save it like any other.
 - Any other tool gets an error saying its outcome is unknown. The model can then check with the user, or call a tool that reads the state, before doing anything again.
 
-See [tools that survive a crash](./tools#tools-that-survive-a-crash) to make a tool idempotent.
+See [tools running when the process stops](./tools#tools-running-when-the-process-stops) to make a tool idempotent.
 
 ## Tell the model it was interrupted
 

@@ -1,31 +1,24 @@
 ---
 title: 'Voice Agent Tool Calling on the Server'
 sidebarLabel: 'Tools'
-description: 'The Agent system supports adding and removing custom tools to extend its capabilities.'
+description: 'Let a voice agent run your app functions during a live call: declare tools with a Zod schema, run them on your server and update the page in the browser.'
 order: 39
 ---
 
 # Voice Agent Tool Calling on the Server
 
-A Micdrop voice agent calls the functions of your app through tools. You add each tool to the agent on your Node server with a name, a description and a Zod schema. When the model decides to use a tool during the conversation, your server runs it. The browser receives the tool call and its result over the WebSocket, so your interface can show them. The tool code and the provider API key stay on the server.
+A voice agent calls the functions of your app through tools. You register each function on the voice session with a name, a description and a JSON schema of its arguments. During the call, the model answers a turn with a tool call. Your code runs the function and sends the result back under the same call id. The model then goes on speaking with that result. The function runs on your backend when it writes data or needs a secret, or in the user's browser when it changes what the page shows.
 
-## How a tool call runs during a live call
+Micdrop runs every tool on your Node server, where you add it to the agent with a Zod schema. The browser receives each call and its result over the WebSocket, so your interface can show them. The tool code and the provider API key stay on the server.
 
-1. You pass the tool in the `tools` option of the agent, or add it later with `addTool()`. The agent sends the tool's name, description and schema, converted to JSON Schema, to the model along with the conversation.
-2. The user speaks. The model receives the transcribed turn and answers with a tool call and its arguments.
-3. The agent runs `execute` on your server with the parsed arguments. It adds the call and its result to the conversation. The client receives them as `tool_call` and `tool_result` items.
-4. The agent sends the result back to the model. The text to speech then reads the model's answer to the user.
+## Run a tool on the server or in the browser
 
-With `OpenaiAgent`, when the model answers with a tool call alone, the user hears silence while the tool runs. Once the result is in, the agent sends a new request to the model and speaks the answer that uses the result. When the model writes a sentence along with the tool call, the user hears that sentence first, then the tool runs. The model reads the result on the next turn. A tool declared with `skipAnswer` ends the turn silently.
+| Where the function runs | What it is for                                                                      | How Micdrop runs it                                                                                                                         |
+| ----------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server                  | Database writes, payments, an API that needs a secret, a check the user cannot skip | `execute` runs on your server and its result goes to the model                                                                              |
+| Browser                 | What the page shows: a modal, a filter, a product to scroll to, a form to fill      | The tool is declared on the server with `emitOutput: true` and the browser acts on its [`ToolCall` event](../client/handling-tool-calls) |
 
-When the user interrupts, the answer stops at once, without waiting for a tool still running. The call gets an error as its result right away, since the next request of most models needs a result for every call. The tool still finishes, and what it returns replaces that error in the conversation, so the model knows the outcome on the next turn.
-
-A tool that throws hands its error to the model as the result of the call, `{ error }`, and the model can tell the user. A tool given a `timeout` does the same once the delay has passed, and its late result replaces the error as above.
-
-| Side    | What it does with a tool                                                                                           | Where it is documented                                     |
-| ------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
-| Server  | Declares the tool, runs `execute`, sends the result to the model                                                   | This page                                                  |
-| Browser | Receives the `ToolCall` event (tools with `emitOutput`) and the conversation items, shows the action or its result | [Tool calls in the browser](../client/handling-tool-calls) |
+Tool calls travel one way, from the server to the browser. A function that must change the page is still declared on the server. Its `execute` returns what the page needs, such as the filter to apply. The model reads that same result and tells the user what changed. The browser receives that output in the `ToolCall` event and changes the page. Keep the decision on the server, because anyone with the developer tools open can change a value sent from the browser. When a tool needs to know what the page shows, such as the product on screen, put it in the [parameters of the call](./auth-and-parameters), which the browser sends once when the call starts.
 
 The server declares and runs the tool:
 
@@ -49,11 +42,31 @@ Micdrop.on('ToolCall', (toolCall) => {
 })
 ```
 
-The same tools work when the conversation runs on a speech to speech model such as the OpenAI Realtime API or the Gemini Live API. When you give the tool to the [realtime model](../realtime), in its `tools` option or with `addTool()`, the tool still runs on your server and the model speaks about the result in its own voice.
+## How a tool call runs during a live call
+
+1. You pass the tool in the `tools` option of the agent, or add it later with `addTool()`. The agent sends the tool's name, description and schema, converted to JSON Schema, to the model along with the conversation.
+2. The user speaks. The model receives the transcribed turn and answers with a tool call and its arguments.
+3. The agent runs `execute` on your server with the parsed arguments. It adds the call and its result to the conversation. The client receives them as `tool_call` and `tool_result` items.
+4. The agent sends the result back to the model. The text to speech then reads the model's answer to the user.
+
+With `OpenaiAgent`, when the model answers with a tool call alone, the user hears silence while the tool runs. Once the result is in, the agent sends a new request to the model and speaks the answer that uses the result. When the model writes a sentence along with the tool call, the user hears that sentence first, then the tool runs. The model reads the result on the next turn. A tool declared with `skipAnswer` ends the turn silently.
+
+When the user interrupts, the answer stops at once, without waiting for a tool still running. The call gets an error as its result right away, since the next request of most models needs a result for every call. The tool still finishes. What it returns replaces that error in the conversation, so the model knows the outcome on the next turn.
+
+A tool that throws hands its error to the model as the result of the call, `{ error }`, and the model can tell the user. A tool given a `timeout` does the same once the delay has passed. Its late result then replaces that error in the conversation.
+
+## Tools on the OpenAI Realtime API and Gemini Live
+
+The same tools work when the conversation runs on a speech to speech model such as the OpenAI Realtime API, Grok Voice or the Gemini Live API. Give the tool to the [realtime model](../realtime), in its `tools` option or with `addTool()`. Micdrop handles the function calling of the provider for you:
+
+- With the OpenAI Realtime API and Grok Voice, it reads each `function_call` item of the response, runs `execute` on your server, sends the result as a `function_call_output` item under the same `call_id`, then sends `response.create` so the model speaks about it.
+- With the Gemini Live API, it answers each `toolCall` message with a `toolResponse` carrying the result under the same id.
+
+The model speaks about the result in its own voice. The browser receives the same `tool_call` and `tool_result` items as with an agent.
 
 ## Passing tools to the agent
 
-Every agent, and every realtime model (`OpenaiRealtime`, `GeminiLive`), takes a `tools` option. It holds any tool with the shape described in [Tool Options](#tool-options), yours and the built-in ones alike:
+Every agent, and every realtime model (`OpenaiRealtime`, `GeminiLive`), takes a `tools` option. It takes your own tools and the built-in ones, all declared with the same [tool options](#tool-options):
 
 ```typescript
 import { z } from 'zod'
@@ -80,7 +93,7 @@ const agent = new OpenaiAgent({
 
 ### Built-in tools
 
-Micdrop exports three factories for the tools most voice agents need:
+Micdrop exports factories for the tools most voice agents need:
 
 | Factory              | Tool name           | What it does                                                                           |
 | -------------------- | ------------------- | -------------------------------------------------------------------------------------- |
@@ -88,7 +101,7 @@ Micdrop exports three factories for the tools most voice agents need:
 | `semanticTurnTool()` | `semantic_turn`     | [Waits for the rest](./semantic-turn-detection) of a sentence the user left unfinished |
 | `ignoreNoiseTool()`  | `ignore_user_noise` | [Drops a turn](./noise-filtering) that carries no meaning, such as "hmm"               |
 
-Each factory takes an optional `{ description }` that tells the model when to call the tool in place of the default wording. The wording decides how readily the model calls it.
+Each factory takes an optional `{ description }` that tells the model when to call the tool in place of the default wording. The model calls the tool more or less readily depending on that wording.
 
 ## Adding Tools
 
@@ -176,9 +189,9 @@ function addTools(server: MicdropServer, agent: OpenaiAgent) {
 | `inputSchema` | `z.ZodObject`                           | Optional | Zod schema for parameter validation                                            |
 | `execute`     | `(input, agent, context) => any \| Promise<any>` | Optional | Function to execute when tool is called, see [the call context](#the-call-context) |
 | `skipAnswer`  | `boolean`                               | `false`  | Skip assistant response after tool call                                        |
-| `emitOutput`  | `boolean`                               | `false`  | Emit ToolCall events for monitoring                                            |
+| `emitOutput`  | `boolean`                               | `false`  | Emit the `ToolCall` event and send the output to the client                   |
 | `timeout`     | `number`                                | No limit | How long the tool may run, in ms, before the model gets an error as its result |
-| `idempotent`  | `boolean`                               | `false`  | Running it twice with the same `toolCallId` has the effect of running it once, see [tools that survive a crash](#tools-that-survive-a-crash) |
+| `idempotent`  | `boolean`                               | `false`  | Running it twice with the same `toolCallId` has the effect of running it once, see [tools running when the process stops](#tools-running-when-the-process-stops) |
 
 :::tip
 
@@ -223,13 +236,13 @@ agent.addTool({
 })
 ```
 
-The user talking over the assistant leaves the signal alone: the tool goes on, and what it returns [takes the place of the error](./reliability#a-tool-or-the-model-fails) the model got meanwhile.
+The signal stays untouched when the user talks over the assistant. The tool keeps running, then what it returns [takes the place of the error](./reliability#a-tool-or-the-model-fails) the model got meanwhile.
 
-## Tools that survive a crash
+## Tools running when the process stops
 
-A call lives in one process. When that process stops, during a deploy or a crash, the client reconnects to another one and you [resume the conversation](./resume-conversation) there. The audio under way is lost, the conversation is not.
+A call lives in one process. When that process stops, during a deploy or a crash, the client reconnects to another one and you [resume the conversation](./resume-conversation) there. Only the audio under way is lost.
 
-What needs care is a tool that acts on the world, a refund or a booking, and was running when the process stopped. Its call is saved, its result is not. Declare the tool `idempotent` when running it twice with the same `toolCallId` has the effect of running it once: the resumed conversation runs it again, with the same id, and gets its result. Any other tool gets an error saying its outcome is unknown, and the model checks before doing anything again.
+What needs care is a tool that acts on the world, a refund or a booking, and was running when the process stopped. The saved conversation holds its call without a result. Declare the tool `idempotent` when running it twice with the same `toolCallId` has the effect of running it once: the resumed conversation runs it again, with the same id, and gets its result. Any other tool gets an error saying its outcome is unknown, so the model checks before doing anything again.
 
 Most payment and booking APIs take an idempotency key:
 
@@ -280,7 +293,7 @@ The workflow runs outside the call, so it finishes even when the call ends first
 
 ## Controlling the call from a tool
 
-Four public methods of the agent act on the call:
+These public methods of the agent act on the call:
 
 | Method                    | Effect                                                                                               |
 | ------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -392,7 +405,7 @@ agent.on('ToolCall', (toolCall) => {
 
 :::tip
 
-It may be easier and safer to use tool `execute` option if you don't need to emit the output to the client.
+When the client has no use for the output, the `execute` option of the tool is simpler and safer.
 
 :::
 
