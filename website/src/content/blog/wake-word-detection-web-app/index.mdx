@@ -3,7 +3,7 @@ title: 'Wake Word Detection in a Web App: openWakeWord vs Porcupine'
 h1: 'Wake word detection in a web app: openWakeWord, Porcupine or the transcript'
 summary: 'To start a voice agent hands-free in the browser, compare openWakeWord, Porcupine Web and a transcript regex on licenses, costs, code and false triggers.'
 date: 2026-10-23
-update: 2026-11-17
+update: 2026-12-25
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -25,12 +25,12 @@ similarPosts:
 takeaways:
   - 'A wake word detector is a small model that scores every 80 ms of microphone audio and fires when the score crosses a threshold. It runs on the device, so the audio stays local until the word is heard.'
   - 'The pretrained openWakeWord models carry a noncommercial license. A commercial web app has to train its own word, which the project notebook does from synthetic speech.'
-  - 'Porcupine Web works out of the box with custom words from the Picovoice Console, but Picovoice counts every browser that starts the engine as an active user.'
+  - 'Porcupine Web works out of the box with custom words from the Picovoice Console, but Picovoice sells it to businesses only and counts every browser that starts the engine as an active user.'
   - 'Matching the transcript on the server takes a few lines of code and works with any word you like, at the price of sending every utterance in the room to speech to text.'
   - 'Micdrop ships no wake word detector. A detector in the page calls Micdrop.start() when it hears the word, and the call then runs on its usual voice activity detection.'
 ---
 
-Wake word detection relies on a small model, running on the device, that listens to the microphone all the time and fires when it hears one phrase such as "hey Jarvis". In a web app you have three ways to start a voice agent without a tap: a keyword spotting model in the browser (openWakeWord through ONNX Runtime Web, or Porcupine Web from Picovoice), a check on the transcript once the server has turned speech into text, or no wake word at all and a push to talk button. Pick the browser model for a kiosk or a public page that listens for hours, the transcript check for an internal tool where any word must work today, and push to talk whenever a hand is free. This post compares the three with their licenses, costs and code, then wires a detector to [Micdrop](/), an open source TypeScript library for real-time voice conversations with AI.
+Wake word detection relies on a small model, running on the device, that listens to the microphone all the time and fires when it hears one phrase such as "hey Jarvis". In a web app you have three ways to start a voice agent without a tap: a keyword spotting model in the browser (openWakeWord through ONNX Runtime Web, or a commercial engine such as Picovoice's Porcupine Web or DaVoice), a check on the transcript once the server has turned speech into text, or no wake word at all and a push to talk button. Pick the browser model for a kiosk or a public page that listens for hours, the transcript check for an internal tool where any word must work today, and push to talk whenever a hand is free. This post compares the three with their licenses, costs and code, then wires a detector to [Micdrop](/), an open source TypeScript library for real-time voice conversations with AI.
 
 ## Three ways to start listening
 
@@ -62,7 +62,7 @@ openWakeWord shows the usual design well, in three stages:
 
 When the score crosses a threshold (0.5 by default in both openWakeWord and Porcupine), the detector fires. Because the embedding model is shared, each new word adds only a small classifier: `hey_jarvis` weighs 1.2 MB, while the melspectrogram and embedding models it shares with every other word add about 2.3 MB.
 
-The threshold trades two errors against each other. A false accept fires on a phrase that only sounds close, or on the television. A false reject misses the user, who then repeats the word louder. openWakeWord aims for under 5% false rejects and under 0.5 false accepts per hour on its pretrained models. Users forgive a missed word far more easily than a kiosk that starts talking on its own, so most apps raise the threshold until false accepts disappear and accept a few repeats.
+The threshold trades two errors against each other. A false accept fires on a phrase that only sounds close, or on the television. A false reject misses the user, who then repeats the word louder. Users forgive a missed word far more easily than a kiosk that starts talking on its own, so most apps raise the threshold until false accepts disappear and accept a few repeats.
 
 The detector runs on the device because streaming a room's audio to a server all day costs bandwidth and money, records people who never addressed the app, and adds a round trip at the moment the user waits for a reaction.
 
@@ -72,14 +72,17 @@ The detector runs on the device because streaming a room's audio to a server all
 
 ## openWakeWord in the browser
 
-[openWakeWord](https://github.com/dscripka/openWakeWord) is the open source wake word project most developers start with. Its code is under the Apache 2.0 license, its models run on ONNX Runtime, and its last release (v0.6.0) dates from February 2024. Home Assistant uses it for its voice assistants.
+[openWakeWord](https://github.com/dscripka/openWakeWord) is an open source wake word library whose code is under the Apache 2.0 license, while its pretrained models carry the noncommercial CC BY-NC-SA 4.0 license. Community ports run it in the browser on ONNX Runtime Web, a WebAssembly runtime. It costs nothing per user or per device.
+
+Most developers start with it. Home Assistant uses it for its voice assistants. The project aims for under 5% false rejects and under 0.5 false accepts per hour with its pretrained models, according to its README. The models score the audio in 80 ms frames. The project publishes no latency figure. Its last release (v0.6.0) dates from February 2024.
 
 The project itself targets Python. Its FAQ says a JavaScript port is not on the roadmap, so the browser ports come from the community, on top of [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/), the same runtime that runs Silero VAD in a page:
 
 - [openwakeword-wasm-browser](https://github.com/dnavarrom/openwakeword_wasm) (MIT, version 0.1.1 on npm) wraps the models in a `WakeWordEngine` class with a `detect` event, a threshold and a cooldown between detections.
 - [openwakeword-web](https://www.npmjs.com/package/openwakeword-web) (Apache 2.0, version 0.1.0) comes from a fork of the main repository, proposed upstream as a pull request.
+- [openwakeword-js](https://github.com/Firojpaudel/OpenWakeWord_npm_porting) (Apache 2.0) is a TypeScript port that can run the detector only while Silero VAD hears speech.
 
-Both packages are young and maintained by one person each, so read their source before shipping them. The openwakeword-wasm-browser package, short enough to read in an evening, opens its own microphone stream:
+These packages are young and maintained by one person each, so read their source before shipping them. The openwakeword-wasm-browser package, short enough to read in an evening, opens its own microphone stream. Its AudioWorklet receives the samples on the browser's audio thread and hands them to the models, which leaves the page's main thread free:
 
 ```typescript
 import { WakeWordEngine } from 'openwakeword-wasm-browser'
@@ -104,7 +107,11 @@ Training that word is the project's strong point. Its Google Colab notebook gene
 
 ## Porcupine Web from Picovoice
 
-[Porcupine](https://picovoice.ai/platform/porcupine/) is the commercial option, and the most finished one in a browser. Picovoice publishes a web SDK that runs the engine in a Web Worker:
+[Porcupine](https://picovoice.ai/platform/porcupine/) is Picovoice's commercial wake word engine, and the most finished one in a browser. Its web SDK is under the Apache 2.0 license and runs as WebAssembly in a Web Worker. It starts only with an AccessKey, which Picovoice sells to businesses per monthly active user.
+
+In Picovoice's own [wake word benchmark](https://github.com/Picovoice/wake-word-benchmark), Porcupine misses 2.7% of the recordings of the wake word at one false accept per 10 hours, across six words mixed with noise. openWakeWord is absent from that comparison. Picovoice publishes no model size or latency figure.
+
+The SDK reads the microphone through its `web-voice-processor` package, which captures the audio in an AudioWorklet and resamples it in the worker:
 
 ```bash
 npm install @picovoice/porcupine-web @picovoice/web-voice-processor
@@ -126,13 +133,15 @@ await WebVoiceProcessor.subscribe(porcupine)
 
 Built-in words such as "Computer", "Jarvis" or "Porcupine" work with no training. A custom word is typed as text in the Picovoice Console, which returns a `.ppn` file per platform. With openWakeWord, you run a training notebook for the same result, which makes custom words the biggest difference between the two. The `sensitivity` option, between 0 and 1 with 0.5 by default, plays the role of the threshold. Higher values miss fewer words and fire more often by mistake.
 
-Porcupine needs a Picovoice account. The page creates the engine with an AccessKey from the Picovoice Console, so the key ends up in its JavaScript. Picovoice counts usage in monthly active users. Its FAQ defines a user as "a unique device, app, or browser instance that initializes the engine within a 30-day period". On a public web page, every visitor who loads the detector therefore counts. The FAQ describes a one-time free trial and subscriptions for businesses, with no plan for personal or noncommercial use. Third-party listings quote a Foundation plan at $6,000 a year for 100 monthly users, so check that figure against Picovoice's pricing page before you plan a launch. {/* TODO PRICING: replace the Foundation plan figure with the price and user count read on picovoice.ai/pricing, or drop the third-party figure. */}
+Porcupine needs a Picovoice account. The page creates the engine with an AccessKey from the Picovoice Console, so the key ends up in its JavaScript. Picovoice counts usage in monthly active users. Its FAQ defines a user as "a unique device, app, or browser instance that initializes the engine within a 30-day period". On a public web page, every visitor who loads the detector therefore counts. Picovoice now gives prices on request: its pricing page leads to a sales contact form. Its FAQ lists a one-time free trial for enterprise developers and subscriptions for businesses only. Free AccessKeys stopped working on 30 June 2026, according to the Picovoice email that [Home Assistant users shared](https://community.home-assistant.io/t/porcupine-free-tier-shutdown-alternatives-for-home-assistant-voice-users/1012382). Third-party listings such as [Activepieces' pricing review](https://www.activepieces.com/blog/picovoice-pricing-2026-free-foundation-enterprise.md) still quote a Foundation plan at $6,000 a year for 100 monthly active users, so ask Picovoice for a quote before you plan a launch. {/* TODO PRICING: picovoice.ai/pricing redirects to the sales contact form since 2026-12. Replace the Foundation plan figure with the price and user count the owner confirms, or drop the third-party figure. */}
 
 Porcupine fits a kiosk fleet or an app whose users log in, since you know in advance how many users you pay for. openWakeWord costs nothing per visitor, which suits a public page with thousands of anonymous visitors.
 
 ## Other wake word engines
 
 - [LiveKit wakeword](https://github.com/livekit/livekit-wakeword) (Apache 2.0, April 2026) is a trainer that generates synthetic speech, augments it and exports an ONNX model in the openWakeWord format, so openwakeword-wasm-browser and openwakeword-web can load it. LiveKit reports 0.08 false accepts per hour against 8.50 for openWakeWord on its own benchmark. It runs in Python, Rust and Swift, with no browser runtime of its own.
+- [DaVoice](https://davoice.io/integration-guides-wake-word/web) sells a browser wake word library, `web-wake-word` on npm, with setup notes for React, Vue, Angular and Svelte. It runs its ONNX models on ONNX Runtime Web in a Web Worker, fed by an AudioWorklet. The package needs a license key. Its license covers evaluation and noncommercial use only, so production takes a commercial agreement, priced on request. DaVoice trains each custom word for you, in one or two working days according to its guide. Its README cites one customer's test where the library caught 99.2% of 1,326 recordings of the word. The README gives no false accept rate.
+- [wake-word-command](https://github.com/jayalbo/wake-word-command) (MIT) looks for the phrase in the text the [Web Speech API](/blog/web-speech-api) transcribes. Chrome and Safari compute that transcript on Google's or Apple's servers by default, so the room's audio leaves the device. Its last release dates from April 2025.
 - [microWakeWord](https://github.com/kahrendt/microWakeWord) (Apache 2.0) targets microcontrollers such as the ESP32-S3 used in Home Assistant's voice hardware. It suits a device far better than a web page.
 - The Wake Word Collective of the Open Home Foundation gathers voice recordings in the browser to train better multilingual models for microWakeWord. It builds a dataset that anyone can contribute to, and offers no library for a web app.
 - Snowboy and Mycroft Precise appear in many older tutorials. KITT.AI shut Snowboy down at the end of 2020, and Mycroft AI stopped development in early 2023. Skip both for a new project.
