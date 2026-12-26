@@ -30,7 +30,7 @@ const agent = new OpenaiAgent({
 })
 ```
 
-The [realtime models](../realtime), OpenAI Realtime and Gemini Live, accept the same `tools` option, so noise filtering works in a speech to speech call too. The former `autoIgnoreUserNoise` option is deprecated in favour of `ignoreNoiseTool()`.
+Every [realtime model](../realtime) (OpenAI Realtime, Gemini Live, Grok Voice and ElevenLabs Realtime) accepts the same `tools` option, so noise filtering works in a speech to speech call too. The former `autoIgnoreUserNoise` option is deprecated in favour of `ignoreNoiseTool()`.
 
 `ignoreNoiseTool()` takes an optional object:
 

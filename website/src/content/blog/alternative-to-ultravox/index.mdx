@@ -74,7 +74,7 @@ Micdrop is a set of npm packages under the MIT licence. Your server sends the au
 
 ### A model that hears the voice, or a pipeline, behind the same client
 
-A model that hears the user keeps the tone of their voice and starts its answer sooner. Micdrop runs two of them, the OpenAI Realtime API and Gemini Live, passed to the server as [`realtime`](/docs/realtime):
+A model that hears the user keeps the tone of their voice and starts its answer sooner. Micdrop runs four of them, the OpenAI Realtime API, Gemini Live, Grok Voice and ElevenLabs Realtime, passed to the server as [`realtime`](/docs/realtime):
 
 ```typescript
 import { GeminiLive } from '@micdrop/gemini'

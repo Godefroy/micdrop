@@ -84,7 +84,7 @@ One API can replace the whole pipeline when you accept a single provider for the
 - The [Gemini Live API](https://aistudio.google.com/docs/live-api) from Google costs about $0.005 a minute of audio input and $0.018 a minute of output, with a free tier. It connects over WebSocket and reaches phone lines through partners such as LiveKit and Pipecat.
 - The [Deepgram Voice Agent API](https://developers.deepgram.com/docs/voice-agent) chains Deepgram transcription, a model and Deepgram voices behind one WebSocket, for $0.075 a minute. It takes phone calls through Twilio Media Streams and has a browser SDK.
 
-Micdrop can [run OpenAI Realtime or Gemini Live](/docs/realtime) behind its own browser client and Node server, so you can move between a speech-to-speech model and a pipeline of several providers without touching the front end.
+Micdrop can [run OpenAI Realtime, Gemini Live or Grok Voice](/docs/realtime) behind its own browser client and Node server, so you can move between a speech-to-speech model and a pipeline of several providers without touching the front end.
 
 ## What is Vocode?
 
@@ -239,7 +239,7 @@ agent.addTool({
 
 ### Current models, a second provider and local engines
 
-The integrations are updated as providers release new models. A call can run on a pipeline of speech-to-text, model and voice, or on a single [speech-to-speech model](/docs/realtime), OpenAI Realtime or Gemini Live, with the same browser code.
+The integrations are updated as providers release new models. A call can run on a pipeline of speech-to-text, model and voice, or on a single [speech-to-speech model](/docs/realtime) such as OpenAI Realtime, Gemini Live or Grok Voice, with the same browser code.
 
 - A [fallback](/docs/text-to-speech/fallback) wraps two providers for the voice, the transcription or the agent, and replays the buffered text on the second when the first one fails.
 - [Local models](/docs/local-models) such as Whisper, Kokoro and Piper run the transcription and the voice on your own machine.

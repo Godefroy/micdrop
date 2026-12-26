@@ -230,7 +230,7 @@ This comparison was checked in August 2026, and again on 29 November 2026. Both 
 | **Server language** | Python | TypeScript / Node.js |
 | **Client library** | JS SDK (transport only) | Full browser SDK (VAD, mic, speaker, state) |
 | **Architecture** | Frame pipeline | Agent, STT and TTS, or one [realtime model](/docs/realtime) |
-| **Speech-to-speech models** | OpenAI Realtime, Gemini Live and others, as LLM services | OpenAI Realtime and Gemini Live, through the `realtime` option |
+| **Speech-to-speech models** | OpenAI Realtime, Gemini Live and others, as LLM services | OpenAI Realtime, Gemini Live, Grok Voice and ElevenLabs Realtime, through the `realtime` option |
 | **Transport** | WebRTC (production) / WebSocket (dev) | WebSocket by default, WebRTC through `@micdrop/webrtc` |
 | **Infrastructure** | Daily.co, another provider or your own WebRTC | Standard Node.js hosting, with no media server even over WebRTC |
 | **Managed option** | Pipecat Cloud, from $0.01 per agent minute | None. Runs serverless on Cloudflare Workers, a Durable Object per call |
