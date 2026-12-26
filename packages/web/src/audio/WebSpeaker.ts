@@ -5,6 +5,7 @@ import {
   SpeakerDriver,
 } from '@micdrop/client'
 import { audioContext } from './audioContext'
+import { resumeContext } from './keepRunning'
 import { listDevices } from './WebMic'
 import { WebAudioSink } from './WebAudioSink'
 
@@ -74,6 +75,8 @@ export class WebSpeaker extends SpeakerDriver {
    * whose microphone just opened, at every call
    */
   async start(): Promise<void> {
+    // Opening the microphone may have stopped the output meanwhile
+    resumeContext(audioContext)
     if (this.state.status === 'started') {
       if (IS_FIREFOX) this.state.stream.warmUp(FIREFOX_WARM_UP)
       return

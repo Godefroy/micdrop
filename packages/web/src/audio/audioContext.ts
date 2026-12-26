@@ -1,3 +1,4 @@
+import { keepRunning } from './keepRunning'
 import { unlock } from './unlock'
 
 export let audioContext: AudioContext
@@ -19,4 +20,5 @@ if (window.micdropAudioContext) {
 
   // Hack to unlock audio context on some browsers
   unlock(audioContext)
+  keepRunning(audioContext)
 }

@@ -1,5 +1,6 @@
 import { MicDriver, MicdropDevice } from '@micdrop/client'
 import { audioContext } from './audioContext'
+import { resumeContext } from './keepRunning'
 import { initPcmProcessor } from './pcm-processor'
 import { stopStream } from './stopStream'
 
@@ -80,6 +81,10 @@ export class WebMic extends MicDriver {
   }
 
   start(deviceId?: string): Promise<void> {
+    // The microphone records through the context too, and a start often comes
+    // from a gesture, which some browsers want for this
+    resumeContext(audioContext)
+
     // The same request is already on its way
     if (this.attempt && this.attempt.requested === deviceId) {
       return this.attempt.done

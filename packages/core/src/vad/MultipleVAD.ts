@@ -81,11 +81,15 @@ export class MultipleVAD extends VAD {
   }
 
   async stop(): Promise<void> {
-    // Stopped before they are left, so the turn they close closes here too
-    for (const vad of this.vads) {
-      await vad.stop()
+    // Stopped before they are left, so the turn they close closes here too.
+    // All of it at once: a start may follow without waiting, and leaving a VAD
+    // later would take away the listener that start just added.
+    const stops = this.vads.map((vad) => {
+      const stopped = vad.stop()
       vad.off('ChangeStatus', this.onStatusChange)
-    }
+      return stopped
+    })
+    await Promise.all(stops)
   }
 
   async pause(): Promise<void> {

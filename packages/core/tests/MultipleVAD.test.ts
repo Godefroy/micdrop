@@ -148,6 +148,24 @@ describe('MultipleVAD', () => {
     assert.deepEqual(events, ['StartSpeaking'])
   })
 
+  it('hears every VAD when started again before the stop is over', async () => {
+    // A call takes over the microphone its check just opened
+    vad.stop()
+    await vad.start(new FakeMicSource())
+    await new Promise((resolve) => setImmediate(resolve))
+    events = []
+
+    silero.emit('ConfirmSpeaking')
+    volume.emit('ConfirmSpeaking')
+    volume.emit('StopSpeaking')
+    silero.emit('StopSpeaking')
+    assert.deepEqual(events, [
+      'StartSpeaking',
+      'ConfirmSpeaking',
+      'StopSpeaking',
+    ])
+  })
+
   it('listens to a VAD that was already started', async () => {
     const started = new ManualVAD()
     await started.start()
