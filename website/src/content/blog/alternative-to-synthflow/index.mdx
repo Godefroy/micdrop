@@ -3,7 +3,7 @@ title: 'Synthflow Alternative: Voice AI With No Annual Contract'
 h1: 'Micdrop, an open source Synthflow alternative for TypeScript web apps'
 summary: 'Synthflow now sells only annual enterprise contracts. Micdrop is an open source TypeScript library that runs the voice loop in your Node server.'
 date: 2026-10-05
-update: 2026-11-29
+update: 2026-12-26
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -21,15 +21,18 @@ similarPosts:
   - 'alternative-to-retell-ai'
   - 'open-source-voice-agent-frameworks'
 takeaways:
+  - 'Open source frameworks such as LiveKit Agents, Pipecat, Vocode and Dograh replace Synthflow on your own servers. Vapi, Retell AI, Bland AI and ElevenAgents host the call at a published price per minute. Micdrop is an open source TypeScript library that runs the call in your Node server.'
   - 'Synthflow sells new customers only annual enterprise contracts, priced on quote. Micdrop is a free npm package, and you pay your speech and model providers directly.'
   - 'A Synthflow agent is built in a flow builder and calls your code over HTTP. A Micdrop agent is a TypeScript class whose tools query your database in the same process.'
   - 'In the browser, Synthflow gives you an embedded widget or a raw audio protocol to implement. Micdrop ships the browser side as a package with React hooks.'
   - 'Synthflow includes phone numbers, contact centre integrations, a dashboard, SOC 2, HIPAA and an EU region, which a library leaves to you. Micdrop covers the voice conversation inside your own server, from a web app, a mobile app or a phone line through Twilio, Vonage, Telnyx or Plivo, transfers to a person included.'
 ---
 
-[Synthflow](https://synthflow.ai) used to be the voice agent platform you could try on a credit card. Today its pricing page offers only an annual enterprise agreement, with no published price, no free plan and no trial. Its older Pro, Growth and Agency plans are closed to new subscriptions. Teams that want voice inside a web application and want to start this week need an alternative they can install, such as an open source library.
+The alternatives to [Synthflow](https://synthflow.ai) built for developers fall into two groups. Open source frameworks such as LiveKit Agents, Pipecat, Vocode and Dograh run the voice loop on your own servers. Developer platforms such as Vapi, Retell AI, Bland AI and ElevenAgents run the call for you behind an API and bill by the minute. [Micdrop](/) is one of the open source options, a TypeScript library that runs the call inside the Node server you already deploy.
 
-[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. `@micdrop/web` handles the browser and `@micdrop/server` handles Node, both under the MIT licence, and together they run the speech-to-text, model and text-to-speech loop inside a server you already deploy. If your product makes phone calls at contact centre scale, Synthflow is built for you. If voice is a feature of a web app, or a phone line answered by your own server, and your backend speaks TypeScript, start with Micdrop.
+Synthflow used to be the voice agent platform you could try on a credit card. Today its pricing page offers only an annual enterprise agreement, with no published price, no free plan and no trial. Its older Pro, Growth and Agency plans are closed to new subscriptions. Teams that want voice inside a web application and want to start this week need an alternative they can sign up for or install right away.
+
+Micdrop is the library we maintain, which is why this page compares it with Synthflow in detail and gives each of the other alternatives a short entry. `@micdrop/web` handles the browser and `@micdrop/server` runs the speech-to-text, model and text-to-speech loop in Node, both under the MIT licence. If your product makes phone calls at contact centre scale, Synthflow is built for you. If voice is a feature of a web app, or a phone line answered by your own server, and your backend is written in TypeScript, start with Micdrop.
 
 ![Screenshot of the Synthflow homepage, presenting enterprise-ready voice AI agents for automated phone calls](./synthflow.png)
 
@@ -68,6 +71,30 @@ The model list covers OpenAI models plus Synthflow's own LLM, and you can bring 
 ### Reviewers complain about support and billing
 
 The one-star reviews on Trustpilot come back to slow support, dropped calls and billing. One reviewer writes that support "takes over 24 hours to respond", another that their bot was "suddenly just disconnecting calls", and a third says they kept being billed months after cancelling. Synthflow now scopes launch support into its enterprise contracts, which may answer some of this. When the conversation runs on your own server, you can at least open the logs yourself.
+
+## The other Synthflow alternatives for developers
+
+We read each vendor's prices on its pricing page in November 2026.
+
+### Open source frameworks you host
+
+When you host one of these frameworks yourself, you pay your speech and model providers plus your servers. Dograh is the only one with a dashboard, so with the others you build it yourself.
+
+- [LiveKit Agents](https://github.com/livekit/agents) is an Apache 2.0 framework in Python and Node. Each agent joins a LiveKit WebRTC room, where phone calls also arrive through LiveKit's SIP gateway. It suits teams that want media servers and telephony from one project. They can host it themselves or use [LiveKit Cloud](https://livekit.com/pricing), which includes 1,000 agent minutes and then charges $0.01 a minute on plans from $50 a month. Micdrop differs from LiveKit Agents mainly [in the transport](/blog/alternative-to-livekit-agents): it connects the browser or the phone line straight to your Node server without a WebRTC room.
+- [Pipecat](https://github.com/pipecat-ai/pipecat) is a Python framework under BSD 2-Clause, with serializers for Twilio, Telnyx, Plivo, Exotel and Vonage and client SDKs for the web, React Native, iOS and Android. It suits a Python team building phone agents. [Pipecat Cloud](https://www.daily.co/pricing/pipecat-cloud) hosts it for $0.01 to $0.03 an active minute. A team on Node can [run the same kind of pipeline in TypeScript](/blog/alternative-to-pipecat).
+- [Vocode](https://github.com/vocodedev/vocode-core) is an MIT Python library for voice agents. Its last stable release dates from June 2024, so if you adopt it today, you maintain it yourself. A project already on Vocode can [move to Pipecat, LiveKit Agents or Micdrop](/blog/alternative-to-vocode).
+- [Dograh](https://github.com/dograh-hq/dograh) is the closest to Synthflow itself: a platform under BSD 2-Clause with a visual workflow builder, a dashboard and telephony through Twilio, Vonage, Telnyx, Plivo and Asterisk, deployed as a Docker stack on your servers with your own keys. It suits a team that wants a builder like the Flow Designer without the contract, and that can run a Python service built on Pipecat. Dograh is free to host yourself. [Its cloud](https://www.dograh.com/pricing) charges $0.01 a minute.
+
+### Developer platforms billed by the minute
+
+These platforms run the call on their own servers behind an API, with phone numbers, a dashboard and call logs. Each of them publishes a price per minute and lets you start without a sales call.
+
+- [Vapi](https://vapi.ai/pricing) charges a platform fee of $0.05 a minute and passes your transcription, model and voice providers through at cost, or bills nothing for them when you bring your own keys. It has server SDKs in six languages and client SDKs for the web, React Native, Flutter and iOS. It suits developers who want an API for phone agents and still pick every provider. Run the voice loop in your own server to [drop that platform fee](/blog/alternative-to-vapi).
+- [Retell AI](https://www.retellai.com/pricing) bills voice infrastructure at $0.055 a minute, plus the voice, the model and telephony, for $0.07 to $0.31 a minute in total. It has the deepest contact centre integrations of these platforms, with Genesys Cloud, Five9, Amazon Connect and Avaya, along with a flow builder and Node.js, Python and web SDKs. It suits a call centre team that wants self-serve pricing on a product close to Synthflow. You can also [run the voice loop inside your own app](/blog/alternative-to-retell-ai) and pay the providers directly.
+- [Bland AI](https://www.bland.ai/pricing) runs its own speech-to-text, model, voice and telephony. It bills the whole call at $0.14 a minute on its free plan, $0.12 on Build at $299 a month and $0.11 on Scale at $499, plus $0.015 per outbound call attempt. It suits a phone operation that wants one bill and no provider to choose. When you want to pick your own model and voice, [compare Bland AI with an open source library](/blog/alternative-to-bland-ai).
+- [ElevenAgents](https://elevenlabs.io/pricing/agents), the current name of ElevenLabs Agents, costs $0.08 a minute beyond the minutes its plans include, with the model and telephony billed at cost. It connects to Twilio and SIP trunks and has SDKs for React, Swift, Kotlin and React Native. It suits a team that has picked ElevenLabs voices and is fine keeping speech on ElevenLabs. The same voices work in Micdrop through its [ElevenLabs text to speech package](/docs/text-to-speech/elevenlabs).
+
+Model and telephony vendors sell voice agent APIs too. OpenAI Realtime and Gemini Live run the whole conversation in one speech-to-speech model billed per token. [Micdrop can run either of them](/docs/realtime) behind its client and server. Deepgram's Voice Agent API, Twilio ConversationRelay and Telnyx Voice AI bill per minute, with a [price and a data location](/blog/top-ai-voice-agent-platforms) that differ from one vendor to the next.
 
 ## How Micdrop handles voice in your own app
 
@@ -122,7 +149,7 @@ graph TD
 
 ### You pick every provider, and a backup
 
-[Provider integrations](/docs/providers) ship as 23 packages: speech to text from Deepgram, AssemblyAI, Speechmatics, Gladia, OpenAI and others, voices from ElevenLabs, Cartesia, Inworld and others, models from OpenAI, Gemini, Mistral or any model of the Vercel AI SDK, agents built with Mastra or the OpenAI Agents SDK, plus local engines such as Whisper and Kokoro. Moving from one to another means changing a constructor. A call can also run on a speech-to-speech model, OpenAI Realtime, Gemini Live or Grok Voice, with the same browser code. `FallbackTTS` and its speech-to-text and agent counterparts switch to a second provider when the first one fails mid-call. Combining Mistral, Gladia and Gradium keeps the whole conversation in Europe. The compliance of that deployment is then up to you and those providers.
+[Provider integrations](/docs/providers) ship as 23 packages: speech to text from Deepgram, AssemblyAI, Speechmatics, Gladia, OpenAI and others, voices from ElevenLabs, Cartesia, Inworld and others, models from OpenAI, Gemini, Mistral or any model of the Vercel AI SDK, agents built with Mastra or the OpenAI Agents SDK, plus local engines such as Whisper and Kokoro. To move from one to another, you change a constructor. A call can also run on a speech-to-speech model, OpenAI Realtime, Gemini Live or Grok Voice, with the same browser code. `FallbackTTS` and its speech-to-text and agent counterparts switch to a second provider when the first one fails mid-call. Combine Mistral, Gladia and Gradium to keep the whole conversation in Europe. The compliance of that deployment is then up to you and those providers.
 
 ### Turn-taking is code you can read
 
@@ -132,7 +159,7 @@ Products already run on Micdrop. [Raconte.ai](https://raconte.ai), built by Micd
 
 ## Synthflow vs Micdrop, feature by feature
 
-Synthflow's terms below date from November 2026. Check its pricing page before you plan a budget, since the offer changed this year.
+We read Synthflow's terms in November 2026. Check its pricing page before you plan a budget, since the offer changed this year.
 
 | | Synthflow | Micdrop |
 |---|---|---|
@@ -195,6 +222,9 @@ A phone agent can move too, through [`@micdrop/telephony`](/docs/transports/tele
 ## Frequently asked questions
 
 <FaqList>
+  <FaqItem question="What is the best Synthflow alternative for developers?">
+    The best one depends on the language of your backend and on who hosts the call. For a Python team building phone agents, take Pipecat, or LiveKit Agents when you also want WebRTC rooms and its SIP gateway. To keep a visual builder like Synthflow's on your own servers, take Dograh. To have a vendor host the calls at a published price per minute, take Vapi when you want to pick every provider, Retell AI for contact centre integrations, and Bland AI for one bill covering its own models. For a voice mode inside a TypeScript web or mobile app, or a phone line answered by your Node server, take [Micdrop](/docs/getting-started).
+  </FaqItem>
   <FaqItem question="Is there an open source alternative to Synthflow?">
     Yes, several. Dograh is the closest to the product itself: BSD 2-Clause, self-hosted with Docker, with a visual workflow builder, telephony and your own provider keys. Pipecat (BSD 2-Clause, Python), LiveKit Agents (Apache 2.0, Python and Node) and Bolna (MIT) are code-first frameworks that replace the orchestration and leave the dashboard to you. Micdrop (MIT, TypeScript) runs the conversation inside your own Node server, from a browser, a mobile app or a phone call through Twilio, Vonage, Telnyx or Plivo. With any of them, you run what Synthflow ran for you.
   </FaqItem>
@@ -211,7 +241,7 @@ A phone agent can move too, through [`@micdrop/telephony`](/docs/transports/tele
     Synthflow is a no-code platform sold on enterprise contracts, where agents are built in a flow designer by operations or business teams. Vapi is an API-first platform for developers, billed per minute with a $0.05 platform fee on top of the providers you connect with your own keys. Both run the call on their own infrastructure and handle phone numbers. Micdrop differs from both, since it is a library that runs the conversation in your own server.
   </FaqItem>
   <FaqItem question="Should I start a new voice project on Synthflow or on an open source library?">
-    Start on Synthflow when the conversation happens on a phone line and you have budget for an annual contract, since it gives you telephony, a dashboard and compliance on day one. Start on an open source library when the conversation is a voice mode inside your web app, or a phone line with no need for transfers or contact centre integrations. You can try it this week for the price of your provider minutes, and the prompt and tools stay in your repository if the feature grows.
+    Start on Synthflow when the conversation happens on a phone line and you have budget for an annual contract, since it gives you telephony, a dashboard and compliance on day one. Start on an open source library when the conversation is a voice mode inside your web app, or a phone line that needs neither campaigns nor contact centre integrations. You can try it this week for the price of your provider minutes, and the prompt and tools stay in your repository if the feature grows.
   </FaqItem>
   <FaqItem question="Does Micdrop support phone calls?">
     Yes. [`@micdrop/telephony`](/docs/transports/telephony) answers calls from Twilio, Vonage, Telnyx and Plivo inside your Node server. The provider streams the call audio to a WebSocket of your server, and Micdrop handles the audio format, interruptions, the hang up, the keys the caller presses, [cold and warm transfers](/docs/transports/call-transfer) and [outbound calls](/docs/transports/outbound-calls) that detect voicemail. You buy the number from the provider, configure its webhook and pay its per-minute rate. Synthflow still brings what Micdrop leaves to you: number provisioning, SIP, campaigns, contact centre integrations, a dashboard, analytics and compliance certifications.
