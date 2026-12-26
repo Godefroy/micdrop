@@ -12,9 +12,9 @@ When a Micdrop voice agent runs a tool on your Node server, the browser learns a
 ## What reaches the browser during a tool call
 
 1. The model asks for a tool. The server adds a `tool_call` item to the conversation and sends it to the client before running `execute`.
-2. `execute` runs on the server. The client receives nothing in the meantime.
-3. The `tool_result` item arrives with the output as a JSON string.
-4. When the tool has `emitOutput: true`, the `ToolCall` event follows right after with the same output, already parsed.
+2. `execute` runs on the server, while the client waits for the result.
+3. The `tool_result` item arrives with the output as a JSON string. When `execute` throws or outlasts its `timeout`, or when the user interrupts the answer, the output is `{ error }` instead.
+4. When the tool has `emitOutput: true`, the `ToolCall` event fires once `execute` returns a value, with that output already parsed. It usually follows the `tool_result` right away, and comes later for [a tool still running after its timeout or an interruption](#a-tool-that-finishes-after-its-timeout-or-an-interruption).
 5. The assistant speaks its answer, unless the tool has `skipAnswer`.
 
 A `tool_call` waiting for its `tool_result` means the tool is still running, so it is your signal for a loading state. The `ToolCall` event comes after `execute` has returned, too late for a spinner.
@@ -22,7 +22,7 @@ A `tool_call` waiting for its `tool_result` means the tool is still running, so 
 |                       | Conversation items                                               | `ToolCall` event                                     |
 | --------------------- | ---------------------------------------------------------------- | ---------------------------------------------------- |
 | Sent for              | Every tool the agent runs, the built-in ones included            | Tools declared with `emitOutput: true`               |
-| Arrives               | `tool_call` before `execute`, `tool_result` after                | Once, right after `tool_result`                      |
+| Arrives               | `tool_call` before `execute`, `tool_result` after                | Once, when `execute` returns a value                 |
 | Parameters and output | JSON strings to pass through `JSON.parse`                        | Parsed values                                        |
 | Links call and result | `toolCallId` on both items                                       | One event holds both                                 |
 | Available             | In `Micdrop.conversation` until the next `Micdrop.start()`       | To the listeners subscribed when it fires            |
@@ -46,17 +46,35 @@ Micdrop.on('Message', (item: MicdropConversationItem) => {
     running.set(item.toolCallId, item.toolName)
   } else if (item.role === 'tool_result') {
     running.delete(item.toolCallId)
-  } else if (item.role === 'assistant') {
-    // The answer that follows a failed tool
-    running.clear()
   }
   showRunningTools([...running.values()])
 })
 ```
 
-When `execute` throws, the server sends the error to the model and the client gets no `tool_result` for that call. The model then answers, usually to say the action failed, so clear the pending calls when that `assistant` message arrives. With `OpenaiAgent`, the model can also write a sentence along with its tool call. That `assistant` message reaches the conversation before the `tool_call` item, so the handler clears `running` before it adds the new call.
+Every call gets its `tool_result`, so this code always stops the spinner. When the `tool_result` arrives, the model goes on. In most calls the tool has finished by then, but a tool can [keep running after its timeout or an interruption](#a-tool-that-finishes-after-its-timeout-or-an-interruption). Parse the output to tell a failure from a result:
 
-When the user interrupts the assistant, a tool already running still finishes and its `tool_result` still arrives.
+```typescript
+function toolError(item: MicdropConversationItem): string | undefined {
+  if (item.role !== 'tool_result') return undefined
+  return JSON.parse(item.output)?.error
+}
+```
+
+An error thrown by `execute` is final, so the model usually tells the user the action failed.
+
+## A tool that finishes after its timeout or an interruption
+
+When a tool outlasts its `timeout`, or is still running when the user interrupts the assistant, the model gets an error as its result at that moment and goes on with the call. The tool keeps running on the server. Once it returns, the server puts the real output in place of the error in its own conversation, while the `tool_result` item in the browser keeps the error.
+
+Only the `ToolCall` event brings the real output to the browser, when the tool returns. Set `emitOutput: true` on a slow tool whose result the page shows, such as a refund or a search, and replace the error on screen when the event arrives:
+
+```typescript
+Micdrop.on('ToolCall', (toolCall: MicdropToolCall) => {
+  if (toolCall.name === 'refund_order') showRefundDone(toolCall.output)
+})
+```
+
+The `tool_result` of a late tool still stops its spinner. From that error until the `ToolCall` event, show the action as pending, since the error message says the result is not known yet. A late tool that ends up throwing sends nothing more to the browser.
 
 ## Update the interface with the tool output
 
@@ -99,7 +117,7 @@ interface MicdropToolCall {
 
 The output travels over the WebSocket as JSON. A `Date` arrives as a string and a class instance as a plain object, so return plain data. The same value goes to the model and, inside the `tool_result` item, to the browser for every tool, `emitOutput` or not. Anyone with the developer tools open can read it, so keep tokens, internal ids and other users' data out of what `execute` returns.
 
-To act on the parameters alone, read the `tool_call` item, which arrives before `execute` runs, for every tool.
+To act on the parameters alone, read the `tool_call` item. Every tool sends one, before `execute` runs.
 
 ## Handle tool calls in React
 
@@ -131,6 +149,19 @@ function BookingCard() {
 
 `useMicdropState()` returns the conversation with its tool items, for a component that lists them. In React Native, import `Micdrop` and the types from `@micdrop/react-native`. The hooks stay the same.
 
-## Approve an action before it runs
+## Show an action waiting for the user's yes
 
-Tool calls travel one way, from the server to the browser. To have the user confirm an action, ask the model in the system prompt to read the details back and wait for a yes before calling the tool. The user then confirms by voice, so the `tool_call` item reaches the browser only once they have agreed.
+Tool calls travel one way, from the server to the browser, so the user confirms an action by voice. On the server, wrap the tool in [`confirmTool()`](../server/tools#asking-the-user-to-confirm). The model calls it once to ask, then a second time with the same arguments once the user has said yes.
+
+The browser sees both calls. The first call runs nothing and returns `{ confirmationRequired: true, message }`. That output reaches the browser in the `tool_result` item, and in the `ToolCall` event when the tool has `emitOutput`. Show the pending action while the assistant reads it back, and the result once the second call returns:
+
+```typescript
+Micdrop.on('ToolCall', (toolCall: MicdropToolCall) => {
+  if (toolCall.name !== 'cancel_order') return
+  if (toolCall.output?.confirmationRequired) {
+    showPendingCancel(toolCall.parameters.orderId)
+  } else {
+    showOrderCancelled(toolCall.output)
+  }
+})
+```
