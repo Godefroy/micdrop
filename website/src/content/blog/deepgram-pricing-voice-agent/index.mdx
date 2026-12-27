@@ -1,0 +1,274 @@
+---
+title: 'Deepgram Pricing per Minute for a Voice Agent'
+h1: 'Deepgram API pricing for a voice agent: Nova-3, Flux and Aura-2 per minute and per call'
+summary: 'Nova-3, Flux and Aura-2 prices turned into what a voice agent pays per minute and per call, against the Voice Agent API, with concurrency and the Growth plan.'
+date: 2026-12-27
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'deepgram pricing'
+  - 'deepgram api pricing'
+  - 'deepgram cost'
+  - 'deepgram nova 3 pricing'
+  - 'deepgram flux pricing'
+  - 'deepgram aura pricing'
+similarPosts:
+  - 'cartesia-api-pricing-voice-agent'
+  - 'top-speech-to-text-apis-voice-agents'
+  - 'elevenlabs-api-pricing-voice-agent'
+takeaways:
+  - 'Deepgram streams Nova-3 transcription at $0.0048 a minute and Flux at $0.0065 a minute in English on pay as you go, at the promo rates of December 2026. The list prices were $0.0077 for both.'
+  - 'Aura-2 costs $0.030 per 1,000 characters. At about 800 characters per minute of audio, a voice agent pays $0.024 for each minute it speaks, against $0.036 on Flux TTS and $0.012 on Aura-1.'
+  - 'A 10 minute call where the user and the agent each speak half the time costs about $0.144 on Nova-3 and Aura-2, or $0.153 with Flux. On Nova-3 and Aura-2, the voice makes up more than four fifths of that bill.'
+  - 'The Deepgram Voice Agent API bills every minute the connection stays open, $0.065 a minute with your own LLM. The same 10 minute call costs $0.65 there, four and a half times the price of the separate APIs.'
+  - 'Concurrency limits the number of calls more than the price does: 45 Aura-2 streams at once on pay as you go and 60 on Growth, against 150 and 225 transcription streams.'
+---
+
+Deepgram bills streaming transcription by the second of audio, $0.0048 a minute for Nova-3 and $0.0065 for Flux in English on pay as you go, according to the [prices Deepgram publishes](https://deepgram.com/pricing) on December 27, 2026. Its Aura-2 voice costs $0.030 per 1,000 characters, about $0.024 for each minute a voice agent speaks. Put together, a 10 minute call where the user and the agent each speak half the time costs about $0.144 in Deepgram fees on Nova-3 and Aura-2, before the LLM. The same call costs $0.65 on the Deepgram Voice Agent API with your own LLM, since that API bills the whole connection time.
+
+We turn Deepgram's rates into the numbers a voice agent needs: the cost of a minute of transcription and of a minute of agent speech, the cost of a whole call, the comparison with the Voice Agent API, the number of calls each plan carries at once, and when the Growth plan pays off. Every price comes from Deepgram's pricing page and its documentation, read on December 27, 2026.
+
+Deepgram sells speech to text, text to speech and a hosted voice agent behind one API key. Twilio, Daily and LiveKit appear among the customers on its homepage. Every plan lists the same products, each with its own rate and concurrency limit, so the costs are simple to compute.
+
+## How much the Deepgram API costs
+
+Deepgram sells three plans, and every product draws on the same account balance:
+
+| Plan | What you pay | Discount on the rates | Streaming transcription at once |
+| --- | --- | --- | --- |
+| Pay as you go | Usage only, $200 free credit at sign-up | List price | 150 |
+| Growth | $4,000 a year or more, prepaid in credits | Up to 20% | 225 |
+| Enterprise | On quote | Volume pricing | From 300 |
+
+The $200 credit needs no credit card and never expires. Deepgram puts it at about 43,000 minutes of Nova-3 transcription. For a voice agent, which also pays for its voice, it covers about 1,390 calls of 10 minutes on Nova-3 and Aura-2, or 230 hours of calls.
+
+Deepgram bills per second of audio with no rounding, so a 14 second turn bills as 14 seconds. The billed audio is the audio your server sends. Silence costs money only when your server streams it.
+
+## Nova-3 and Flux speech to text pricing
+
+A live call uses the streaming rates. Deepgram labels them as promo pricing, with no end date, and shows the former list price next to each:
+
+| Model | Pay as you go, per minute | Growth, per minute | Per hour, pay as you go | List price before the promo |
+| --- | --- | --- | --- | --- |
+| Nova-3, one language | $0.0048 | $0.0042 | $0.29 | $0.0077 |
+| Nova-3 multilingual | $0.0058 | $0.0050 | $0.35 | $0.0092 |
+| Flux, English | $0.0065 | $0.0057 | $0.39 | $0.0077 |
+| Flux multilingual | $0.0078 | $0.0068 | $0.47 | No promo |
+
+Plan your budget on the list prices if your agent will run for more than a few months. A return to $0.0077 a minute would raise the Nova-3 line of a call by 60%, though the whole call would only move from $0.144 to $0.159, because the voice costs much more.
+
+Deepgram sells some options on top of the transcription. Smart formatting of dates, amounts and emails is included. Keyterm prompting, which helps the model recognize the names your users say, costs $0.0013 a minute. Redaction of sensitive data costs $0.0020 and speaker diarization $0.0020 in streaming. Keyterms raise the cost of Nova-3 to $0.0061 a minute, so pass them when your users say product or brand names the model gets wrong, and leave them out otherwise.
+
+Nova-2, Enhanced and Base stay available to existing deployments, at $0.35, $0.99 and $0.87 an hour. Nova-3 is now cheaper than Nova-2 on pay as you go, so an agent still on Nova-2 lowers its bill by moving.
+
+### Flux or Nova-3, for the price
+
+Flux costs about a third more than Nova-3 in English. That difference buys the end of turn detection Flux runs in the same pass as the transcription. A thousand hours of user speech costs $288 on Nova-3 and $390 on Flux.
+
+Pick Flux when your stack has no turn detection of its own and your callers speak a language Flux covers. Nova-3 covers about 100 languages, medical vocabulary and formatted transcripts for less money. In Micdrop, the browser detects the end of each turn and the server can add [semantic end of turn detection](/docs/server/semantic-turn-detection), so Nova-3 works as well as Flux there. We compare Deepgram's accuracy and speed with the [other streaming speech to text APIs](/blog/top-speech-to-text-apis-voice-agents) in our ranking.
+
+## Aura-2 and Flux TTS pricing per minute of agent speech
+
+Deepgram bills its voices per 1,000 characters of text, while your users hear minutes of audio. Conversational English runs at about 150 words a minute, which gives about 800 characters once you count spaces and punctuation. At 800 characters a minute:
+
+| Voice | Per 1,000 characters | Per minute of agent speech | Per hour of agent speech | Growth, per minute |
+| --- | --- | --- | --- | --- |
+| Aura-1 | $0.015 | $0.012 | $0.72 | $0.0108 |
+| Aura-2 | $0.030 | $0.024 | $1.44 | $0.0216 |
+| Flux TTS | $0.045 | $0.036 | $2.16 | $0.0324 |
+
+Aura-2 speaks English, Spanish, Dutch, French, German, Italian and Japanese. Flux TTS, released in August 2026, starts speaking sooner and lets the agent tell Deepgram how much of an interrupted answer the user heard. It speaks English on the hosted API. Until December 31, 2026, Deepgram adds $1 of credit for every dollar spent on Flux TTS, up to $500.
+
+Aura-2 is one of the cheapest voices built for real-time agents. Cartesia Sonic costs [$0.030 to $0.040 per minute of agent speech](/blog/cartesia-api-pricing-voice-agent) depending on the plan, and ElevenLabs Flash about $0.032 at the same 800 characters, since it costs [$40 per million characters](/blog/elevenlabs-api-pricing-voice-agent). Compare the voices on [latency and quality](/blog/top-text-to-speech-apis-voice-agents) before choosing on price, since a cent per minute matters less than a voice your users like.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A horizontal bar chart on a dark surface, three bars read from top to bottom, each with its label on the left and its value at the end of the bar. Bar 1 labelled 'Aura-1', value '$0.012', in sky blue. Bar 2 labelled 'Aura-2', value '$0.024', in bright emerald. Bar 3 labelled 'Flux TTS', value '$0.036', in sky blue. Bar lengths strictly proportional to the values on one shared axis starting at zero: the $0.036 bar fills the full width, the $0.024 bar two thirds of it, the $0.012 bar one third. Title at the top in a modern clean bold sans-serif: 'Deepgram voices, cost per minute of agent speech'. Subtitle: 'Pay as you go, at 800 characters per minute'. Small footer text: 'Prices published by Deepgram, read on December 27, 2026'. Flat vector style, generous spacing."
+    Infographic only: regenerate if Deepgram changes its text to speech prices. Last data sync: 2026-12-27. */}
+![Cost per minute of agent speech on Deepgram, pay as you go: $0.012 on Aura-1, $0.024 on Aura-2 and $0.036 on Flux TTS](./cost-per-minute.jpg)
+
+## What a whole call costs on Deepgram
+
+On a call, Deepgram bills the transcription for the audio your server sends and the voice for the text the agent speaks. Take a 10 minute call where the user and the agent each speak five minutes, and a server that streams only the user's turns:
+
+- Nova-3 transcribes five minutes of speech, $0.024.
+- Aura-2 speaks 4,000 characters, five minutes at 800 characters, $0.120.
+- The call costs $0.144, or $0.0144 per minute of call.
+
+| Stack | Pay as you go | Growth | Per minute of call, pay as you go |
+| --- | --- | --- | --- |
+| Nova-3 and Aura-2 | $0.144 | $0.129 | $0.0144 |
+| Flux and Aura-2 | $0.153 | $0.137 | $0.0153 |
+| Nova-3 and Flux TTS | $0.204 | $0.183 | $0.0204 |
+| Nova-3 and Aura-2, whole call streamed | $0.168 | $0.150 | $0.0168 |
+
+The voice makes up 70 to 90% of the bill on each of these stacks, so the length of the answers moves the cost far more than the choice between Nova-3 and Flux. A server that streams the whole call to Nova-3, silences included, pays for ten minutes of transcription instead of five. That adds $0.024 to the call.
+
+The LLM bills on top. With a cheap model and a cached history, it adds a couple of cents. Grok 4.20 costs [about $0.022 for the same 10 minute call](/blog/grok-api-pricing-voice-agent), which brings it to $0.166. On a phone line, the telephony provider adds its own per minute rate.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A single horizontal stacked bar on a dark surface, split into two segments with their labels above and their values inside. Left segment, about one sixth of the bar, in sky blue: label 'Nova-3, user speaks 5 minutes', value '$0.024'. Right segment, about five sixths of the bar, in bright emerald: label 'Aura-2, agent speaks 5 minutes', value '$0.120'. Under the bar, one large figure centered: '$0.144 for the call'. Title at the top in a modern clean bold sans-serif: 'One 10 minute call on Deepgram'. Small footer text: 'Pay as you go, LLM and telephony not included. Deepgram prices read on December 27, 2026'. Flat vector style, generous spacing."
+    Infographic only: regenerate if Deepgram changes the Nova-3 or Aura-2 prices. Last data sync: 2026-12-27. */}
+![A 10 minute call on Deepgram costs $0.024 of Nova-3 transcription and $0.120 of Aura-2 voice, $0.144 in all on pay as you go](./call-cost.jpg)
+
+## Deepgram Voice Agent API or the separate APIs
+
+Deepgram also hosts the whole conversation loop. Its Voice Agent API takes the user's audio and returns the agent's voice, with transcription, turn taking and the voice in one connection. It bills every minute that connection stays open:
+
+| Voice Agent API tier | Pay as you go, per minute | Growth, per minute | 10 minute call, pay as you go |
+| --- | --- | --- | --- |
+| Standard, LLM included | $0.075 | $0.068 | $0.75 |
+| Standard, your own voice provider | $0.056 | $0.051 | $0.56 |
+| Custom, your own LLM | $0.065 | $0.059 | $0.65 |
+| Custom, your own LLM and voice provider | $0.050 | $0.040 | $0.50 |
+| Advanced, LLM included | $0.163 | $0.146 | $1.63 |
+
+The fair comparison with the separate APIs is the Custom tier with your own LLM, since both leave the LLM to you. The Voice Agent API charges $0.65 for the 10 minute call, against $0.144 for Nova-3 and Aura-2 called from your own server. The silences and the user's turns cost as much as the agent's speech there, so the gap widens on calls where the user thinks before answering.
+
+The Voice Agent API saves you the code of the conversation loop: the turn taking, the interruptions, and the streaming between transcription, LLM and voice. It also runs at most 45 agents at once on pay as you go, and 60 on Growth in the US.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A horizontal bar chart on a dark surface, three bars read from top to bottom, each with its label on the left and its value at the end of the bar. Bar 1 labelled 'Nova-3 and Aura-2 from your server', value '$0.144', in bright emerald. Bar 2 labelled 'Flux and Aura-2 from your server', value '$0.153', in bright emerald. Bar 3 labelled 'Voice Agent API, your own LLM', value '$0.65', in sky blue. Bar lengths strictly proportional to the values on one shared axis starting at zero: the $0.65 bar fills the full width, the two emerald bars less than a quarter of it. Title at the top in a modern clean bold sans-serif: 'One 10 minute call, separate APIs or Voice Agent API'. Subtitle: 'User and agent each speak 5 minutes, LLM billed separately'. Small footer text: 'Deepgram pay as you go prices, read on December 27, 2026'. Flat vector style, generous spacing."
+    Infographic only: regenerate if Deepgram changes its speech to text, Aura-2 or Voice Agent API prices. Last data sync: 2026-12-27. */}
+![A 10 minute call costs $0.144 on Nova-3 and Aura-2 and $0.153 on Flux and Aura-2 from your own server, against $0.65 on the Deepgram Voice Agent API with your own LLM](./voice-agent-api-vs-apis.jpg)
+
+## Deepgram concurrency limits by plan
+
+The concurrency limit sets how many calls your agent carries at once. Deepgram counts it per project, so every API key of a project shares it:
+
+| Product | Pay as you go | Growth, US and global | Growth, Europe |
+| --- | --- | --- | --- |
+| Nova-3 and Flux streaming transcription | 150 | 225 | 150 |
+| Aura-2 streaming voice | 45 | 60 | 45 |
+| Flux TTS streaming voice | 45, 5 in Europe | 60 | 5 |
+| Voice Agent API | 45 | 60 | 45 |
+
+The voice sets the limit. A voice agent keeps one Aura-2 connection open for most of the call, so a pay as you go project carries about 45 calls at once, even though it could transcribe 150. Flux TTS allows only 5 streams in Europe, Australia and India outside Enterprise, which rules it out for an agent served from those regions past a handful of calls. Deepgram publishes the [rate limits of each region and plan](https://developers.deepgram.com/reference/api-rate-limits).
+
+Deepgram runs a European endpoint, `api.eu.deepgram.com`, for teams that need the audio processed in the EU. We list it among the [voice AI providers that run in the EU](/blog/eu-hosted-voice-ai-providers-gdpr).
+
+## When the Growth plan pays off
+
+Growth costs $4,000 a year or more, paid upfront in credits. It lowers the Nova-3 and Flux rates by about 12% and the Aura-2 rate by 10%, so the 10 minute call drops from $0.144 to $0.129. Spent at that rate, $4,000 covers about 31,000 calls of 10 minutes a year, or 2,600 a month, and saves about $465 on them.
+
+Growth pays off once you are sure to spend $4,000 a year, and also when you need more than 45 calls at once in the US. In Europe, Growth keeps the Aura-2 limit at 45. Deepgram bills usage beyond the credits at the Growth rate plus 10%, so a project that outgrows its credits pays close to the pay as you go price for the rest of the year. To avoid that surcharge, buy a new Growth plan before the credits run out, which brings your usage back to the standard Growth rate.
+
+## What an interruption costs
+
+Users cut voice agents off all the time. A streaming agent sends the answer to Aura-2 as the LLM writes it, so by the time the user interrupts, Deepgram has received part of the answer the user will never hear. The `Clear` message drops the text and the audio Deepgram holds. Deepgram bills per character of input text, so plan as if every character sent costs money, spoken or not.
+
+Short answers keep that waste low. Ask the LLM for two sentences instead of five in its system prompt, and the voice bill of each turn drops by more than half, interrupted or not. Users interrupt long answers more often anyway.
+
+## Running Deepgram from your own Node server
+
+Calling the separate APIs means writing the browser microphone, the speech detection, the streaming to Deepgram, the LLM call, and a playback that stops when the user talks. [Micdrop](/), an open source TypeScript library for real-time voice conversations with AI, does that work for you in the browser and in Node. Its [Deepgram speech to text integration](/docs/speech-to-text/deepgram) streams Nova-3 or Flux, and its [Aura-2 integration](/docs/text-to-speech/deepgram) speaks the answers.
+
+Micdrop sends Deepgram only the audio of the user's turns, since the voice detection keeps silences out of the stream. Between turns, it keeps the connection open with a `KeepAlive` message that carries no audio. Micdrop also counts the audio and the characters sent to Deepgram in its [usage metrics](/docs/server/metrics), so you can price every call:
+
+```typescript
+import { DeepgramSTT, DeepgramTTS } from '@micdrop/deepgram'
+import { OpenaiAgent } from '@micdrop/openai'
+import { MicdropServer } from '@micdrop/server'
+
+// Deepgram pay as you go, December 2026
+const NOVA3_DOLLARS_PER_MINUTE = 0.0048
+const AURA2_DOLLARS_PER_CHARACTER = 0.03 / 1000
+
+const server = new MicdropServer(socket, {
+  stt: new DeepgramSTT({
+    apiKey: process.env.DEEPGRAM_API_KEY || '',
+    model: 'nova-3',
+  }),
+  agent: new OpenaiAgent({
+    apiKey: process.env.OPENAI_API_KEY || '',
+    systemPrompt: 'You are a helpful assistant. Answer in two sentences.',
+  }),
+  tts: new DeepgramTTS({
+    apiKey: process.env.DEEPGRAM_API_KEY || '',
+    voice: 'aura-2-thalia-en',
+  }),
+})
+
+server.on('End', ({ metrics }) => {
+  const sttMinutes = metrics.usage.inputAudioSeconds / 60
+  const characters = metrics.usage.ttsCharacters
+  const dollars =
+    sttMinutes * NOVA3_DOLLARS_PER_MINUTE +
+    characters * AURA2_DOLLARS_PER_CHARACTER
+  const minutes = metrics.duration / 60_000
+  console.log(`$${dollars.toFixed(3)} of Deepgram for ${minutes.toFixed(1)} min of call`)
+})
+```
+
+Switching to Flux means replacing `DeepgramSTT` with `DeepgramFluxSTT`. Both read the same API key, and an `apiUrl` option points them at the European endpoint. Micdrop speaks with Aura-2 voices. To use Flux TTS, write a [custom text to speech class](/docs/text-to-speech/custom) with a single `speak()` method.
+
+Micdrop is free under the MIT license and runs on your server with your own Deepgram key, so Deepgram bills its rates and nothing else. In exchange, you host the server and build the call history and the dashboard that a hosted platform would give you. The same server can [answer phone calls](/docs/transports/telephony) through Twilio, Vonage, Telnyx or Plivo, which bill their own per minute rate. Products such as [Raconte](https://raconte.ai), built by Micdrop's maintainer, and [Cibli](https://cibli.fr) run on Micdrop.
+
+Aura-2 allows 45 streams at once on pay as you go, so a second voice keeps calls going when a peak hits the limit or Deepgram fails. [`FallbackTTS`](/docs/text-to-speech/fallback) speaks through Aura-2 first and moves to the next voice when Deepgram still fails after the retries:
+
+```typescript
+import { CartesiaTTS } from '@micdrop/cartesia'
+import { DeepgramTTS } from '@micdrop/deepgram'
+import { FallbackTTS } from '@micdrop/server'
+
+const tts = new FallbackTTS({
+  factories: [
+    () =>
+      new DeepgramTTS({
+        apiKey: process.env.DEEPGRAM_API_KEY || '',
+        voice: 'aura-2-thalia-en',
+        maxRetry: 1, // Switch fast when Deepgram refuses the connection
+      }),
+    () =>
+      new CartesiaTTS({
+        apiKey: process.env.CARTESIA_API_KEY || '',
+        modelId: 'sonic-3.6',
+        voiceId: process.env.CARTESIA_VOICE_ID || '',
+      }),
+  ],
+})
+```
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Is Deepgram free to use?">
+    Deepgram gives $200 of free credit at sign-up, with no credit card and no
+    expiry. That covers about 43,000 minutes of Nova-3 transcription, or about
+    1,390 voice agent calls of 10 minutes on Nova-3 and Aura-2. Past the
+    credit, you pay the pay as you go rates.
+  </FaqItem>
+  <FaqItem question="How much does Deepgram cost per hour?">
+    Streaming transcription costs $0.29 an hour on Nova-3 and $0.39 on Flux in
+    English, on pay as you go at the promo rates of December 2026. An hour of
+    agent speech costs about $1.44 on Aura-2, at 800 characters per minute. An
+    hour of voice agent call where the user and the agent each speak half the
+    time costs about $0.86 on Nova-3 and Aura-2.
+  </FaqItem>
+  <FaqItem question="How much does Deepgram Nova-3 cost?">
+    Nova-3 streaming costs $0.0048 a minute in one language and $0.0058 in
+    multilingual mode on pay as you go, and $0.0042 and $0.0050 on Growth.
+    Deepgram labels these rates as promo pricing, against list prices of
+    $0.0077 and $0.0092. Transcribing recordings costs $0.0043 a minute.
+  </FaqItem>
+  <FaqItem question="How much does Deepgram Flux cost?">
+    Flux speech to text costs $0.0065 a minute in English and $0.0078 in
+    multilingual mode on pay as you go, and $0.0057 and $0.0068 on Growth. Flux
+    TTS, the voice, costs $0.045 per 1,000 characters, about $0.036 per minute
+    of agent speech.
+  </FaqItem>
+  <FaqItem question="Does Deepgram charge for silence?">
+    Deepgram bills every second of audio it receives, silence included, with no
+    rounding. A server that streams only the user's turns pays for speech alone.
+    The Voice Agent API bills the time the connection stays open, so silences
+    cost as much as speech there.
+  </FaqItem>
+  <FaqItem question="Is Deepgram cheaper than ElevenLabs or Cartesia?">
+    For the voice, yes. Aura-2 costs $30 per million characters on pay as you
+    go, against $37.38 to $50 on Cartesia and $40 on ElevenLabs Flash.
+    For transcription, Nova-3 at $0.0048 a minute costs less than Cartesia
+    Ink-2, about $0.0067 a minute on Scale, and more than Soniox, about $0.002.
+  </FaqItem>
+</FaqList>
+
+---
+
+For a voice agent, Deepgram costs about $0.0144 per minute of call on Nova-3 and Aura-2, with the voice taking more than four fifths of it. The separate APIs cost about a fifth of the Voice Agent API for the same call, and the 45 Aura-2 streams of pay as you go set how many calls you carry at once, more than any price does.
+
+[Micdrop](/) streams Nova-3, Flux and Aura-2 from your own server, with your own key, and counts the audio and the characters of every call. You can [connect Deepgram to a Node voice agent](/docs/speech-to-text/deepgram) and [run a first voice call in about five minutes](/docs/getting-started).
