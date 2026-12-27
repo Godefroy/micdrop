@@ -1,9 +1,9 @@
 ---
 title: 'Best Open Source Voice AI Agent Frameworks in 2026'
 h1: 'The best open source voice AI agent frameworks in 2026'
-summary: 'Thirteen voice agent frameworks and hosted platforms compared on language, transport, licence and cost. Micdrop publishes this ranking and sits third in it.'
+summary: 'We rank thirteen voice agent frameworks and hosted platforms on language, telephony, licence and cost in December 2026. Micdrop wrote the list and ranks third.'
 date: 2026-08-13
-update: 2026-11-29
+update: 2026-12-27
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -17,55 +17,78 @@ keywords:
   - 'conversational ai framework'
   - 'open source voice ai'
   - 'typescript voice agent framework'
+  - 'open source ai agent frameworks'
 similarPosts:
   - 'alternative-to-pipecat'
   - 'alternative-to-livekit-agents'
 takeaways:
-  - 'Pipecat and LiveKit Agents lead the field on breadth and community, and LiveKit on production evidence. Both are the safe answer for a team that needs telephony, video or a long list of client platforms.'
-  - 'Server-side orchestration in Node is rarer than the marketing suggests. LiveKit Agents, Micdrop and the OpenAI Agents SDK run the voice loop natively in TypeScript, and every hosted platform gives you a REST surface rather than a framework.'
-  - 'Read the licence before the star count. TEN carries conditions that forbid deployment on end-user devices, and LiveKit ships its turn-detection models under a licence that binds them to LiveKit.'
-  - 'Hosted platforms charge a per-minute fee on top of your model bills, from a $0.05 platform fee with Vapi to $0.11 or more all-inclusive with Bland, with realistic all-in figures landing between $0.11 and $0.33. Self-hosted frameworks move that money to the infrastructure you already run.'
-  - 'Micdrop places third in a ranking it publishes itself. It is also the smallest project here, with one maintainer, and it covers web apps, mobile apps and phone calls from a single Node server. Products such as Raconte and Cibli run it in production.'
-  - 'Wanting the hosted-platform experience without renting it points at one project. Dograh is BSD 2-Clause, self-hosts with one Docker command, and ships the dashboard, the workflow builder and six carrier integrations that a platform would charge per minute for.'
+  - 'Pipecat and LiveKit Agents lead the field on breadth and community. LiveKit also has the strongest public production evidence. Both frameworks are the safe answer for a team that needs telephony, video or a long list of client platforms.'
+  - 'Server-side orchestration in Node is rarer than the marketing suggests. LiveKit Agents, Micdrop and the OpenAI Agents SDK run the voice loop natively in TypeScript. Every hosted platform gives you a REST API rather than a framework.'
+  - 'Read the licence and the fine print before the star count. TEN''s licence forbids deployment on end-user devices. The full LiveKit turn detector runs on LiveKit''s own inference service, billed per request for self-hosted agents past a monthly allowance.'
+  - 'Hosted platforms charge a per-minute fee on top of your model bills, from a $0.05 platform fee with Vapi to $0.11 or more all-inclusive with Bland. Realistic all-in costs run between $0.11 and $0.33. With a self-hosted framework, you pay the providers directly and run the server yourself.'
+  - 'Micdrop places third in a ranking it publishes itself. It is also the smallest project here, with one maintainer. It covers web apps, mobile apps and phone calls from a single Node server. Products such as Raconte and Cibli run it in production.'
+  - 'Dograh is the one project that gives you a hosted platform on your own servers. It is BSD 2-Clause, self-hosts with one Docker command, and ships the dashboard, the workflow builder and eight carrier integrations that a platform would charge per minute for.'
 ---
 
-Picking a voice agent framework in 2026 means choosing what you are willing to operate. One project hands you a media server and a phone network. Another hands you three interfaces and gets out of the way. The gap between those two answers is much larger than the feature tables suggest, and it decides how much of your week goes into plumbing.
+The best open source voice agent frameworks in December 2026 are LiveKit Agents and Pipecat for most projects, Micdrop for a voice mode inside a TypeScript web or mobile app, and Dograh for a team that wants a hosted platform's dashboard on its own servers. Picking one means choosing what you are willing to operate. One project hands you a media server and a phone network. Another hands you three interfaces and gets out of the way. That difference is much larger than the feature tables suggest, because it decides how much of your week goes into plumbing.
 
-Micdrop publishes this ranking, and Micdrop appears in it at number three. That is worth knowing before you read the ranking. Every competitor here links to its own site, the figures come from each project's own repository, licence file and pricing page, and the criteria say plainly where Micdrop places last.
+Micdrop publishes this ranking and appears in it at number three. That is worth knowing before you read the ranking. Every competitor here links to its own site, the figures come from each project's own repository, licence file and pricing page, and the article names the criteria where Micdrop places last.
 
 Thirteen projects are ranked, in two separate groups. The first nine are open source frameworks you run yourself. The last four are hosted platforms, kept apart because comparing a library you install with a service you rent on the same scale produces nonsense. A framework has no price per minute. A platform has no repository to read.
 
-Everything here was read on 13 August 2026, and the Dograh entry on 16 August 2026. Voice moves fast enough that some of it will have shifted by the time you get there.
+The ranking was first published in August 2026. Every star count, licence, latest release and price was checked again on 27 December 2026. Voice moves fast, so some of it will have shifted by the time you read this.
+
+## Which framework to pick, by constraint
+
+- With a Python backend and phone calls, take Pipecat. It connects to Twilio, Telnyx, Plivo, Exotel, Vonage and Genesys.
+- For a product spanning video, phone calls and many client platforms, in Python or Node, take LiveKit Agents, with LiveKit Cloud if you would rather not run the media server.
+- For a voice mode inside a TypeScript web app or a [React Native app](/docs/react-native), on the Node server you already run, take Micdrop.
+- If you have already committed to OpenAI's realtime model, take the OpenAI Agents SDK, which needs the least code.
+- For the dashboard and workflow builder of a hosted platform on your own machines, take Dograh.
+- For agents that watch a video stream, take Stream Agents.
+- To own a carrier-grade telecom layer in Node, take Jambonz.
+
+### Which frameworks run phone calls on your own carrier account and keys?
+
+Pipecat, LiveKit Agents, Micdrop, Dograh and Jambonz all do. Each one connects to a carrier account you open yourself, and calls speech-to-text, the model and text-to-speech with API keys you hold, so each minute costs only what those providers charge. The OpenAI Agents SDK also answers phone calls over SIP, on OpenAI's model only.
+
+A team leaving Bland, Vapi or Retell for something it hosts itself has three routes. Dograh rebuilds the platform experience, dashboard and workflow builder included, as a Docker stack. OpenRing, a much younger MIT project with a few dozen stars, exposes an API modelled on Vapi's, so existing integrations change less. A team ready to write the agent as code takes one of the frameworks and [runs the agent on its own server and provider keys](/blog/alternative-to-bland-ai).
+
+## How voice agent frameworks differ from open source AI agent frameworks
+
+Open source AI agent frameworks such as LangGraph, CrewAI, Mastra and the Vercel AI SDK run the reasoning of an agent: the model calls, the tools, the memory and the handoffs between agents. A voice agent framework adds what a live conversation needs on top. It streams audio both ways in real time, detects when the caller has finished speaking, and stops the answer the moment they interrupt. A text agent waits for a complete message, which a caller never sends.
+
+Most voice projects therefore use both. The voice framework runs the call and hands each turn to the agent framework, which holds the logic. Pipecat and LiveKit Agents both ship a LangChain integration. Micdrop runs [a Mastra agent](/docs/agents/mastra), [an OpenAI Agents SDK agent](/docs/agents/openai-agents) or [any model of the Vercel AI SDK](/docs/agents) as the agent of a call.
+
+General TypeScript agent frameworks appear in a lot of 2026 voice lists and stay out of this one. Mastra's own documentation hands the audio loop to LiveKit for voice activity detection, turn detection and barge-in. VoltAgent's voice package wraps speech-to-text and text-to-speech rather than running a conversation. Voiceflow is left out for the same reason: voice is a phone channel on a chat-first design canvas, with no barge-in, turn-taking or voice activity controls exposed at all.
 
 ## How the thirteen were judged
 
-Seven criteria are applied to the nine frameworks, and each entry reports the ones that separate it from its neighbours.
+Seven criteria are applied to the nine frameworks. Each entry reports the ones that separate it from its neighbours.
 
-- The server-side language is taken from the project's own documentation, since a client SDK in a language says nothing about what the orchestration runs on.
+- The server-side language is taken from the project's own documentation, since a project can ship a client SDK in a language its orchestration never runs on.
 - What you have to operate covers the media server, the worker process or the separate Python service each project adds to your deployment.
 - The licence is read as written, including the conditions some projects attach to an otherwise permissive one.
-- Provider independence asks whether speech-to-text, the model and text-to-speech are swappable.
+- Provider independence means you can swap speech-to-text, the model and text-to-speech.
 - Reach counts telephony, video, mobile and embedded targets.
 - Activity and community come from stars, contributors, download volume and release cadence.
-- Public production evidence means named customers confirmed on a first-party page. Several well-known projects have none, and the entries say so where it applies.
+- Public production evidence means named customers confirmed on a first-party page. Several well-known projects have none, as their entries note.
 
-The order is a different question, and no weighted sum of those seven produces it. The nine frameworks are ordered by **how many projects each one is the right default for**. LiveKit Agents and Pipecat come first because they fit almost any voice project, whatever the language or the channel. Micdrop comes third because the shape it fits, a voice mode inside a TypeScript web application, is a very common one, and only two other projects here cover it. Below that sit the projects that are excellent inside a narrower boundary: a single model vendor for the OpenAI Agents SDK, which covers that same shape and asks you to buy the whole pipeline from OpenAI, then a deployed platform rather than a library for Dograh, a restrictive licence for TEN, video for Vision Agents and telephony infrastructure for Jambonz. Vocode is last because it stopped shipping. A ranking by community size alone would run in a different order, and most entries give you the numbers to build that one instead.
+No weighted sum of those seven criteria produces the order. The nine frameworks are ordered by **how many projects each one is the right default for**. LiveKit Agents and Pipecat come first because they fit almost any voice project, whatever the language or the channel. Micdrop comes third because the shape it fits, a voice mode inside a TypeScript web application, is very common and only two other projects here cover it. Below that sit the projects that are excellent inside a narrower boundary: a single model vendor for the OpenAI Agents SDK, which covers that same shape but makes you buy the whole pipeline from OpenAI, then a deployed platform rather than a library for Dograh, a restrictive licence for TEN, video for Stream Agents and telephony infrastructure for Jambonz. Vocode is last because it stopped shipping. A ranking by community size alone would run in a different order. Most entries give you the numbers to build that one instead.
 
-Activity and public production evidence both cut against the project publishing this article, so they deserve a paragraph of their own rather than a line buried inside an entry. Micdrop is by a wide margin the smallest and youngest entry in this ranking, with a community a fraction of the size of Pipecat's or LiveKit's and no customer page to point at. It also ships no infrastructure of its own. The media server, the phone numbers, the managed plan and the support desk all sit outside the packages, which one maintainer writes. Those limits apply to every use case in this ranking, and not only to the ones where they are convenient to mention.
-
-Some well-known names are deliberately absent. General TypeScript agent frameworks appear in a lot of 2026 voice lists and do not belong there. Mastra's own documentation hands the audio loop to LiveKit for voice activity detection, turn detection and barge-in (a Mastra agent can also answer a Micdrop call through `@micdrop/mastra`), and VoltAgent's voice package wraps speech-to-text and text-to-speech rather than running a conversation. Voiceflow is left out for the same reason: voice is a phone channel on a chat-first design canvas, with no barge-in, turn-taking or voice activity controls exposed at all.
+Activity and public production evidence both cut against the project publishing this article, so they deserve a paragraph of their own rather than a line buried inside an entry. Micdrop is by a wide margin the smallest and youngest entry in this ranking, with a community a fraction of the size of Pipecat's or LiveKit's and no customer page to point at. It also ships no infrastructure of its own. The media server, the phone numbers, the managed plan and the support desk all sit outside the packages, which one maintainer writes. Those limits apply to every use case in this ranking.
 
 ## The comparison at a glance
 
 | Project | Server language | Transport | You operate | Telephony | Licence | Managed option |
 |---|---|---|---|---|---|---|
-| **LiveKit Agents** | Python, Node | WebRTC (SFU) | Media server, worker | Yes, SIP | Apache 2.0 + model licence | LiveKit Cloud |
+| **LiveKit Agents** | Python, Node | WebRTC (SFU) | Media server, worker | Yes, SIP | Apache 2.0, turn detector on LiveKit inference | LiveKit Cloud |
 | **Pipecat** | Python | WebRTC, WebSocket | Python service | Yes, 6 carriers | BSD 2-Clause | Pipecat Cloud |
 | **Micdrop** | TypeScript | WebSocket, WebRTC | Your existing Node server, or Cloudflare Workers | Twilio, Vonage, Telnyx, Plivo | MIT | None |
 | **OpenAI Agents SDK** | Node, Python | WebSocket, WebRTC | Your existing server | Yes, SIP | MIT | OpenAI Realtime API |
-| **Dograh** | Python | WebRTC, WebSocket | Docker stack | Yes, 6 carriers | BSD 2-Clause | Dograh Cloud, private VPC |
+| **Dograh** | Python | WebRTC, WebSocket | Docker stack | Yes, 8 carriers | BSD 2-Clause | Dograh Cloud, private VPC |
 | **TEN Framework** | Python, Go, C++, Node | RTC (Agora), WebSocket | Graph runtime | Yes, SIP | Apache 2.0 with conditions | Agora engine |
-| **Vision Agents** | Python | WebRTC (Stream) | Python service | Yes, Twilio or Telnyx | Apache 2.0 | Stream edge network |
+| **Stream Agents** | Go, with Python and Node SDKs | WebRTC (Stream) | Go backend, Postgres, Redis | Yes | Apache 2.0 | Stream hosted plan |
 | **Jambonz** | Node | SIP, WebSocket | Full telecom stack | Yes, its speciality | MIT | Jambonz Cloud |
 | **Vocode** | Python | WebSocket | Python service | Yes, Twilio and Vonage | MIT | Discontinued |
 | **Vapi** | Hosted | WebRTC (Daily) | Nothing | Yes | Proprietary | $0.05/min + providers |
@@ -79,33 +102,33 @@ Some well-known names are deliberately absent. General TypeScript agent framewor
 
 ![Screenshot of the LiveKit homepage, presenting an open source framework for voice, video and physical AI agents](./livekit-agents.png)
 
-[LiveKit](https://livekit.io) is a WebRTC media server with an agent framework on top, and it is the broadest answer on this list. The framework is Apache 2.0, the Go media server is Apache 2.0, and so is the SIP gateway. The Python agents repository sits near 13,000 stars with 446 contributors and over a million PyPI downloads a week. The company raised a $100M Series C in January 2026 at a $1B valuation, led by Index Ventures.
+[LiveKit](https://livekit.io) is a WebRTC media server with an agent framework on top. It is the broadest answer on this list. The framework is Apache 2.0, the Go media server is Apache 2.0, and so is the SIP gateway. The Python agents repository passed 16,000 stars in December 2026, with 463 contributors, over a million PyPI downloads a week and a 2.0 beta in testing since December. The company raised a $100M Series C in January 2026 at a $1B valuation, led by Index Ventures.
 
 The production evidence is the strongest in the field and it is public: OpenAI runs ChatGPT's voice mode on it, alongside SAP, NVIDIA, Tesla, Spotify and Salesforce on LiveKit's own customer page. Client SDKs cover JavaScript, React, Swift, Kotlin, Flutter, React Native, Unity, Rust, C++ and ESP32, which no other project here matches.
 
-The Node distribution is first class in the documentation, with its own starter template alongside the Python one. It carries roughly 37 plugins against Python's 72, and MCP support is still marked Python only in the tool documentation. The semantic turn-detection models also ship under a separate LiveKit Model License stating they may only be used together with the LiveKit Agents framework, never standalone or with another framework. Self-hosting loses that turn detector along with the noise cancellation plugin. LiveKit Cloud opens free, then $50 and $500 a month, with [agent minutes at $0.01 on top](/blog/livekit-pricing).
+The Node distribution is first class in the documentation, with its own starter template alongside the Python one, though it carries fewer plugins than the Python side. Turn detection is the catch for self-hosting. The full turn detector now runs on LiveKit's own inference service, free on LiveKit Cloud and billed per request for self-hosted agents past a monthly allowance. The lighter `v1-mini` model runs locally on CPU under the LiveKit Model License. LiveKit Cloud opens free, then $50 and $500 a month, with [agent minutes at $0.01 on top](/blog/livekit-pricing).
 
 ### 2. Pipecat
 
 ![Screenshot of the Pipecat homepage, an open source framework for voice and multimodal conversational AI maintained by Daily](./pipecat.png)
 
-[Pipecat](https://pipecat.ai), from Daily, is the reference Python framework and the most starred framework built for voice here: 14,000 stars, 293 contributors, over 300,000 PyPI downloads a week, and a release every two or three weeks since 1.0 landed in April 2026. That 1.0 is only four months old, so the stable API is younger than the project.
+[Pipecat](https://pipecat.ai), from Daily, is the reference Python framework and the most starred framework built for voice here: 18,000 stars, 404 contributors, about 730,000 PyPI downloads a week, and a release every two weeks since 1.0 landed in April 2026, up to 1.19 on 18 December. The stable API is therefore eight months old, younger than the project. It now covers multi-agent setups where specialist agents hand off to each other.
 
-Its licence is the cleaner of the two leaders. Pipecat is BSD 2-Clause, and so is its smart-turn detection model, so nothing about turn detection binds you to the framework that trained it. That single detail is a real advantage over LiveKit for anyone who cares where their models can run.
+Its licence is the cleaner of the two leaders. Pipecat is BSD 2-Clause, and so is its smart-turn detection model, so you can run that model outside the framework too. That single detail is a real advantage over LiveKit for anyone who cares where their models can run.
 
-Pipecat carries ten transports, among them WebSocket and three flavours of WebRTC, plus first-party telephony serializers for Twilio, Telnyx, Plivo, Exotel, Genesys and Vonage, and SIP with call transfers. Client SDKs reach JavaScript, React, React Native, Swift, Kotlin, C++ and ESP32. Pipecat Cloud went generally available in January 2026 at $0.01 to $0.03 per agent minute, with PSTN at $0.018.
+Pipecat carries WebSocket, WhatsApp and four WebRTC transports, plus first-party telephony serializers for Twilio, Telnyx, Plivo, Exotel, Genesys and Vonage, and SIP with call transfers. Client SDKs reach JavaScript, React, React Native, Swift, Kotlin, C++ and ESP32. Pipecat Cloud went generally available in January 2026 at $0.01 to $0.03 per agent minute, with PSTN at $0.018.
 
-The framework is Python only, and its own README says so in the first line. Every TypeScript repository in the organisation is a client or a tool. A Node team therefore runs a second service in a second language. Pipecat publishes no named production customers, a gap that stands out given how often it is described as the industry default.
+The framework is Python only. Its own README says so in the first line. Every TypeScript repository in the organisation is a client or a tool. A Node team therefore runs a second service in a second language. Pipecat publishes no named production customers, a gap that stands out given how often it is described as the industry default.
 
 ### 3. Micdrop
 
 ![Screenshot of the Micdrop homepage, presenting real-time voice conversations with AI for web and React Native apps in TypeScript](../../../assets/screenshots/micdrop-homepage.png)
 
-[Micdrop](https://micdrop.dev) fills a gap almost every other project leaves open. Adding voice to an application normally costs a second service to deploy, a media plane to operate, or a per-minute fee on top of your provider bills. Micdrop asks for none of them. The browser calls `Micdrop.start()`, your server hands the call to `MicdropServer`, and the conversation runs inside the application you already ship, on the providers you already pay.
+[Micdrop](https://micdrop.dev) fills a gap almost every other project leaves open. Adding voice to an application normally costs a second service to deploy, a media plane to operate, or a per-minute fee on top of your provider bills. Micdrop needs none of them. The browser calls `Micdrop.start()`, your server hands the call to `MicdropServer`, and the conversation runs inside the application you already ship, on the providers you already pay.
 
-The MIT-licensed TypeScript packages handle the microphone, [voice activity detection](/docs/client/vad) and playback, then run a pipeline of speech-to-text, model and text-to-speech, or a single [speech-to-speech model](/docs/realtime). [Provider fallback](/docs/text-to-speech/fallback), [semantic turn detection](/docs/server/semantic-turn-detection) and a [fully European stack](/docs/providers/sovereign-voice-ai) are options rather than projects. Write the agent once, and reach it from web apps, React Native apps or [phone calls](/docs/transports/telephony) through Twilio, Vonage, Telnyx or Plivo, over a WebSocket or [WebRTC](/docs/transports/webrtc). On the phone, the same agent [transfers a caller to a person](/blog/ai-phone-call-transfer-nodejs), reads the keypad and places outbound calls with voicemail detection.
+Micdrop is a [voice agent SDK](/) made of MIT-licensed TypeScript packages. They handle the microphone, [voice activity detection](/docs/client/vad) and playback, then run a pipeline of speech-to-text, model and text-to-speech, or a single [speech-to-speech model](/docs/realtime). [Provider fallback](/docs/text-to-speech/fallback), [semantic turn detection](/docs/server/semantic-turn-detection) and a [fully European stack](/docs/providers/sovereign-voice-ai) are options rather than projects. Write the agent once, and reach it from web apps, React Native apps or [phone calls](/docs/transports/telephony) through Twilio, Vonage, Telnyx or Plivo, over a WebSocket or [WebRTC](/docs/transports/webrtc). On the phone, the same agent [transfers a caller to a person](/blog/ai-phone-call-transfer-nodejs), reads the keypad and places outbound calls with voicemail detection.
 
-The production tooling ships in the same repository: per turn [metrics](/docs/server/metrics), [OpenTelemetry traces](/blog/opentelemetry-voice-agent-nodejs) for Langfuse or any OTLP backend, a [testing kit](/blog/testing-voice-agent-simulated-callers) with simulated callers, a [list of failure scenarios](/docs/server/reliability) tested on every change, and a load test that held 1000 calls in one Node process. Agents built with Mastra or the OpenAI Agents SDK plug in as they are, among [23 provider packages](/docs/providers), and a call can run on [Cloudflare Workers](/blog/voice-agent-cloudflare-workers).
+The production tooling ships in the same repository: per turn [metrics](/docs/server/metrics), [OpenTelemetry traces](/blog/opentelemetry-voice-agent-nodejs) for Langfuse or any OTLP backend, a [testing kit](/blog/testing-voice-agent-simulated-callers) with simulated callers, a [list of failure scenarios](/docs/server/reliability) tested on every change, and a load test that held 1000 calls in one Node process. Agents built with Mastra or the OpenAI Agents SDK plug in as they are, among [more than twenty provider packages](/docs/providers). A call can also run on [Cloudflare Workers](/blog/voice-agent-cloudflare-workers).
 
 Compared with the OpenAI Agents SDK, which also avoids those costs, Micdrop keeps your server in the conversation and lets you switch from OpenAI to Gemini Live or to a pipeline by changing server code only.
 
@@ -115,41 +138,41 @@ Compared with the OpenAI Agents SDK, which also avoids those costs, Micdrop keep
 
 ![Screenshot of the OpenAI Agents SDK documentation, showing the TypeScript quickstart for building agents](./openai-agents-sdk.png)
 
-The [OpenAI Agents SDK](https://openai.github.io/openai-agents-js/) is MIT-licensed, ships for both TypeScript and Python, and its realtime layer runs on a server. The transport guide is explicit that WebSocket is the default server choice, suited to server-side use cases, telephony bridges and custom audio pipelines, while WebRTC is the browser default. On that path you own the audio capture and playback and the SDK owns the event loop, tools, guardrails and history. The Python SDK sits above 28,000 stars, the JavaScript one near 3,600, and both ship a release most weeks.
+The [OpenAI Agents SDK](https://openai.github.io/openai-agents-js/) is MIT-licensed and ships for both TypeScript and Python. Its realtime layer runs on a server. The transport guide is explicit that WebSocket is the default server choice, suited to server-side use cases, telephony bridges and custom audio pipelines, while WebRTC is the browser default. On that path you own the audio capture and playback and the SDK owns the event loop, tools, guardrails and history. The Python SDK sits above 31,000 stars, the JavaScript one above 4,000, and both shipped several releases in December 2026.
 
-The trade is the vendor, not the language. The realtime path is OpenAI's speech-to-speech model rather than an assembled pipeline, so there is no separate speech-to-text and text-to-speech chain to point elsewhere. Every shipped realtime transport targets OpenAI's own API, and the adapter that makes text agents provider-agnostic does not apply to realtime agents. Swapping providers means implementing the transport layer yourself. Telephony is covered, with a native SIP transport for phone calls and a Twilio transport still flagged as beta. Pricing is metered per token on the Realtime API, at $32 per million audio input tokens and $64 per million output, which comes to roughly ten cents a minute of conversation. Both SDKs are still pre-1.0 after seventeen months. A TypeScript team that wants to keep the choice of models can compare [the alternatives to the OpenAI Agents SDK](/blog/alternative-to-openai-agents-sdk) in more detail.
+What you trade away is the choice of vendor. The realtime path is OpenAI's speech-to-speech model rather than an assembled pipeline, so there is no separate speech-to-text and text-to-speech chain to point elsewhere. Every shipped realtime transport targets OpenAI's own API. The adapter that makes text agents provider-agnostic does not apply to realtime agents. Swapping providers means implementing the transport layer yourself. Telephony is covered, with a native SIP transport for phone calls and a Twilio transport still flagged as beta. Pricing is metered per token on the Realtime API, at $32 per million audio input tokens and $64 per million output, which comes to roughly ten cents a minute of conversation. Both SDKs are still pre-1.0 after twenty-one months. A TypeScript team that wants to keep the choice of models can compare [the alternatives to the OpenAI Agents SDK](/blog/alternative-to-openai-agents-sdk) in more detail.
 
 ### 5. Dograh
 
 ![Screenshot of the Dograh homepage, an open source self-hostable voice agent platform](./dograh.png)
 
-[Dograh](https://www.dograh.com) is the one entry here shaped like a platform rather than a library, and it answers the question the hosted platforms keep raising: what if you want the dashboard, the workflow builder and the phone numbers without renting them. It is BSD 2-Clause throughout, self-hosts with one Docker command, and adds a managed cloud plus a private VPC deployment for teams that want the operations handled. Telephony matches the broadest in the open source group, with Twilio, Vonage, Telnyx, Plivo, Cloudonix and Asterisk integrations, and bring-your-own-key covers speech-to-text, the model, text-to-speech and the carrier, on either a cascaded pipeline or a speech-to-speech one.
+[Dograh](https://www.dograh.com) is the one entry here shaped like a platform rather than a library. It answers a question teams on hosted platforms keep asking: what if you want the dashboard, the workflow builder and the phone numbers without renting them. It is BSD 2-Clause throughout, self-hosts with one Docker command, and adds a managed cloud plus a private VPC deployment for teams that want the operations handled. Its telephony is the broadest in the open source group, with Twilio, Vonage, Telnyx, Plivo, Vobiz, Cloudonix, Asterisk and Dial integrations. Bring-your-own-key covers speech-to-text, the model, text-to-speech and the carrier, on either a cascaded pipeline or a speech-to-speech one.
 
-The activity is real rather than announced: 5,365 stars and 1,299 forks since the repository opened in September 2025, 58 contributors, and five releases in the five weeks to 11 August 2026. It ships an MCP server so agents can be built from a coding assistant, and it is explicit about air-gapped deployments where no transcript or recording leaves your network. Two caveats come with it. It is a Python backend, so a Node team operates it as a separate service rather than embedding it, which is the same trade Pipecat asks for. And no named production customer appears on the site or the repository, which puts it with most of this list rather than apart from it.
+The activity is real rather than announced: about 6,500 stars and 1,700 forks since the repository opened in September 2025, 83 contributors, and three releases between 30 November and 15 December 2026. It ships an MCP server so agents can be built from a coding assistant. It is also explicit about air-gapped deployments where no transcript or recording leaves your network. Two caveats come with it. It is a Python backend, so a Node team operates it as a separate service rather than embedding it, which is the same trade Pipecat requires. And no named production customer appears on the site or the repository, which puts it with most of this list rather than apart from it.
 
 ### 6. TEN Framework
 
 ![Screenshot of the TEN Framework homepage, an open source framework for real-time multimodal conversational AI](./ten-framework.png)
 
-[TEN](https://theten.ai), backed by Agora, is one of the most active projects in the field: 11,000 stars, a release roughly every two weeks, and commits landing daily. It is a polyglot graph runtime where Go, Python, C++ and Node extensions share one message bus, with its own voice activity detection and turn-detection models, multimodal video streams and a visual designer. It is also the renamed Astra, so lists that rank both are counting one project twice.
+[TEN](https://theten.ai), backed by Agora, is one of the most active projects in the field: 11,000 stars, several releases a month, and commits landing daily. It is a polyglot graph runtime where Go, Python, C++ and Node extensions share one message bus, with its own voice activity detection and turn-detection models, multimodal video streams and a visual designer. It is also the renamed Astra, so lists that rank both are counting one project twice.
 
-Read the licence carefully. GitHub declines to classify it as a standard licence, because it is Apache 2.0 with additional conditions. The text forbids hosting the framework on end-user devices, mobile terminals included, and forbids deployment in a way that competes with Agora's offerings or lets others compete with them. Since Agora sells a conversational AI engine, the non-competition clause plausibly rules out building a voice platform business on TEN. Only the `packages/` directory is unrestricted. The framework is also still on 0.x after two years, so no API stability is promised, and no named production users appear anywhere on the project's site, README or press material.
+Read the licence carefully. GitHub declines to classify it as a standard licence, because it is Apache 2.0 with additional conditions. The text forbids hosting the framework on end-user devices, mobile terminals included, and forbids deployment in a way that competes with Agora's offerings or lets others compete with them. Since Agora sells a conversational AI engine, the non-competition clause plausibly rules out building a voice platform business on TEN. Only the `packages/` directory is unrestricted. The framework is also still on 0.x after two years, so no API stability is promised. No named production users appear anywhere on the project's site, README or press material.
 
-### 7. Vision Agents
+### 7. Stream Agents
 
-![Screenshot of the Vision Agents documentation, an open source Python framework for real-time voice and video AI](./vision-agents.png)
+![Screenshot of the Stream Agents page, presenting text and voice agents with SDKs for Python, TypeScript and Go on an open source Go engine](./stream-agents.png)
 
-[Vision Agents](https://visionagents.ai), from Stream, is a year old and already past 8,000 stars, with weekly releases and Apache 2.0 throughout. It is provider-agnostic across speech-to-text, text-to-speech, models and speech-to-speech, and runs WebRTC over Stream's edge network with a free tier of 333,000 participant minutes a month. Client SDKs cover React, Android, iOS, Flutter, React Native and Unity, and telephony arrives through Twilio or Telnyx.
+[Stream Agents](https://getstream.io/agents/), from Stream, is the project formerly called Vision Agents. Its old domain now redirects to Stream's agent page. Under the old name it was a Python framework. The voice loop now runs in a Go backend. Server SDKs for Python, Node, Go, Ruby, PHP, .NET and Rust register the tools and start the sessions. The repository has passed 8,000 stars and stays Apache 2.0. An agent is a folder of YAML and markdown files. Client SDKs cover Swift, Kotlin, React, Flutter and React Native. Agents accept and place phone calls.
 
-What sets it apart is vision. These are agents that watch a video stream rather than only listening to one, which opens telehealth, live coaching and anything where the model needs to see what the user sees. The framework is Python only, with no Node server path, and it remains pre-1.0 with no named production users published.
+Vision still sets it apart. These agents watch a video stream rather than only listening to one, which opens telehealth, live coaching and anything where the model needs to see what the user sees. To self-host, you run the Go binary with Postgres and Redis. A session that keeps its conversation still needs a Stream app. The hosted plan includes 50,000 agent minutes a month for free, then charges $0.002 a minute for voice and passes model and telephony costs through at cost plus 5%. The project is still pre-1.0, at 0.9 in December 2026. Its named production users are Stream's own support and moderation agents.
 
 ### 8. Jambonz
 
 ![Screenshot of the Jambonz homepage, an open source voice platform for communication service providers](./jambonz.png)
 
-[Jambonz](https://jambonz.org) is the answer to "is there a mature Node.js voice project". It is MIT, written in JavaScript, maintained by FirstFive8 since 2019, and still shipping in August 2026. It is also telecom infrastructure rather than a browser voice framework: SIP trunks, carrier-grade routing, media control, and swappable speech and model vendors underneath.
+[Jambonz](https://jambonz.org) is the answer to "is there a mature Node.js voice project". It is MIT, written in JavaScript, maintained by FirstFive8 since 2019, and still shipping in December 2026. It is also telecom infrastructure rather than a browser voice framework: SIP trunks, carrier-grade routing, media control, and swappable speech and model vendors underneath.
 
-Its user list is unusual, because two platforms ranked here run on it: Retell AI and Vapi, alongside Cognigy, Rasa and Movius. If you are building phone-first agents in Node and want to own the telecom layer, this is the project, and it complements rather than competes with anything that handles the browser leg. Star counts understate it badly, since the work is spread across about thirty repositories, and that spread is also the warning. Adopting Jambonz means running a telecom stack, with the SIP knowledge and the operational surface that implies, which is a great deal more to carry than a voice library if all you wanted was a browser talking to your backend.
+Its user list is unusual, because two platforms ranked here run on it: Retell AI and Vapi, alongside Cognigy, Rasa and Movius. If you are building phone-first agents in Node and want to own the telecom layer, this is the project. It complements rather than competes with anything that handles the browser leg. Star counts understate it badly, since the work is spread across about thirty repositories. That spread is also the warning. Adopting Jambonz means running a telecom stack, with the SIP knowledge and the operational surface that implies, which is a great deal more to carry than a voice library if all you wanted was a browser talking to your backend.
 
 ### 9. Vocode
 
@@ -157,7 +180,7 @@ Its user list is unusual, because two platforms ranked here run on it: Retell AI
 
 [Vocode](https://github.com/vocodedev/vocode-core) is MIT, Python, a Y Combinator W23 company, and still ranked fourth to sixth in most 2026 lists out of habit. It earned that reputation: 3,800 stars, a clean FastAPI telephony server with Twilio and Vonage support, and one of the first credible open source answers to voice agents.
 
-It has not moved since November 2024. The last stable release is from June 2024, `vocode.dev` now redirects to the GitHub organisation, the hosted API's subdomains have no DNS records at all, and Y Combinator's own company page marks Vocode as acquired without naming an acquirer. The repository is not archived and the documentation carries no deprecation notice, so it still looks alive from a search result. It is ranked here so the picture is complete, and it is the clearest evidence that a permissive licence and a healthy star count say nothing about whether a project will still build next year. A team that already runs Vocode can read [what replaces Vocode for a phone agent or a web app](/blog/alternative-to-vocode).
+It has not moved since November 2024. The last stable release is from June 2024, `vocode.dev` now redirects to the GitHub organisation, the hosted API's subdomains have no DNS records at all, and Y Combinator's own company page marks Vocode as acquired without naming an acquirer. The repository is not archived and the documentation carries no deprecation notice, so it still looks alive from a search result. It is ranked here so the picture is complete. It is also the clearest evidence that a permissive licence and a healthy star count are no guarantee that a project will still build next year. A team that already runs Vocode can read [what replaces Vocode for a phone agent or a web app](/blog/alternative-to-vocode).
 
 ## Hosted platforms, for comparison
 
@@ -169,17 +192,17 @@ Most of the seven criteria cannot be applied to a platform with no repository to
 
 ![Screenshot of the Vapi homepage, a platform for building and deploying voice agents](./vapi.png)
 
-[Vapi](https://vapi.ai) is the closest hosted analogue to the philosophy of the self-hosted frameworks, because it supports bringing your own keys: the platform fee is $0.05 a minute and model providers are billed at cost, or at zero if you supply the credentials. It raised a $50M Series B in May 2026 at around a $500M valuation, has handled over a billion calls, and publishes real logos including Amazon Ring, which routes all of its inbound calls through it. It carries SOC 2, GDPR and PCI DSS, and it is the only one of the four pairing an SLA figure, at 99.9%, with a public status page.
+[Vapi](https://vapi.ai) is the closest hosted analogue to the philosophy of the self-hosted frameworks, because it supports bringing your own keys: the platform fee is $0.05 a minute and model providers are billed at cost, or at zero if you supply the credentials. It raised a $50M Series B in May 2026 at around a $500M valuation, has handled over a billion calls, and publishes real logos including Amazon Ring, which routes all of its inbound calls through it. It has SOC 2, GDPR and PCI DSS compliance. It is also the only one of the four pairing an SLA figure, at 99.9%, with a public status page.
 
-The orchestration engine has no public repository, the browser transport is WebRTC through Daily, and adding speech and model bills puts realistic all-in cost between $0.23 and $0.33 a minute. HIPAA is a $2,000 monthly add-on.
+The orchestration engine has no public repository. The browser transport is WebRTC through Daily. Adding speech and model bills brings realistic all-in cost to between $0.23 and $0.33 a minute. HIPAA is a $2,000 monthly add-on.
 
 ### 11. Retell AI
 
 ![Screenshot of the Retell AI homepage, presenting an AI voice agent platform for automating phone calls](./retell-ai.png)
 
-[Retell AI](https://www.retellai.com) is the capital-efficiency story of the group: a $4.6M seed and no Series A, against $60M of annualised revenue reported in April 2026, growing 650% year on year, and profitable. It handles more than 50 million calls a month. Its verified SIP integrations are the deepest here, covering Twilio, Telnyx, Vonage, Avaya, Genesys Cloud, Five9 and Amazon Connect, and its SDKs are Apache 2.0 even though the core is closed.
+[Retell AI](https://www.retellai.com) is the capital-efficiency story of the group: a $4.6M seed and no Series A, against $60M of annualised revenue reported in April 2026, growing 650% year on year, and profitable. It handles more than 50 million calls a month. Its verified SIP integrations are the deepest here, covering Twilio, Telnyx, Vonage, Avaya, Genesys Cloud, Five9 and Amazon Connect. Its SDKs are Apache 2.0 even though the core is closed.
 
-Pricing is unbundled despite the single headline range of $0.07 to $0.31 a minute, adding voice infrastructure at $0.055 a minute to text-to-speech, telephony and a per-minute model line, which lands near $0.245 for a frontier model over Twilio. Retell's compliance documentation states plainly that it operates no services within the European Union, and all of its case studies are anonymised, with no named customer logos published.
+Retell advertises a single range of $0.07 to $0.31 a minute, but the bill is unbundled. Voice infrastructure at $0.055 a minute comes on top of text-to-speech, telephony and a per-minute model line, for a total near $0.245 a minute with a frontier model over Twilio. Retell writes in its compliance documentation that it operates no services within the European Union. All of its case studies are anonymised, with no named customer logos published.
 
 ### 12. Bland
 
@@ -189,15 +212,25 @@ Pricing is unbundled despite the single headline range of $0.07 to $0.31 a minut
 
 A team adding voice to a web app can run the conversation on its own server and [choose each provider on its own keys](/blog/alternative-to-bland-ai).
 
-Bland raised a $50M Series C in June 2026 led by Dell Technologies Capital, serves more than 250 enterprise customers including Samsara and CNO Financial Group, and is the only platform of the four documenting a customer-side VPC deployment with zero data egress, on enterprise contracts. One caution on wording: Bland's documentation describes itself as "fully self hosted", which means Bland hosts its own hardware rather than that you can host Bland. Its published scale figures also conflict between its own site and press coverage.
+Bland raised a $50M Series C in June 2026 led by Dell Technologies Capital, serves more than 250 enterprise customers including Samsara and CNO Financial Group, and is the only platform of the four documenting a customer-side VPC deployment with zero data egress, on enterprise contracts. Bland's documentation calls the platform "fully self hosted", which means Bland hosts its own hardware rather than that you can host Bland. Its published scale figures also conflict between its own site and press coverage.
 
 ### 13. Synthflow
 
 ![Screenshot of the Synthflow homepage, an enterprise voice AI platform for automated phone calls](./synthflow.png)
 
-[Synthflow](https://synthflow.ai) is the one hosted vendor with EU hosting of its own. The company is AgentFlow AI GmbH, registered in Berlin, and it publishes EU and US hosting regions, ISO 27001, SOC 2, GDPR, HIPAA, PCI DSS, a 99.99% SLA and an EU AI Act transparency statement. It runs its own carrier network with regional points of presence, integrates with a dozen named contact-centre platforms including Five9, Genesys Cloud, Talkdesk, RingCentral and Zoom, and handles more than a million calls a day across more than 30 countries for customers including Freshworks and Thryv.
+[Synthflow](https://synthflow.ai) is the one hosted vendor with EU hosting of its own. The company is AgentFlow AI GmbH, registered in Berlin. It publishes EU and US hosting regions, ISO 27001, SOC 2, GDPR, HIPAA, PCI DSS, a 99.99% SLA and an EU AI Act transparency statement. It runs its own carrier network with regional points of presence, integrates with a dozen named contact-centre platforms including Five9, Genesys Cloud, Talkdesk, RingCentral and Zoom, and handles more than a million calls a day across more than 30 countries for customers including Freshworks and Thryv.
 
-There is no self-hosting and no SDK. The documented surface is a REST and streaming API, and what the marketing calls a WebSocket SDK is a protocol you implement yourself from copy-paste samples. Synthflow now sells only annual enterprise contracts and publishes no price. The component rates that blend out to roughly $0.15 to $0.24 a minute come from third-party sources that agree with each other rather than from Synthflow directly. Its flows and custom actions become code once you [move a Synthflow agent into your own Node server](/blog/alternative-to-synthflow).
+There is no self-hosting and no SDK. The documented surface is a REST and streaming API. What the marketing calls a WebSocket SDK is a protocol you implement yourself from copy-paste samples. Synthflow now sells only annual enterprise contracts and publishes no price. The component rates that blend out to roughly $0.15 to $0.24 a minute come from third-party sources that agree with each other rather than from Synthflow directly. Its flows and custom actions become code once you [move a Synthflow agent into your own Node server](/blog/alternative-to-synthflow).
+
+## Self-hosting, vendor lock-in and regulated industries
+
+All nine open source frameworks run on servers you choose and let you swap speech-to-text, the model and text-to-speech, with three exceptions. The OpenAI Agents SDK ties its realtime path to OpenAI's API. The full LiveKit turn detector calls LiveKit's inference service, with the lighter local model as the fallback. A Stream Agents session that keeps its conversation still needs a Stream app.
+
+Dograh is the only one built around a visual workflow builder. The eight others give you an SDK, so the agent is code you review, test and version like the rest of your product. Heavy customisation is easier that way, though it takes developers to maintain the agent.
+
+A hybrid deployment is the default for all nine: the framework runs on your servers and calls the speech and model providers over their APIs. Dograh also documents air-gapped deployments. Micdrop can run [local speech models](/docs/local-models) such as Whisper, Kokoro and Piper inside the Node process.
+
+In healthcare, finance or any regulated sector, self-hosting keeps stored audio and transcripts on infrastructure you control. Compliance then rests on you and on the providers your server sends the audio to. Pick providers that sign a business associate agreement for HIPAA, or [European providers](/docs/providers/sovereign-voice-ai) for data that has to stay in the EU.
 
 ## How to choose between them
 
@@ -209,43 +242,43 @@ If your backend is Node and the voice feature lives inside a web application you
 
 To choose the client that runs in the browser or in a mobile app, compare the [voice AI SDKs for web and React Native apps](/blog/top-voice-ai-sdks-javascript) on TypeScript coverage, React Native support and provider choice.
 
-If phone calls are the whole product, look at **Jambonz** to own the telecom layer in Node, or at a hosted platform to skip it entirely. Regional needs change the answer again. Outside the thirteen ranked here, Bolna is MIT, actively released and built around Indian-language telephony, which none of the leaders cover well.
+If phone calls are the whole product, look at **Jambonz** to own the telecom layer in Node, or at a hosted platform to skip it entirely. For Indian languages, look outside the thirteen ranked here: Bolna is MIT, actively released and built around Indian-language telephony, which none of the leaders cover well.
 
-If what you want is a hosted platform without the hosting, **Dograh** is the only entry in this list built for that. You get the dashboard, the workflow builder and the carrier integrations as a Docker stack on your own machines, under a permissive licence, and you accept operating a Python service and its dependencies to have them. Weigh it against the hosted four on operations rather than on features, since that is where the difference actually lands.
+If what you want is a hosted platform without the hosting, **Dograh** is the only entry in this list built for that. You get the dashboard, the workflow builder and the carrier integrations as a Docker stack on your own machines, under a permissive licence, in exchange for operating a Python service and its dependencies. Weigh it against the hosted four on operations rather than on features, since operations are where they differ most.
 
-Among the hosted four, the deciding question is where your money and your data go. **Vapi** is the one that separates the platform fee out, at $0.05 a minute, and lets you keep your own provider contracts. **Bland** is simplest to forecast because everything is included, and impossible to unbundle. **Retell** has the deepest verified SIP integrations and no European presence. **Synthflow** is the one to shortlist when EU hosting is a requirement and an annual enterprise contract is acceptable. When the shortlist comes down to Vapi and Retell, the [Vapi vs Retell AI comparison](/blog/vapi-vs-retell-ai) sets their pricing, phone workflows and data controls side by side.
+Among the hosted four, the deciding question is where your money and your data go. **Vapi** is the one that separates the platform fee out, at $0.05 a minute, and lets you keep your own provider contracts. **Bland** is simplest to forecast because everything is included, and impossible to unbundle. **Retell** has the deepest verified SIP integrations and no European presence. **Synthflow** is the one to shortlist when EU hosting is a requirement and an annual enterprise contract is acceptable. When the shortlist comes down to Vapi and Retell, compare [their pricing, phone workflows and data controls](/blog/vapi-vs-retell-ai).
 
-Two questions get skipped at selection time and asked in production. What happens when your text-to-speech provider goes down in the middle of a call? What happens to the conversation when the user pauses mid-sentence? Provider fallback and turn detection both deserve a test while you still have the choice. [Simulated calls on every release](/blog/top-voice-agent-testing-tools) keep both from breaking quietly later.
+Teams tend to skip two questions when they choose a framework, then meet them in production. What happens when your text-to-speech provider goes down in the middle of a call? What happens to the conversation when the user pauses mid-sentence? Provider fallback and turn detection both deserve a test while you still have the choice. [Simulated calls on every release](/blog/top-voice-agent-testing-tools) keep both from breaking quietly later.
 
 ## Frequently asked questions
 
 <FaqList>
   <FaqItem question="Is there a good open source voice AI agent framework?">
-    Yes, and there are several. Pipecat (BSD 2-Clause, Python) and LiveKit Agents (Apache 2.0, Python and Node) are the two most complete and most widely used. TEN Framework and Vision Agents are very active alternatives, Dograh (BSD 2-Clause) is the one shaped like a self-hostable platform with a visual workflow builder and telephony rather than a library, and Micdrop, a much smaller project, covers the narrower case of a voice conversation inside a TypeScript web application. All of them are free to run on your own infrastructure, and you pay only your speech and model providers.
+    Yes, and there are several. Pipecat (BSD 2-Clause, Python) and LiveKit Agents (Apache 2.0, Python and Node) are the two most complete and most widely used. TEN Framework and Stream Agents are very active alternatives, Dograh (BSD 2-Clause) is the one shaped like a self-hostable platform with a visual workflow builder and telephony rather than a library, and Micdrop, a much smaller project, covers the narrower case of a voice conversation inside a TypeScript web application. All of them are free to run on your own infrastructure, where you pay only your speech and model providers.
   </FaqItem>
   <FaqItem question="What is the best open source voice agent framework?">
     There is no single best one, because the projects target different kinds of application. Pipecat and LiveKit Agents suit a product built on telephony, video or many client platforms, [with different languages and licences](/blog/pipecat-vs-livekit-agents). Micdrop is for adding voice to a Node and TypeScript web app without running a media server. Pipecat and LiveKit have the larger communities, with more than 10,000 stars and hundreds of contributors each, while Micdrop is a young project with one maintainer. Choose on the language your backend already speaks, on what infrastructure you are prepared to operate, and on how much you need a large community behind the code.
   </FaqItem>
   <FaqItem question="What is the best open source voice model?">
-    Whisper is the open default for speech to text. Outside English, a checkpoint fine-tuned on the language does better than a heavier generic one on both accuracy and cost. For speech synthesis, Piper is the only open engine covering 53 languages, while Pocket TTS and Kokoro speak English only. Piper needs its binary downloaded and Pocket TTS its weights archive extracted. Kokoro is the one that installs with npm alone. Each of these is a model your framework calls, so swapping one for another leaves the rest of the pipeline alone. The [local models guide](/docs/local-models) has the measurements, taken on a MacBook rather than a GPU server.
+    Whisper is the open default for speech to text. Outside English, a checkpoint fine-tuned on the language does better than a heavier generic one on both accuracy and cost. For speech synthesis, Piper is the only open engine covering 53 languages, while Pocket TTS and Kokoro speak English only. Piper needs its binary downloaded and Pocket TTS its weights archive extracted. Kokoro is the one that installs with npm alone. Each of these is a model your framework calls, so swapping one for another leaves the rest of the pipeline alone. The measurements of [these local models](/docs/local-models) were taken on a MacBook rather than a GPU server.
   </FaqItem>
   <FaqItem question="Can I build a voice AI agent entirely in TypeScript?">
-    Yes, though only three projects qualify. LiveKit Agents ships a Node distribution with roughly half the plugin catalogue of its Python side. Pipecat's server is Python only, so a TypeScript team [choosing between Pipecat and LiveKit Agents](/blog/pipecat-vs-livekit-agents) takes LiveKit. The OpenAI Agents SDK runs a server-side voice loop over WebSocket if you use OpenAI's realtime model. Micdrop is TypeScript on both the browser and the server, with swappable providers or a realtime model from OpenAI or Google, though it is much the smallest and youngest of the three. Everything else labelled a Node or TypeScript SDK by a voice vendor is a REST client that calls a service running the conversation elsewhere.
+    Yes, with one of three projects that run the voice loop in TypeScript. LiveKit Agents ships a Node distribution with roughly half the plugin catalogue of its Python side. Pipecat's server is Python only, so a TypeScript team [choosing between Pipecat and LiveKit Agents](/blog/pipecat-vs-livekit-agents) takes LiveKit. The OpenAI Agents SDK runs a server-side voice loop over WebSocket if you use OpenAI's realtime model. Micdrop is TypeScript on both the browser and the server, with swappable providers or a realtime model from OpenAI or Google, though it is much the smallest and youngest of the three. Jambonz also runs in Node, as a telecom stack for phone calls. Every other Node or TypeScript SDK from a voice vendor calls a service running the conversation elsewhere.
   </FaqItem>
   <FaqItem question="How much does an AI voice agent cost per minute in 2026?">
     On a hosted platform, expect $0.05 a minute of platform fee with Vapi plus your provider bills, around $0.07 to $0.31 with Retell depending on the model, and $0.11 to $0.14 all-inclusive with Bland, while Synthflow sells annual contracts with no published price. On a self-hosted framework you pay speech-to-text, the model and text-to-speech directly at each provider's list price, with no per-minute layer added on top, so the total depends entirely on which providers you pick.
   </FaqItem>
   <FaqItem question="Do I need WebRTC to build a voice agent?">
-    No. WebRTC exists because many-to-many media is hard, and a browser talking to your own backend is a one-to-one connection. A WebSocket carries that traffic through standard load balancers and reverse proxies with no SFU, no TURN server and no ICE negotiation, provided voice activity detection runs in the browser so you send audio only while someone is speaking. [WebRTC earns its complexity](/blog/websocket-or-webrtc-voice-agent) when you add phone calls, video or several human participants in the same room.
+    No. WebRTC exists because many-to-many media is hard. A browser talking to your own backend is a one-to-one connection. A WebSocket carries that traffic through standard load balancers and reverse proxies with no SFU, no TURN server and no ICE negotiation, provided voice activity detection runs in the browser so you send audio only while someone is speaking. [WebRTC is worth its complexity](/blog/websocket-or-webrtc-voice-agent) when you add phone calls, video or several human participants in the same room.
   </FaqItem>
   <FaqItem question="Are open source voice agent frameworks really free?">
-    The framework is free, and the conversation is not. Every project here calls speech-to-text, a language model and text-to-speech that bill per minute or per token, so your running cost follows those providers rather than the framework. Two things to check in the licence: TEN Framework adds conditions that forbid deployment on end-user devices and uses that compete with Agora, and LiveKit's turn-detection models may only be used inside LiveKit Agents even though the framework itself is Apache 2.0.
+    The framework is free. Every project here calls speech-to-text, a language model and text-to-speech that bill per minute or per token, so your running cost follows those providers rather than the framework. Check two details before you deploy. TEN Framework's licence adds conditions that forbid deployment on end-user devices and uses that compete with Agora. LiveKit Agents is Apache 2.0, but its full turn detector runs on LiveKit's inference service, which LiveKit bills per request to self-hosted agents past a monthly allowance.
   </FaqItem>
   <FaqItem question="Is Pipecat free?">
-    Yes. Pipecat is BSD 2-Clause, and its smart-turn detection model carries the same licence, so you can run that model outside Pipecat too. Run the framework on your own servers and Pipecat adds nothing to the bill. A call costs what your speech-to-text, model and text-to-speech providers charge at their list price. Daily, the company behind Pipecat, also sells Pipecat Cloud, a managed version generally available since January 2026 at $0.01 to $0.03 per agent minute, with phone calls at $0.018. Those rates pay for Daily's hosting, while the framework you run yourself stays free.
+    Yes. Pipecat is BSD 2-Clause. Its smart-turn detection model carries the same licence, so you can run that model outside Pipecat too. Run the framework on your own servers and Pipecat adds nothing to the bill. A call costs what your speech-to-text, model and text-to-speech providers charge at their list price. Daily, the company behind Pipecat, also sells Pipecat Cloud, a managed version generally available since January 2026 at $0.01 to $0.03 per agent minute, with phone calls at $0.018.
   </FaqItem>
   <FaqItem question="Can I keep voice data inside the European Union?">
-    With a self-hosted framework, yes, since you choose both where the server runs and which providers it calls. A fully European pipeline is available today by combining Mistral for the model, Gladia for speech-to-text and Gradium for text-to-speech. To [build a sovereign voice agent](/blog/agent-vocal-ia-souverain), pick the European region of each provider and host your own server in the EU as well (we explain this setup, with its TypeScript code, in French). Among hosted platforms, Synthflow publishes an EU hosting region, while Retell's own compliance documentation states that it operates no services within the European Union.
+    With a self-hosted framework, yes, since you choose both where the server runs and which providers it calls. You can build a fully European pipeline today with Mistral for the model, Gladia for speech-to-text and Gradium for text-to-speech. To [build a sovereign voice agent](/blog/agent-vocal-ia-souverain), pick the European region of each provider and host your own server in the EU as well (we explain this setup, with its TypeScript code, in French). Among hosted platforms, Synthflow publishes an EU hosting region, while Retell writes in its own compliance documentation that it operates no services within the European Union.
   </FaqItem>
   <FaqItem question="Is Vocode still maintained?">
     No. Vocode's last commit dates from November 2024 and its last stable release from June 2024. The repository is neither archived nor marked deprecated, so it still looks active. We detail [what Vocode's status means and what replaces it](/blog/alternative-to-vocode).
@@ -254,7 +287,7 @@ Two questions get skipped at selection time and asked in production. What happen
 
 ## Getting started
 
-Pipecat and LiveKit Agents are the two projects most teams should look at first, and they ask you to adopt a Python service or a WebRTC media plane in exchange for what they cover. That trade is worth it for phone calls, video and scale. It is a lot of machinery for a voice mode inside a web app.
+Pipecat and LiveKit Agents are the two projects most teams should look at first. In exchange for what they cover, they require a Python service or a WebRTC media plane. That trade pays off for phone calls, video and scale. A voice mode inside a web app needs only the browser and your server, so most of that machinery would sit idle.
 
 That narrower case is what Micdrop is for, in TypeScript on both sides, over a WebSocket to the server you already deploy:
 
@@ -262,11 +295,11 @@ That narrower case is what Micdrop is for, in TypeScript on both sides, over a W
 npm install @micdrop/server @micdrop/client @micdrop/openai @micdrop/gladia @micdrop/elevenlabs
 ```
 
-The [Getting Started guide](/docs/getting-started) has a working call running in about five minutes, and the [React hooks](/docs/client/react-hooks) cover the UI states you will want to render.
+You can [run a first working call in about five minutes](/docs/getting-started). The [React hooks](/docs/client/react-hooks) cover the UI states you will want to render.
 
 <RankingJsonLd
   name="Best open source voice AI agent frameworks in 2026"
-  description="Open source voice agent frameworks you run on your own infrastructure, ranked in August 2026."
+  description="Open source voice agent frameworks you run on your own infrastructure, ranked in August 2026 and updated in December 2026."
 >
   <RankingEntry name="LiveKit Agents" url="https://livekit.io" />
   <RankingEntry name="Pipecat" url="https://pipecat.ai" />
@@ -274,14 +307,14 @@ The [Getting Started guide](/docs/getting-started) has a working call running in
   <RankingEntry name="OpenAI Agents SDK" url="https://openai.github.io/openai-agents-js/" />
   <RankingEntry name="Dograh" url="https://www.dograh.com" />
   <RankingEntry name="TEN Framework" url="https://theten.ai" />
-  <RankingEntry name="Vision Agents" url="https://visionagents.ai" />
+  <RankingEntry name="Stream Agents" url="https://getstream.io/agents/" />
   <RankingEntry name="Jambonz" url="https://jambonz.org" />
   <RankingEntry name="Vocode" url="https://github.com/vocodedev/vocode-core" />
 </RankingJsonLd>
 
 <RankingJsonLd
   name="Hosted voice AI agent platforms in 2026"
-  description="Managed voice agent platforms compared alongside the open source frameworks, ranked in August 2026."
+  description="Managed voice agent platforms compared alongside the open source frameworks, ranked in August 2026 and updated in December 2026."
 >
   <RankingEntry name="Vapi" url="https://vapi.ai" />
   <RankingEntry name="Retell AI" url="https://www.retellai.com" />
