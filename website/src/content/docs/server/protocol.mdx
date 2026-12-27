@@ -204,7 +204,7 @@ client at least as recent as the server, since an older one ignores
 | --- | --- |
 | `StartSpeaking` | The user starts speaking. Audio chunks follow. |
 | `StopSpeaking` | The user has finished the turn. |
-| `Mute` | The call is paused with `pause()`. The server ends the turn in progress and cancels the answer it was preparing. |
+| `Mute` | The call is [paused with `pause()`](/docs/client/pause-resume-call). The server ends the turn in progress and cancels the answer it was preparing. |
 
 With `ServerTurns`, the client sends `Mute` only. The two others come from the
 server.
