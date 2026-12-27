@@ -31,7 +31,7 @@ const { callId } = await twilioCall({
 | Twilio | `twilioCall()` | `accountSid`, `authToken`, `url` and `parameters` of the stream |
 | Vonage | `vonageCall()` | `applicationId`, `privateKey`, `url` and `parameters` of the stream |
 | Telnyx | `telnyxCall()` | `apiKey`, `connectionId`, `url` and `parameters` of the stream |
-| Plivo | `plivoCall()` | `authId`, `authToken`, and `answerUrl`, a route that answers with `plivoStreamXml()` |
+| Plivo | `plivoCall()` | `authId`, `authToken`, and `answerUrl`, a route that answers with `plivoStreamXml()`, as when [answering a Plivo call](./plivo#answer-the-call) |
 
 The parameters reach `waitForParams` as for an incoming call. On Vonage and
 Telnyx, the transport marks the call as outbound in `transport.call.direction`,
