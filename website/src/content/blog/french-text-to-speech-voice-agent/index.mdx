@@ -3,6 +3,7 @@ title: 'French Text to Speech for a Voice Agent, Hosted and Local'
 h1: 'French text to speech for a voice agent: hosted APIs and local models compared'
 summary: 'We compare ElevenLabs, Cartesia, Gradium and Voxtral with Phonon, Piper and Qwen3-TTS running in Node, on French latency and licenses.'
 date: 2026-10-21
+update: 2026-12-27
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -29,7 +30,7 @@ takeaways:
 
 French text to speech for a voice agent comes down to two options: a hosted API that streams French audio from its servers, or a model that runs next to your Node server. Among hosted APIs, [Gradium](https://gradium.ai) and Mistral's Voxtral Speech 3 generate the audio in Europe, while ElevenLabs and Cartesia have the largest French voice catalogs. Among local models, Phonon 40M French gave the fastest first audio we measured, 30 to 100 ms on one CPU core, but its license allows non-commercial use only. A commercial product that keeps its French voice local can run Piper on a CPU or Qwen3-TTS on a GPU.
 
-We measured Phonon 40M French on a MacBook Pro M2 on October 21, 2026, checked its French with a Whisper round trip, and set it against the local engines we had already measured on the same laptop. The prices and voices of the hosted APIs were read on the same day. We compared them on what a real-time voice agent needs: a fast first word, correct French numbers and dates, and a license you can ship.
+We measured Phonon 40M French on a MacBook Pro M2 on October 21, 2026, checked its French with a Whisper round trip, and set it against the local engines we had already measured on the same laptop. The prices and voices of the hosted APIs were read on the same day, and Gemini's prices again in December 2026. We compared them on what a real-time voice agent needs: a fast first word, correct French numbers and dates, and a license you can ship.
 
 ## The short answer by situation
 
@@ -59,7 +60,7 @@ Most hosted APIs normalize the text on their servers, with rules you rarely see.
 
 ## Hosted APIs that speak French
 
-Six hosted APIs built for voice agents speak French. The prices come from each vendor's pricing page, read on October 21, 2026. We timed Voxtral Speech 3 and Gemini ourselves. The other latency figures come from the vendors. ElevenLabs also published a benchmark that timed Cartesia and OpenAI.
+Six hosted APIs built for voice agents speak French. The prices come from each vendor's pricing page, read on October 21, 2026, and Gemini's again in December 2026. We timed Voxtral Speech 3 and Gemini ourselves. The other latency figures come from the vendors. ElevenLabs also published a benchmark that timed Cartesia and OpenAI.
 
 | API | French | First audio | Price | Audio generated in the EU |
 | --- | --- | --- | --- | --- |
@@ -67,7 +68,7 @@ Six hosted APIs built for voice agents speak French. The prices come from each v
 | [Cartesia](/docs/text-to-speech/cartesia) Sonic 3.6 | `fr-FR` and `fr-CA` locales | 262 ms median in the ElevenLabs test, under 90 ms by Cartesia | $37 to $50 per 1M characters, depending on the plan | No EU endpoint documented |
 | [Gradium](/docs/text-to-speech/gradium) | One of its five languages | 258 ms median, by Gradium | 1 credit per character, $36 to $58 per 1M depending on the plan | EU endpoint |
 | [Voxtral Speech 3](/docs/text-to-speech/mistral) (Mistral) | Four preset French voices, and cloning | 0.5 to 0.6 s, measured | $13 per 1M characters | EU endpoint |
-| [Gemini TTS](/docs/text-to-speech/gemini) | Follows the language of the text | About 1 s to 3 s depending on the model, measured | $0.50 per 1M text tokens and $10 per 1M audio tokens on 2.5 Flash | No |
+| [Gemini TTS](/docs/text-to-speech/gemini) | Follows the language of the text | About 850 ms on 3.8 Flash TTS and 700 ms on 3.8 Flash-Lite TTS, measured | $0.50 per 1M text tokens and $9 per 1M audio tokens on 3.8 Flash TTS until December 31, 2026, then $1 and $18 | No |
 | [OpenAI](/docs/text-to-speech/openai) `gpt-4o-mini-tts` | Speaks French with voices tuned for English | 814 ms median in the ElevenLabs test | $0.60 per 1M text tokens and $12 per 1M audio tokens | No |
 
 ElevenLabs has the broadest choice of French voices, plus cloning, with Multilingual v2 in a France and a Canada variant. Watch the numbers on Flash v2.5. ElevenLabs skips number normalization on that model by default to save latency. Turning it on (`apply_text_normalization`) requires an Enterprise plan, so dates and prices can come out wrong on the other plans. ElevenLabs recommends switching to Multilingual v2 for phone numbers, or sending them already written in words.
@@ -78,7 +79,7 @@ Gradium is a Paris company that came out of the Kyutai research lab. Its free pl
 
 Voxtral Speech 3, listed as Voxtral TTS 3 on Mistral's pricing page, costs the least of the six at $13 per million characters. Its French preset voices are Marie (`voice_592`), Camille (`voice_3141`), Manon (`voice_3137`) and Lea (`voice_589`). Mistral serves it from `api.eu.mistral.ai`. Mistral's speech endpoint expects the whole text in one request, so Micdrop sends one request per sentence. In our test, each sentence started playing about half a second after we sent it.
 
-Gemini TTS and OpenAI's `gpt-4o-mini-tts` speak French without a French voice of their own. Gemini's voices follow the language of the text, and `gpt-4o-mini-tts` takes instructions in plain words, such as a slower delivery. Both are on their way out: Google plans to shut its current TTS models down from November 17, 2026, and OpenAI retires `gpt-4o-mini-tts` on January 6, 2027. The right voice depends on more than the language count. [Choosing a model and voice for a multilingual voice agent](/blog/multilingual-voice-agent) shows what to test across languages.
+Gemini TTS and OpenAI's `gpt-4o-mini-tts` speak French without a French voice of their own. Gemini's voices follow the language of the text, while `gpt-4o-mini-tts` takes instructions in plain words, such as a slower delivery. Google names Gemini 3.8 Flash TTS and Flash-Lite TTS to replace its 2.5 and 3.1 preview TTS models, which it can shut down at any time since December 18, 2026. Both 3.8 models speak French and start a sentence in under a second, as we found when we measured [Gemini 3.8 Flash TTS latency](/blog/gemini-3-8-flash-tts-voice-agent). OpenAI retires `gpt-4o-mini-tts` on January 6, 2027. Picking the right voice takes more than counting a model's languages. We go through [what to test in each language of a multilingual voice agent](/blog/multilingual-voice-agent).
 
 Google Cloud Text-to-Speech, Azure AI Speech and Acapela also sell French voices. Google's Chirp 3 HD voices cover `fr-FR` and `fr-CA` at $30 per million characters after a free first million. Its Standard and WaveNet voices cost $4 per million. Azure lists French neural voices such as Denise and Henri, plus multilingual ones such as Vivienne, with half a million free characters a month. Acapela Group, founded in Mons, Belgium, sells on-device SDKs with French and Belgian French voices, priced on request.
 
