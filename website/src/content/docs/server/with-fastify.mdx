@@ -222,4 +222,4 @@ Each reconnection runs the route again, which creates a new `MicdropServer` with
 
 ## What travels over the socket
 
-The socket carries the user's audio while they speak, the assistant's audio, and JSON commands for the transcripts, the cancellations and the end of the call. To log or proxy that traffic, look up [each command of the Micdrop WebSocket protocol](./protocol).
+The socket carries the user's audio while they speak, the assistant's audio, and JSON commands for the transcripts, the cancellations and the end of the call. That traffic goes both ways at once, which is where [a WebSocket beats SSE](/blog/sse-vs-websocket-ai-streaming). To log or proxy that traffic, look up [each command of the Micdrop WebSocket protocol](./protocol).

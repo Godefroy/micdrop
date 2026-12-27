@@ -30,7 +30,9 @@ wss.on('connection', (socket) => {
 ```
 
 It needs nothing beyond the server you already run, and its frames are
-readable in the network tab of the browser. The
+readable in the network tab of the browser. A call sends audio both ways,
+the reason it runs over a WebSocket rather than
+[Server-Sent Events](/blog/sse-vs-websocket-ai-streaming). The
 [protocol page](../server/protocol) lists every one of them. Passing the
 transport yourself does the same thing:
 

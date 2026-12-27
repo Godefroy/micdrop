@@ -284,7 +284,7 @@ wss.on('connection', (socket) => {
 })
 ```
 
-Text messages on the same socket carry the events around the audio: the user started speaking, the turn ended, the user hung up. Whether this one connection is enough, or the call needs WebRTC, depends on the network your users are on. You can [compare WebSocket and WebRTC for a voice agent](/blog/websocket-or-webrtc-voice-agent) case by case.
+Text messages on the same socket carry the events around the audio: the user started speaking, the turn ended, the user hung up. Audio up and events down on one connection is what [a WebSocket offers over SSE for AI streaming](/blog/sse-vs-websocket-ai-streaming). Whether this one connection is enough, or the call needs WebRTC, depends on the network your users are on. You can [compare WebSocket and WebRTC for a voice agent](/blog/websocket-or-webrtc-voice-agent) case by case.
 
 ## Why the AudioContext stays silent until a click
 
