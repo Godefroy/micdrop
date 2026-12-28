@@ -3,7 +3,7 @@ title: 'Vapi vs Retell AI: Which Voice Agent Platform Fits?'
 h1: 'Vapi vs Retell AI: a developer’s comparison'
 summary: 'Vapi gives developers more provider choice. Retell AI brings phone workflows and call-center tools. Compare pricing, APIs, data controls and when to self-host.'
 date: 2026-10-30
-update: 2026-11-29
+update: 2026-12-28
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -22,9 +22,9 @@ takeaways:
   - 'A voice feature inside a TypeScript web app may fit a self-hosted library better. That choice means building the dashboard, history and telephony yourself.'
 ---
 
-[Vapi](https://vapi.ai) and [Retell AI](https://www.retellai.com) both run hosted voice agents, but they package the work differently. Vapi separates its $0.05 per-minute hosting fee from the speech, model and voice costs. Retell AI combines the voice engine, model and voice into a single metered call price, with phone and workflow features around it. For a developer choosing between the two, the deciding question is whether provider choice and a configurable API matter more than call-center features and a ready-made agent workspace.
+[Vapi](https://vapi.ai) and [Retell AI](https://www.retellai.com) both run hosted voice agents, but they package the work differently. Vapi separates its $0.05 per-minute hosting fee from the speech, model and voice costs. Retell AI combines the voice engine, model and voice into a single metered call price, with phone and workflow features around it. For a developer, Vapi is the better pick when the product needs control over providers and agent configuration, and Retell AI is the better pick when the goal is reliable phone agents with less infrastructure work. The deciding question is whether provider choice and a configurable API matter more than call-center features and a ready-made agent workspace.
 
-This comparison uses the vendors’ published pricing pages and product documentation checked on October 30, 2026. The vendors document features and billing, while your own setup determines latency, so the article avoids claiming one platform is faster.
+This comparison uses the vendors’ published pricing pages and product documentation, with the prices rechecked on December 28, 2026. The vendors document features and billing, while your own setup determines latency, so the article avoids claiming one platform is faster.
 
 ## The short answer
 
@@ -41,15 +41,15 @@ graph TD
   D -. custom LLM WebSocket .-> F[Your server]
 ```
 
-| Need | Vapi | Retell AI |
-|---|---|---|
-| Main product shape | Developer-oriented hosted voice platform | Hosted voice and phone-agent platform |
-| Published usage model | $0.05 per call minute for hosting, plus provider costs | $0.07 to $0.31 per call minute, depending on model, voice and add-ons |
-| Provider choice | Choose from supported transcriber, model and voice providers, or use your own keys | Choose from its supported models and voices, or connect a custom LLM server |
-| Agent workflow | API, configuration, tools, webhooks and dashboard | Visual conversation flows, prompts, tools and dashboard |
-| Browser calls | Web and mobile integrations, including WebRTC and WebSockets | Browser calls through its Web SDK |
-| Phone operations | Phone numbers, SIP and telephony integrations | Phone numbers, SIP integrations, transfers and call-center features |
-| Self-hosted deployment | No, Vapi runs the orchestration | No, Retell runs the voice engine |
+| Need | Vapi | Retell AI | Better fit for developers |
+|---|---|---|---|
+| Main product shape | Developer-oriented hosted voice platform | Hosted voice and phone-agent platform | Vapi for control, Retell AI for speed to production |
+| Published usage model | $0.05 per call minute for hosting, plus provider costs | $0.07 to $0.44 per call minute, depending on model, voice and add-ons | Vapi for a visible bill per provider, Retell AI for a single price |
+| Provider choice | Choose from supported transcriber, model and voice providers, or use your own keys | Choose from its supported models and voices, or connect a custom LLM server | Vapi |
+| Agent workflow | API, assistants, Squads, tools, webhooks and dashboard | Visual conversation flows, prompts, tools and dashboard | Vapi for code-driven teams, Retell AI for flows built by operators |
+| Browser calls | Web and mobile integrations, including WebRTC and WebSockets | Browser calls through its Web SDK | Vapi |
+| Phone operations | Phone numbers, SIP and telephony integrations | Phone numbers, SIP integrations, transfers, call-center features and HubSpot, Salesforce and Zendesk connections | Retell AI |
+| Self-hosted deployment | No, Vapi runs the orchestration | No, Retell runs the voice engine | Neither |
 
 ## What each platform does
 
@@ -61,7 +61,7 @@ Retell AI gives teams a hosted agent platform with API access, a visual flow bui
 
 ## API and agent design
 
-Vapi suits a team that wants its voice agent configuration to live close to application code. Its API lets you create and manage assistants, tools, phone numbers and calls. You can tune the model, voice and transcriber independently, then use a custom endpoint for logic that belongs in your own service. The dashboard remains useful for inspection and manual work, but the integration model centres on configuration and API calls.
+Vapi suits a team that wants its voice agent configuration to live close to application code. Its API lets you create and manage assistants, tools, phone numbers and calls. For multi-step conversations, Vapi uses Squads, which are specialised assistants that hand control to each other during one conversation. Vapi's [migration guide](https://docs.vapi.ai/workflows/legacy-migration) says its visual Workflows builder stopped running on August 19, 2026, and recommends Assistants or Squads instead. You can tune the model, voice and transcriber independently, then use a custom endpoint for logic that belongs in your own service. The dashboard remains useful for inspection and manual work, but the integration model centres on configuration and API calls.
 
 Retell also has a developer API and SDKs, though its product experience puts more emphasis on the agent workspace. Teams can build a prompt-based agent or draw the conversation flow in the visual editor, test calls with simulations, and inspect calls through transcripts and analytics. When the built-in model setup does not fit, the custom LLM WebSocket lets your server generate responses while Retell handles the phone and voice layer.
 
@@ -69,9 +69,13 @@ That WebSocket is an important distinction, not a small implementation detail. Y
 
 For a developer-led product where agents are maintained as code and provider selection matters, Vapi is the more natural first evaluation. For operations teams who need people to author flows, run simulations and review calls in the platform, Retell presents a fuller workspace.
 
+## Testing and observability
+
+Vapi publishes [Evals](https://docs.vapi.ai/observability/evals-quickstart), which run mock conversations against an assistant or a Squad and check each decision with an exact match, a regex or an AI judge. They work at the text and model layer, so they leave speech recognition and turn taking untested, and Vapi points to Simulations and real calls for those. Retell AI offers simulation tests, call analytics and AI quality assurance at $0.10 a minute, all inside its workspace. Retell's tools suit a team that reviews calls in the product, while Vapi's fit a team that runs checks from a CI job through the API.
+
 ## Models and providers
 
-Vapi’s main advantage is its mix-and-match approach. It documents separate provider choices for transcription, language models and voices. Its own pricing page currently estimates a sample stack with Deepgram, OpenAI and ElevenLabs. The provider catalog and compatibility still matter, so check the exact model and voice options you plan to use rather than assuming every provider supports every feature.
+Vapi’s main advantage is its mix-and-match approach. It documents separate provider choices for transcription, language models and voices. Its own pricing page estimates a sample stack with Deepgram, OpenAI and ElevenLabs. The provider catalog and compatibility still matter, so check the exact model and voice options you plan to use rather than assuming every provider supports every feature.
 
 Retell offers a broad catalog of models and voices with each component’s rate listed in its pricing details. You choose from that catalog and can also provide a custom LLM through your server. In that arrangement, Retell remains responsible for the voice engine and call, while your service writes the model response. That is useful when your system prompt, retrieval or tools need to use an existing backend, though it means your agent depends on an always-available WebSocket service.
 
@@ -79,17 +83,15 @@ Provider integrations have different audio formats, streaming behavior, tool cal
 
 ## What the pricing pages show
 
-Vapi lists a $0.05 hosting fee for every call minute, with provider usage separate. Its [pricing page](https://vapi.ai/pricing), checked October 30, 2026, estimated $82 to $129 for 1,000 minutes using Deepgram transcription, an OpenAI model and an ElevenLabs voice. The estimate depends on its selected provider ranges and does not represent a quote for every configuration.
+Vapi lists a $0.05 hosting fee for every call minute, with provider usage separate. Its [pricing page](https://vapi.ai/pricing), checked December 28, 2026, estimates $82 to $129 for 1,000 minutes using Deepgram transcription, an OpenAI model and an ElevenLabs voice. The estimate depends on its selected provider ranges and does not represent a quote for every configuration.
 
 Vapi’s plans add fixed monthly charges and different service limits. The no-package option starts without a monthly charge and includes four concurrent calls. Core costs $29 a month and includes ten concurrent calls. Pro costs ten percent of Vapi hosting fees, with a $999 monthly minimum, and includes thirty concurrent calls. A further concurrent call line costs $10 a month. Vapi lists HIPAA handling at $2,000 a month. Teams should check the current package terms and their own expected concurrency before budgeting.
 
-![Vapi pricing page showing its usage-based fee, provider estimates and monthly packages, checked October 30, 2026](./vapi-pricing.png)
+![Vapi pricing page showing its usage-based fee, provider estimates and monthly packages, as captured on October 30, 2026 and unchanged on December 28, 2026](./vapi-pricing.png)
 
-Retell AI’s [pricing page](https://www.retellai.com/pricing), checked October 30, 2026, lists pay-as-you-go voice agents at $0.07 to $0.31 per call minute. The exact rate depends on the selected model, voice and call options. Its pricing page currently lists voice infrastructure at $0.055 a minute, several voices at $0.015 and ElevenLabs Flash at $0.040. Its model rates vary, with GPT 5.6 Terra listed at $0.064 a minute. Telephony is free for custom telephony and varies by selected number provider. The first 20 concurrent calls are included, then additional concurrency costs $8 per call line each month.
+Retell AI’s [pricing page](https://www.retellai.com/pricing), checked December 28, 2026, lists pay-as-you-go voice agents at $0.07 to $0.44 per call minute. The exact rate depends on the selected model, voice and call options. It lists voice infrastructure at $0.055 a minute, several voices at $0.015 and ElevenLabs Flash at $0.040. Its own Tell-1 model costs $0.035 a minute, and a typical setup with Retell's US Twilio telephony at $0.015 comes to $0.105 a minute. Speech-to-speech models cost more, from $0.07 to $0.38 a minute for the GPT Realtime family. Telephony is free for custom telephony and varies by selected number provider. The first 20 concurrent calls are included, then additional concurrency costs $8 per call line each month.
 
-Retell also lists call add-ons, including knowledge base use at $0.005 a minute, advanced denoising at $0.005, safety guardrails at $0.005 and PII removal at $0.01. AI quality assurance costs $0.10 per minute after the first 100 minutes. Phone numbers, SMS and knowledge bases can add monthly charges too.
-
-![Retell AI pricing page showing per-minute model and voice charges, call add-ons and concurrency, checked October 30, 2026](./retell-pricing.png)
+Retell also lists call add-ons, including knowledge base use at $0.005 a minute, advanced denoising at $0.005, safety guardrails at $0.005 and PII removal at $0.01. AI quality assurance costs $0.10 per minute. Phone numbers, SMS and knowledge bases can add monthly charges too.
 
 The headline rates describe different billing bundles. Vapi’s $0.05 pays for hosting and orchestration, while the providers bill separately. Retell’s headline range combines multiple per-minute components and optional add-ons. A voice that speaks for half a call, a custom provider key, a phone number and a call that uses a large model all change the total.
 
@@ -100,6 +102,8 @@ For a specific web-call example, Micdrop’s own pricing posts calculated a Vapi
 ## Latency, interruptions and turn taking
 
 Published pricing pages do not establish how quickly your particular agent will answer. The model, speech providers, network route, prompt length and the way a person speaks all affect the result. Vapi and Retell both describe real-time call handling and interruption support, but those descriptions are not a benchmark across the same audio, region and provider setup.
+
+The vendors publish few figures. Vapi's [latency documentation](https://docs.vapi.ai/assistants/model-intelligence/understanding-latency) shows medians computed from production calls, without a platform-wide figure. Retell's [latency article](https://www.retellai.com/learn/voice-ai-latency-benchmarks-comparing-real-time-response-performance) says its own Tell-1 model reaches the first token in about 150 ms, which covers the model only, and recommends keeping an agent's estimated latency under 1.5 seconds. Both are vendor claims checked on December 28, 2026, so test on your own audio.
 
 Test with the conversation that matters to your product. Include people who pause mid-sentence, interrupt the assistant, speak over background noise and ask for a tool action. Measure the time from the end of a user turn to the first audible response, and note whether interruptions cancel the previous response cleanly. Repeat the test on the browser and phone paths if you will use both. A [voice agent testing platform](/blog/top-voice-agent-testing-tools) can replay those callers on every release instead of by hand.
 
@@ -133,16 +137,16 @@ Evaluate one real use case on each finalist. Configure the same voice and model 
 
 <FaqList>
   <FaqItem question="Which is better, Vapi or Retell AI?">
-    Vapi is a better starting point when a developer wants to select providers and configure agents through an API. Retell AI is a better starting point when a team wants a visual call-flow builder, simulations, analytics and phone operations in one hosted service. The better fit depends on the project, and actual call costs depend on providers, minutes and add-ons.
+    For a developer-led product, Vapi is the better starting point when you want to select providers and configure agents through an API, and Retell AI is the better starting point when you want production-ready phone agents with a visual call-flow builder, simulations, analytics and CRM connections in one hosted service. The better fit depends on the project, and actual call costs depend on providers, minutes and add-ons.
   </FaqItem>
   <FaqItem question="How much does Vapi cost compared with Retell AI?">
-    Vapi charges $0.05 per call minute for hosting, with transcription, model and voice charges billed separately. Retell AI lists $0.07 to $0.31 per minute depending on its selected model, voice and add-ons. On October 30, 2026, Vapi’s calculator estimated $82 to $129 for 1,000 minutes with its sample providers. Check both calculators with your own configuration.
+    Vapi charges $0.05 per call minute for hosting, with transcription, model and voice charges billed separately. Retell AI lists $0.07 to $0.44 per minute depending on its selected model, voice and add-ons. On December 28, 2026, Vapi’s calculator estimated $82 to $129 for 1,000 minutes with its sample providers. Check both calculators with your own configuration.
   </FaqItem>
   <FaqItem question="Can I use my own LLM with Vapi or Retell AI?">
     Vapi supports your own provider keys and custom model connections. Retell AI supports a custom LLM through a WebSocket server that generates responses while Retell handles the call and voice engine. The implementation differs, so test the event and tool behavior your agent needs.
   </FaqItem>
   <FaqItem question="Which platform is better for phone calls?">
-    Both support phone-agent use cases. Retell AI puts more emphasis on call-center workflows, visual conversation flows, call analytics, transfers and a large set of telephony integrations. Vapi offers phone numbers, SIP and telephony providers with a developer-oriented configuration model. Compare the exact country coverage and carrier setup you need.
+    Both support phone-agent use cases. Retell AI puts more emphasis on call-center workflows, visual conversation flows, call analytics, transfers, a large set of telephony integrations and connections to HubSpot, Salesforce and Zendesk that log call outcomes to the CRM. Vapi offers phone numbers, SIP and telephony providers with a developer-oriented configuration model. Compare the exact country coverage and carrier setup you need.
   </FaqItem>
   <FaqItem question="Does Vapi host agents in the European Union?">
     Yes. Vapi’s documentation describes an EU region for organizations on the Premier Success Package. The organization must use the EU dashboard, API and SIP endpoints. Confirm the package and data-flow requirements with Vapi before deployment.
