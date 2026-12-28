@@ -1,14 +1,16 @@
 ---
 title: 'Phonon TTS in Node.js'
 sidebarLabel: 'Phonon'
-description: "Run Gradium's Phonon text to speech in your Node voice agent, in 15 languages from English to Japanese, with 165 voices and its first audio in under 100 ms."
+description: "Run Gradium's Phonon TTS in your Node voice agent: 165 voices, 15 languages, first audio under 100 ms, no API key and a free English model."
 order: 47.65
 ---
 
 # Phonon TTS in Node.js
 
-Phonon is the on-device text to speech model of [Gradium](https://gradium.ai),
-built on Kyutai's [Pocket TTS](./pocket-tts) and the Mimi codec. Gradium
+Phonon TTS is the on-device text to speech model of [Gradium](https://gradium.ai),
+with 165 voices in 15 languages and a first audio under 100 ms. It costs nothing to run: the English
+model Phonon 31M is free for commercial use, and the other models are free for non commercial use
+([licenses](#models)). It is built on Kyutai's [Pocket TTS](./pocket-tts) and the Mimi codec. Gradium
 publishes its weights on [Hugging Face](https://huggingface.co/collections/gradium/phonon)
 and its runtime, written in Rust and compiled to WebAssembly, as
 [`phonon-tts`](https://www.npmjs.com/package/phonon-tts) on npm.
