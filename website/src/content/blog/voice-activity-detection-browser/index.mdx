@@ -2,7 +2,7 @@
 title: 'Voice Activity Detection in the Browser: Silero vs WebRTC'
 summary: 'A browser voice agent needs voice activity detection to tell when the user speaks. Compare volume thresholds, WebRTC VAD and Silero, then tune your choice.'
 date: 2026-08-13
-update: 2026-12-03
+update: 2026-12-28
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -15,6 +15,7 @@ keywords:
   - 'voice activity detection javascript'
   - 'vad javascript'
   - 'silero vad javascript'
+  - 'silero vad alternative'
   - 'browser voice activity detection'
   - 'real-time voice activity detection'
   - 'voice activity detection model'
@@ -72,7 +73,7 @@ Silero separates a human voice from a television, a fan or a passing truck, whic
 
 ### Running Silero VAD in the browser
 
-In the browser, the model runs on [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) with its WebAssembly backend. Microphone audio is resampled to 16 kHz, sliced into 512-sample frames and scored one frame at a time. The model and the runtime download on the first call and stay in the browser cache afterwards. The [Silero VAD tutorial](/blog/silero-vad-browser) walks through it step by step, from a speaking indicator to a voice conversation.
+In the browser, the model runs on [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) with its WebAssembly backend. Microphone audio is resampled to 16 kHz, sliced into 512-sample frames and scored one frame at a time. The model and the runtime download on the first call and stay in the browser cache afterwards.
 
 Silero reached JavaScript through [ricky0123/vad](https://github.com/ricky0123/vad), the open source project that packages the model for the browser as `@ricky0123/vad-web`. Its `MicVAD` class opens the microphone, calls `onSpeechStart` when the user starts talking, and passes the recorded speech to `onSpeechEnd` as 16 kHz samples. It loads the original Silero model by default and offers versions 5 and 6 as options. Micdrop follows [its algorithm](https://docs.vad.ricky0123.com/user-guide/algorithm/), which rests on two probability thresholds and two frame counts. By default, Micdrop also fetches its Silero model file, version 5, from that package.
 
@@ -144,10 +145,6 @@ Six JavaScript libraries run a voice activity detector in a web page. I took the
 
 `@ricky0123/vad-web` is the default choice for a page that only needs speech segments. It handles the microphone, the resampling and the two thresholds. Its defaults, though, wait 1.4 seconds of silence before closing an utterance, which suits dictation better than conversation.
 
-TEN VAD is the newest neural detector with a browser build. Its authors measure it as more precise than Silero and WebRTC VAD on their own test set, and say Silero takes several hundred milliseconds longer to notice that speech stopped. Their comparison predates the Silero models of November 2026, which flag the end of speech sooner than the versions TEN VAD was measured against. Read its license before shipping it, because the extra conditions forbid deploying it in a way that competes with the offerings of Agora, the real-time voice and video company behind the TEN framework. It also ships as files in its GitHub repository, so you wire the WebAssembly module and the frames yourself.
-
-Picovoice Cobra returns a voice probability per frame, as Silero does, but every app needs an AccessKey from the Picovoice Console, which ties the detector to a Picovoice account.
-
 The WebAssembly ports of WebRTC VAD are tiny and fast, but they inherit its trouble with voice-like noise. Their repositories have seen little work since 2024.
 
 Micdrop wraps its volume and Silero detectors in a full voice agent client, with the WebSocket, the two-stage confirmation and the interruption path.
@@ -155,6 +152,19 @@ Micdrop wraps its volume and Silero detectors in a full voice agent client, with
 {/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "a decision guide laid out as five horizontal rows. Heading: Which browser VAD to pick. Rows, situation tile then arrow then detector tile with caption: Quiet room, headset / Volume threshold / No download. Noisy room, live conversation / Silero VAD / @ricky0123/vad-web or @micdrop/web (focal row, glowing emerald). Smallest neural build / TEN VAD / 277 KB WebAssembly, license conditions. Classic, tiny detector / WebRTC VAD / About 38 KB WebAssembly. Commercial SDK / Picovoice Cobra / Needs an AccessKey. Flat vector geometric rendering, straight-on frontal view."
     Regenerate if the library sizes or licenses change. Last data sync: 2026-11-05. */}
 ![Decision guide matching five browser situations to a voice activity detector: volume threshold, Silero VAD, TEN VAD, WebRTC VAD and Picovoice Cobra](./vad-library-picker.jpg)
+
+## Alternatives to Silero VAD
+
+Developers who drop Silero usually do it for its weight. The first load fetches its ONNX model of about 2 MB plus a WebAssembly file of about 15 MB for ONNX Runtime Web. Every 32 ms frame then runs through a neural network on the CPU of the device, a load that adds up on a low-end phone over a long call. The license is rarely the reason, since Silero ships under MIT.
+
+- A volume threshold is enough for a user with a headset in a quiet room. It downloads nothing and costs nothing per frame, which is why Micdrop uses it by default.
+- [WebRTC VAD](https://github.com/dpirch/libfvad) suits a script that trims silences from clean recordings. The fvad-wasm build weighs about 38 KB and gives the same output for the same input on every run.
+- [TEN VAD](https://github.com/TEN-framework/ten-vad) fits a page that wants a neural detector lighter than Silero. Its WebAssembly library weighs 277 KB. Its authors measure a real-time factor of 0.0086 on a Xeon server CPU, against 0.0127 for Silero, so TEN VAD spends about a third less CPU time on each second of audio. They also say Silero takes several hundred milliseconds longer to notice that speech stopped. They measured it before the Silero models of November 2026, which cut that delay. The extra conditions of its license forbid deploying it in a way that competes with Agora, the real-time voice and video company behind the TEN framework. The project ships the module as files in its GitHub repository, so you wire it to the microphone frames yourself.
+- [Picovoice Cobra](https://picovoice.ai/docs/cobra/) fits a company that already uses the Picovoice SDKs. It returns a voice probability per frame on the device, as Silero does, but every app needs an AccessKey from the Picovoice Console. [Picovoice sells to companies](https://picovoice.ai/docs/faq/general/), with a one-time trial and no free plan.
+- The detector built into your speech to text or realtime provider suits audio that streams to the server anyway, as on a phone call. OpenAI Realtime has `server_vad` and `semantic_vad`, Gemini Live has automatic activity detection, and Deepgram Flux decides the end of turn in the model. From a browser, each interruption then waits for a network round trip. Micdrop turns that detection off and opens and closes every turn with its own VAD, in the browser, or on the server for phone calls.
+- [Smart Turn](/docs/client/turn-detection) completes a VAD and runs after it. It judges whether a pause ends the sentence, so add it when Silero closes the turn while the user is still looking for a word.
+
+For a live conversation in a noisy room, I keep Silero. You can [run Silero VAD in the browser step by step](/blog/silero-vad-browser), from a speaking indicator to a voice conversation.
 
 ## Tuning latency, false positives and background noise
 
@@ -221,7 +231,7 @@ Both detectors are small enough to run on any visitor's device, which is rarely 
     WebRTC VAD is a Gaussian mixture model from the WebRTC project. It scores six frequency bands and needs no model file. Silero VAD is a neural network of about 2 MB that returns a speech probability for every 32 ms frame. WebRTC VAD costs less and handles steady noise, while Silero keeps telling a voice apart from a television or background chatter, which is why voice agents usually run Silero.
   </FaqItem>
   <FaqItem question="How big is the Silero VAD model?">
-    The ONNX file of Silero VAD version 5 weighs about 2 MB, for around 309K parameters. In a browser, the ONNX Runtime Web files come on top and weigh more than the model. Both download once and then load from the browser cache. Micdrop only adds the runtime to your bundle when you import `@micdrop/web/silero`.
+    The ONNX file of Silero VAD version 5 weighs about 2 MB, for around 309K parameters. In a browser, the WebAssembly file of ONNX Runtime Web comes on top and weighs about 15 MB, far more than the model. Both download once and then load from the browser cache. Micdrop only adds the runtime to your bundle when you import `@micdrop/web/silero`.
   </FaqItem>
   <FaqItem question="Should voice activity detection run in the browser or on the server?">
     For a voice agent, run it in the browser. The browser holds the microphone, so it keeps the audio on the device until someone speaks and stops the assistant the moment the user talks. A server-side VAD fits phone calls, where no code of yours runs next to the microphone, and recordings processed after the fact. In a live call from a browser or an app, it adds a network round trip to every interruption. Micdrop runs its VAD on the device by default, in the browser and [in a React Native app](/docs/react-native/vad), and the Micdrop server [detects the turns itself](/docs/server/vad) for phone calls.
