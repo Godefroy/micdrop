@@ -198,7 +198,7 @@ server.on('End', ({ metrics }) => {
 
 Switching to Flux means replacing `DeepgramSTT` with `DeepgramFluxSTT`. Both read the same API key, and an `apiUrl` option points them at the European endpoint. Micdrop speaks with Aura-2 voices. To use Flux TTS, write a [custom text to speech class](/docs/text-to-speech/custom) with a single `speak()` method.
 
-Micdrop is free under the MIT license and runs on your server with your own Deepgram key, so Deepgram bills its rates and nothing else. In exchange, you host the server and build the call history and the dashboard that a hosted platform would give you. The same server can [answer phone calls](/docs/transports/telephony) through Twilio, Vonage, Telnyx or Plivo, which bill their own per minute rate. Products such as [Raconte](https://raconte.ai), built by Micdrop's maintainer, and [Cibli](https://cibli.fr) run on Micdrop.
+Micdrop is free under the MIT license and runs on your server with your own Deepgram key, so Deepgram bills its rates and nothing else. In exchange, you host the server and build the call history and the dashboard that a hosted platform would give you. The same server can [answer phone calls](/docs/transports/telephony) through Twilio, Vonage, Telnyx or Plivo, which bill their own per minute rate. Products such as [Raconte](https://raconte.ai), built by Micdrop's maintainer, and [Cibli](https://ciblijob.fr) run on Micdrop.
 
 Aura-2 allows 45 streams at once on pay as you go, so a second voice keeps calls going when a peak hits the limit or Deepgram fails. [`FallbackTTS`](/docs/text-to-speech/fallback) speaks through Aura-2 first and moves to the next voice when Deepgram still fails after the retries:
 
