@@ -1,0 +1,271 @@
+---
+title: 'ElevenLabs Realtime API in TypeScript: Voice Agent Tutorial'
+h1: 'Building a voice agent on the ElevenLabs Realtime API with TypeScript and Node.js'
+summary: 'Connect Eleven Realtime to a Node.js server and a browser: the WebSocket session, v1 Mini or v1 Max, tools, voices, and the $0.08 a minute plus tokens.'
+date: 2026-12-29
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'elevenlabs realtime'
+  - 'elevenlabs realtime api'
+  - 'eleven realtime'
+  - 'eleven realtime api'
+  - 'elevenlabs realtime typescript'
+similarPosts:
+  - 'top-speech-to-speech-apis-voice-agents'
+  - 'gpt-live-vs-gpt-realtime-vs-gemini-live'
+  - 'grok-voice-api-typescript'
+takeaways:
+  - 'The ElevenLabs Realtime API is a WebSocket at wss://api.elevenlabs.io/v1/convai/realtime that speaks the events of the OpenAI Realtime API, so a client written for OpenAI reaches it with a new endpoint, a new key and a new model ID.'
+  - 'Eleven Realtime v1 Mini is the model to start with. v1 Max reasons before it answers and calls tools across several steps, at a higher price per token and about the same speed.'
+  - 'Both models cost $0.08 per minute of connected audio plus the tokens of their language model, so a call costs more than the per-minute price alone.'
+  - 'The API accepts audio at 24 kHz only, in both directions, so a 16 kHz browser stream has to be resampled on your server.'
+  - 'A server that holds the ElevenLabs key and the tools keeps both out of the browser, and lets you switch to another realtime model by changing one constructor.'
+---
+
+The ElevenLabs Realtime API is a WebSocket that takes the user's audio and returns a spoken answer in an ElevenLabs voice. Your server opens `wss://api.elevenlabs.io/v1/convai/realtime`, sends the audio as events of the OpenAI Realtime API, and receives the voice and the transcript of the answer. Eleven Realtime is built from several models (speech recognition, turn taking, a language model, text to speech) that ElevenLabs tuned together and sells under one model ID, `eleven_realtime_v1_mini` or `eleven_realtime_v1_max`. This tutorial builds a voice agent on it with a Node.js server and a browser client. It covers the session settings, the choice between the two models, the audio format, tools, voices, the price and where the audio is processed.
+
+The specifications come from the ElevenLabs documentation of [Eleven Realtime](https://elevenlabs.io/docs/overview/capabilities/eleven-realtime) and of its [compatibility with the OpenAI Realtime API](https://elevenlabs.io/docs/eleven-agents/guides/openai-realtime-compatibility). The prices come from [its API pricing page](https://elevenlabs.io/pricing/api).
+
+## Which Eleven Realtime model to use
+
+ElevenLabs released Eleven Realtime on 20 October 2026 in two models:
+
+| | `eleven_realtime_v1_mini` | `eleven_realtime_v1_max` |
+|---|---|---|
+| Built for | Assistants, tutors, interactive characters | Customer support, lead qualification, multi-step workflows with tools |
+| Artificial Analysis index | 66 | 80 |
+| First audio | 0.62 s | 0.57 s |
+| Language model tokens | $0.20 per million in, $6 per million out | $1.80 per million in, $9 per million out |
+| Audio | $0.08 per minute of connected audio | $0.08 per minute of connected audio |
+
+Start with Mini. ElevenLabs recommends it as the first choice, and switching to Max is a change of model ID, with no change to the integration. Max reasons before it answers and handles tool calls over several steps, which is what a support agent that looks up an order and then changes it needs. Both answer at about the same speed, so the choice depends on how hard the task is and on the token bill. Scores and latencies come from [our ranking of speech to speech APIs](/blog/top-speech-to-speech-apis-voice-agents), which places Eleven Realtime third.
+
+<Callout type="info">
+Eleven Realtime hears audio and answers with audio, and it takes no language model of your choice. If you want to pick the model that reasons, run a pipeline of separate speech to text, language model and text to speech instead, and read how [OpenAI's Realtime API compares with a pipeline](/blog/openai-realtime-api-vs-pipeline).
+</Callout>
+
+![Eleven Realtime v1 Mini and v1 Max side by side, with their index score, first audio delay and token prices](./mini-vs-max.jpg)
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A horizontal infographic with the title 'Eleven Realtime v1 Mini vs v1 Max' in a modern clean bold sans-serif. Two dark rounded cards side by side with thin sky blue borders. Left card heading 'v1 Mini' with three lines: 'Score 66', 'First audio 0.62 s', 'Tokens: $0.20 in, $6 out per million'. Right card heading 'v1 Max' with three lines: 'Score 80', 'First audio 0.57 s', 'Tokens: $1.80 in, $9 out per million'. A thin emerald banner under both cards reads 'Both: $0.08 per minute of connected audio'. Left aligned text, generous spacing, no icons."
+    Infographic only: regenerate if ElevenLabs changes the prices or Artificial Analysis rescored the models. Last data sync: 2026-12-29. */}
+
+## Connect to Eleven Realtime from a Node.js server
+
+You need an ElevenLabs API key and the `ws` package. The key goes in the `xi-api-key` header, so this connection belongs on a server. The first event configures the session, then audio flows both ways as base64 JSON:
+
+```typescript
+import WebSocket from 'ws'
+
+const socket = new WebSocket('wss://api.elevenlabs.io/v1/convai/realtime', {
+  headers: { 'xi-api-key': process.env.ELEVENLABS_API_KEY },
+})
+
+socket.on('open', () => {
+  socket.send(
+    JSON.stringify({
+      type: 'session.update',
+      session: {
+        type: 'realtime',
+        model: 'eleven_realtime_v1_mini',
+        instructions: 'You book appointments. Answer in short spoken sentences.',
+        output_modalities: ['audio'],
+        max_duration_seconds: 7200,
+        audio: {
+          input: {
+            format: { type: 'audio/pcm', rate: 24000 },
+            turn_detection: null, // Your code ends the user's turn
+          },
+          output: {
+            format: { type: 'audio/pcm', rate: 24000 },
+            voice: 'default',
+          },
+        },
+      },
+    })
+  )
+})
+
+// Microphone audio, PCM 16 bits mono at 24 kHz
+export function sendAudio(chunk: Buffer) {
+  socket.send(
+    JSON.stringify({
+      type: 'input_audio_buffer.append',
+      audio: chunk.toString('base64'),
+    })
+  )
+}
+
+// The user finished speaking
+export function endTurn() {
+  socket.send(JSON.stringify({ type: 'input_audio_buffer.commit' }))
+  socket.send(JSON.stringify({ type: 'response.create' }))
+}
+
+socket.on('message', (data) => {
+  const event = JSON.parse(data.toString())
+  switch (event.type) {
+    case 'response.output_audio.delta':
+      playAudio(Buffer.from(event.delta, 'base64'))
+      break
+    case 'response.output_audio_transcript.delta':
+      process.stdout.write(event.delta)
+      break
+    case 'error':
+      console.error(event.error)
+      break
+  }
+})
+```
+
+`playAudio` stands for your audio output, a speaker on a device or a socket to the browser. Two settings in this session call for a decision.
+
+- Turn detection. The example turns the API's own detection off and commits the turn itself. ElevenLabs documents `semantic_vad` for its browser example, which lets the API decide when the user has finished. Decide it yourself when your client already detects speech, since your code then handles the interruptions too.
+- Session length. The API closes a session after 10 minutes unless `max_duration_seconds` asks for more, up to 7200 seconds. A call that lasts longer than ten minutes needs the setting.
+
+The API takes 24 kHz PCM only, in both directions. A voice pipeline that works at 16 kHz resamples before it sends and after it receives. OpenAI's Realtime API requires the same 24 kHz, while [Grok Voice accepts 8 to 48 kHz](/blog/grok-voice-api-typescript).
+
+## What differs from the OpenAI Realtime API
+
+ElevenLabs reuses the client and server events of OpenAI. OpenAI's own Realtime SDK connects to it. The points to change on a client written for OpenAI are these:
+
+| | OpenAI Realtime API | Eleven Realtime API |
+|---|---|---|
+| Endpoint | `wss://api.openai.com/v1/realtime` | `wss://api.elevenlabs.io/v1/convai/realtime` |
+| Key header | `Authorization: Bearer` | `xi-api-key` |
+| Transports | WebRTC, WebSocket, SIP | WebSocket only |
+| Model | OpenAI model ID | `eleven_realtime_v1_mini` or `eleven_realtime_v1_max` |
+| Audio | PCM 24 kHz | PCM 24 kHz |
+
+A client that used OpenAI's WebRTC transport has to move to its WebSocket one, and then capture, encode and play the audio itself, since only WebRTC wires the audio automatically.
+
+Three more behaviors surprise a team that expects OpenAI's. We found them while writing the Micdrop integration:
+
+- A response follows the conversation and ignores the instructions given with `response.create`. To make the agent read a text word for word, add that text as a message of the user, asking the model to say it exactly, then ask for a response.
+- System messages added during the call are dropped. Send them as messages of the user, marked as coming from the system.
+- The voice performs audio tags such as `[laughs]`, and the transcript carries them. Strip them before you store the conversation or show it on screen.
+
+A request for a response while another one is running comes back as an error that leaves out which request failed, so keep track of the last response you asked for.
+
+## Connect a browser without exposing your key
+
+Your ElevenLabs key has to stay out of the browser. The documented way is a short-lived secret. Your backend asks ElevenLabs for one with its API key and returns only the `value` field to the page, which passes it as the key of its connection. The request carries the same session settings as above, plus `expires_after` (ElevenLabs shows 600 seconds in its example). With WebSocket, the page then captures the microphone, encodes the audio and plays the answer in code you write.
+
+You can keep the session on your server instead. The browser streams its audio to your Node.js process over your own WebSocket, and your server talks to ElevenLabs, runs the tools and stores the transcript. You add one hop, so the key, the prompt and the tools stay on your infrastructure. That is also how a mobile app can [reach OpenAI's Realtime API from React Native](/blog/openai-realtime-api-react-native) without WebRTC.
+
+```mermaid
+graph TD
+    A[Browser<br>microphone and speaker] -->|PCM over WebSocket| B[Your Node.js server<br>holds the ElevenLabs key and the tools]
+    B -->|session.update, then input_audio_buffer.append| C[Eleven Realtime API<br>wss://api.elevenlabs.io/v1/convai/realtime]
+    C -->|response.output_audio.delta<br>and transcripts| B
+    B -->|PCM over WebSocket| A
+```
+
+## Run Eleven Realtime on a Micdrop server
+
+[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI, with a browser client and a Node.js server. Its `@micdrop/elevenlabs` package provides `ElevenLabsRealtime`, a realtime model class for the Eleven Realtime API, next to `OpenaiRealtime`, `GeminiLive` and `GrokVoice`. The class handles what the sections above describe by hand: the 16 kHz to 24 kHz resampling, the commit of each turn, the interruptions, the audio tags, the system messages and the reconnection.
+
+`ElevenLabsRealtime` extends `OpenaiRealtime`, so you install the OpenAI package with it:
+
+```bash
+npm install @micdrop/server @micdrop/elevenlabs @micdrop/openai ws zod
+```
+
+```typescript title="server.ts"
+import { ElevenLabsRealtime } from '@micdrop/elevenlabs/realtime'
+import { MicdropServer } from '@micdrop/server'
+import { WebSocketServer } from 'ws'
+import { z } from 'zod'
+
+const wss = new WebSocketServer({ port: 8081 })
+
+wss.on('connection', (socket) => {
+  const realtime = new ElevenLabsRealtime({
+    apiKey: process.env.ELEVENLABS_API_KEY || '',
+    model: 'eleven_realtime_v1_mini',
+    voice: 'default',
+    language: 'en', // Helps the transcription of the user
+    systemPrompt: 'You book appointments. Answer in short spoken sentences.',
+  })
+  realtime.addTool({
+    name: 'find_slot',
+    description: 'Find the next free appointment slot on a given day',
+    inputSchema: z.object({ day: z.string() }),
+    execute: async ({ day }) => findSlot(day),
+  })
+  new MicdropServer(socket, { firstMessage: { generate: true }, realtime })
+})
+```
+
+The browser connects as it would to any Micdrop server:
+
+```typescript title="client.ts"
+import { Micdrop } from '@micdrop/web'
+
+await Micdrop.start({ url: 'ws://localhost:8081' })
+
+Micdrop.on('StateChange', (state) => {
+  console.log(state.isAssistantSpeaking ? 'Eleven speaks' : 'Listening')
+})
+```
+
+React apps can use the [React hooks](/docs/client/react-hooks) of the client. To run the example in a fresh project, [make a first voice call in five minutes](/docs/getting-started).
+
+The client detects speech in the browser, so `ElevenLabsRealtime` turns the API's own turn detection off. When the user interrupts, the class cancels the answer and cuts the conversation of the model where the user most likely stopped hearing it. When the connection closes, it reconnects and sends the conversation written so far to the new session, and after `maxRetry` failed attempts it emits `Failed`. The other options and the events are in the [Eleven Realtime documentation](/docs/realtime/eleven-realtime).
+
+## Call your own functions
+
+Tools are declared on the model and run on your server, as with any Micdrop agent. The `find_slot` tool above goes to the model in its session. `execute` runs when the model calls it. Add the tools right after creating the model, before the connection opens. The built-in `endCallTool()` lets the model hang up when the user asks. Tool calling is the strength of v1 Max, so test your tools on Max if Mini picks the wrong one or stops after the first step. To see the schema and the events, read [how Micdrop tools work](/docs/server/tools).
+
+## Voices and languages
+
+The `voice` option takes the name or the id of a voice, from the 25,000 voices of the ElevenLabs library or a voice of your account. The models speak more than 90 languages, the same set as Eleven v4. `ElevenLabsTTS.listVoices()` lists the voices of your account with their ids:
+
+```typescript
+import { ElevenLabsTTS } from '@micdrop/elevenlabs'
+
+const voices = await ElevenLabsTTS.listVoices({
+  apiKey: process.env.ELEVENLABS_API_KEY || '',
+})
+```
+
+Pass the language of the user in `language` when you know it, since it helps the transcription. If you plan to write the voice's delivery into your prompts, [the audio tags of ElevenLabs](/blog/elevenlabs-audio-tags-voice-agent) work here too, and `ElevenLabsRealtime` removes them from the conversation it stores.
+
+## Eleven Realtime pricing
+
+Both models cost $0.08 per minute of connected audio, plus the tokens of their language model. v1 Mini adds $0.20 per million tokens in and $6 per million out, and v1 Max $1.80 and $9. The minutes above the limit of simultaneous calls on your plan cost $0.16. The tokens depend on the length of your prompt and of the conversation, so measure a typical call before you forecast the bill. For the rest of the ElevenLabs catalogue, read about [ElevenLabs API pricing for a voice agent](/blog/elevenlabs-api-pricing-voice-agent). To price the same call on other speech to speech models, compare [GPT-Live, GPT-Realtime and Gemini Live](/blog/gpt-live-vs-gpt-realtime-vs-gemini-live).
+
+## Where Eleven Realtime processes the audio
+
+ElevenLabs lists Eleven Realtime v1 Mini in the US, the EU, India and Singapore, and v1 Max in the US and the EU, with Zero Retention Mode and HIPAA in the US. Those regions apply to agents on the ElevenAgents platform. The Realtime API runs separately from ElevenAgents, and its page documents a single endpoint, `api.elevenlabs.io`, with no European one. Zero Retention Mode, an Enterprise setting, is switched on by adding `?enable_logging=false` to the URL. Ask ElevenLabs where your sessions are processed before you promise a customer that the audio stays in Europe. Providers that document a European endpoint are compared in [our ranking of speech to speech APIs](/blog/top-speech-to-speech-apis-voice-agents).
+
+## Eleven Realtime API or ElevenAgents
+
+ElevenAgents is the hosted platform of ElevenLabs, where the Realtime models are one voice mode. An agent there keeps its prompt, tools, knowledge base, phone channels, workflows, guardrails, tests and monitoring. The Realtime API gives you the model alone, over a WebSocket, so the knowledge base and the channels are yours to build. Choose ElevenAgents when you want the platform, and the Realtime API when your own server runs the call. To see why teams leave a platform for their own server, read about [ElevenLabs alternatives for TypeScript](/blog/elevenlabs-alternatives-typescript).
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="What is the ElevenLabs Realtime API?">
+    It is a WebSocket API at `wss://api.elevenlabs.io/v1/convai/realtime` that runs Eleven Realtime, a speech to speech model. It hears the user's audio and answers with an ElevenLabs voice, with speech recognition, turn taking, a language model and text to speech tuned together behind one model ID.
+  </FaqItem>
+  <FaqItem question="How much does the ElevenLabs Realtime API cost?">
+    Both models cost $0.08 per minute of connected audio plus the tokens of their language model. v1 Mini costs $0.20 per million tokens in and $6 per million out, and v1 Max $1.80 and $9.
+  </FaqItem>
+  <FaqItem question="Is the ElevenLabs Realtime API compatible with the OpenAI Realtime API?">
+    Yes, it uses the same client and server events, so most of a client written for OpenAI carries over. You change the endpoint, the key header and the model ID, and you use WebSocket, since the API has no WebRTC transport.
+  </FaqItem>
+  <FaqItem question="What is the difference between Eleven Realtime v1 Mini and v1 Max?">
+    Mini is tuned for natural conversation at a lower cost. Max reasons before it answers and handles instructions and tool calls over several steps, with a higher token price. Their speed is about the same.
+  </FaqItem>
+  <FaqItem question="Can I choose the language model of Eleven Realtime?">
+    No. The model comes with its own language model. To choose the language model, the speech to text and the text to speech yourself, build a pipeline of separate providers.
+  </FaqItem>
+  <FaqItem question="Can I use Eleven Realtime with Micdrop?">
+    Yes, the `@micdrop/elevenlabs` package provides `ElevenLabsRealtime`, which you pass to a Micdrop server as its `realtime` model. The browser client, the interruptions and the tools then work as they do with OpenAI Realtime and Gemini Live.
+  </FaqItem>
+</FaqList>
+
+## Try Eleven Realtime on a Micdrop server
+
+Eleven Realtime gives a voice agent an ElevenLabs voice in more than 90 languages, a protocol close enough to OpenAI's that your client carries over, and a Max model that scores 80 on Artificial Analysis. It costs more per minute than Gemini Live once the tokens are added, and its documentation shows no European endpoint. To try it without tying your front end to ElevenLabs, pass `ElevenLabsRealtime` to a Micdrop server, which makes moving to another realtime model a change of one constructor. You can [set up Eleven Realtime on a Micdrop server](/docs/realtime/eleven-realtime), or [start a voice app in five minutes](/docs/getting-started).
