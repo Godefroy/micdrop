@@ -3,7 +3,7 @@ title: 'Smart Turn and End of Turn Detection for Voice Agents'
 h1: 'How Voice Agents Know You Stopped Talking'
 summary: 'A voice agent ends your turn on silence, on the sound of your sentence or on its words. Compare the three, then run Smart Turn in TypeScript.'
 date: 2026-10-03
-update: 2026-11-08
+update: 2026-12-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -30,6 +30,17 @@ takeaways:
 ---
 
 Most voice agents decide that you stopped talking when they hear a set length of silence after your last word. A timer cannot tell the end of a question from a speaker who pauses mid sentence to find a word. End of turn detection checks each pause before the agent answers. A model listens to the sound of the sentence, like Smart Turn or the detector in LiveKit's agent framework, or a language model reads the transcript and judges whether the thought is complete. Listening to the sound is the faster of the two. Smart Turn, an open model that listens this way, now also runs in TypeScript, in a browser, on a phone or in Node.
+
+## Which model and library to run in a browser voice agent
+
+To end a turn in the browser without cutting the user off mid sentence, pair a voice detector with an end of turn model. Silero VAD hears each pause, and Smart Turn decides whether the sentence sounds finished. `@micdrop/web` and `@micdrop/smart-turn` run both in the page, with the setup shown [below](#running-smart-turn-in-the-browser-and-in-node):
+
+- Smart Turn answers in about 25 ms on WebGPU, and 194 ms on a laptop that falls back to WebAssembly. A mid range phone without WebGPU needs more than 800 ms, so run the model on the server there.
+- Start with the default threshold of 0.5. Any value between 0.3 and 0.7 stays within half a point of its accuracy.
+- Start with the default `turnMaxWait` of four seconds, the longest a turn stays open after the model asks to wait. Lower it for short questions, raise it for dictation.
+- Skip the language model tool at first. Add it once you meet complete sounding sentences the audio model gets wrong.
+
+This is what the OpenAI Realtime API offers with semantic VAD and what LiveKit's turn detector offers in its agent framework, except that Smart Turn runs in the browser, next to any speech to text and any language model. [Turn detection in the browser](/docs/client/turn-detection) documents every option.
 
 ## How a voice agent detects the end of a turn and handles interruptions
 
