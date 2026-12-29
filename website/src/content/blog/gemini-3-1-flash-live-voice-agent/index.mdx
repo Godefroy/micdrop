@@ -1,0 +1,176 @@
+---
+title: 'Gemini 3.1 Flash Live Voice Agent in TypeScript'
+h1: 'Gemini 3.1 Flash Live in a TypeScript voice agent: what changed, what it costs'
+summary: 'Google now sends new projects to 3.8 Live. See what 3.1 Flash Live changed against 2.5, its price per minute, and how to run it behind a browser client.'
+date: 2026-12-29
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'gemini 3.1 flash live'
+  - 'gemini-3.1-flash-live-preview'
+  - 'gemini 3.1 flash live preview'
+  - 'gemini live api price'
+  - 'gemini flash live'
+  - 'gemini live typescript'
+similarPosts:
+  - 'gpt-live-vs-gpt-realtime-vs-gemini-live'
+  - 'top-speech-to-speech-apis-voice-agents'
+  - 'openai-realtime-api-pricing'
+takeaways:
+  - 'Gemini 3.1 Flash Live is a speech to speech model that Google released as a preview on March 26, 2026. It is now a legacy preview, and Google recommends Gemini 3.8 Live for new applications.'
+  - 'Gemini 3.1 Flash Live costs the same as Gemini 3.8 Live, about $0.012 for a minute split evenly between the caller and the agent. Choosing the older model saves nothing.'
+  - 'Gemini 3.1 Flash Live waits for each tool result before it goes on, while Gemini 3.8 Live keeps talking during a tool call. A voice agent with slow tools sounds better on 3.8.'
+  - 'Moving from Gemini 2.5 Flash native audio to 3.1 Flash Live means replacing the thinking budget with a thinking level and removing proactive audio and affective dialogue from the configuration.'
+  - 'A Node.js server that holds the API key and the tools can run any Gemini Live model, so changing the model name is the whole migration between two Live models.'
+---
+
+Gemini 3.1 Flash Live (`gemini-3.1-flash-live-preview`) is the speech to speech model Google released in preview on March 26, 2026, between the 2.5 native audio models and Gemini 3.8 Live. Its page on Google's site now calls it a legacy preview and recommends Gemini 3.8 Live for new applications. It still runs, and Google announced no shutdown date for it. It costs $3 per million audio tokens heard and $12 per million spoken, about $0.012 for a minute of conversation, which is the same as Gemini 3.8 Live. This post covers what it changed against the 2.5 models, what it costs, when to keep it and how to run it from a TypeScript server behind a browser client.
+
+The code uses [Micdrop](/), an open source TypeScript library for real-time voice conversations with AI. Its [`GeminiLive` model](/docs/realtime/gemini-live) connects to Gemini from your Node.js server, so the API key and the tools stay out of the browser.
+
+## What Gemini 3.1 Flash Live changed against Gemini 2.5 Flash native audio
+
+Google describes Gemini 3.1 Flash Live as a low-latency audio to audio model for real-time dialogue. It announced lower latency than Gemini 2.5 Flash native audio, a better hearing of pitch and pace, and better tool triggering and background noise filtering. It also announced support for more than 90 languages. Google gave no latency figure and no benchmark in its launch post, so measure on your own calls before taking the gain for granted.
+
+What changes for your code is easier to list than what changes for your ears:
+
+- The model string becomes `gemini-3.1-flash-live-preview`.
+- `thinkingLevel` replaces `thinkingBudget`. It takes `minimal`, `low`, `medium` or `high`, and `minimal` is the default.
+- One server event can carry several parts, such as audio and a transcript, so the code has to read every part of an event.
+- Function calls are synchronous. The model waits for the tool result before it goes on.
+- Proactive audio and affective dialogue are gone. Remove their configuration.
+- The default turn coverage includes every video frame you send, so a constant video stream adds cost.
+
+The model takes text, images and audio and answers in text and audio, with 131,072 input tokens and 65,536 output tokens. It supports function calling, Google Search grounding and thinking. It has no code execution, no structured outputs and no context caching.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Comparison table infographic on a dark slate card, title \"Three generations of Gemini Live\", columns 2.5 Flash Native Audio, 3.1 Flash Live (emerald outline), 3.8 Live, rows Thinking setting, Function calls, Proactive audio, Status."
+    Regenerate if Google changes the status of a model. Last data sync: 2026-12-29. */}
+![Three generations of Gemini Live compared on thinking setting, function calls, proactive audio and status](./gemini-live-generations.jpg)
+
+## Gemini 3.1 Flash Live or Gemini 3.8 Live
+
+Take Gemini 3.8 Live for a new agent. Google recommends it on the page of 3.1 Flash Live, and the two cost the same. The difference you hear is in the tools. [Gemini 3.8 Live calls functions without blocking](/blog/gpt-live-vs-gpt-realtime-vs-gemini-live), so the model keeps talking while your code looks up an order. Gemini 3.1 Flash Live goes quiet until the result comes back. For an agent whose tools answer in under a second, the pause goes unnoticed. For one that queries a slow CRM, it is a silence on the line.
+
+Keep 3.1 Flash Live when an agent already runs on it and works. Google lists no shutdown date, and moving to 3.8 Live is a change of model name in the setup. Expect a closer look at your tool code, since asynchronous calls change when the model speaks about a result.
+
+The older `gemini-2.5-flash-native-audio-preview-12-2025` can be shut down from March 31, 2027 at the earliest, and Google also points it to a newer model. An agent still on it has the most urgent move to make.
+
+## What Gemini 3.1 Flash Live costs per minute
+
+Google lists one price table for Gemini 3.8 Live, its extended thinking variant and Gemini 3.1 Flash Live. We read it on December 29, 2026.
+
+| | Price per 1M tokens | Price per minute of audio |
+|---|---|---|
+| Audio heard | $3.00 | $0.005 |
+| Audio spoken | $12.00 | $0.018 |
+| Text in | $0.75 | |
+| Text out | $4.50 | |
+
+For a minute where the caller and the agent each speak for thirty seconds, half a minute at each rate gives $0.0025 and $0.009, so $0.0115, rounded to $0.012 in the chart below. OpenAI's GPT-Realtime-2.1 costs about $0.048 for the same minute, four times as much. [The line-by-line cost of an OpenAI Realtime call](/blog/openai-realtime-api-pricing) adds the history that OpenAI bills again on each turn.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Horizontal bar chart titled \"Cost of one minute of conversation\": Gemini 3.1 Flash Live $0.012, Gemini 3.8 Live $0.012 (emerald), GPT-Realtime-2.1-mini $0.015, GPT-Realtime-2.1 $0.048 (sky blue), caption \"A minute split evenly between the caller and the agent\". No other text."
+    Regenerate if Google or OpenAI change their prices. Last data sync: 2026-12-29. */}
+![Cost of one minute of conversation: Gemini 3.1 Flash Live and Gemini 3.8 Live $0.012, GPT-Realtime-2.1-mini $0.015, GPT-Realtime-2.1 $0.048](./cost-per-minute.jpg)
+
+Google also offers a free tier for the Live API, where it uses your data to improve its products. Keep it for prototypes.
+
+## Running Gemini 3.1 Flash Live from a Node.js server
+
+A browser can open a Live session itself with an ephemeral token. A product usually wants the session on its own server, where the API key, the system prompt and the tools stay private and the conversation is saved as it happens. The `model` option of `GeminiLive` takes the model name, so running 3.1 Flash Live is one line.
+
+```bash
+npm install @micdrop/server @micdrop/gemini ws
+```
+
+```typescript title="server.ts"
+import { GeminiLive } from '@micdrop/gemini'
+import { endCallTool, MicdropServer } from '@micdrop/server'
+import { WebSocketServer } from 'ws'
+
+const wss = new WebSocketServer({ port: 8081 })
+
+wss.on('connection', (socket) => {
+  new MicdropServer(socket, {
+    realtime: new GeminiLive({
+      apiKey: process.env.GEMINI_API_KEY || '',
+      model: 'gemini-3.1-flash-live-preview',
+      thinkingLevel: 'minimal',
+      systemPrompt: 'You are a friendly voice assistant. Keep answers short.',
+      voice: 'Puck',
+      tools: [endCallTool()],
+    }),
+    firstMessage: { generate: true },
+  })
+})
+```
+
+Get an API key in [Google AI Studio](https://aistudio.google.com/apikey) and set it as `GEMINI_API_KEY`. `GeminiLive` sends `thinkingLevel` in the session setup, and you can leave it out to keep the model's default. Run the server with `npx tsx server.ts`.
+
+The browser captures the microphone and plays the answer with `@micdrop/web`:
+
+```typescript title="client.ts"
+import { Micdrop } from '@micdrop/web'
+
+await Micdrop.start({ url: 'ws://localhost:8081' })
+
+Micdrop.on('StateChange', (state) => {
+  console.log(state.isAssistantSpeaking ? 'Gemini speaks' : 'Listening')
+})
+```
+
+React apps can use the [React hooks](/docs/client/react-hooks) of the client. To run the example in a fresh project, follow [the first voice call in five minutes](/docs/getting-started).
+
+```mermaid
+graph TD
+    B[Browser<br>microphone and speaker] -->|WebSocket, audio| S[Node.js server<br>MicdropServer]
+    S -->|Live API session| G[Gemini 3.1 Flash Live]
+    S --> T[Your tools<br>and database]
+    G -->|Voice and transcripts| S
+    S -->|Voice| B
+```
+
+## Tools wait for their result on Gemini 3.1 Flash Live
+
+Tools are declared on the model and run on your server, as with any Micdrop agent:
+
+```typescript
+import { z } from 'zod'
+
+realtime.addTool({
+  name: 'get_order_status',
+  description: 'Get the status of an order from its number',
+  inputSchema: z.object({ orderId: z.string() }),
+  execute: async ({ orderId }) => fetchOrderStatus(orderId),
+})
+```
+
+Since 3.1 Flash Live blocks on a call, the caller hears nothing from the model while `execute` runs. Keep the tool fast, or make the agent say something first in its system prompt, such as "Let me check that" before it calls a tool. Add the tools right after creating the model, before the connection opens, since Gemini reads them when the session starts.
+
+Long calls follow the same rules as the other Live models. A connection lasts about ten minutes, and `GeminiLive` resumes the session on a new connection at the first silence and turns on context window compression, so a call can go on past the fifteen minutes of an audio session. The [Gemini Live documentation](/docs/realtime/gemini-live) covers the events, the options and the reconnection.
+
+## Switching models later
+
+Your server code holds the prompt, the tools and the conversation, so the model is a setting. To try Gemini 3.8 Live on the same calls, change the `model` to `gemini-3.8-live` and drop `thinkingLevel`, which that model refuses. `GeminiLive.listModels()` returns the Live models your key can use. To compare Gemini with OpenAI's models on your own conversations, swap the realtime model and keep the browser client as it is. [GPT-Live-1, GPT-Realtime-2.1 and Gemini 3.8 Live](/blog/gpt-live-vs-gpt-realtime-vs-gemini-live) compares them on price, session length and reasoning, and the [ranking of speech to speech APIs](/blog/top-speech-to-speech-apis-voice-agents) covers the other providers.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="What is Gemini 3.1 Flash Live?">
+    Gemini 3.1 Flash Live is a speech to speech model of Google, released in preview on March 26, 2026 as `gemini-3.1-flash-live-preview`. It hears audio and answers with a voice in a single Live API session, with function calling, Google Search grounding and a thinking level. Google now lists it as a legacy preview and recommends Gemini 3.8 Live.
+  </FaqItem>
+  <FaqItem question="How much does Gemini 3.1 Flash Live cost?">
+    Gemini 3.1 Flash Live costs $3 per million audio input tokens and $12 per million audio output tokens, which Google estimates at $0.005 per minute heard and $0.018 per minute spoken. A minute split evenly between the caller and the agent costs about $0.012. Text costs $0.75 in and $4.50 out per million tokens. Gemini 3.8 Live has the same rates.
+  </FaqItem>
+  <FaqItem question="Is Gemini 3.1 Flash Live deprecated?">
+    Google calls it a legacy preview and recommends Gemini 3.8 Live for new applications. Its deprecations page announces no shutdown date for it. The 2.5 native audio preview of December 2025 has an earliest shutdown date of March 31, 2027.
+  </FaqItem>
+  <FaqItem question="How do I use Gemini 3.1 Flash Live in TypeScript?">
+    Install `@micdrop/gemini` and `@micdrop/server`, then create a `GeminiLive` with `model: 'gemini-3.1-flash-live-preview'` on your Node.js server and pass it to `MicdropServer`. The browser connects with `@micdrop/web` over a WebSocket.
+  </FaqItem>
+  <FaqItem question="What is the difference between Gemini 3.1 Flash Live and Gemini 2.5 Flash native audio?">
+    Gemini 3.1 Flash Live uses a `thinkingLevel` instead of a thinking budget and can pack several parts into one server event. It calls functions synchronously and drops proactive audio and affective dialogue. Google announced lower latency and support for more than 90 languages.
+  </FaqItem>
+  <FaqItem question="Can Gemini 3.1 Flash Live call functions?">
+    Yes. It supports function calling, and the model waits for each result before it goes on. Gemini 3.8 Live calls functions without blocking, so the model keeps talking while the tool runs.
+  </FaqItem>
+</FaqList>
