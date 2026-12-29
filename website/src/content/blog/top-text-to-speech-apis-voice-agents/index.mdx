@@ -3,7 +3,7 @@ title: 'Best Text to Speech APIs for Voice Agents in 2026'
 h1: 'The best text to speech APIs for voice agents in 2026'
 summary: 'The best text to speech API for a voice agent in 2026, ranked: eleven streaming TTS APIs compared on time to first audio, voice quality, price and free tier.'
 date: 2026-11-30
-update: 2026-12-16
+update: 2026-12-29
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -29,7 +29,7 @@ takeaways:
   - 'Speechify gives 500,000 free characters a month with commercial use. ElevenLabs, Cartesia and Gradium give 20,000 or fewer, without a commercial license on ElevenLabs and Gradium.'
 ---
 
-The best text to speech API for a voice agent in 2026 is ElevenLabs Eleven v4 Turbo when the voice matters most, and Inworld Realtime TTS-2 when you want a voice that starts sooner for less money. Eleven v4 Turbo had the best voice quality score of the ranked APIs in the Artificial Analysis arena in November 2026 and starts speaking in under 200 ms on the Coval benchmark. Inworld's faster model, TTS-2 Flash, starts in 81 ms and costs $15 per million characters. Speechify Simba 3.2 shares the lowest price of the fast APIs with Murf Falcon, $10 per million characters. Gradium had the fastest first audio of the ranked APIs that Coval measured. AssemblyAI TTS-1, Murf Falcon, Deepgram Flux TTS, Cartesia Sonic 3.6, Google Gemini 3.8 Flash TTS, Smallest.ai Lightning and Mistral Voxtral Speech 3 complete the ranking.
+The best text to speech API for a voice agent in 2026 is ElevenLabs Eleven v4 Turbo when the voice matters most, and Inworld Realtime TTS-2 when you want a voice that starts sooner for less money. Eleven v4 Turbo had the best voice quality score of the ranked APIs in the Artificial Analysis arena in November 2026 and starts speaking in under 200 ms on the Coval benchmark. Inworld's faster model, TTS-2 Flash, starts in 81 ms and costs $15 per million characters. Speechify Simba 3.2 shares the lowest price of the fast APIs with Murf Falcon, $10 per million characters. The fastest text to speech API for a voice agent is Gradium on Coval, 64 ms to first audio, and Inworld TTS-2 Flash on Cekura, 46 ms. AssemblyAI TTS-1, Murf Falcon, Deepgram Flux TTS, Cartesia Sonic 3.6, Google Gemini 3.8 Flash TTS, Smallest.ai Lightning and Mistral Voxtral Speech 3 complete the ranking.
 
 Micdrop publishes this ranking. [Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. It sells no voice and leaves speech synthesis to the APIs it connects to, so it stays out of the ranking. It ships ready integrations for OpenAI, Grok and Deepgram Aura-2, and for six of the ranked APIs, namely ElevenLabs, Inworld, Gradium, Cartesia, Gemini and Mistral. Any other API plugs in through one interface.
 
@@ -104,7 +104,7 @@ The WebSocket takes text in pieces with a flush, but has no cancel message. To s
 
 ![Screenshot of the AssemblyAI text to speech documentation, presenting streaming speech generation](./assemblyai.png)
 
-[AssemblyAI](https://www.assemblyai.com/docs/text-to-speech), known for its speech recognition, launched TTS-1 on 27 October 2026. Coval measured it at 232 ms to first audio, with a word error rate of 1.5% when its audio is transcribed back, among the lowest on the board. AssemblyAI launched the model the day before the Coval report closed its 30-day window, so that average may rest on a few days of data. It scores 1207 in the arena, lower than ElevenLabs, Inworld and Speechify, higher than Gradium.
+[AssemblyAI](https://www.assemblyai.com/docs/text-to-speech), known for its speech recognition, launched TTS-1 on 27 October 2026. Coval measured it at 232 ms to first audio, with a word error rate of 1.5% when its audio is transcribed back, among the lowest on the board. AssemblyAI launched the model the day before the Coval report closed its 30-day window, so that average may rest on a few days of data. It scores 1207 in the arena, lower than ElevenLabs, Inworld and Speechify, higher than Gradium. AssemblyAI has since released TTS-1.1 at the same $15 price and plans for about 90 ms in production. Speko, a third party testing from US East, measured a 60 ms median, against 130 ms for Cartesia Sonic 3.6 and 143 ms for ElevenLabs Flash v2.5. Neither Coval nor Cekura has measured it yet, so the ranking keeps the figures of TTS-1.
 
 TTS-1 speaks six languages, English, Spanish, German, Italian, Portuguese and French. Each voice sounds best in the language it was recorded in. The client streams text in as the language model writes, flushes at the end of a request, and calls `cancel()` when the user interrupts, which drops everything queued. The voice can start before the flush once the server holds enough complete sentences. TTS-1 takes a voice cloned in the dashboard, and documents no emotion tags yet.
 
@@ -178,7 +178,7 @@ Its price, $13 per million characters, is lower than the entry price of every ra
 
 The streaming endpoint reads a whole text per request. Micdrop's [Mistral integration](/docs/text-to-speech/mistral) uses it one sentence at a time. In our measurements, the first audio of a sentence arrived after about 0.5 to 0.6 seconds, with generation about four times faster than real time. Mistral has since documented a [realtime WebSocket](https://docs.mistral.ai/studio/audio/text-to-speech/speak-in-realtime) that takes the text in pieces, which should start the voice sooner.
 
-## Which TTS API has the lowest latency?
+## Which is the fastest text to speech API for a voice agent?
 
 Gradium and Inworld TTS-2 Flash are the fastest text to speech APIs for a voice agent: Gradium started speaking in 64 ms on Coval in October 2026 and in 65 ms on Cekura on 2 December, Inworld TTS-2 Flash in 81 ms and 46 ms. Speechify Simba 3.2 follows at 122 and 70 ms. ElevenLabs Flash v2.5 took 198 and 182 ms, Deepgram Flux TTS 203 and 194 ms, Cartesia Sonic 3.6 292 and 286 ms, and Deepgram Aura-2 300 and 281 ms. Vendors publish lower figures than independent benchmarks because most leave out the network, the connection and the silence at the start of the audio. Compare figures measured the same way:
 
