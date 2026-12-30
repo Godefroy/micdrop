@@ -1,0 +1,257 @@
+---
+title: 'Hindi Text to Speech for a Voice Agent, Hosted and Local'
+h1: 'Hindi text to speech for a voice agent: hosted APIs and local models compared'
+summary: 'We compare the Hindi TTS APIs of ElevenLabs, Cartesia, Gradium, Inworld, Mistral and Sarvam with Phonon in Node, on voices, price, license and numbers.'
+date: 2026-12-30
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'hindi tts'
+  - 'hindi text to speech'
+  - 'hindi tts api'
+  - 'hindi text to speech api'
+  - 'hindi voice ai'
+  - 'phonon hindi'
+similarPosts:
+  - 'korean-text-to-speech-voice-agent'
+  - 'arabic-text-to-speech-voice-agent'
+  - 'multilingual-voice-agent'
+takeaways:
+  - 'Six hosted text to speech APIs speak Hindi to a voice agent, from $13 to $80 per million characters. Sarvam, an Indian vendor that bills in rupees, adds a voice built for Hindi mixed with English.'
+  - 'Phonon 40M Hindi runs on the CPU inside a Node server, with six Hindi voices. A commercial product needs a license from Gradium, since the weights are under CC BY-NC 4.0.'
+  - 'Hindi has a different word for each number from 1 to 99, counts money in lakh and crore, and says half hours as साढ़े तीन. Phonon spells out numbers in five European languages only, so have a Hindi agent write them out in Devanagari.'
+  - 'Hindi callers mix English words into their sentences. A Hindi-only local model mispronounces them, so write them in Devanagari, ज़ूम rather than Zoom.'
+  - 'Micdrop cuts an answer into sentences on the Western full stop, so a Hindi answer ending in the danda reaches the voice in one piece. Ask the agent for a blank line after each sentence.'
+---
+
+Hindi text to speech for a voice agent comes down to two options: a hosted API that streams Hindi audio from its servers, or a model that runs next to your Node server. ElevenLabs, Cartesia, Gradium, Inworld, Mistral and Grok all stream Hindi to a voice agent today, priced from $13 to $80 per million characters, and Sarvam, an Indian vendor, bills about ₹2,000 per million characters. On your own machine, Gradium's Phonon 40M Hindi runs on the CPU inside Node, with six Hindi voices, but its weights are for non-commercial use until you buy a license from Gradium. With Phonon, have your agent write numbers out in Devanagari, because it spells out numbers in five European languages only.
+
+We read each vendor's documentation and pricing page in December 2026 and checked how Micdrop's integrations handle Hindi text. Vendors publish their first audio times for all languages and none measured them on Hindi, so the latencies we cite are the vendors' own figures. We compare the options on what a real-time voice agent needs: a fast first word, the right reading of numbers and English words, and a license you can ship.
+
+## The short answer by situation
+
+| Your situation | Pick | Why |
+| --- | --- | --- |
+| The voice is what sells the product | ElevenLabs | The largest voice library, and voice cloning |
+| The lowest price among voice agent APIs | Mistral Voxtral Speech 3 | $13 per million characters, with Hindi preset voices |
+| Callers switch between Hindi and English in one sentence | Sarvam Bulbul or Cartesia Sonic 3.6 | Both document Hindi mixed with English, and Cartesia reads Hindi written in Latin letters |
+| The audio has to be generated in Europe | Gradium or Mistral | Two Paris companies with an EU endpoint |
+| The call never leaves your machine | Phonon 40M Hindi | Runs on one CPU core inside Node, with a Gradium license for commercial use |
+| You already pay for Azure or Google Cloud | Their `hi-IN` neural voices | One more API on an account you already have |
+
+## What Hindi asks of a text to speech engine
+
+Devanagari is phonetic, so an engine reads most Hindi words the way they are spelled. Its errors come from the digits, symbols and English words in the agent's text, and from how Hindi counts.
+
+- Hindi has a distinct word for every number from 1 to 99. 73 is "तिहत्तर", 99 is "निन्यानवे" and 48 is "अड़तालीस". A voice that spells digits one by one, or one that learned them from English, has no rule to apply.
+- Hindi counts large amounts in lakh and crore, and groups the digits the same way. ₹1,50,000 is "डेढ़ लाख रुपये" and ₹12,00,000 is "बारह लाख रुपये". A text normalizer built on Western grouping reads 1,50,000 wrongly, so test every amount.
+- Times use fractions of the hour. 3:30 is "साढ़े तीन बजे", 3:15 is "सवा तीन बजे" and 3:45 is "पौने चार बजे". 1:30 and 2:30 have words of their own, "डेढ़ बजे" and "ढाई बजे".
+- Dates read with the month name and the year in words, so 12 मार्च 2027 becomes "बारह मार्च दो हज़ार सत्ताईस".
+- Phone numbers are read digit by digit, with "शून्य" or "ज़ीरो" for zero.
+- Callers mix English into Hindi, as in "मेरी appointment कल है". An agent that says Zoom, email and the names of products needs a voice that reads English words inside a Hindi sentence, or text that writes them in Devanagari.
+
+Hosted APIs normalize the text on their servers, though not always by default. ElevenLabs leaves number normalization off by default on Flash v2.5, and recommends Multilingual v2 or `apply_text_normalization` when numbers, dates and currencies matter. Phonon's word rewrites, the step that turns digits, prices and dates into words, cover English, French, German, Spanish and Portuguese only. For a local Hindi voice, ask the agent in its system prompt to write numbers, prices, dates, times and phone numbers in Devanagari. The same prompt helps on Flash v2.5 and does no harm on the other APIs.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A grid of six cards, three columns by two rows, on a dark surface. Each card has a short English heading in emerald, a Hindi test sentence in Devanagari in white, large and clear, and below it, in small grey text, how a Hindi speaker reads it, in Devanagari. Card 1 heading 'Irregular numbers', sentence 'आपकी उम्र 73 साल है', note 'तिहत्तर'. Card 2 heading 'Lakh and crore', sentence 'कुल रकम ₹1,50,000 है', note 'डेढ़ लाख रुपये'. Card 3 heading 'Half hours', sentence 'कल 3:30 बजे आइए', note 'साढ़े तीन बजे'. Card 4 heading 'Date', sentence '12 मार्च 2027', note 'बारह मार्च दो हज़ार सत्ताईस'. Card 5 heading 'Phone number', sentence '98765 43210', note 'नौ आठ सात छह पाँच, चार तीन दो एक शून्य'. Card 6 heading 'English words', sentence 'Zoom लिंक भेजूँगा', note 'ज़ूम लिंक भेजूँगा'. Title at the top in a modern clean bold sans-serif: 'Six Hindi sentences to test a voice before you ship it'. Flat vector style, generous spacing, each card with a thin emerald outline. Each card shows its note once. No text anywhere other than the title and the cards, no brand name, no caption." */}
+![Six Hindi test sentences for a text to speech voice: an irregular number, an amount in lakh, a half hour, a date, a phone number read digit by digit and an English word in a Hindi sentence](./hindi-tts-test-sentences.jpg)
+
+## Hosted APIs that speak Hindi
+
+We read the prices on each vendor's pricing page in December 2026 and the language lists in their documentation on December 30, 2026. The first audio figures are what each vendor states for all its languages. None of them was measured on Hindi text.
+
+| API | Hindi | First audio | Price per 1M characters | Audio generated in the EU |
+| --- | --- | --- | --- | --- |
+| [ElevenLabs](/docs/text-to-speech/elevenlabs) | Every current model, from Flash v2.5 to v4 | About 100 ms median inference for Flash v2.5 and v4 Turbo, by ElevenLabs | $40 on Flash v2.5 and v4 Turbo, $80 on Multilingual v2, v3 and v4 | Enterprise data residency |
+| [Cartesia](/docs/text-to-speech/cartesia) Sonic 3.6 | `hi` language, Hindi written in Latin letters included | Under 90 ms, by Cartesia | $37 to $50, depending on the plan | No EU endpoint documented |
+| [Gradium](/docs/text-to-speech/gradium) | Its own Hindi voices, since December 8, 2026 | About 50 ms, by Gradium | $30 to $44, depending on the plan | EU endpoint |
+| [Inworld](/docs/text-to-speech/inworld) TTS-2 and TTS-2 Flash | Tier 1, its top quality level, `hi-IN` by default | Tens of milliseconds, by Inworld | $25 on TTS-2, $15 on Flash | Enterprise only |
+| [Mistral](/docs/text-to-speech/mistral) Voxtral Speech 3 | Hindi preset voices | 0.5 to 0.6 s in our tests in other languages | $13 | EU endpoint |
+| [Grok](/docs/text-to-speech/grok) | `hi` language | Not published | $15 | Not documented |
+| Sarvam Bulbul v4 Flash | Hindi and ten other Indian languages | Under 250 ms, by Sarvam | ₹2,000 | Not documented |
+| [Gemini](/docs/text-to-speech/gemini) 3.8 Flash TTS | Follows the language of the text | Not published | $0.50 per 1M text tokens and $9 per 1M audio tokens, doubling on January 1, 2027 | No |
+| [OpenAI](/docs/text-to-speech/openai) `gpt-4o-mini-tts` | Speaks Hindi with voices tuned for English | Not published | $0.60 per 1M text tokens and $12 per 1M audio tokens | No |
+
+ElevenLabs speaks Hindi on [every current model](https://elevenlabs.io/docs/overview/models) and has the broadest choice of voices in its library, plus cloning. Micdrop picks the right WebSocket for the model, so moving from Flash v2.5 to v4 Turbo means changing `modelId`. ElevenLabs and Cartesia differ more on [price and concurrency](/blog/cartesia-vs-elevenlabs) than on latency.
+
+Cartesia Sonic 3.6 takes `hi` among its [44 languages](https://docs.cartesia.ai/build-with-cartesia/tts-models/latest). Its documentation singles out two things Hindi callers need: Hindi transcripts written in Latin letters, the way people type Hindi in a chat, and better pronunciation of Indian names and places.
+
+Gradium added Hindi and nine other languages to its hosted voices on December 8, 2026, [at the same price as English](https://gradium.ai/blog/ten-new-languages-dec-2026). The free plan gives 20,000 credits a month, one credit per character, and paid plans start at $8 a month. On the Voice Arena leaderboard for Hindi, Gradium ranks fourth of 13, 15 Elo points behind the first, Murf Falcon 2.1 according to Gradium. Murf is an Indian-founded vendor with a Falcon streaming API, and you would plug it in through a [custom TTS integration](/docs/text-to-speech/custom).
+
+Inworld puts Hindi in [Tier 1](https://docs.inworld.ai/tts/capabilities/multilingual), its top quality level, on both TTS-2 and TTS-2 Flash. Mistral's Voxtral Speech 3 costs the least of the voice agent APIs at $13 per million characters, with Hindi among its preset voices. The Micdrop integration sends it one sentence at a time. Grok's text to speech lists `hi` among its [twenty languages](https://docs.grok.com/developers/model-capabilities/audio/text-to-speech) and streams over a WebSocket.
+
+Gemini TTS and OpenAI's `gpt-4o-mini-tts` speak Hindi without a Hindi voice of their own, so keep them for prototypes. OpenAI [retires `gpt-4o-mini-tts`](https://developers.openai.com/api/docs/deprecations) on January 6, 2027. Deepgram's Aura-2 voices cover [seven languages](https://developers.deepgram.com/docs/tts-models), none of them Hindi. The hosted APIs also differ on [English latency and voice quality for voice agents](/blog/top-text-to-speech-apis-voice-agents).
+
+### Sarvam, built for Hindi mixed with English
+
+[Sarvam](https://www.sarvam.ai) is an Indian AI company whose Bulbul models speak Indian languages. Bulbul v4 Flash, released on October 13, 2026, targets calls: Sarvam states a first audio under 250 ms and a price of ₹20 per 10,000 characters, a third under Bulbul v3's ₹30. Sarvam bills [₹2 per 1,000 characters](https://docs.sarvam.ai/api/getting-started/pricing) on pay as you go, before GST, with ₹100 of free credits for each verified account. Its launch post demonstrates Hindi and English in one conversation, with English terms such as PAN and Aadhaar inside Hindi speech, and a normalization step that decides how a PNR number, an amount, a date or an acronym is spoken.
+
+That is the exact problem a Hindi agent meets on a real call, so Sarvam deserves a test next to ElevenLabs and Cartesia. Micdrop has no Sarvam package, so you would write a [custom TTS integration](/docs/text-to-speech/custom). The audio is billed in rupees and Sarvam documents no EU endpoint.
+
+Azure AI Speech has Hindi neural voices in `hi-IN`, Swara and Madhur among them, with a free tier of half a million neural characters a month. Google's Chirp 3 HD voices cover `hi-IN` at $30 per million characters.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A horizontal bar chart on a dark surface, eight bars read from top to bottom, each with its label on the left and its value at the end of the bar. Bar 1 'Mistral Voxtral Speech 3', value '$13'. Bar 2 'Inworld TTS-2 Flash', value '$15'. Bar 3 'Grok', value '$15'. Bar 4 'Inworld TTS-2', value '$25'. Bar 5 'Gradium', value '$30 to $44'. Bar 6 'Cartesia Sonic 3.6', value '$37 to $50'. Bar 7 'ElevenLabs Flash v2.5, v4 Turbo', value '$40'. Bar 8 'ElevenLabs v4, v3, Multilingual v2', value '$80'. Every bar is one single solid emerald color with no second segment and no other color. Bar lengths strictly proportional to the values, $80 filling the full width. For a range, the bar stops at the low value and the full range text sits after the bar end. Title at the top in a modern clean bold sans-serif: 'Hindi text to speech APIs, price per million characters'. Small footer text: 'List prices read in December 2026'. Flat vector style, generous spacing. No logo, no brand mark, no text other than the title, the labels, the values and the footer."
+    Regenerate if a price changes. Last data sync: 2026-12-30. */}
+![Price per million characters of the Hindi text to speech APIs: Mistral Voxtral Speech 3 $13, Inworld TTS-2 Flash $15, Grok $15, Inworld TTS-2 $25, Gradium $30 to $44, Cartesia Sonic 3.6 $37 to $50, ElevenLabs Flash v2.5 and v4 Turbo $40, ElevenLabs v4, v3 and Multilingual v2 $80](./hindi-tts-api-prices.jpg)
+
+## Phonon 40M Hindi in Node
+
+[Phonon](/docs/text-to-speech/phonon) is Gradium's on-device text to speech model, built on Kyutai's Pocket TTS. Its Hindi model, `gradium/phonon-40m-hi`, has 40M parameters and weighs 75 MB in its 8-bit form. Its runtime is compiled to WebAssembly, so `@micdrop/phonon` runs it on a worker thread of your Node process, without a native addon, Python or an API key.
+
+The Phonon voice catalog holds six Hindi voices recorded in `hi-IN`: Neha, Priya and Shreya, female, and Siddharth, Aditya and Rahul, male. You can [play a sample of each voice](https://huggingface.co/gradium/phonon-voices) on Hugging Face. The model also carries a default Hindi voice of its own.
+
+The English and French Phonon models, in their 31M and 40M sizes, put out the first audio of a sentence 30 to 100 ms after receiving it, on one CPU core of a MacBook Pro M2. The Hindi model has the same 40M size and runtime as the French one.
+
+{/* TODO ANECDOTE: first audio of phonon-40m-hi on the MacBook Pro M2 (model loaded), and how Whisper transcribes the six Hindi test sentences back (73, ₹1,50,000, 3:30, 12 मार्च 2027, 98765 43210, Zoom). Needs an HF token with the model terms accepted. */}
+
+The model sends its audio in frames of 80 ms, so the caller hears the start of a sentence while the end is still being generated. Gradium warns on the [model card](https://huggingface.co/gradium/phonon-40m-hi) that text in another language is read with the wrong pronunciation. A Hindi agent that says Zoom or email inside a Hindi sentence has to write them in Devanagari, ज़ूम and ईमेल.
+
+### Hindi sentences and Micdrop's sentence splitter
+
+Phonon speaks one sentence at a time. Micdrop cuts the agent's streamed answer into sentences on `.`, `!`, `?`, `…` and line breaks. The Hindi full stop, the danda `।`, is missing from that list. An answer punctuated in Hindi therefore reaches Phonon in one piece, once the agent has finished writing it, so the caller waits for the whole answer before hearing the first word.
+
+The fix is one line in the system prompt: ask the agent to leave a blank line after each sentence. Micdrop then hands each sentence to Phonon as soon as it is written. The line is needed by every integration that speaks sentence by sentence: Phonon, Qwen3-TTS, Piper, Kokoro, Mistral, Gemini, OpenAI and Deepgram. ElevenLabs, Cartesia and Gradium receive the text as a stream and cut it on their own servers. The same limit applies to a [Japanese voice agent on Phonon](/blog/japanese-text-to-speech-voice-agent), where the sentence ends on 。.
+
+### Other local voices for Hindi
+
+Piper's voice repository holds three Hindi voices in `hi_IN`, [pratham, priyamvada and rohan](https://huggingface.co/rhasspy/piper-voices/tree/main/hi/hi_IN), which we have not tested. Micdrop's [Piper integration](/docs/text-to-speech/piper) runs a voice as a separate process on the CPU. Each Piper voice carries its own license, so read the model card of the one you download before you ship it.
+
+Kokoro's upstream model has Hindi voices, but the JavaScript port that runs in Node only phonemizes English, so Micdrop exposes English voices alone. Qwen3-TTS reads ten languages and Hindi is not among them.
+
+We compared Phonon, Kokoro, Piper and Pocket TTS on English latency, memory and setup in our benchmark of [local text to speech in Node](/blog/local-tts-node-kokoro-vs-piper).
+
+## Licenses before you ship
+
+| Engine | Weights | Hindi voices | Commercial use |
+| --- | --- | --- | --- |
+| Phonon 40M Hindi | CC BY-NC 4.0, gated on Hugging Face | Six in the catalog | With a license from Gradium |
+| Piper `hi_IN` | Engine under GPL-3.0, each voice has its own license | Three | Check the voice |
+| Hosted APIs | The vendor's terms | The vendor's catalog | Yes, billed per character or token |
+
+Every Phonon model but the English 31M carries the CC BY-NC 4.0 license, the Hindi one included. Gradium licenses them for commercial use through its [sales team](https://gradium.ai/phonon). According to Gradium, a free app or a beta of a product can already count as commercial use. You can build and test with Phonon 40M Hindi today, then ask Gradium for a license before you release a product, a free one or a beta included. The `phonon-voices` catalog is tagged Apache 2.0 and `@micdrop/phonon` is MIT, so the license of the weights is the only one to check.
+
+The English Phonon 31M, the only one under Apache 2.0, was trained on English alone. In our tests, it read French with English phonemes even with a French voice. Pick the model for the language of the call, then the voice.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Three horizontal rows on a dark surface, one per engine, each row a rounded card with the engine name on the left, where it runs in the middle, and a verdict badge on the right. Row 1: 'Phonon 40M Hindi', middle 'Node, one CPU core', badge 'Commercial with a Gradium license' in sky blue. Row 2: 'Piper hi_IN voices', middle 'Separate process, CPU', badge 'Commercial, check each voice' in sky blue. Row 3: 'Hosted APIs', middle 'Vendor servers', badge 'Commercial, billed per use' in emerald. Title at the top in a modern clean bold sans-serif, written without any quotation marks: Which Hindi voice can a commercial product ship? Small footer text: 'Licenses read on December 30, 2026'. Flat vector style, generous spacing, thin separators between rows."
+    Regenerate if a license changes. Last data sync: 2026-12-30. */}
+![Licenses of the Hindi voices: Phonon 40M Hindi commercial with a Gradium license, Piper hi_IN voices commercial depending on the voice, hosted APIs commercial and billed per use](./hindi-tts-licenses.jpg)
+
+```mermaid
+graph TD
+  A[Hindi voice for a voice agent] --> B{Can the audio leave your servers?}
+  B -->|Yes| C{What matters most?}
+  C -->|Voice quality and cloning| D[ElevenLabs]
+  C -->|Price| E[Mistral Voxtral Speech 3 or Inworld TTS-2 Flash]
+  C -->|Hindi mixed with English| F[Sarvam or Cartesia]
+  C -->|EU hosting| G[Gradium or Mistral]
+  B -->|No| H[Phonon 40M Hindi, Gradium license for a product]
+```
+
+## A Hindi voice in Micdrop
+
+[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. It handles the microphone, speech detection, interruptions and audio streaming between the browser and your Node server. Its integrations for hosted APIs and local engines share one TTS interface, so changing voices means changing the object you pass as `tts`.
+
+`phononModelForLanguage('hi')` returns the Hindi Phonon model. A Hindi catalog voice sets the language of the text:
+
+```typescript
+import { phononModelForLanguage, PhononTTS } from '@micdrop/phonon'
+import { MicdropServer } from '@micdrop/server'
+
+const tts = new PhononTTS({
+  model: phononModelForLanguage('hi').model, // gradium/phonon-40m-hi
+  voice: 'Priya', // Hindi voice, also sets the language to hi
+})
+
+new MicdropServer(socket, {
+  tts,
+  // ... stt and agent
+})
+```
+
+The weights are gated on Hugging Face, so accept their terms on the model page and set `HF_TOKEN` before the first run. The package downloads the model once and starts offline afterwards.
+
+The agent's system prompt asks for polite speech, numbers in Devanagari, English names in their Hindi spelling and a blank line after each sentence:
+
+```typescript
+const systemPrompt = `आप एक विनम्र फ़ोन सहायक हैं। हिंदी में, "आप" कहकर, छोटे उत्तर दें।
+संख्या, रकम, तारीख़, समय और फ़ोन नंबर अंकों में नहीं, देवनागरी शब्दों में लिखें।
+उदाहरण: 3:30 बजे को साढ़े तीन बजे, ₹1,50,000 को डेढ़ लाख रुपये।
+अंग्रेज़ी नाम और शब्द देवनागरी में लिखें। उदाहरण: Zoom को ज़ूम।
+हर वाक्य के बाद एक खाली पंक्ति छोड़ें।`
+```
+
+For a hosted voice, [Cartesia](/docs/text-to-speech/cartesia) and [ElevenLabs](/docs/text-to-speech/elevenlabs) take the language as an option:
+
+```typescript
+import { CartesiaTTS } from '@micdrop/cartesia'
+import { ElevenLabsTTS } from '@micdrop/elevenlabs'
+
+const cartesia = new CartesiaTTS({
+  apiKey: process.env.CARTESIA_API_KEY || '',
+  modelId: 'sonic-3.6',
+  voiceId: process.env.CARTESIA_VOICE_ID || '', // A Hindi voice
+  language: 'hi',
+})
+
+const elevenlabs = new ElevenLabsTTS({
+  apiKey: process.env.ELEVENLABS_API_KEY || '',
+  voiceId: process.env.ELEVENLABS_VOICE_ID || '', // A Hindi voice
+  modelId: 'eleven_flash_v2_5',
+  language: 'hi',
+})
+```
+
+`CartesiaTTS.listVoices({ apiKey, language: 'hi' })` and the same method on `ElevenLabsTTS` return the voices that speak Hindi, so your app can offer a choice. [FallbackTTS](/docs/text-to-speech/fallback) chains the two engines and replays the unspoken text to ElevenLabs when Cartesia fails during a call.
+
+The voice is half of a Hindi call. The other half is transcription, where Deepgram's multilingual Flux model, Gladia and Cartesia's Ink-2 transcribe Hindi and the [speech to text providers](/docs/speech-to-text) differ on latency and price per hour. Set [one language per call](/blog/multilingual-voice-agent) so the transcription, the agent and the voice all use it.
+
+Micdrop is MIT licensed and runs on your server with your own keys, so you pay each provider directly with no platform fee, and nothing per character with a local engine. In exchange, you host the server and build the call history and the dashboard a hosted platform would give you.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="What is the best Hindi text to speech for a voice agent?">
+    ElevenLabs has the largest voice library and voice cloning. Mistral
+    Voxtral Speech 3 costs the least of the voice agent APIs at $13 per million
+    characters, then Inworld TTS-2 Flash and Grok at $15. For callers who mix
+    English into Hindi, test Sarvam Bulbul v4 Flash and Cartesia Sonic 3.6.
+    Gradium and Mistral generate Hindi on European servers. On your own
+    machine, Phonon 40M Hindi runs on a CPU inside Node, with a license from
+    Gradium for a commercial product.
+  </FaqItem>
+  <FaqItem question="Is there a free Hindi text to speech API?">
+    Gradium's free plan gives 20,000 characters a month without commercial
+    use, Azure half a million neural characters and Sarvam ₹100 of credits to
+    each verified account. A local engine costs nothing per character: Phonon
+    40M Hindi for non-commercial use, and Piper's Hindi voices under the
+    license of each voice.
+  </FaqItem>
+  <FaqItem question="Which open source text to speech speaks Hindi?">
+    Phonon 40M Hindi is an open weight model that reads Hindi only, under
+    CC BY-NC 4.0, with six voices. Piper has three Hindi voices. Kokoro's
+    upstream model has Hindi voices, but its JavaScript port speaks English
+    only. Qwen3-TTS does not speak Hindi.
+  </FaqItem>
+  <FaqItem question="Can I use Phonon 40M Hindi in a commercial product?">
+    Its weights are licensed under CC BY-NC 4.0, which allows non-commercial
+    use only. According to Gradium, a free app or a beta of a product can
+    count as commercial. Gradium sells a commercial license for every Phonon
+    model under CC BY-NC 4.0. The English Phonon 31M is under Apache 2.0, but
+    it speaks English only.
+  </FaqItem>
+  <FaqItem question="How do I make a voice read Hindi numbers correctly?">
+    Ask the agent in its system prompt to write numbers, prices, dates, times
+    and phone numbers in Devanagari, such as साढ़े तीन बजे for 3:30 and डेढ़
+    लाख रुपये for ₹1,50,000. Phonon's word rewrites cover five European
+    languages only, and ElevenLabs Flash v2.5 leaves normalization off by
+    default. Test the numbers from 1 to 99, which each have their own word,
+    and amounts in lakh and crore.
+  </FaqItem>
+  <FaqItem question="Can a text to speech voice read Hindi and English in the same sentence?">
+    Cartesia Sonic 3.6 reads Hindi written in Latin letters, and Sarvam's
+    Bulbul v4 Flash handles English terms inside Hindi speech. Phonon 40M Hindi
+    reads Hindi only, so write English words in Devanagari, ज़ूम rather than
+    Zoom.
+  </FaqItem>
+</FaqList>
+
+You can [start a first voice call in about five minutes](/docs/getting-started), then swap in the Hindi voice that fits your license and your budget.
