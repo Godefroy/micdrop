@@ -1,0 +1,211 @@
+---
+title: 'Inworld vs ElevenLabs for a Real-Time Voice Agent'
+h1: 'Inworld TTS vs ElevenLabs for a real-time voice agent'
+summary: 'Inworld TTS-2 and TTS-2 Flash against ElevenLabs Flash v2.5 and v4 Turbo on first audio, price per minute, voices, languages and interruptions, in one Node.js agent.'
+date: 2026-12-30
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'inworld vs elevenlabs'
+  - 'inworld tts'
+  - 'inworld ai tts'
+  - 'inworld tts pricing'
+  - 'inworld tts api'
+  - 'elevenlabs vs inworld'
+similarPosts:
+  - 'top-text-to-speech-apis-voice-agents'
+  - 'elevenlabs-alternatives-typescript'
+  - 'cartesia-vs-elevenlabs'
+takeaways:
+  - 'Inworld TTS-2 Flash starts speaking about two to four times sooner than ElevenLabs in two independent benchmarks, and costs $15 per million characters against $40 on the ElevenLabs API.'
+  - 'ElevenLabs keeps the edge on voice quality, with a bigger voice library and more than 90 languages on Eleven v4 Turbo. Inworld supports 15 languages in production.'
+  - 'An interrupted answer costs nothing more on Inworld: cancelling the context drops the text that was not spoken yet, and the connection stays open. Eleven v4 Turbo needs a new connection at every interruption.'
+  - 'Inworld cloning starts from 3 seconds of audio and ElevenLabs recommends one to two minutes. Both are worth a listening test on your own sentences before you commit.'
+  - 'In a Node.js voice agent, both engines implement the same TTS interface, so you can start on one and keep the other as the fallback voice.'
+---
+
+Inworld TTS is the faster and cheaper voice for a real-time agent, and ElevenLabs is the more expressive one with the wider choice of voices and languages. Inworld TTS-2 Flash starts speaking in 81 ms on the Coval benchmark and costs $15 per million characters on demand. ElevenLabs Eleven v4 Turbo takes 194 ms and costs $40. Pick Inworld when response time and the bill decide, and ElevenLabs when the voice itself is what your users remember.
+
+This comparison puts Inworld's two models, Realtime TTS-2 and TTS-2 Flash, next to the two ElevenLabs models a voice agent uses, Flash v2.5 and Eleven v4 Turbo. Prices and limits were read on the vendors' pages on December 30, 2026. Cartesia, Gradium, Deepgram and the rest are ranked in our guide to the [best text to speech APIs for voice agents](/blog/top-text-to-speech-apis-voice-agents).
+
+## The short answer
+
+| | Inworld Realtime TTS-2 | Inworld TTS-2 Flash | ElevenLabs Flash v2.5 | ElevenLabs Eleven v4 Turbo |
+| --- | --- | --- | --- | --- |
+| Model ID | `inworld-tts-2` | `inworld-tts-2-flash` | `eleven_flash_v2_5` | `eleven_v4_turbo` |
+| First audio on Coval | 166 ms | 81 ms | 198 ms | 194 ms |
+| First audio on Cekura | 126 ms | 46 ms | 182 ms | 262 ms |
+| Price per million characters, on demand | $20 | $15 | $40 | $40 |
+| Price per million on volume plans | $12 (Growth) | $7 (Growth) | $40 on every plan | $40 on every plan |
+| Languages | 15 in production | 15 in production | 32 | 90+ |
+| Steering by tags | Yes | No | No | Yes, audio tags |
+| Stop an answer | One cancel message | One cancel message | Flush and discard | New connection |
+| Free tier | 70 minutes | 70 minutes | 20,000 characters | 20,000 characters |
+
+The latency figures come from the [Coval](https://www.coval.ai/blog/tts-latency-benchmark-2026/) benchmark of October 2026 and the Cekura benchmark of December 2, 2026, which we detail in the [ranking of text to speech APIs](/blog/top-text-to-speech-apis-voice-agents). Both measure from the US East coast.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Two columns side by side on a dark surface, separated by a thin vertical line. Left column header in a modern clean bold sans-serif: 'Pick Inworld when'. Under it, three short rows, each with a small emerald check mark: 'The first word has to come fast', 'The bill per minute matters', 'You clone a voice from 3 seconds'. Right column header in a modern clean bold sans-serif: 'Pick ElevenLabs when'. Under it, three short rows, each with a small sky blue check mark: 'The voice is what users remember', 'You need more than 15 languages', 'You want a library of 10,000+ voices'. At the bottom, centered across both columns, one emerald pill-shaped banner reading 'Or run both with FallbackTTS'. Title at the top: 'Inworld vs ElevenLabs for a voice agent'. Small footer text: 'Vendor pages read on December 30, 2026'. Flat vector style, generous spacing."
+    Infographic only: regenerate if either vendor changes its languages, cloning or prices. Last data sync: 2026-12-30. */}
+![When to pick Inworld TTS, when to pick ElevenLabs, or run both with FallbackTTS](./which-one-to-pick.jpg)
+
+## First audio: Inworld starts speaking sooner
+
+Inworld claims 20 ms at the 90th percentile for TTS-2 Flash and 100 ms for TTS-2, measured on its servers with the network left out. ElevenLabs gives Flash v2.5 and v4 Turbo about 100 ms at the median, also without the network. These numbers do not compare with each other, and your users never hear either of them.
+
+Independent benchmarks count what a caller hears. Coval measures from AWS us-east-1 and stops at the first sample loud enough to hear. On it, TTS-2 Flash starts in 81 ms, TTS-2 in 166 ms, Eleven v4 Turbo in 194 ms and Flash v2.5 in 198 ms. Cekura measures the first audio after the whole sentence is sent. There, TTS-2 Flash needs 46 ms and TTS-2 126 ms, against 182 ms for Flash v2.5 and 262 ms for Eleven v4 Turbo.
+
+The gap is real, but it stays small against the rest of a turn. The speech to text, the language model and the network add several hundred milliseconds, so choosing the fastest voice saves you around 100 ms of a turn that lasts well above a second. Two other things move the total more than the vendor does. The first is how the text reaches the engine. Eleven v4 Turbo waits for about 40 characters unless you flush it, a cost we measured in [our test of Eleven v4 Turbo](/blog/eleven-v4-turbo-voice-agent), where the first audio came 138 ms after the first word. The second is the distance between your server and the vendor, which these two US East benchmarks do not include. Compare the [ways to stream the text of the language model into the voice](/blog/streaming-text-to-speech-llm) before you compare vendors.
+
+## Price per minute of agent speech
+
+Both vendors bill the characters your agent sends, not the length of the call. The user's turns and the silences cost nothing. ElevenLabs counts about 1,000 characters per minute of audio, and we use the same figure for Inworld so the two are comparable. Real speech runs a little lower, so these costs are slightly high on both sides.
+
+| Model | Price per million characters | Per minute of agent speech | Per hour of agent speech |
+| --- | --- | --- | --- |
+| Inworld TTS-2 Flash, Growth | $7 | $0.007 | $0.42 |
+| Inworld TTS-2 Flash, on demand | $15 | $0.015 | $0.90 |
+| Inworld TTS-2, Growth | $12 | $0.012 | $0.72 |
+| Inworld TTS-2, on demand | $20 | $0.020 | $1.20 |
+| ElevenLabs Flash v2.5 and Eleven v4 Turbo | $40 | $0.040 | $2.40 |
+
+Inworld costs between one half and one sixth of ElevenLabs per minute of speech. A voice agent that speaks 10,000 hours a month spends about $12,000 on TTS-2 on demand, about $9,000 on TTS-2 Flash and $24,000 on ElevenLabs.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A horizontal bar chart on a dark surface, five bars read from top to bottom, each with its label on the left and its value at the end of the bar. Bar 1 labelled 'Inworld TTS-2 Flash, Growth', value '$0.007', the shortest bar, in bright emerald. Bar 2 labelled 'Inworld TTS-2, Growth', value '$0.012', in bright emerald. Bar 3 labelled 'Inworld TTS-2 Flash, on demand', value '$0.015', in bright emerald. Bar 4 labelled 'Inworld TTS-2, on demand', value '$0.020', in bright emerald. Bar 5 labelled 'ElevenLabs Flash v2.5 and v4 Turbo', value '$0.040', the longest bar filling the full width, in sky blue. Bar lengths strictly proportional to the values: $0.040 is the full width, $0.020 is half, $0.015 is three eighths, $0.012 is three tenths and $0.007 is about one sixth. Title at the top in a modern clean bold sans-serif: 'Cost per minute of agent speech'. Subtitle: 'At about 1,000 characters per minute of audio'. Small footer text: 'List prices published by Inworld and ElevenLabs, read on December 30, 2026'. Flat vector style, generous spacing."
+    Infographic only: regenerate if either vendor changes its prices. Last data sync: 2026-12-30. */}
+![Cost per minute of agent speech: $0.007 to $0.020 for Inworld TTS-2 Flash and TTS-2, $0.040 for ElevenLabs Flash v2.5 and Eleven v4 Turbo](./cost-per-minute.jpg)
+
+The plans differ in what they unlock. ElevenLabs charges the same price per character on every plan, so a plan mostly buys concurrency: 30 Flash generations at once on Scale at $299 a month, as we detail in [the ElevenLabs API pricing](/blog/elevenlabs-api-pricing-voice-agent). Inworld sets the price by plan. The on-demand plan costs $0 a month and allows 5 requests at once, about 20 user sessions according to Inworld, and Growth allows 500 requests at once, about 2,000 sessions, at the lower price per character. ElevenLabs bills calls above your limit at $0.16 a minute in burst pricing, a sentence worth reading before a launch day.
+
+For your first tests, Inworld includes up to 70 minutes of speech, and ElevenLabs 20,000 characters a month, about 20 minutes, without a commercial license.
+
+## Voices, languages and cloning
+
+ElevenLabs is ahead on the voice itself. In the Artificial Analysis arena, Eleven v4 Turbo scores 1345, against 1273 for Inworld TTS-2 and 1216 for TTS-2 Flash. The arena asks people to compare two recordings, so it measures how natural a voice sounds, and your callers judge on the sentences your agent actually says. The [ElevenLabs voice library](https://elevenlabs.io/docs/overview/capabilities/voices) holds more than 10,000 voices shared by its community, for a choice Inworld does not match.
+
+Languages split the two vendors too. Eleven v4 Turbo speaks more than 90 languages and Flash v2.5 speaks 32. Inworld advertises more than 200 languages in its documentation, but we count 15 supported in production and treat the others as experimental, so check your language by listening before you plan around it. Our guides to [Hindi](/blog/hindi-text-to-speech-voice-agent), [Japanese](/blog/japanese-text-to-speech-voice-agent) and [Korean](/blog/korean-text-to-speech-voice-agent) text to speech compare the engines on those languages.
+
+Cloning is where Inworld goes first. Its [instant clone](https://docs.inworld.ai/tts/voice-cloning) starts from 3 seconds of audio and the free plan includes 2 professional clones, against one to two minutes of audio recommended for an ElevenLabs instant clone. A short sample copies the timbre rather than every habit of the speaker, so listen to the clone on a full answer before you ship it.
+
+Steering works differently on each side:
+
+- Inworld Realtime TTS-2 takes steering tags in the text, such as `[say excitedly]`, `[laugh]` and `[sigh]`. TTS-2 Flash skips them.
+- Eleven v4 Turbo performs [audio tags written by the language model](/blog/elevenlabs-audio-tags-voice-agent), such as `[laughs]` or `[whispers]`. Flash v2.5 reads them out loud as words.
+
+In both cases the LLM writes the tags. List the ones it may use in its system prompt, and remove them from any text you show on screen.
+
+## Interruptions
+
+A user who talks over the agent needs the audio to stop and the engine to forget the rest of the answer. See [how barge-in works in a voice agent](/blog/voice-agent-interruption-barge-in) for the whole path.
+
+On Inworld, each answer gets a context on a single WebSocket, which holds up to five contexts. When the user interrupts, one message cancels the context, Inworld stops the synthesis and the text that was not spoken yet is not billed. The connection stays open for the next answer.
+
+ElevenLabs depends on the model. On Flash v2.5, the client keeps the connection, flushes it and throws away the audio of the old answer. Eleven v4 Turbo has no message to stop a synthesis, so the client closes the connection and opens another one, which took about 90 ms in our tests. Neither is a blocker, but Inworld's route is the simpler one to write and to test.
+
+## Running both in Node.js
+
+[Micdrop](/) is an open source TypeScript library for real-time voice conversations with AI. Its `InworldTTS` and `ElevenLabsTTS` classes implement the same `TTS` interface. `InworldTTS` streams the words to Inworld as the agent writes them, cancels the context at every interruption and opens the connection again, with the text read so far, when it drops. Moving from one vendor to the other is a change of the `tts` option, so you can read the engine from an environment variable and compare the two on real calls:
+
+```typescript
+import { ElevenLabsTTS } from '@micdrop/elevenlabs'
+import { InworldTTS } from '@micdrop/inworld'
+import { OpenaiAgent, OpenaiSTT } from '@micdrop/openai'
+import { MicdropServer } from '@micdrop/server'
+
+const tts =
+  process.env.TTS_PROVIDER === 'elevenlabs'
+    ? new ElevenLabsTTS({
+        apiKey: process.env.ELEVENLABS_API_KEY || '',
+        voiceId: process.env.ELEVENLABS_VOICE_ID || '',
+        modelId: 'eleven_flash_v2_5',
+      })
+    : new InworldTTS({
+        apiKey: process.env.INWORLD_API_KEY || '',
+        voiceId: 'Dennis',
+        modelId: 'inworld-tts-2-flash',
+      })
+
+new MicdropServer(socket, {
+  agent: new OpenaiAgent({
+    apiKey: process.env.OPENAI_API_KEY || '',
+    systemPrompt: 'You are a helpful assistant. Your answers are spoken out loud.',
+  }),
+  stt: new OpenaiSTT({ apiKey: process.env.OPENAI_API_KEY || '' }),
+  tts,
+})
+```
+
+Without Micdrop, you write the two clients and the browser side yourself: the microphone, speech detection and a playback that stops when the user talks. The other route is a hosted platform. [ElevenLabs Agents](https://elevenlabs.io/pricing/agents) charged $0.08 a minute in October 2026, with the LLM billed on top. Micdrop is MIT licensed and runs on your server with your own keys, so you pay each vendor's price per character. In exchange, you host the server and build the call history and the dashboard a platform would give you.
+
+[`FallbackTTS`](/docs/text-to-speech/fallback) lists engines in order, speaks through the first and moves to the next one when it fails, replaying the words the first never said. Put the engine you want on every call first:
+
+```typescript
+import { FallbackTTS } from '@micdrop/server'
+
+const tts = new FallbackTTS({
+  factories: [
+    () =>
+      new InworldTTS({
+        apiKey: process.env.INWORLD_API_KEY || '',
+        modelId: 'inworld-tts-2-flash',
+        maxRetry: 2, // Give up early so the switch happens fast
+      }),
+    () =>
+      new ElevenLabsTTS({
+        apiKey: process.env.ELEVENLABS_API_KEY || '',
+        voiceId: process.env.ELEVENLABS_VOICE_ID || '',
+        modelId: 'eleven_flash_v2_5',
+      }),
+  ],
+})
+```
+
+With Inworld first, most of the traffic runs at the lower price and the faster start, and ElevenLabs covers an outage. Keep `maxRetry` low on the first engine: the default of three retries, one second apart, leaves the call silent for three seconds before the switch begins. The voice changes in the middle of the answer when the switch happens, which is better than silence.
+
+The data location may decide for you. ElevenLabs and Inworld both keep EU processing for Enterprise contracts. We compare [the voice engines hosted in Europe](/blog/eu-hosted-voice-ai-providers-gdpr) for teams under the GDPR.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Is Inworld better than ElevenLabs?">
+    For a real-time voice agent, Inworld starts speaking sooner and costs less.
+    TTS-2 Flash took 81 ms on Coval against 194 ms for Eleven v4 Turbo, at $15
+    per million characters against $40. ElevenLabs sounds more natural in the
+    Artificial Analysis arena and covers more voices and languages. Listen to
+    both on your agent's own sentences.
+  </FaqItem>
+  <FaqItem question="How much does Inworld TTS cost?">
+    On demand, Realtime TTS-2 costs $20 per million characters and TTS-2 Flash
+    $15. On the Growth plan they fall to $12 and $7. At about 1,000 characters
+    per minute of audio, that is between $0.007 and $0.020 per minute of
+    agent speech. The free tier covers up to 70 minutes.
+  </FaqItem>
+  <FaqItem question="What is the difference between Inworld TTS-2 and TTS-2 Flash?">
+    TTS-2 is the flagship, with steering tags for tone, laughter and sighs, and
+    a higher arena score. TTS-2 Flash starts sooner, 81 ms against 166 ms on
+    Coval, and costs $5 less per million characters on demand, but skips the
+    tags.
+  </FaqItem>
+  <FaqItem question="Is Inworld TTS cheaper than ElevenLabs?">
+    Yes. ElevenLabs charges $40 per million characters on its API for Flash
+    v2.5 and Eleven v4 Turbo, on every plan. Inworld charges between $7 and $20
+    depending on the model and the plan, which is between one sixth and one half
+    of the ElevenLabs price.
+  </FaqItem>
+  <FaqItem question="Does Inworld TTS have a Node.js SDK?">
+    Yes, `@inworld/tts` on npm, with `generate()` for a whole clip and
+    `stream()` for chunks. For a voice agent, `@micdrop/inworld` wraps the
+    WebSocket, the interruptions and the reconnections behind the Micdrop `TTS`
+    interface.
+  </FaqItem>
+  <FaqItem question="Can I use Inworld and ElevenLabs in the same voice agent?">
+    Yes. Both implement the same `TTS` interface in Micdrop, so you can pick one
+    per call from an environment variable, or list both in `FallbackTTS` so the
+    second takes over when the first fails mid-answer.
+  </FaqItem>
+</FaqList>
+
+---
+
+Inworld TTS-2 Flash gives a voice agent a faster first word at between one sixth and one half of the ElevenLabs price. ElevenLabs gives it a more natural voice, more languages and a bigger library of voices. On quality, trust your own ears over an arena score.
+
+[Micdrop](/) runs both behind one interface, on your server with your own keys, so the choice stays reversible. Start with [the Inworld integration](/docs/text-to-speech/inworld) or [the ElevenLabs one](/docs/text-to-speech/elevenlabs), keep the other as [a text to speech fallback](/docs/text-to-speech/fallback), and [run a first voice call](/docs/getting-started) to hear the difference.
