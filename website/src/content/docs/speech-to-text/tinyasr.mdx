@@ -1,0 +1,294 @@
+---
+title: 'TinyASR in Node.js: Local Speech to Text in 75 Languages'
+sidebarLabel: 'TinyASR (local)'
+description: 'Run TinyASR, the on-device speech recognition of Telegram, locally in Node.js with TypeScript. No API key, a 30 MB model per language group, and a transcript in around 150 ms.'
+order: 46.65
+---
+
+# TinyASR in Node.js: local speech to text in 75 languages
+
+[TinyASR](https://github.com/dkaraush/tinyasr) is the on-device speech
+recognition of Telegram: a small Rust library and a set of 4-bit models of 30
+to 38 MB, each one holding a few languages. `@micdrop/tinyasr` runs its
+WebAssembly build on a worker thread of your Node process, with no API key, no
+native addon and no audio leaving the machine.
+
+On a MacBook Pro M2, a three second sentence comes back in around 150 ms and a
+short answer such as "Yes." in 40 to 80 ms. The time grows with the length of
+the sentence, where [Whisper](./whisper) reads thirty seconds of audio whatever
+is said.
+
+## When to use TinyASR
+
+- The call is in a language other than English. TinyASR made fewer errors than
+  every Whisper checkpoint measured in French, the fine-tuned one included, at
+  a third of its latency.
+- The transcript must come fast on a CPU, with a small download.
+- The audio must not leave your servers, or the call runs offline.
+
+[Whisper](./whisper) `small` remains more accurate in English, for four times
+the latency. A streaming API such as [Gladia](./gladia) or
+[Deepgram](./deepgram) writes the words while the user talks, which saves the
+transcription time on long sentences.
+
+## Installation
+
+```bash
+npm install @micdrop/tinyasr
+```
+
+## Usage with MicdropServer
+
+```typescript
+import { TinyAsrSTT } from '@micdrop/tinyasr'
+import { MicdropServer } from '@micdrop/server'
+
+const stt = new TinyAsrSTT({
+  language: 'fr',
+  keyterms: ['Micdrop', 'Villeurbanne'],
+})
+
+// Use with MicdropServer
+new MicdropServer(socket, {
+  stt,
+  // ... other options
+})
+```
+
+## Usage without MicdropServer
+
+```typescript
+import { TinyAsrSTT } from '@micdrop/tinyasr'
+import { createReadStream } from 'fs'
+
+const stt = new TinyAsrSTT({ language: 'en' })
+
+stt.on('Transcript', (text) => console.log('Transcript:', text))
+stt.on('Failed', (chunks) => console.error('Failed:', chunks.length, 'chunks'))
+
+// Audio is raw PCM, 16 bits, 16 kHz, mono
+stt.transcribe(createReadStream('speech.pcm'))
+```
+
+## A complete local voice agent
+
+This server transcribes the browser microphone with TinyASR, writes the answer
+with a model served by [Ollama](../local-models/agent) and speaks it with
+[Kokoro](../text-to-speech/kokoro), all on your machine. Pull the model first
+with `ollama pull qwen3:4b-instruct`.
+
+```bash
+npm install @micdrop/server @micdrop/tinyasr @micdrop/kokoro @micdrop/ai-sdk @ai-sdk/openai ws
+```
+
+```typescript title="server.ts"
+import { createOpenAI } from '@ai-sdk/openai'
+import { AiSdkAgent } from '@micdrop/ai-sdk'
+import { KokoroTTS } from '@micdrop/kokoro'
+import { MicdropServer } from '@micdrop/server'
+import { TinyAsrSTT } from '@micdrop/tinyasr'
+import { WebSocketServer } from 'ws'
+
+// Ollama serves the OpenAI protocol on /v1
+const ollama = createOpenAI({
+  baseURL: 'http://localhost:11434/v1',
+  apiKey: 'ollama',
+})
+
+const wss = new WebSocketServer({ port: 8081 })
+
+wss.on('connection', (socket) => {
+  new MicdropServer(socket, {
+    firstMessage: 'Hi! What can I do for you?',
+    agent: new AiSdkAgent({
+      model: ollama.chat('qwen3:4b-instruct'),
+      systemPrompt:
+        'You are a voice assistant. Answer in one or two sentences.',
+      providerOptions: { openai: { reasoningEffort: 'none' } },
+    }),
+    stt: new TinyAsrSTT({ language: 'en' }),
+    tts: new KokoroTTS({ voice: 'af_heart' }),
+  })
+})
+```
+
+Run it with `npx tsx server.ts`, then start the call from any web page:
+
+```typescript title="client.ts"
+import { Micdrop } from '@micdrop/web'
+
+await Micdrop.start({ url: 'ws://localhost:8081', vad: 'silero' })
+```
+
+## Languages and models
+
+TinyASR transcribes one language per call and never guesses it, so `language`
+decides everything: it picks the model to download and the way the text is
+written. English is the default.
+
+| Model               | Languages                                                    |
+| ------------------- | ------------------------------------------------------------ |
+| `en-ru-uk`          | English, Russian, Ukrainian                                  |
+| `en-es-it-pt`       | Spanish, Italian, Portuguese                                 |
+| `fr-de`             | French, German                                               |
+| `nl-sv-no-da-is-af` | Dutch, Swedish, Norwegian, Danish, Icelandic, Afrikaans      |
+| `pl-cs-sk`          | Polish, Czech, Slovak                                        |
+| `bg-sr-hr-bs-sl-mk` | Bulgarian, Serbian, Croatian, Bosnian, Slovenian, Macedonian |
+| `hu-fi-et`          | Hungarian, Finnish, Estonian                                 |
+| `ro-sq`             | Romanian, Albanian                                           |
+| `lt-lv`             | Lithuanian, Latvian                                          |
+| `el`, `be`          | Greek, Belarusian                                            |
+| `tr-az`             | Turkish, Azerbaijani                                         |
+| `ar`, `he`, `fa`    | Arabic with 11 dialects, Hebrew, Persian                     |
+| `ku`                | Kurdish, Kurmanji and Sorani                                 |
+| `hi-mr-ur`          | Hindi, Marathi, Urdu                                         |
+| `bn`                | Bengali                                                      |
+| `gu-bn-pa-si-or-as` | Gujarati, Punjabi, Sinhala, Odia, Assamese                   |
+| `ta-te-kn-ml`       | Tamil, Telugu, Kannada, Malayalam                            |
+| `zh`, `yue`         | Chinese, Simplified and Traditional, Cantonese               |
+| `ja`, `ko`, `vi`    | Japanese, Korean, Vietnamese                                 |
+| `th-lo`, `my`       | Thai, Lao, Burmese                                           |
+| `id-ms`, `en-km`    | Indonesian, Malay, Khmer                                     |
+| `uz`, `kk-ky`       | Uzbek, Kazakh, Kyrgyz                                        |
+| `tt-ba`, `tg`, `tk` | Tatar, Bashkir, Tajik, Turkmen                               |
+| `mn`, `ka-hy`, `am` | Mongolian, Georgian, Armenian, Amharic                       |
+
+A regional code such as `pt-BR` or `fr-CA` falls back to its language. A
+language written several ways has one code per way, and its plain code takes
+the first: `zh` writes Simplified Chinese and `zh-Hant` or `zh-TW` Traditional,
+`sr` writes Cyrillic and `sr-Latn` Latin, `no` writes Bokmål and `nn` Nynorsk.
+`TINYASR_MODELS` lists the codes of every model.
+
+Calls in French and in German share one loaded model. Every model also writes
+the English words said inside its speech, and `en-es-it-pt` transcribes whole
+English calls too, which saves a second model on a server that already loaded
+it:
+
+```typescript
+new TinyAsrSTT({ language: 'en', model: 'en-es-it-pt' })
+```
+
+## Accuracy and latency
+
+Measured on 50 sentences of the FLEURS validation set per language, read by
+real speakers and 9 to 10 seconds long, on the CPU of a MacBook Pro M2 with
+24 GB of memory:
+
+| Language | Model              | Word errors | Without numbers | Time per sentence |
+| -------- | ------------------ | ----------- | --------------- | ----------------- |
+| French   | TinyASR `fr-de`    | 6.2%        | 5.2%            | ~580 ms           |
+| French   | Whisper `french`   | 10.6%       | 6.7%            | ~1700 ms          |
+| French   | Whisper `small`    | 10.0%       | 9.2%            | ~1420 ms          |
+| French   | Whisper `base`     | 26.2%       | 26.2%           | ~680 ms           |
+| English  | TinyASR `en-ru-uk` | 7.8%        | 7.9%            | ~300 ms           |
+| English  | Whisper `small`    | 6.2%        | 5.8%            | ~1260 ms          |
+| English  | Whisper `base`     | 8.8%        | 8.2%            | ~540 ms           |
+
+`Without numbers` counts the sentences whose reference holds no digit. The
+references write numbers in digits, as TinyASR does (`47213`, `15:30`), while
+the `french` Whisper checkpoint spells them out and loses points on the others
+for it.
+
+The sentences of a conversation are shorter than these. Over the five French
+sentences of the [Whisper comparison](./whisper#picking-a-model-for-another-language),
+4.6 seconds each on average, TinyASR answers in 270 ms and its only misses are
+the digits of `17:30`, where the `french` checkpoint takes 1460 ms.
+
+## Names and product words
+
+`keyterms` lists the words the model would otherwise misspell: names of
+people, places and products. With `['Godefroy']`, a sentence heard as
+"Gotfroid" comes back as "Godefroy".
+
+```typescript
+new TinyAsrSTT({
+  language: 'fr',
+  keyterms: ['Godefroy', 'Villeurbanne', 'Micdrop'],
+})
+```
+
+## How the audio is read
+
+Micdrop hands over one utterance at a time, already cut by the client's voice
+activity detection, and TinyASR reads the whole utterance in one pass when the
+stream ends. The transcript is punctuated and capitalized.
+
+The library runs Silero VAD on the audio before recognizing it, so an
+utterance holding a breath, a door or silence comes back as an empty string in
+a few milliseconds, and the server skips the answer.
+
+The WebAssembly module computes without yielding, so it runs on a worker
+thread: the event loop of your server keeps forwarding the audio of the other
+calls meanwhile. Utterances are transcribed one after the other, in the order
+they were asked for.
+
+## Memory and startup
+
+A model is loaded once and shared by every call and by its languages. The
+Node process holds around 300 MB with one model loaded. Loading takes half a
+second, and the constructor starts it so the first sentence finds the model
+ready.
+
+The first run of a language downloads its model from
+[Hugging Face](https://huggingface.co/TelegramMessenger/TinyASR), into the
+cache the Hugging Face libraries share (`~/.cache/huggingface/hub`, or
+`HF_HUB_CACHE`). Once there, it loads offline. `cacheDir` puts it elsewhere.
+
+## Options
+
+| Option     | Type       | Default           | Description                                                          |
+| ---------- | ---------- | ----------------- | -------------------------------------------------------------------- |
+| `language` | `string`   | `'en'`            | Spoken language, a code of the models or a regional one              |
+| `model`    | `string`   | From the language | Model to load, such as `'fr-de'`                                     |
+| `beam`     | `number`   | `4`               | Beam width of the decoding, `1` is faster and a little less accurate |
+| `keyterms` | `string[]` | Optional          | Names of people, places and products to spell right                  |
+| `cacheDir` | `string`   | Optional          | Where the model is downloaded                                        |
+
+With `beam: 1`, the French sentences above take 495 ms in place of 577 ms and
+the word errors go from 6.2% to 6.7%.
+
+## Events
+
+| Event        | Payload    | Description                                                                                                         |
+| ------------ | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| `Transcript` | `string`   | Transcription of one utterance, in the order the utterances were spoken. The text is empty when it holds no speech. |
+| `Failed`     | `Buffer[]` | The utterance could not be transcribed, with its audio chunks.                                                      |
+
+See the [STT interface](./custom) for the full contract.
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Can I run TinyASR in Node.js without Python or a native addon?">
+    Yes. `@micdrop/tinyasr` ships the WebAssembly build of tinyasr and runs it
+    on a worker thread, so `npm install` is the whole setup. The model of the
+    language downloads on first use.
+  </FaqItem>
+  <FaqItem question="TinyASR or Whisper for a local voice agent?">
+    TinyASR for French and the other languages it covers: it made fewer errors
+    than every Whisper checkpoint measured, and answers three times faster than
+    the one fine-tuned on French. Whisper `small` for English when accuracy
+    matters more than a second of latency, and Whisper for a language TinyASR
+    has no model for.
+  </FaqItem>
+  <FaqItem question="Does TinyASR detect the language of the speaker?">
+    The recognizer transcribes the language you name and never guesses it. Set
+    `language` from what your app knows of the caller, their locale or the
+    language of the voice.
+  </FaqItem>
+  <FaqItem question="Does TinyASR need a GPU?">
+    No. It runs on one CPU thread, and every figure on this page was measured on
+    the CPU of a MacBook Pro M2.
+  </FaqItem>
+</FaqList>
+
+## Documentation
+
+See how TinyASR fits with a local LLM and voice in a
+[local Micdrop pipeline](../local-models).
+
+## License
+
+The tinyasr library and its models are released under the Apache License 2.0.
+The models were trained primarily on YODAS v3, a corpus of Creative Commons
+audio.

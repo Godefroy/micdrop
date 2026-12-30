@@ -1,7 +1,7 @@
 import { createGoogleGenerativeAI } from '@ai-sdk/google'
 import { mistral } from '@ai-sdk/mistral'
 import { createOpenAI, openai } from '@ai-sdk/openai'
-import { AiSdkAgent, AiSdkAgentOptions } from '@micdrop/ai-sdk'
+import { AiSdkAgent } from '@micdrop/ai-sdk'
 import { GeminiAgent } from '@micdrop/gemini'
 import { MistralAgent } from '@micdrop/mistral'
 import { OpenaiAgent } from '@micdrop/openai'
@@ -82,11 +82,13 @@ async function isLocalServerRunning(url: string): Promise<boolean> {
 function createLocalAgent(
   url: string,
   model: string,
-  { lang, auto, prompt }: ProviderContext,
-  settings?: AiSdkAgentOptions['settings']
+  { lang, auto, prompt }: ProviderContext
 ) {
   return new AiSdkAgent({
-    settings,
+    // With reasoning off, some models still write a draft closed by
+    // `</think>` before their answer, LFM3 in French for one. Ending the
+    // answer there keeps the tag and the second answer out of the voice.
+    settings: { stopSequences: ['</think>'] },
     // .chat() rather than the provider itself: the default of the OpenAI
     // provider is the Responses API, which a local server does not serve
     model: createOpenAI({
@@ -373,12 +375,7 @@ const agents: ProviderRegistry<Agent> = {
     isAvailable: () => isLocalServerRunning(LLAMA_CPP_URL),
     models: () => listLocalModels(LLAMA_CPP_URL),
     create: (context) =>
-      createLocalAgent(LLAMA_CPP_URL, context.model || 'default', context, {
-        // With reasoning off, some models still write a draft closed by
-        // `</think>` before their answer, LFM3 in French for one. Ending the
-        // answer there keeps the tag and the second answer out of the voice.
-        stopSequences: ['</think>'],
-      }),
+      createLocalAgent(LLAMA_CPP_URL, context.model || 'default', context),
   },
 
   fallback: {

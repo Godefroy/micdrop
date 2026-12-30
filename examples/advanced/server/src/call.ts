@@ -9,6 +9,7 @@ import { MicdropWebRtcOffer } from '@micdrop/webrtc'
 import { WebRtcTransport } from '@micdrop/webrtc/server'
 import { FastifyInstance } from 'fastify'
 import { WebSocket } from 'ws'
+import { failureLogger } from './failures'
 import { checkParams } from './params'
 import {
   createProviders,
@@ -101,10 +102,24 @@ async function runCall(transport: WebSocket | MicdropTransport) {
       )
     }
 
+    // Each step of the call, every component included. A component that
+    // fails is also shown in the transcript of the client, with what to do
+    // about it: the call goes on, and nothing else would tell the user why
+    // the assistant stays silent.
+    const logger = failureLogger((failure) =>
+      server.send({
+        type: 'Message',
+        message: {
+          role: 'system',
+          content: `${failure.part} failed: ${failure.error}`,
+          metadata: { failure },
+        },
+      })
+    )
+
     // Start call
-    const server = new MicdropServer(transport, {
-      // Each step of the call, every component included
-      logger: 'debug',
+    const server: MicdropServer = new MicdropServer(transport, {
+      logger,
       // firstMessage: 'Hello!',
       firstMessage: { generate: true },
       // A realtime model hears and speaks itself, in place of the three parts

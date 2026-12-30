@@ -194,3 +194,4 @@ Prefer positive formulations over negative ones. Avoid label-colon patterns like
 sentence.
 
 - Leave a section without a lead rather than give it one that repeats its title or the content below. Trim the lead, not the well-presented content (lists, cards).
+- Refer to a set of items without its count when the count can change and adds nothing: "the provider packages", not "24 provider packages".

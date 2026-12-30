@@ -106,7 +106,7 @@ Interruption behaviour diverges too, in a way that shows up in code review. Pipe
 
 ## Providers, plugins and speech to speech
 
-Provider coverage rarely decides this choice. Reading the plugin catalogues confirms it. Both frameworks cover the same major STT, LLM and TTS vendors, both accept OpenAI Realtime, Gemini Live and other speech-to-speech models in place of the assembled pipeline, and both expose interfaces for a provider they do not ship. Pipecat counts around 70 integrations on the Python side, LiveKit around 72 plugins in Python and 37 in Node. Micdrop ships [23 provider packages](/docs/providers), local models included.
+Provider coverage rarely decides this choice. Reading the plugin catalogues confirms it. Both frameworks cover the same major STT, LLM and TTS vendors, both accept OpenAI Realtime, Gemini Live and other speech-to-speech models in place of the assembled pipeline, and both expose interfaces for a provider they do not ship. Pipecat counts around 70 integrations on the Python side, LiveKit around 72 plugins in Python and 37 in Node. Micdrop ships [a smaller set of provider packages](/docs/providers), local models included.
 
 The differences are in packaging. Pipecat's integrations are transports and processors, so a new carrier or a new realtime model arrives as a serializer or a frame processor. LiveKit's are plugins for its `AgentSession`, so the same provider arrives as a session-level dependency. The Node side is where a TypeScript team meets the smaller catalogue.
 

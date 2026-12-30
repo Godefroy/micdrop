@@ -34,6 +34,9 @@ export class AiSdkAgent extends Agent<AiSdkAgentOptions> {
     signal: AbortSignal
   ): Promise<void> {
     let skipAnswer = false
+    // What the model or its server answered when the stream failed. The
+    // stream itself then throws that it has no output, which says nothing.
+    let streamError: unknown
 
     const write = this.answerWriter(stream)
 
@@ -73,6 +76,9 @@ export class AiSdkAgent extends Agent<AiSdkAgentOptions> {
             skipAnswer = true
           }
         },
+        onError: ({ error }) => {
+          streamError = error
+        },
         ...this.options.settings,
         abortSignal: signal,
       })
@@ -96,7 +102,7 @@ export class AiSdkAgent extends Agent<AiSdkAgentOptions> {
       // An aborted request throws too, but that is the cancellation the base
       // asked for, not a failure to report
       if (!signal.aborted) {
-        this.logger.error('Error answering', { error })
+        this.logger.error('Error answering', { error: streamError ?? error })
         this.logger.error('Generation failed, giving up')
 
         this.emit('Failed')

@@ -227,6 +227,18 @@ export const PROVIDERS: Provider[] = [
     code: `new WhisperSTT({ model: 'base', language: 'en' })`,
     docs: 'https://micdrop.dev/docs/speech-to-text/whisper',
   },
+  {
+    id: 'tinyasr',
+    kind: 'stt',
+    label: 'TinyASR',
+    hint: 'local, no key, small and fast',
+    local: true,
+    dependencies: { '@micdrop/tinyasr': '*' },
+    imports: { '@micdrop/tinyasr': ['TinyAsrSTT'] },
+    env: [],
+    code: `new TinyAsrSTT({ language: 'en' })`,
+    docs: 'https://micdrop.dev/docs/speech-to-text/tinyasr',
+  },
 
   // Agents
   {

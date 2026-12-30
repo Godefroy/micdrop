@@ -55,6 +55,10 @@ export const footerNav: { title: string; links: NavLink[] }[] = [
         href: '/docs/speech-to-text/whisper',
       },
       {
+        label: 'TinyASR',
+        href: '/docs/speech-to-text/tinyasr',
+      },
+      {
         label: 'Kokoro',
         href: '/docs/text-to-speech/kokoro',
       },

@@ -7,6 +7,7 @@ import { GradiumSTT } from '@micdrop/gradium'
 import { MistralSTT } from '@micdrop/mistral'
 import { OpenaiSTT } from '@micdrop/openai'
 import { FallbackSTT, MockSTT, STT } from '@micdrop/server'
+import { TinyAsrSTT } from '@micdrop/tinyasr'
 import { WHISPER_MODEL_INFO, WhisperSTT } from '@micdrop/whisper'
 import { listedModels } from './models'
 import { ProviderRegistry } from './types'
@@ -164,6 +165,15 @@ const speech2Text: ProviderRegistry<STT> = {
         // Whisper wants a bare language code, the call carries a full locale
         language: lang.split('-')[0],
       }),
+  },
+
+  // Local: the model of the language is downloaded on first use and kept in
+  // the Hugging Face cache, then shared by every call of the process.
+  tinyasr: {
+    label: 'TinyASR',
+    local: true,
+    create: ({ lang }) =>
+      new TinyAsrSTT({ language: lang, keyterms: ['Micdrop'] }),
   },
 
   fallback: {

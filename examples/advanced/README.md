@@ -98,6 +98,15 @@ Reset to default, at the bottom of the card, puts the whole server side back to
 what the demo starts with: its preferred providers, its checkboxes and its
 prompt.
 
+## When a provider fails
+
+A provider that fails leaves the call running: the assistant stays silent and
+the reason is in the log of the server. The demo also writes it in the
+transcript, with what to do about it, an Ollama too old for the model picked or
+a key missing from `.env` for instance. `server/src/failures.ts` reads the
+errors of the components from the logger of the call and sends each one to the
+client as a system message.
+
 ## Transport and turns
 
 The **Transport** group picks what carries the next call. A WebSocket is the
@@ -121,9 +130,9 @@ network.
 
 ## Running locally
 
-The local providers need no API key and keep everything on the machine. Whisper
-and Kokoro download their weights on first use, so the first call is slower than
-the ones after it.
+The local providers need no API key and keep everything on the machine. Whisper,
+TinyASR and Kokoro download their weights on first use, so the first call is
+slower than the ones after it.
 
 For the agent, install [Ollama](https://ollama.com) and pull a model:
 
@@ -152,7 +161,7 @@ llama-server -hf LiquidAI/LFM3-1.7B-GGUF:Q4_K_M --reasoning off -c 8192
 
 The demo looks for it on port 9931, the default of `llama-server` 1.1. Set
 `LLAMA_CPP_URL` when it listens elsewhere, an older version using 8080. The demo ends
-an answer of this agent at `</think>`, a tag LFM3-1.7B writes after a draft in
+an answer of both local agents at `</think>`, a tag LFM3-1.7B writes after a draft in
 French although reasoning is off. The
 [LFM3-1.7B page](https://micdrop.dev/docs/local-models/explorations/lfm3) has
 its measurements.

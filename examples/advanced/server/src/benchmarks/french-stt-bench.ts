@@ -1,6 +1,8 @@
-// Compares Whisper checkpoints on French speech that is easy to get wrong:
-// proper nouns, numbers, liaisons and homophones.
+// Compares Whisper checkpoints and TinyASR on French speech that is easy to
+// get wrong: proper nouns, numbers, liaisons and homophones.
 import { PiperTTS } from '@micdrop/piper'
+import { STT } from '@micdrop/server'
+import { TinyAsrSTT } from '@micdrop/tinyasr'
 import { WhisperSTT } from '@micdrop/whisper'
 import path from 'path'
 import { PassThrough } from 'stream'
@@ -15,16 +17,16 @@ const SENTENCES = [
   'Ces achats sont chers, mais la chair de ce poisson est fraîche.',
 ]
 
-const CONFIGS = [
-  { model: 'base', dtype: 'q8', label: 'base q8' },
-  { model: 'small', dtype: 'q8', label: 'small q8' },
-  { model: 'turbo', dtype: 'q8', label: 'turbo q8' },
-  {
-    model: 'onnx-community/whisper-small-cv11-french-ONNX',
-    dtype: 'q8',
-    label: 'small-fr q8',
-  },
-] as const
+const whisper = (model: string) => () =>
+  new WhisperSTT({ model, dtype: 'q8', language: 'fr', warmup: false })
+
+const CONFIGS: { label: string; create: () => STT }[] = [
+  { label: 'base q8', create: whisper('base') },
+  { label: 'small q8', create: whisper('small') },
+  { label: 'turbo q8', create: whisper('turbo') },
+  { label: 'small-fr q8', create: whisper('french') },
+  { label: 'tinyasr', create: () => new TinyAsrSTT({ language: 'fr' }) },
+]
 
 async function speak(text: string): Promise<Buffer> {
   const tts = new PiperTTS({ modelPath: VOICE })
@@ -41,7 +43,7 @@ async function speak(text: string): Promise<Buffer> {
   return Buffer.concat(chunks)
 }
 
-function transcribeOnce(stt: WhisperSTT, pcm: Buffer) {
+function transcribeOnce(stt: STT, pcm: Buffer) {
   return new Promise<{ ms: number; text: string }>((resolve, reject) => {
     const started = Date.now()
     const onTranscript = (text: string) => {
@@ -96,8 +98,8 @@ async function main() {
   const seconds = clips.reduce((n, c) => n + c.length / 2 / 16000, 0)
   console.log(`${clips.length} clips, ${seconds.toFixed(1)}s of speech\n`)
 
-  for (const { model, dtype, label } of CONFIGS) {
-    const stt = new WhisperSTT({ model, dtype, language: 'fr', warmup: false })
+  for (const { label, create } of CONFIGS) {
+    const stt = create()
     await transcribeOnce(stt, clips[0]) // Load and warm up
 
     let edits = 0
@@ -114,7 +116,7 @@ async function main() {
     }
     const avg = Math.round(times.reduce((a, b) => a + b, 0) / times.length)
     console.log(
-      `${label.padEnd(10)} ${String(avg).padStart(5)}ms/utterance  ` +
+      `${label.padEnd(11)} ${String(avg).padStart(5)}ms/utterance  ` +
         `${((edits / words) * 100).toFixed(1)}% word errors (${edits}/${words})`
     )
     wrong.forEach((line) => console.log(line))

@@ -1,15 +1,41 @@
 ---
-title: 'Local Speech to Text with Whisper'
+title: 'Local Speech to Text with TinyASR and Whisper'
 sidebarLabel: 'Local STT'
-description: 'Which Whisper checkpoint to run locally, and why a checkpoint tied to one language beats a heavier generic one.'
+description: 'TinyASR or Whisper for local speech to text in Node.js, measured on French and English, and which Whisper checkpoint to run.'
 order: 66
 ---
 
-# Local Speech to Text with Whisper
+# Local Speech to Text with TinyASR and Whisper
 
-Whisper is the local option, running inside the Node process through
-[@micdrop/whisper](../speech-to-text/whisper). Choose the checkpoint
-mainly by the language of the call, not by its size.
+Two engines run inside the Node process:
+[TinyASR](../speech-to-text/tinyasr), through `@micdrop/tinyasr`, and
+[Whisper](../speech-to-text/whisper), through `@micdrop/whisper`.
+
+| Engine           | Languages           | Download    | 50 French sentences | 50 English sentences |
+| ---------------- | ------------------- | ----------- | ------------------- | -------------------- |
+| TinyASR          | 75, a few per model | 30 to 38 MB | 6.2%, ~580 ms       | 7.8%, ~300 ms        |
+| Whisper `base`   | Around a hundred    | ~85 MB      | 26.2%, ~680 ms      | 8.8%, ~540 ms        |
+| Whisper `small`  | Around a hundred    | ~250 MB     | 10.0%, ~1420 ms     | 6.2%, ~1260 ms       |
+| Whisper `french` | French              | ~390 MB     | 10.6%, ~1700 ms     | Not its language     |
+
+Each cell gives the word errors and the time per sentence over 50 sentences of
+the FLEURS validation set, read by real speakers and 9 to 10 seconds long.
+
+Take TinyASR for a call in French: it makes the fewest errors and answers
+first. In English, TinyASR is the fastest and Whisper `small` the most
+accurate, for a second more per sentence. The other languages of TinyASR were
+not measured here, and its authors publish
+[their word errors per language](https://github.com/dkaraush/tinyasr#models).
+Whisper remains the choice for a language TinyASR has no model for.
+
+TinyASR writes numbers in digits (`15:30`), as the references of this test do.
+The `french` Whisper checkpoint spells them out, which counts against it here:
+on the sentences without a number it makes 6.7% of word errors, against 5.2%
+for TinyASR.
+
+## Whisper checkpoints
+
+Choose the checkpoint mainly by the language of the call, not by its size.
 
 | Checkpoint | Languages        | Download | On a 3 second sentence | Word errors in French |
 | ---------- | ---------------- | -------- | ---------------------- | --------------------- |
@@ -64,10 +90,10 @@ for Windows and Linux.
 [Voxtral Mini 3B](./explorations/voxtral-stt) transcribes more accurately than
 Whisper `base`, but is 35 times slower per utterance.
 
-## Alternatives to Whisper
+## Other engines
 
 Vosk, Moonshine, NVIDIA Parakeet and Kyutai STT skip Whisper's 30 second
-window and are still to be measured on this machine. You can [run them from
+window, as TinyASR does, and are still to be measured on this machine. You can [run them from
 Node](/blog/local-speech-to-text-node) through a native addon, the `vosk` npm
 package or a separate server. Qwen3-ASR, Cohere Transcribe and NVIDIA's
 Nemotron models join them in a

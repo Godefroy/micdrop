@@ -1,0 +1,52 @@
+{
+  "name": "@micdrop/tinyasr",
+  "version": "1.0.0",
+  "description": "Local TinyASR speech to text for @micdrop/server",
+  "author": "Godefroy de Compreignac",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "rm -rf dist && tsup",
+    "dev": "tsup --watch",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Godefroy/micdrop.git",
+    "directory": "packages/tinyasr"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "microphone",
+    "audio",
+    "voice",
+    "conversation",
+    "tinyasr",
+    "local",
+    "offline",
+    "stt",
+    "webassembly"
+  ],
+  "dependencies": {
+    "@huggingface/hub": "^2.18.1"
+  },
+  "peerDependencies": {
+    "@micdrop/server": ">=2.15.0"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.12",
+    "tsup": "^9.0.0",
+    "tsx": "^4.20.6",
+    "typescript": "^6.0.3"
+  }
+}

@@ -81,7 +81,7 @@ The WebSocket arrives at a server you already run, inside your authentication. T
 
 ### You pick every provider, and change one in a constructor
 
-Micdrop ships [23 provider packages](/docs/providers): speech to text from Deepgram, AssemblyAI, Speechmatics, Gladia, OpenAI and others, voices from ElevenLabs, Cartesia, Inworld, Deepgram and others, models from OpenAI, Google Gemini, Mistral or any model of the Vercel AI SDK, agents built with Mastra or the OpenAI Agents SDK, and speech to speech models from OpenAI, Google and xAI. The model, the transcription and the voice are three separate objects, so each one comes from the provider that suits it:
+Micdrop ships [a package per provider](/docs/providers): speech to text from Deepgram, AssemblyAI, Speechmatics, Gladia, OpenAI and others, voices from ElevenLabs, Cartesia, Inworld, Deepgram and others, models from OpenAI, Google Gemini, Mistral or any model of the Vercel AI SDK, agents built with Mastra or the OpenAI Agents SDK, and speech to speech models from OpenAI, Google and xAI. The model, the transcription and the voice are three separate objects, so each one comes from the provider that suits it:
 
 ```typescript
 import { MicdropServer } from '@micdrop/server'

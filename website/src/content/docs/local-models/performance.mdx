@@ -27,8 +27,8 @@ hardware you deploy to.
 Five combinations cover most cases. Pick a row by the language of the call and
 the machine it runs on. Each part links to its page if you want to replace it.
 
-| What you need                 | Agent       | Speech to text   | Voice                                          | First word   | Held    |
-| ----------------------------- | ----------- | ---------------- | ---------------------------------------------- | ------------ | ------- |
+| What you need                 | Agent       | Speech to text   | Voice                                   | First word   | Held    |
+| ----------------------------- | ----------- | ---------------- | --------------------------------------- | ------------ | ------- |
 | English, the least setup      | Qwen3 4B    | Whisper `base`   | [Kokoro](../text-to-speech/kokoro)      | 1.4 to 1.9 s | ~4 GB   |
 | English, the shortest wait    | MiniCPM5-2B | Whisper `base`   | [Phonon 31M](../text-to-speech/phonon)  | 0.5 to 0.6 s | ~3.4 GB |
 | Five languages, inside Node   | Qwen3 4B    | Whisper `french` | [Phonon 40M](../text-to-speech/phonon)  | ~1.3 s       | ~4.9 GB |
@@ -37,6 +37,11 @@ the machine it runs on. Each part links to its page if you want to replace it.
 
 The Phonon 40M models are free for non-commercial use only. For a commercial
 call in French, Piper and Qwen3-TTS remain.
+
+[TinyASR](../speech-to-text/tinyasr) in place of Whisper takes the
+transcription of a three second sentence from 1100 ms to 150 ms in French and
+from 440 ms to 150 ms in English, so the French rows answer about a second
+sooner with it.
 
 `First word` is the sum of the three steps of a turn, taken from the tables
 below. It is the time between the end of the user's sentence and the first
@@ -64,7 +69,7 @@ Which rows fit depends on the machine.
   only because they were too slow.
 
 Each part also has its own install: Ollama for the agent, an npm install for
-Whisper, Kokoro and Phonon, a binary and a voice file for Piper, an extracted
+Whisper, TinyASR, Kokoro and Phonon, a binary and a voice file for Piper, an extracted
 archive for Pocket TTS, and a running mlx-audio server for Qwen3-TTS.
 
 ## Latency
@@ -73,6 +78,7 @@ archive for Pocket TTS, and a running mlx-audio server for Qwen3-TTS.
 | ---------------------------------------- | -------------- |
 | Whisper `base` on a 3 second sentence    | ~440 ms        |
 | Whisper `french` on a 3 second sentence  | ~1100 ms       |
+| TinyASR on a 3 second sentence           | ~150 ms        |
 | First token from Qwen3 4B Instruct       | 100 to 150 ms  |
 | First token from MiniCPM5-2B             | ~60 ms         |
 | First token when a tool call is answered | 740 to 1200 ms |

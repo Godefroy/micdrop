@@ -24,6 +24,7 @@ import { version as server } from '../../server/package.json'
 import { version as silero } from '../../silero/package.json'
 import { version as speechmatics } from '../../speechmatics/package.json'
 import { version as telephony } from '../../telephony/package.json'
+import { version as tinyasr } from '../../tinyasr/package.json'
 import { version as web } from '../../web/package.json'
 import { version as whisper } from '../../whisper/package.json'
 
@@ -51,6 +52,7 @@ export const MICDROP_VERSIONS: Record<string, string> = {
   '@micdrop/silero': silero,
   '@micdrop/speechmatics': speechmatics,
   '@micdrop/telephony': telephony,
+  '@micdrop/tinyasr': tinyasr,
   '@micdrop/web': web,
   '@micdrop/whisper': whisper,
 }

@@ -4,7 +4,12 @@ import {
   MicdropConversationToolResult,
 } from '@micdrop/web'
 import { useEffect, useRef } from 'react'
-import { PiCheckBold, PiWaveformBold, PiWrenchBold } from 'react-icons/pi'
+import {
+  PiCheckBold,
+  PiWarningBold,
+  PiWaveformBold,
+  PiWrenchBold,
+} from 'react-icons/pi'
 
 interface Props {
   className?: string
@@ -169,12 +174,15 @@ function Line({ item, conversation, pending }: LineProps) {
         </p>
       )
 
-    case 'system':
+    case 'system': {
+      const failure = item.metadata?.failure as CallFailure | undefined
+      if (failure) return <Failure failure={failure} />
       return (
         <p className="mx-auto max-w-[85%] animate-rise text-center text-xs leading-relaxed text-faint">
           {item.content}
         </p>
       )
+    }
 
     case 'tool_call': {
       const result = conversation.find(
@@ -208,6 +216,63 @@ function Line({ item, conversation, pending }: LineProps) {
     default:
       return null
   }
+}
+
+/** A part of the call that failed, as the server describes it */
+interface CallFailure {
+  part: string
+  provider?: string
+  error: string
+  hint: string
+}
+
+/**
+ * A part of the call failed. The call goes on, so this is the only sign of
+ * why the assistant stays silent, with what to do about it.
+ */
+function Failure({ failure }: { failure: CallFailure }) {
+  return (
+    <div
+      role="alert"
+      className="mr-auto max-w-[85%] animate-rise rounded-xl bg-danger-soft px-3.5 py-3 text-danger"
+    >
+      <p className="flex items-center gap-2 text-sm font-semibold">
+        <PiWarningBold aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+        {failure.part} failed
+        {failure.provider && (
+          <span className="font-mono text-xs font-normal">
+            {failure.provider}
+          </span>
+        )}
+      </p>
+      <p className="mt-1.5 break-words font-mono text-xs leading-relaxed">
+        {failure.error}
+      </p>
+      <p className="mt-2 text-xs leading-relaxed text-main">
+        <InlineCode text={failure.hint} />
+      </p>
+    </div>
+  )
+}
+
+/** A sentence whose commands, between backticks, are set in a code font */
+function InlineCode({ text }: { text: string }) {
+  return (
+    <>
+      {text.split('`').map((part, index) =>
+        index % 2 === 1 ? (
+          <code
+            key={index}
+            className="rounded bg-inset px-1 py-0.5 font-mono text-[0.92em]"
+          >
+            {part}
+          </code>
+        ) : (
+          part
+        )
+      )}
+    </>
+  )
 }
 
 /** Marks an answer that is still arriving, word after word */
