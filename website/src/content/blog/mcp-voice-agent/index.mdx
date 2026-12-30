@@ -1,0 +1,224 @@
+---
+title: 'MCP Voice Agent: Tools and Spoken Confirmation'
+summary: 'Give a live voice agent the tools an MCP server already exposes in TypeScript, keep slow tools from stalling the call and have risky ones confirmed out loud.'
+date: 2026-12-30
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'mcp voice agent'
+  - 'mcp voice'
+  - 'human in the loop ai agent'
+  - 'voice agent tool calling'
+similarPosts:
+  - 'openai-realtime-api-vs-pipeline'
+  - 'testing-voice-agent-simulated-callers'
+  - 'voice-agent-interruption-barge-in'
+takeaways:
+  - 'An MCP server already describes its tools with a name, a description and a JSON schema, so a voice agent can use them as they are and you write no glue code per tool.'
+  - 'On a phone call, a tool that runs alone leaves the caller in silence. Have the model say a short sentence before it calls a slow tool, and set a timeout on every call.'
+  - 'A risky tool should run only after the caller said yes out loud to what it is about to do, with the same arguments. A changed argument asks again.'
+  - 'Treat the spoken yes as a guard for mistakes and misheard words. Permissions and hard limits belong in code that checks the caller, whatever the model heard.'
+---
+
+You can give a voice agent the tools of an MCP server without rewriting them: the server already describes each tool with a name, a description and a JSON schema, and a library can hand them to the model as they are. The two things that change on a voice call are the wait while a tool runs, which the caller hears as silence, and the confirmation of risky tools, which has to be spoken because there is no button to click. This guide connects an MCP server to a Micdrop voice agent in TypeScript, then handles both.
+
+## What an MCP server gives a voice agent
+
+An [MCP server](https://modelcontextprotocol.io) exposes tools over a standard protocol. A client lists them, then calls one by name with JSON arguments. A shop, a CRM or a calendar can publish an MCP server once, and every agent that speaks the protocol can use it.
+
+A voice agent needs the same things a text agent does from a tool: a list the model can read, arguments it can fill from what the caller said, and a result it can say back. Writing each function by hand with its Zod schema stays the right choice for a handful of tools that only your app uses. An MCP server pays off when the tools already exist behind one, or when several agents of your company share them.
+
+The [`@micdrop/mcp`](/docs/agents/mcp) package turns the tools of an MCP server into [tools of a Micdrop agent](/docs/server/tools). They then work with every agent provider, and with the realtime models too, since a Micdrop tool does not depend on who runs the model.
+
+## Connect an MCP server to the agent
+
+Install the package and the MCP SDK, then connect a client and give its tools to the agent:
+
+```bash
+npm install @micdrop/mcp @modelcontextprotocol/sdk
+```
+
+```typescript
+import { mcpTools } from '@micdrop/mcp'
+import { OpenaiAgent } from '@micdrop/openai'
+import { endCallTool } from '@micdrop/server'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+
+const client = new Client({ name: 'voice-agent', version: '1.0.0' })
+await client.connect(
+  new StreamableHTTPClientTransport(new URL('https://shop.example.com/mcp'))
+)
+
+const agent = new OpenaiAgent({
+  apiKey: process.env.OPENAI_API_KEY || '',
+  systemPrompt: 'You help customers with their orders',
+  tools: [
+    ...(await mcpTools(client, {
+      exclude: ['delete_account'],
+      confirm: ['cancel_order'],
+      timeout: 5000,
+    })),
+    endCallTool(),
+  ],
+})
+```
+
+One client can serve every call of the process. `mcpTools()` lists the tools when it is called, so call it again to pick up the tools the server added since. Listing them once at startup and sharing the result between calls keeps a network round trip out of the first seconds of each call. The [getting started guide](/docs/getting-started) shows how the agent plugs into a call.
+
+The model reads the structured result of a tool when the server sends one, and its text otherwise. A result the server marks as an error reaches the model as `{ error }`, so it can tell the caller that something went wrong.
+
+## Give the agent fewer tools than the server has
+
+An MCP server is written for every client it will meet, so it often publishes more tools than one voice agent needs. A server for a shop may expose order lookup, order cancellation, catalog editing and account deletion. A phone agent that helps customers with their orders needs the first two.
+
+Each tool the model sees adds its name, description and schema to every request, and gives the model one more way to pick the wrong one. Descriptions written for a chat assistant tend to be long, and a model reading the tool list before each answer reads all of it. Cut the list with `include` or `exclude`, which take tool names or a function of the tool:
+
+```typescript
+await mcpTools(client, {
+  include: ['find_order', 'cancel_order', 'track_parcel'],
+})
+```
+
+With several servers, give each one a `prefix` so their tool names cannot collide: `shop_find_order`, `crm_find_contact`.
+
+## What the caller hears while a tool runs
+
+A text assistant can show a spinner. A phone call has silence, and silence of a couple of seconds already sounds like a dropped line. The behaviour of the agent decides what fills it.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Create a clear three-row horizontal timeline infographic. The title, without any quotation marks, reads exactly: What the caller hears while a tool runs. Use a bold modern sans-serif. Each row has a speech waveform segment on the left and a sky blue tool progress bar on the right. Row 1 label Sentence, then tool: a waveform segment first, then the tool bar, annotated Caller hears the sentence first. Row 2 label Tool alone: no waveform, only a flat empty line while the tool bar runs, annotated Caller hears silence. Row 3 label Caller interrupts: the waveform stops at a thin white cut mark while the tool bar keeps running to its end, annotated Answer stops, tool finishes. Emerald for the waveforms, sky blue for the tool bars, white for the cut mark, no red. The only other text is the small word TOOL above each bar. Ample spacing, no extra text, no people. Landscape 1600x900 composition."
+    Regenerate if the tool call behaviour or the options of mcpTools change. Last data sync: 2026-12-30. */}
+![What the caller hears while a tool runs: a sentence before the tool, silence when the tool runs alone, and an interruption that stops the answer while the tool finishes](./tool-latency-timeline.jpg)
+
+With a pipeline agent such as `OpenaiAgent`, three cases exist:
+
+- The model writes a sentence along with the tool call. The caller hears that sentence first, then the tool runs.
+- The model answers with the tool call alone. The caller hears silence until the result is in, then the answer that uses it.
+- The caller speaks while the tool runs. The answer stops at once, without waiting for the tool. The call gets an error as its result right away, because the next request of most models needs a result for every call. The tool still finishes, and what it returns replaces that error in the conversation, so the model knows the outcome on the next turn.
+
+The cheapest fix for a tool called alone sits in the system prompt. Tell the model to say a short sentence such as "Let me check that" before it calls a tool that reads or writes data. The caller then hears something while the MCP server answers. This costs nothing on the tools that answer fast, and it turns a silence into a pause.
+
+The `timeout` option of `mcpTools()` bounds the wait, in milliseconds, and the default of the MCP client applies without it. Past the delay, the call to the MCP server fails and the model gets an error as the result, so it can tell the caller that the system is slow instead of leaving the line empty. That call is over, so no later result comes back to replace the error: if the tool may still finish on the server, have the model check the outcome before it promises anything. Choose the delay from what your MCP server needs for its slowest useful call, and see how [Micdrop handles a tool that fails or never returns](/docs/server/reliability#a-tool-or-the-model-fails) for the rest of the cases. The [metrics of each turn](/docs/server/metrics) show where the time went when a call felt slow.
+
+A remote MCP server adds a network hop to every call, and some tools do real work behind it. Keep the tools the agent uses most often cheap and read only. Run anything that takes long as a job the tool starts, and let the tool answer "started" so the model can say it.
+
+## Confirm risky tools out loud
+
+An MCP client is expected to keep a person in the loop. The [MCP specification](https://modelcontextprotocol.io/specification/2025-06-18/server/tools) says there should always be a human able to deny tool invocations, and that clients should ask for confirmation before sensitive operations. In a chat app that is a dialog with an Allow button. On a voice call nothing is on screen, so the confirmation has to be a sentence.
+
+Micdrop does it with `confirmTool()`, and `mcpTools()` applies it to the tools you list in `confirm`. The first time the model calls such a tool, nothing runs. The model reads that it must describe what it is about to do and ask for a yes. The call runs when the model calls the tool again with the same arguments, after the caller has spoken since.
+
+```mermaid
+sequenceDiagram
+    participant C as Caller
+    participant M as Model
+    participant T as cancel_order
+    C->>M: Cancel my order 4821
+    M->>T: cancel_order(4821)
+    T-->>M: confirmation required
+    M->>C: You want me to cancel order 4821, correct?
+    C->>M: Yes
+    M->>T: cancel_order(4821)
+    T-->>M: order cancelled
+    M->>C: Done, order 4821 is cancelled
+```
+
+The check reads the conversation only, so no state sits outside it, and the same tool can serve every call and every agent. These details keep it honest:
+
+- A changed argument asks again. If the caller says "no, order 4812" after the question, the second call carries other arguments and does not count as confirmed.
+- The caller must have spoken between the question and the second call. The model cannot confirm on its own.
+- A tool that already ran asks again on its next use. One yes covers one action.
+
+For your own tools, `confirmTool()` takes a `message` that tells the model what to say. Ask it to read the order number back, so a misheard digit is caught by the caller and not by a refund:
+
+```typescript
+import { confirmTool } from '@micdrop/server'
+
+tools: [
+  getOrderTool,
+  confirmTool(cancelOrderTool, {
+    message: 'Read the order number back to the user and ask for a yes.',
+  }),
+]
+```
+
+### Let the server say which tools are risky
+
+Listing every risky tool by name works until the server adds one. `confirm: true` picks every tool the server does not mark as read only or harmless, through the `readOnlyHint` and `destructiveHint` annotations of the MCP spec. A function works as well when you want your own rule:
+
+```typescript
+await mcpTools(client, {
+  confirm: (tool) => tool.annotations?.readOnlyHint !== true,
+})
+```
+
+The spec warns that clients must treat tool annotations as untrusted unless the server is trusted. With a server you run yourself, `confirm: true` is a reasonable default. With a third-party server, list the tools by name, so that a wrong hint cannot let a destructive tool through.
+
+## Check the caller in code, whatever was said
+
+The spoken yes protects against mistakes: a misheard order number, a caller who changed their mind, a model that jumped to a tool too early. It is a decision of the model reading a transcript, so it cannot protect a rule that must hold when someone tries to get around it. A caller who says "yes, refund every order" has said yes.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Create a clear left-to-right three-stage technical infographic titled with the exact words “Three checks before a tool runs”, in a bold modern sans-serif. Three rounded dark panels connected by a thin emerald line, each with a simple geometric icon. Panel 1 heading “Exclude” with caption “The model never sees the tool”, icon: a block crossed out. Panel 2 heading “Confirm” with caption “The caller says yes out loud”, icon: a waveform inside a check mark, in emerald as the focal point. Panel 3 heading “Approve” with caption “Your code checks the caller”, icon: a shield. Under the three panels add the exact small line “exclude, confirm, approve”. Ample spacing, no extra text, no people. Landscape 1600x900 composition."
+    Regenerate if the tool call behaviour or the options of mcpTools change. Last data sync: 2026-12-30. */}
+![Three checks before a tool runs: exclude it from the agent, confirm it with the caller, approve it in your code](./three-checks.jpg)
+
+The three options work at different levels:
+
+| Option | Decides | Use it for |
+| --- | --- | --- |
+| `exclude` and `include` | Which tools the model sees at all | Tools a voice agent must never reach, such as account deletion |
+| `confirm` | Whether the caller said yes to this exact call | Mistakes and misheard words on actions that cannot be undone easily |
+| `approve` | Whether your application allows this call | Permissions, limits and anything the caller must not be able to talk around |
+
+`approve` runs before the tool runs and receives the tool and its arguments. The tool runs only when it returns true, and the model gets the error "The application did not allow this call" otherwise. For a tool listed in `confirm`, the check comes after the caller's yes, since the first call only asks the question:
+
+```typescript
+await mcpTools(client, {
+  confirm: ['cancel_order'],
+  approve: ({ tool, input }) =>
+    caller.permissions.includes(tool.name) &&
+    (tool.name !== 'cancel_order' || caller.ownsOrder(input.orderId)),
+})
+```
+
+Put the checks on the caller's identity there. Which orders a caller owns is a fact of your database, so a check against it in `approve` holds even when the model is persuaded otherwise. Pass what you know about the caller, such as a user id from the [parameters of the call](/docs/server/auth-and-parameters), and keep the MCP server's own access control on as well.
+
+## Provider-side MCP and MCP on your server
+
+Some realtime providers can run MCP themselves. With the [OpenAI Realtime API](https://developers.openai.com/api/docs/guides/realtime-mcp), a session can declare a remote MCP server and the API calls its tools without your code in the path, with a `require_approval` setting to control which tools need an approval. Grok Voice offers remote MCP servers the same way. It is the shortest path when you use one speech to speech model and your MCP server is reachable from the provider.
+
+Running the tools on your server through `mcpTools()` takes a few more lines and gives you what the provider-side setting does not: the spoken confirmation described above, the `approve` check against your own data, the `timeout`, the same tools whichever model you choose, and an MCP server that only your network can reach. If you are still choosing between a realtime model and a pipeline, [OpenAI Realtime API vs a pipeline](/blog/openai-realtime-api-vs-pipeline) compares them. Micdrop's [realtime models](/docs/realtime) take the same `tools`, so moving from one to the other leaves your MCP setup as it is.
+
+## Test the risky paths before callers do
+
+A confirmation that works in the demo can still fail when a caller mumbles, corrects themselves or says "yes" to something else. Test these calls before shipping:
+
+- The caller confirms, and the tool runs once.
+- The caller refuses, and the tool never runs.
+- The caller changes the order number after the question, and the model asks again.
+- The caller interrupts the confirmation question halfway.
+- The MCP server is slow or returns an error.
+
+[Simulated callers with judges](/blog/testing-voice-agent-simulated-callers) let you script those conversations and check what the agent did, tool calls included. How a caller interrupts is also worth a look in [voice agent barge-in](/blog/voice-agent-interruption-barge-in), since an interruption during a confirmation changes what the model should do next.
+
+## FAQ
+
+### Can a voice agent use MCP tools?
+
+Yes. The agent needs a client of the MCP SDK connected to the server and a library that turns the server's tools into tools of the agent. `@micdrop/mcp` does that for any Micdrop agent and for realtime models.
+
+### How does a voice agent confirm a risky action?
+
+The agent describes the action and asks the caller to say yes, then runs the tool only when the same call comes back after the caller answered. In Micdrop, `confirmTool()` and the `confirm` option of `mcpTools()` enforce in code that the caller spoke between the question and the run, and the model judges whether that answer was a yes.
+
+### Is a spoken confirmation enough to secure a tool?
+
+No. It guards against misheard words and mistakes. Permissions, such as which orders a caller may cancel, belong in the `approve` check of your own code, and in the access control of the MCP server.
+
+### What happens when an MCP tool is slow during a call?
+
+The caller hears silence unless the model said a sentence before the tool call. Set a `timeout` on `mcpTools()` so the model gets an error after a delay and can tell the caller, and ask the model in the system prompt to announce tools that take time.
+
+## Add MCP tools to your voice agent
+
+Start from a running call, then add the tools one server at a time, with `exclude` for what the agent must not reach and `confirm` for every action that is hard to undo. The [getting started guide](/docs/getting-started) gives a first call, and the [MCP tools reference](/docs/agents/mcp) lists every option of `mcpTools()`.
