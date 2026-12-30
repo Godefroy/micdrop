@@ -22,6 +22,8 @@ new MicdropServer(socket, {
 })
 ```
 
+A fixed first message is also the place to tell callers they speak with an AI, which [EU AI Act Article 50](/blog/eu-ai-act-article-50-voice-agents) asks for since 2 August 2026.
+
 ## Dynamic First Message Generation
 
 Use `firstMessage: { generate: true }` to let the AI agent create personalized greetings with `systemPrompt`. It replaces the deprecated `generateFirstMessage` option.

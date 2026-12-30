@@ -3,7 +3,7 @@ title: 'Best Speech to Text APIs for Voice Agents in 2026'
 h1: 'The best speech to text APIs for voice agents in 2026'
 summary: 'We ranked ten streaming speech recognition APIs for voice agents on accuracy, time to the final transcript, turn detection, languages and price per minute.'
 date: 2026-10-16
-update: 2026-12-23
+update: 2026-12-30
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -55,7 +55,7 @@ An API enters the ranking once it is generally available and documents how it ha
 |---|---|---|---|---|---|---|
 | **AssemblyAI** STT 3.7 Realtime-Agent | $0.0075 | 1.4%, 95 ms | 3.2%, 100 ms | 32, code switching | Yes | EU endpoint |
 | **ElevenLabs** Scribe v3 Live | $0.0037 | 2.8%, 82 ms | 2.9%, 81 ms | 90+, code switching | Yes | Enterprise plan only |
-| **Deepgram** Flux, Nova-3 | $0.0077 | 5.4 to 6.6%, 119 to 121 ms | 6.6%, 70 ms (Nova-3) | About 100 (Nova-3), switching in 55 | Yes, model based (Flux) | EU endpoint |
+| **Deepgram** Flux, Nova-3 | $0.0048 to $0.0065 | 5.4 to 6.6%, 119 to 121 ms | 6.6%, 70 ms (Nova-3) | About 100 (Nova-3), switching in 55 | Yes, model based (Flux) | EU endpoint |
 | **Soniox** stt-rt-v6 | $0.002 | 3.3%, 127 ms | 4.5%, 50 ms (stt-rt-v5) | 60+, code switching | Yes | EU region on request |
 | **Google** Gemini 3.5 Transcribe Live | About $0.009 | 3.1%, 338 ms | 4.0%, 395 ms | 85+, code switching | Voice detection | EU endpoint on Google Cloud |
 | **Speechmatics** Linden 1 | $0.005 | 3.5%, 214 ms | Not listed | 55+, one per stream | Silence based | EU endpoint, on premises |
@@ -98,7 +98,7 @@ Micdrop has integrated Scribe v3 Live since December 2026. The [ElevenLabs speec
 
 Flux is the model to pick for a conversation. A neural model, rather than a silence timer, decides when the user is done, and sends `EndOfTurn`, `EagerEndOfTurn` and `TurnResumed` events. The eager event lets the agent start preparing its answer before the turn is confirmed. Deepgram warns that this raises language model calls by 50 to 70%. Nova-3 now covers about 100 languages, since Deepgram added 40 to its 63 in November 2026. It switches between 55 of them within one call. Flux switches between 10 languages, or 55 on its version 1.5.
 
-Deepgram trails the leaders on accuracy. Coval puts Nova-3 at 5.4% WER and Flux at 6.6%. Streaming [costs $0.0077](https://deepgram.com/pricing) a minute for Flux English and for Nova-3 in one language, and $0.0092 for Nova-3 multilingual. Deepgram runs a generally available EU endpoint and sells self-hosting with an Enterprise licence. Its TypeScript SDK runs in Node and the browser.
+Deepgram trails the leaders on accuracy. Coval puts Nova-3 at 5.4% WER and Flux at 6.6%. Streaming [costs $0.0065](https://deepgram.com/pricing) a minute for Flux English and $0.0048 for Nova-3 in one language at Deepgram's promo rates of December 2026, and $0.0058 for Nova-3 multilingual. We work out [what Deepgram costs per voice agent call](/blog/deepgram-pricing-voice-agent), voice included. Deepgram runs a generally available EU endpoint and sells self-hosting with an Enterprise licence. Its TypeScript SDK runs in Node and the browser.
 
 ### 4. Soniox
 

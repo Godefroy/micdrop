@@ -45,7 +45,7 @@ This comparison is for developers and CTOs choosing the model behind a voice fea
 
 OpenAI announced [GPT-Realtime-2](https://openai.com/index/advancing-voice-intelligence-with-new-models-in-the-api/) and then [GPT-Live-1 in the API](https://openai.com/index/introducing-gpt-live-1-in-the-api/). Google announced [Gemini 3.8 Live](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-3-8-live-gemini-3-8-live-extended-thinking/) with its thinking variant.
 
-Tutorials written before May point to the previous generations, which are still online. Google now lists Gemini 3.1 Flash Live, the model often called Gemini Flash Live, as a legacy preview and recommends moving to 3.8 Live. The `gemini-2.5-flash-native-audio` previews have the same replacement. At OpenAI, `gpt-realtime-mini` still points to its December 2025 snapshot, limited to 32K tokens of context and without reasoning.
+Tutorials written before May point to the previous generations, which are still online. Google now lists [Gemini 3.1 Flash Live](/blog/gemini-3-1-flash-live-voice-agent), the model often called Gemini Flash Live, as a legacy preview and recommends moving to 3.8 Live. The `gemini-2.5-flash-native-audio` previews have the same replacement. At OpenAI, `gpt-realtime-mini` still points to its December 2025 snapshot, limited to 32K tokens of context and without reasoning.
 
 ## GPT-Live-1 handles the conversation and delegates the reasoning
 
@@ -129,7 +129,7 @@ Other providers sell a model that hears audio and speaks its answer, such as Gro
 
 ## What about Eleven Realtime?
 
-ElevenLabs' [Eleven Realtime](/blog/top-speech-to-speech-apis-voice-agents), released on 20 October 2026, is a speech-to-speech model that accepts the events of the OpenAI Realtime API, so code written for GPT-Realtime-2.1 reaches it with a new endpoint, a new key and a new model name. It runs over WebSocket only, where OpenAI also offers WebRTC and SIP, and holds a session for up to two hours.
+ElevenLabs' [Eleven Realtime](/blog/top-speech-to-speech-apis-voice-agents), released on 20 October 2026, is a speech-to-speech model that accepts the events of the OpenAI Realtime API, so code written for GPT-Realtime-2.1 reaches it with a new endpoint, a new key and a new model name. It runs over WebSocket only, where OpenAI also offers WebRTC and SIP, and holds a session for up to two hours. To try it, follow the [Eleven Realtime API in TypeScript](/blog/eleven-realtime-api-typescript) tutorial.
 
 Eleven Realtime can speak with any of the 25,000 voices of the ElevenLabs library, against 10 on GPT-Realtime-2.1 and 30 on Gemini 3.8 Live. On the Artificial Analysis leaderboard, its v1 Max model starts speaking after 0.57 s, against 1.21 s for GPT-Realtime-2.1 at high reasoning and 1.35 s for Gemini 3.8 Live Extended Thinking. It passes 47.6% of the τ-Voice agent tasks, close to GPT-Realtime-2.1 at 45.7% and below Gemini 3.8 Live Extended Thinking at 68.6%.
 
