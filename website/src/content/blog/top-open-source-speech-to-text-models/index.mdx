@@ -1,14 +1,15 @@
 ---
-title: 'Best Open Source Speech to Text Models in 2026: 10 Ranked'
+title: 'Best Open Source Speech to Text Models in 2026: 11 Ranked'
 h1: 'The best open source speech to text models in 2026'
-summary: 'This ranking compares Whisper with nine open source Whisper alternatives for voice agents on streaming, word error rate, CPU or GPU, languages and license.'
+summary: 'Open source speech to text models ranked for voice agents: Whisper and ten alternatives compared on streaming, word error rate, hardware, languages and license.'
 date: 2026-11-05
-update: 2026-12-08
+update: 2026-12-30
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
   - 'open source speech to text'
   - 'open source speech to text models'
+  - 'speech to text open source'
   - 'best open source speech to text'
   - 'best open source speech to text model'
   - 'best speech to text model'
@@ -28,11 +29,12 @@ takeaways:
   - 'NVIDIA Nemotron 3.5 Transcribe and Alibaba Qwen3-ASR 1.7B have the lowest English word error rates among open models on the Hugging Face Open ASR Leaderboard of November 2026, 6.10% and 6.14%. Both run on a GPU.'
   - 'Whisper is still the most downloaded of the open models ranked here, with 5.5 million downloads of large-v3-turbo in a month. It reads every sentence as thirty seconds of audio, which makes short answers slow on a CPU. The best Whisper alternatives are Nemotron Speech Streaming for speed, Moonshine for a CPU, and Nemotron 3.5 Transcribe or Qwen3-ASR 1.7B for accuracy on a GPU.'
   - 'Moonshine runs on a CPU and streams, under MIT. Its English and streaming models qualify for a commercial product, while its older non-English models stop being free above US$1 million of annual revenue.'
+  - 'TinyASR, the speech recognition library of Telegram, runs in the Node process with models of 30 to 38 MB under Apache 2.0. In French it made 6.2% word errors on 50 FLEURS clips against 10.0% for Whisper small, in under half the latency. It transcribes one language per call and has no partial transcript.'
 ---
 
-The best open source speech to text model for a real-time voice agent in November 2026 is NVIDIA's Nemotron Speech Streaming when you can run it on a GPU, and Moonshine when the transcription has to run on a CPU. Both transcribe while the user is still speaking, which most open models cannot do. Pipecat, an open source framework for voice agents, timed Nemotron's final English transcript at a median 221 ms after the user stopped speaking, the lowest median of everything it measured, hosted APIs included. Mistral's Voxtral Realtime and Kyutai STT are the two other streaming models in the ranking. For accuracy on a finished sentence, NVIDIA Nemotron 3.5 Transcribe and Alibaba's Qwen3-ASR lead the open models on the Hugging Face Open ASR Leaderboard, ahead of IBM Granite Speech, Cohere Transcribe, NVIDIA Parakeet and OpenAI Whisper. This ranking compares ten models with published weights on what a live agent needs from transcription: whether the model streams, its word error rate, the hardware it needs, its languages, and whether a company can ship the weights as published.
+The best open source speech to text model for a real-time voice agent in 2026 is NVIDIA's Nemotron Speech Streaming when you can run it on a GPU, and Moonshine when the transcription has to run on a CPU. Both transcribe while the user is still speaking, which most open models cannot do. Pipecat, an open source framework for voice agents, timed Nemotron's final English transcript at a median 221 ms after the user stopped speaking, the lowest median of everything it measured, hosted APIs included. Mistral's Voxtral Realtime and Kyutai STT are the two other streaming models in the ranking. For accuracy on a finished sentence, NVIDIA Nemotron 3.5 Transcribe and Alibaba's Qwen3-ASR lead the open models on the Hugging Face Open ASR Leaderboard, ahead of IBM Granite Speech, Cohere Transcribe, NVIDIA Parakeet and OpenAI Whisper. This ranking compares eleven models with published weights on what a live agent needs from transcription: whether the model streams, its word error rate, the hardware it needs, its languages, and whether a company can ship the weights as published.
 
-[Micdrop](/), which publishes this ranking, is an open source TypeScript library for real-time voice conversations with AI. It trains no model, so it stays out of the ranking. Micdrop integrates one of the ten models, Whisper, through [@micdrop/whisper](/docs/speech-to-text/whisper). Micdrop measured the Whisper checkpoints itself on a MacBook Pro M2. Voxtral Mini 3B, which Micdrop tested on the same machine, took about 16.6 seconds per sentence on its CPU, too slow for a call. Micdrop's hosted integrations include Mistral, whose API also serves Voxtral Mini Transcribe Realtime 3, a newer model than the open Voxtral weights ranked here.
+[Micdrop](/), which publishes this ranking, is an open source TypeScript library for real-time voice conversations with AI. It trains no model, so it stays out of the ranking. Micdrop integrates two of the eleven models, Whisper through [@micdrop/whisper](/docs/speech-to-text/whisper) and TinyASR through [@micdrop/tinyasr](/docs/speech-to-text/tinyasr). Micdrop measured the Whisper checkpoints and TinyASR itself on a MacBook Pro M2. Voxtral Mini 3B, which Micdrop tested on the same machine, took about 16.6 seconds per sentence on its CPU, too slow for a call. Micdrop's hosted integrations include Mistral, whose API also serves Voxtral Mini Transcribe Realtime 3, a newer model than the open Voxtral weights ranked here.
 
 Word error rates come from the [Open ASR Leaderboard](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard), read on 5 November 2026. Licenses, sizes, dates and downloads come from each model card on the same day. Hosted APIs such as Deepgram and AssemblyAI have their own [ranking of speech to text APIs for voice agents](/blog/top-speech-to-text-apis-voice-agents). The browser's built-in recognition goes through the [Web Speech API](/blog/web-speech-api).
 
@@ -43,9 +45,9 @@ Every model passed one gate first. Its published weights must let a company of a
 The models that passed then split into two groups.
 
 - Streaming models transcribe the audio as it arrives, with a delay their publisher states, so the transcript is nearly ready when the user stops speaking. They come first, since a voice agent waits for that transcript before it answers. They are ranked by their average English word error rate on the Open ASR Leaderboard, which scores them offline like every other model. Moonshine and Kyutai STT are missing from the current board, so they come after the two streaming models it scores. Moonshine comes before Kyutai STT because it runs on an ordinary CPU, while Kyutai STT needs a GPU or Apple Silicon.
-- Offline models transcribe a finished sentence, once voice activity detection has cut the audio. They are ranked by the same average English word error rate.
+- Offline models transcribe a finished sentence, once voice activity detection has cut the audio. They are ranked by the same average English word error rate. TinyASR is not on the board either, so it comes after the offline models the board scores, with Whisper last as the model everyone compares against.
 
-Two English-only models stay out of the ten despite low error rates. Distil-Whisper averages 7.55%, but it is a smaller copy of Whisper and each entry is a model family, so it counts as part of the Whisper entry. NVIDIA's Canary-Qwen averages 6.83%, but it needs a GPU and was trained on clips of up to 40 seconds, where Parakeet, from the same publisher, covers the same offline use on a CPU and in 25 languages. Both appear among the [other models worth knowing](#other-models-worth-knowing).
+Two English-only models stay out of the eleven despite low error rates. Distil-Whisper averages 7.55%, but it is a smaller copy of Whisper and each entry is a model family, so it counts as part of the Whisper entry. NVIDIA's Canary-Qwen averages 6.83%, but it needs a GPU and was trained on clips of up to 40 seconds, where Parakeet, from the same publisher, covers the same offline use on a CPU and in 25 languages. Both appear among the [other models worth knowing](#other-models-worth-knowing).
 
 The leaderboard changed its method on 2 November 2026. It dropped LibriSpeech from its average and added harder sets, such as meetings, earnings calls, accented English and private conversational recordings. A word error rate quoted on a model card or in an older comparison is usually lower than the current one, so compare two models within one version of the board only. Normalization changes the score too, since [word error rate](/blog/what-is-automatic-speech-recognition#word-error-rate-and-what-it-hides) counts "8" against "eight" as a mistake unless both texts are normalized first. Proprietary APIs hold the first eight places of the English board, ahead of every open model. The multilingual average covers seven languages: six European ones and Hindi. The leaderboard's speed figure, RTFx, measures how much audio a datacenter GPU gets through in batches, which leaves out the delay on one short sentence.
 
@@ -62,6 +64,7 @@ The leaderboard changed its method on 2 November 2026. It dropped LibriSpeech fr
 | **Granite Speech 5.0 2B**, IBM | 2.3B | Apache 2.0 | 6 | No | 6.59% | GPU, vLLM, llama.cpp, mlx-audio |
 | **Cohere Transcribe**, Cohere | 2B | Apache 2.0 | 14 | No | 6.72% | GPU, Transformers.js on WebGPU, sherpa-onnx |
 | **Parakeet TDT 0.6B**, NVIDIA | 0.6B | CC BY 4.0 | English (v2), 25 European (v3) | No | 6.91% (v2), 7.03% (v3) | GPU, CPU through sherpa-onnx |
+| **TinyASR**, Telegram | 30 to 38 MB per language pack | Apache 2.0 | 75, in packs of a few | No, one utterance at a time | Not on the board, 7.8% on 50 FLEURS clips | CPU, WebAssembly in Node |
 | **Whisper**, OpenAI | 39M to 1.55B | MIT, Apache 2.0 for large-v3 | 99 | No, 30 second window | 8.18% (large-v3) | CPU, GPU, every runtime, Node through Transformers.js |
 
 The board scores Whisper large-v3-turbo at 8.68%. Moonshine AI reports 6.65% for its Medium model on the eight datasets of the previous board method, a score that compares only with other scores from that method.
@@ -158,7 +161,15 @@ Parakeet reads the audio at its real length and writes punctuation and timestamp
 
 Parakeet transcribes a finished sentence. NVIDIA reports on the card of its parakeet-unified model that v2 makes 22.8% word errors when fed 1.12 second chunks to imitate streaming. Pair Parakeet with voice activity detection, which cuts the audio into sentences. You can [run Parakeet in Node](/blog/local-speech-to-text-node) through `sherpa-onnx-node`. Parakeet makes fewer errors than Whisper in English and French, and more in Portuguese, Dutch and Swedish, according to NVIDIA's [per language scores of Parakeet and Whisper](/blog/parakeet-vs-whisper).
 
-### 10. Whisper by OpenAI
+### 10. TinyASR by Telegram
+
+[TinyASR](https://github.com/dkaraush/tinyasr) is the on-device speech recognition library of Telegram, released under Apache 2.0 with its models. Its INT4 Zipformer models weigh 30 to 38 MB and each one covers a few languages, 75 in total across the packs, such as French with German or English with Russian and Ukrainian. It runs as WebAssembly, so [@micdrop/tinyasr](/docs/speech-to-text/tinyasr) loads it on a worker thread of the Node process, with no GPU, native addon or API key.
+
+It is not on the Open ASR Leaderboard, so Micdrop measured it on 50 FLEURS validation clips per language on a MacBook Pro M2. In French it made 6.2% word errors in about 580 ms per clip, against 10.0% in about 1420 ms for Whisper `small`. In English it made 7.8% in about 300 ms, against 8.8% in about 540 ms for Whisper `base` and 6.2% in about 1260 ms for Whisper `small`. Whisper `small` stays more accurate in English, while TinyASR answers four times faster. These are small samples on read speech, so test it on your own calls.
+
+TinyASR transcribes one language per call and never detects it, so you set `language` for each call. The Micdrop package returns no partial transcript, only the finished utterance. Numbers and times are also less reliable than with Whisper. [Our TinyASR page](/docs/speech-to-text/tinyasr) has the install steps, the language packs and the full measures.
+
+### 11. Whisper by OpenAI
 
 ![Screenshot of the openai whisper repository on GitHub](./whisper.png)
 
@@ -173,6 +184,7 @@ Whisper also invents words on silence and noise. Allison Koenecke, then at Corne
 Which model replaces Whisper depends on why you are leaving it.
 
 - For a faster answer, take a streaming model. Nemotron Speech Streaming returned its final English transcript a median 221 ms after the end of speech on the Pipecat benchmark, while Whisper waits for the finished sentence and pads it to thirty seconds.
+- For a language other than English on a CPU, take TinyASR. It made fewer errors than every Whisper checkpoint Micdrop measured in French, in under half the latency of Whisper `small`.
 - For a small CPU footprint, take Moonshine. Its Small model has 123M parameters. Moonshine AI reports 165 ms for it on a Linux x86 machine, against about 17 seconds for Whisper large-v3. Parakeet in int8 through sherpa-onnx transcribes offline at 18 to 30 times real time on a desktop CPU, by community reports.
 - For accuracy in English, take Nemotron 3.5 Transcribe or Qwen3-ASR 1.7B on a GPU. They average 6.10% and 6.14% word errors on the Open ASR Leaderboard, against 8.18% for Whisper large-v3. Parakeet v2 averages 6.91% and runs on a CPU.
 - For more languages, look beyond the ranking. Whisper covers 99 languages, more than Nemotron 3.5 Transcribe with 40 or Qwen3-ASR with 30 and 22 Chinese dialects. Meta's Omnilingual ASR transcribes more than 1,600 languages, without streaming.
@@ -256,25 +268,25 @@ The other models plug into the same option once you [write a custom speech to te
     NVIDIA Nemotron Speech Streaming, Mistral Voxtral Mini 4B Realtime, Moonshine v2 and Kyutai STT transcribe audio as it arrives, with a delay their publishers state. Qwen3-ASR streams through vLLM without a published delay. Vosk streams too, with lower accuracy. Whisper, Parakeet, Canary, Cohere Transcribe, Granite Speech and Nemotron 3.5 Transcribe transcribe a finished segment.
   </FaqItem>
   <FaqItem question="Which open source speech to text model runs best on a CPU?">
-    Moonshine v2 was built for CPUs and phones. Its publisher reports 269 ms for the Medium model on a Linux x86 machine, against about 17 seconds for Whisper large-v3. Parakeet and Qwen3-ASR 0.6B run in int8 through sherpa-onnx, and NVIDIA runs Nemotron Speech Streaming on a CPU through NeMo-Speech.cpp. Whisper base took about 440 ms on a three second sentence on a MacBook Pro M2 CPU.
+    Moonshine v2 was built for CPUs and phones. Its publisher reports 269 ms for the Medium model on a Linux x86 machine, against about 17 seconds for Whisper large-v3. Parakeet and Qwen3-ASR 0.6B run in int8 through sherpa-onnx, and NVIDIA runs Nemotron Speech Streaming on a CPU through NeMo-Speech.cpp. Whisper base took about 440 ms on a three second sentence on a MacBook Pro M2 CPU, and TinyASR about 150 ms.
   </FaqItem>
   <FaqItem question="Can I use open source speech to text models commercially?">
-    The ten ranked models allow commercial use by any company. Whisper and Moonshine v2 are under MIT, with Whisper large-v3 under Apache 2.0 like Qwen3-ASR, Granite Speech, Cohere Transcribe and Voxtral Realtime. Parakeet and Kyutai STT are CC BY 4.0, which asks for attribution. The NVIDIA Nemotron models are under OpenMDW-1.1 or, for the English streaming model, the NVIDIA Open Model License, which ends if you remove the model's guardrails. Meta's MMS and some Vosk models are non-commercial, while Moonshine's older non-English models stop being free above US$1 million of annual revenue.
+    The eleven ranked models allow commercial use by any company. Whisper and Moonshine v2 are under MIT, with Whisper large-v3 under Apache 2.0 like Qwen3-ASR, Granite Speech, Cohere Transcribe, TinyASR and Voxtral Realtime. Parakeet and Kyutai STT are CC BY 4.0, which asks for attribution. The NVIDIA Nemotron models are under OpenMDW-1.1 or, for the English streaming model, the NVIDIA Open Model License, which ends if you remove the model's guardrails. Meta's MMS and some Vosk models are non-commercial, while Moonshine's older non-English models stop being free above US$1 million of annual revenue.
   </FaqItem>
   <FaqItem question="Which open source speech to text model is the most accurate?">
     On the Hugging Face Open ASR Leaderboard of November 2026, NVIDIA Nemotron 3.5 Transcribe has the lowest average among open models, 6.10% in English and 4.69% across seven languages. Qwen3-ASR 1.7B follows at 6.14% in English, then IBM Granite Speech 5.0 2B at 6.59% and Cohere Transcribe at 6.72%. Proprietary APIs still hold the first eight places of the English board.
   </FaqItem>
   <FaqItem question="Can I run open source speech to text in Node.js?">
-    Yes. Transformers.js runs Whisper, Parakeet, Cohere Transcribe and other models inside the Node process, which is how @micdrop/whisper runs Whisper. The sherpa-onnx-node addon runs Moonshine v2, Parakeet, Qwen3-ASR 0.6B and the Nemotron streaming models. Models that need a GPU, such as Voxtral Realtime or Nemotron 3.5 Transcribe, run in vLLM, which your Node server calls over HTTP or a WebSocket.
+    Yes. Transformers.js runs Whisper, Parakeet, Cohere Transcribe and other models inside the Node process, which is how @micdrop/whisper runs Whisper. TinyASR runs as WebAssembly in the Node process through @micdrop/tinyasr. The sherpa-onnx-node addon runs Moonshine v2, Parakeet, Qwen3-ASR 0.6B and the Nemotron streaming models. Models that need a GPU, such as Voxtral Realtime or Nemotron 3.5 Transcribe, run in vLLM, which your Node server calls over HTTP or a WebSocket.
   </FaqItem>
   <FaqItem question="Which open source speech to text model is best for French?">
-    Cohere Transcribe averages 4.02% word errors in French on the Open ASR Leaderboard, and Parakeet v3 5.38%. For a live call, Kyutai STT 1B streams French and English with half a second of delay, and Voxtral Realtime streams French among 13 languages. A Whisper small checkpoint fine-tuned on French made 2% word errors on five test sentences on a MacBook Pro M2, against 17% for large-v3-turbo.
+    Cohere Transcribe averages 4.02% word errors in French on the Open ASR Leaderboard, and Parakeet v3 5.38%. For a live call, Kyutai STT 1B streams French and English with half a second of delay, and Voxtral Realtime streams French among 13 languages. TinyASR made 6.2% word errors on 50 French FLEURS clips, against 10.0% for Whisper small. A Whisper small checkpoint fine-tuned on French made 2% word errors on five test sentences on a MacBook Pro M2, against 17% for large-v3-turbo.
   </FaqItem>
 </FaqList>
 
 ## Getting started
 
-Pick Nemotron Speech Streaming for an English agent that has to answer fast on a GPU, Voxtral Realtime to stream more languages, and Moonshine to stream on a CPU. Pick Qwen3-ASR or Nemotron 3.5 Transcribe when accuracy on a finished sentence matters more, and Whisper when you want the model that runs everywhere, Node included.
+Pick Nemotron Speech Streaming for an English agent that has to answer fast on a GPU, Voxtral Realtime to stream more languages, and Moonshine to stream on a CPU. Pick Qwen3-ASR or Nemotron 3.5 Transcribe when accuracy on a finished sentence matters more, TinyASR for a CPU-only Node server in a language other than English, and Whisper when you want the model that runs everywhere, Node included.
 
 Whichever model you choose, record a few of your own calls, names and numbers included, and time the final transcript on the machine you will deploy to. Micdrop runs Whisper from Node next to a local language model and a local voice, so you can [run the whole voice pipeline on your own machine](/docs/local-models) and read [what each step costs in latency and memory](/docs/local-models/performance). The agent's voice has its own [ranking of open source text to speech models](/blog/top-open-source-text-to-speech-models). Then [start a first voice call in about five minutes](/docs/getting-started).
 
@@ -291,5 +303,6 @@ Whichever model you choose, record a few of your own calls, names and numbers in
   <RankingEntry name="Granite Speech 5.0 (IBM)" url="https://huggingface.co/ibm-granite/granite-speech-5.0-2b" />
   <RankingEntry name="Cohere Transcribe (Cohere)" url="https://huggingface.co/CohereLabs/cohere-transcribe-03-2026" />
   <RankingEntry name="Parakeet TDT 0.6B (NVIDIA)" url="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3" />
+  <RankingEntry name="TinyASR (Telegram)" url="https://github.com/dkaraush/tinyasr" />
   <RankingEntry name="Whisper (OpenAI)" url="https://github.com/openai/whisper" />
 </RankingJsonLd>
