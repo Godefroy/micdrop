@@ -1,0 +1,141 @@
+---
+title: 'EU AI Act Article 50: What Your Voice Agent Must Say and Mark'
+h1: 'EU AI Act Article 50 for a voice agent built on your own speech to text, LLM and text to speech'
+summary: 'A voice agent built on your own STT, LLM and TTS must tell callers it is an AI and mark its synthetic audio. Who owes what, the dates, and how to set it up.'
+date: 2026-12-30
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'eu ai act article 50'
+  - 'ai act article 50'
+  - 'ai act voice agent'
+  - 'ai act text to speech watermark'
+  - 'ai disclosure voice agent'
+similarPosts:
+  - 'eu-hosted-voice-ai-providers-gdpr'
+  - 'agent-vocal-ia-souverain'
+  - 'top-text-to-speech-apis-voice-agents'
+takeaways:
+  - 'Article 50 of the EU AI Act has applied since 2 August 2026. A voice agent must tell callers they are talking to an AI at the latest in its first words, and its synthetic audio must be marked in a machine-readable way.'
+  - 'A team that assembles its own voice agent puts the system into service under its own name, so the disclosure duty is its own. Having a vendor generate the audio does not move it.'
+  - 'Marking is the part you can share with your text to speech vendor. Ask which voices are marked, from what date, and how to detect the mark. A vendor that marks nothing leaves you to do it.'
+  - 'The grace period for marking ended on 2 December 2026. It only ever covered systems already on the market before 2 August, and it never covered disclosure.'
+  - 'A phone line is the hard case for marking. Test that the mark is still readable after your own audio path, from the voice generator to the caller, before you rely on it.'
+---
+
+Article 50 of the EU AI Act gives a voice agent two duties. It must tell the person on the line that they are talking to an AI, and the audio it synthesizes must carry a machine-readable mark that says it is artificial. If you assemble your own agent from a speech to text provider, a language model, a text to speech provider and your own server, the first duty is yours. The second is yours unless your text to speech vendor demonstrably marks the voice you use. Disclosure has applied since 2 August 2026. Marking applies from the same date to a system placed on the market after it, and applied from 2 December 2026 to one already on the market.
+
+Retell AI explained [how Article 50 applies to a hosted platform](https://www.retellai.com/blog/eu-ai-act-audio-watermark-article-50) that takes the provider role on your behalf. A team running its own stack has a different question: who owes what when the voice comes from a vendor and the server is yours. This article answers it, then shows what to change in a [Micdrop](/) agent. It is a technical reading of the text, and your counsel has the last word on how it applies to your case.
+
+## What Article 50 asks of a voice agent
+
+[Article 50](https://artificialintelligenceact.eu/article/50/) holds several duties. Two reach a voice agent.
+
+- Telling people it is an AI (Article 50(1)). The system must be designed so that the people concerned are informed they are interacting with an AI system. The only exception is a case where this is obvious to a reasonably well-informed, observant and circumspect person. A natural sounding voice on a phone line falls outside it.
+- Marking the audio (Article 50(2)). Outputs of a system that generates synthetic audio must be marked in a machine-readable format and be detectable as artificially generated. The technical solution must be effective, interoperable, robust and reliable as far as technically feasible. The law leaves the technique open.
+
+Two timing details matter for a call. The information must be clear and distinguishable and given at the latest at the first interaction (Article 50(5)). It must also meet the applicable accessibility requirements. A notice buried in the terms of service comes too late, and the Commission's guidelines on transparency recommend audio cues for audio systems, according to [a summary of them](https://lawandtechnology.eu/en/transparency-ai-generated-content-article-50-guidelines-ai-act-en/). The Commission lists the guidelines and the [Code of Practice on marking AI-generated content](https://digital-strategy.ec.europa.eu/en/policies/guidelines-ai-transparency-obligations) on one page. Following the code is one way to show compliance with the marking duty, and a team that does not follow it must show equivalent means.
+
+The other paragraphs of Article 50 cover deepfakes, emotion recognition and AI-written text on matters of public interest. A support or booking agent does not meet them, unless it imitates the voice of a real person, which is a deepfake case with its own disclosure.
+
+## The dates for a system already running
+
+[Regulation (EU) 2026/1744](https://eur-lex.europa.eu/eli/reg/2026/1744), the Digital Omnibus on AI, entered into force on 27 July 2026, according to [Steptoe](https://www.steptoe.com/en/news-publications/steptechtoe-blog/eu-ai-act-amendments-enter-into-force.html). It postponed the high-risk rules but left Article 50 on its date of 2 August 2026. It added one relief: a generative system placed on the market before 2 August 2026 had until 2 December 2026 to meet the marking duty of Article 50(2), according to the [Commission's guidelines summary](https://lawandtechnology.eu/en/transparency-ai-generated-content-article-50-guidelines-ai-act-en/).
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A horizontal timeline infographic on the dark slate background, three milestones left to right connected by a thin emerald line. Title in modern clean bold sans-serif at the top: \"Article 50 dates for a voice agent\". Milestone 1 label: \"27 July 2026\" with caption \"Digital Omnibus in force\". Milestone 2 label: \"2 August 2026\" with caption \"Article 50 applies. Disclosure for every voice agent. Marking for systems placed on the market from this date\". Milestone 3 label: \"2 December 2026\" with caption \"Marking for systems already on the market before 2 August\". Milestone 3 is drawn in brighter emerald."
+    Infographic only: regenerate if the Article 50 dates change. Last data sync: 2026-12-30. */}
+![Timeline of the Article 50 dates for a voice agent: the Digital Omnibus in force on 27 July 2026, Article 50 applying on 2 August 2026, and the end of the marking grace period on 2 December 2026](./article-50-dates.jpg)
+
+The grace period is over. It never reached the first duty, and disclosure has applied to every voice agent since 2 August. A national market surveillance authority can enforce either duty. Breaches of the transparency rules can cost up to EUR 15 million or 3% of worldwide annual turnover, whichever is higher, and the lower of the two for small and medium-sized companies, under [Article 99](https://artificialintelligenceact.eu/article/99/).
+
+## Who is the provider when the TTS vendor makes the audio
+
+The AI Act defines a provider as whoever develops an AI system, or has it developed, and places it on the market or puts it into service under its own name or trademark ([Article 3](https://artificialintelligenceact.eu/article/3/)). A deployer is whoever uses a system under its own authority. Article 50(1) and 50(2) are duties of providers.
+
+A team that wires its own agent and runs it for its own business, or sells it to clients under its own brand, develops the voice agent as a system and puts it into service. It is the provider of that system, whatever vendors it calls inside. For the first duty, that settles the question: the greeting is your job, and no vendor can do it for you, because only your agent knows when a call starts.
+
+The second duty has two plausible readings, on which sources disagree:
+
+- The vendor that builds the voice model and offers it through an API provides a system that generates synthetic audio, so it carries the marking. A [developer write-up on voice watermarking](https://dev.to/lukeocodes/eu-ai-act-voice-watermarking-what-tts-builders-must-know-5d1i) reads it this way and advises putting the duty in the contract.
+- Your agent is itself a system that generates synthetic audio, so the duty reaches you too, and you may rely on a mark applied upstream while remaining able to show it. [Telnyx](https://telnyx.com/resources/europe-voice-ai-article-50) argues that the burden falls on the deployer.
+
+The prudent route works under both readings. Pick a TTS vendor that marks the voice you use, keep its documentation, and test the mark on your own audio path. Where the vendor marks nothing, the duty falls on you, so you add a mark yourself.
+
+```mermaid
+graph TD
+  A[Caller] --> B[Your server]
+  B --> C[Speech to text vendor]
+  B --> D[LLM vendor]
+  B --> E[TTS vendor]
+  E -->|audio, marked by the vendor?| B
+  B -->|first message says it is an AI| A
+```
+
+## Which text to speech vendors mark their audio
+
+Vendor statements change quickly, so ask each vendor in writing for the voices you use and the date the mark started. What the public documentation says on 30 December 2026:
+
+| Vendor | What it says about marking | Where it is stated |
+|---|---|---|
+| ElevenLabs | Audio from its own models carries an imperceptible watermark. Third-party models offered through it are generally not watermarked. Its Audio Detector reads its own watermarks only. | [ElevenLabs documentation](https://elevenlabs.io/docs/eleven-creative/audio-tools/audio-detector) |
+| OpenAI | Audio from GPT-Live carries a SynthID watermark since 31 July 2026, with a provenance check endpoint. | [Developer write-up](https://dev.to/lukeocodes/eu-ai-act-voice-watermarking-what-tts-builders-must-know-5d1i), to confirm in the OpenAI docs |
+| Google | SynthID Audio, an inaudible waveform watermark, on supported voices. | [Developer write-up](https://dev.to/lukeocodes/eu-ai-act-voice-watermarking-what-tts-builders-must-know-5d1i) |
+| Azure Speech | No statement that standard neural voices apply a machine-readable mark, and no timeline. | [Microsoft Q&A, July 2026](https://learn.microsoft.com/answers/a/12886411) |
+| Open source models | Most carry no mark, so they leave the whole duty to you. Chatterbox adds Resemble's PerTh watermark to every output. | [Open source TTS models compared](/blog/top-open-source-text-to-speech-models) |
+
+Two limits apply to any entry. A detector answers with a probability, so a negative result does not prove that audio is human. And each watermark has its own detector: ElevenLabs states that no other platform can read its mark. The same vendors are compared on [latency and price](/blog/top-text-to-speech-apis-voice-agents), which should weigh on the choice as much as the mark does.
+
+A speech to speech model is the same case with one less vendor. The model that speaks is also the system that generates the audio, so the marking question goes to its provider. See [Micdrop's realtime models](/docs/realtime) for the ones it supports.
+
+## Marking on a phone line is the open case
+
+A standard phone call carries [8 kHz audio in G.711](/docs/transports/telephony#audio-quality). A carrier may transcode it or lose packets along the way. A live call has no file to carry metadata, so only an imperceptible watermark can stay with the audio. The Code of Practice describes two layers for audio, signed metadata and an imperceptible watermark, according to [Retell AI's reading of it](https://www.retellai.com/blog/eu-ai-act-audio-watermark-article-50). No official text says whether the mark must remain readable after a phone network, and published research on call quality audio is limited.
+
+On a Micdrop phone transport, the voice goes down to the line through a low pass filter before it reaches the caller. Any mark placed in the high frequencies is removed there. Two checks are worth doing before you rely on a vendor's mark for a telephony agent:
+
+1. Record the audio your agent sends to the carrier, with [recording audio](/docs/server/recording-audio) on the server.
+2. Run the vendor's detector on that recording, once for each voice and each codec you use.
+
+A mark that is read on the studio audio and lost after the line proves nothing for your callers. Keep the test results in your compliance file.
+
+## Say it is an AI in the first message
+
+Disclosure is the cheap part, since it fits in one option. Micdrop's [`firstMessage`](/docs/server/first-message) speaks a fixed greeting through your TTS as soon as the call opens, before the caller says a word.
+
+```typescript
+new MicdropServer(socket, {
+  firstMessage:
+    'Hello, this is the virtual assistant of Acme, an AI. How can I help you?',
+  agent,
+  stt,
+  tts,
+})
+```
+
+Prefer the fixed text over `firstMessage: { generate: true }`. A generated greeting follows the system prompt, so a model can skip a sentence it was told to say. A fixed one is spoken word for word. With a [realtime model](/docs/realtime), a fixed first message is read out in the voice of the model, so the same line works there too.
+
+A few points keep the disclosure sound:
+
+- Say it before anything else. Article 50(5) allows the information at the latest at the first interaction, so the opening sentence is the place.
+- Use words. A beep or a jingle can be missed, and Retell AI reports that the Commission's guidelines call for a clear spoken statement on a phone call.
+- Cover the call you place as well. On an [outbound call](/docs/transports/outbound-calls), the person did not choose to talk to a machine, and the sentence matters more. Say it once the person answers, ahead of the pitch.
+- If your system prompt gives the agent a human name and a human backstory, keep the disclosure in the greeting and tell the agent to answer truthfully when a caller asks whether it is a person.
+- Keep a record. The first message reaches your code as an assistant `Message` event. Save it with the time of the call, as [Save Messages](/docs/server/save-messages) shows, and you can show later what each caller heard.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A four-row checklist infographic on the dark slate background, each row a rounded slate card with an emerald check mark on the left. Title in modern clean bold sans-serif at the top: \"Your Article 50 checklist\". Row 1: \"Say it is an AI in the first message\". Row 2: \"Ask your TTS vendor which voices are marked\". Row 3: \"Test the mark after your phone line\". Row 4: \"Keep a log of what was disclosed and when\". Sky blue accents on the row numbers. Render no text other than the title and the four row labels above. No brand name, no subtitle, no caption."
+    Infographic only: regenerate if the duties change. Last data sync: 2026-12-30. */}
+![Article 50 checklist for a voice agent: say it is an AI in the first message, ask the TTS vendor which voices are marked, test the mark after the phone line, keep a log of what was disclosed and when](./article-50-checklist.jpg)
+
+## Where the stack runs matters less than what it does
+
+Article 50 follows the system. A voice agent hosted in Europe owes the same duties as one hosted elsewhere when it serves people in the EU, and hosting with a European provider adds no mark to the audio. The data side, meaning where the audio and the transcripts go, is a GDPR question. See which [voice providers host in the EU](/blog/eu-hosted-voice-ai-providers-gdpr), and how to [assemble a stack that stays in Europe](/docs/providers/sovereign-voice-ai). Treat the two as separate files in your compliance folder: one for where the data goes, one for what the caller is told and what the audio carries.
+
+## A short plan for your own agent
+
+1. Write the disclosure sentence and set it as a fixed `firstMessage`.
+2. List the voices you use and ask each TTS vendor in writing whether they are marked, from what date, and which detector reads the mark.
+3. For a phone agent, record the line audio and run that detector on it.
+4. Save the first message and its time with each conversation.
+5. Have your counsel confirm who counts as provider in your setup, especially when you resell the agent to clients.
+
+The agent itself is a few lines of TypeScript, and you can go [from an empty folder to a first call](/docs/getting-started) quickly.
