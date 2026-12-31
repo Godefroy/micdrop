@@ -13,6 +13,7 @@ fullWidth: true
   secondaryLabel="View on GitHub"
   command="npm create micdrop@latest"
   commandHref="/docs/templates"
+  note="MIT licensed. No Micdrop account, no fee per minute."
 />
 
 <HomeMain>
@@ -67,7 +68,7 @@ fullWidth: true
 </VideoShowcase>
 
 <TurnSection
-  title="Micdrop handles what happens between two sentences"
+  title="The model finds the words. Micdrop handles the timing."
   intro="A voice agent feels slow or rude when it cuts the user off mid-thought, waits too long to answer, or talks over them."
 >
 
@@ -288,12 +289,24 @@ new MicdropServer(socket, {
 <ProofSection
   title="Raconte runs its voice interviews on Micdrop"
   text="With Raconte, a team sends a link, an AI interviews each person by voice, and the team gets back transcripts, sentiment and insights."
-  detail="Each interview runs on Micdrop in the browser, with Gladia, Mistral, Gradium, OpenAI and ElevenLabs on the server. Raconte and Micdrop have the same author."
+  detail="Each interview runs on Micdrop in the browser, with Gladia, Mistral, Gradium, OpenAI and ElevenLabs on the server."
   linkLabel="Visit raconte.ai"
   href="https://raconte.ai"
 >
 
 ![Raconte showing the transcript of a voice interview, with the recording, the AI summary and the sentiment over time](./raconte-transcript.png)
+
+<FounderNote
+  slot="note"
+  text="I built Micdrop for Raconte, then open sourced it. Turns, interruptions and echo are the same work in every voice app, so you can start from mine."
+  name="Godefroy de Compreignac"
+  role="Author of Micdrop and Raconte"
+  href="https://www.linkedin.com/in/godefroy/"
+>
+
+![Portrait of Godefroy de Compreignac](./godefroy.jpg)
+
+</FounderNote>
 
 </ProofSection>
 
@@ -392,8 +405,8 @@ new MicdropServer(socket, {
 
 <CapabilityGroup
   size="narrow"
-  title="Your agent, with the framework you already use"
-  description="Write the agent as a class in your codebase, or bring one built with the Vercel AI SDK, Mastra or the OpenAI Agents SDK. Give it the tools of any MCP server, let it hand the call to another agent, and ask the caller to confirm before an action."
+  title="Already have an agent? Give it a voice."
+  description="Keep the agent you built with the Vercel AI SDK, Mastra or the OpenAI Agents SDK. Micdrop adds the call around it."
   variant="plain"
 >
   <CapabilityLink label="Agents" href="/docs/agents" />

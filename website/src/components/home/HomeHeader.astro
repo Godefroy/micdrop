@@ -19,6 +19,8 @@ interface Props {
   command?: string
   /** The page that explains the command */
   commandHref?: string
+  /** The terms of use in one line, under the command */
+  note?: string
 }
 
 const {
@@ -29,6 +31,7 @@ const {
   secondaryLabel,
   command,
   commandHref,
+  note,
 } = Astro.props
 ---
 
@@ -96,6 +99,7 @@ const {
           </div>
         )
       }
+      {note && <p class="mt-4 mb-0 text-sm text-text-secondary">{note}</p>}
     </div>
 
     <div class="animate-rise w-full [animation-delay:140ms]">

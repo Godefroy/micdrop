@@ -3,7 +3,7 @@
  * A product that runs on Micdrop in production: the claim and the link on the
  * left, a capture of the product on the right. The capture comes in through
  * the slot as a markdown image, co-located with the MDX, so Astro optimises
- * it like any other content image.
+ * it like any other content image. The `note` slot takes a `FounderNote`.
  *
  * On large screens the capture runs past the right edge of the container and
  * the section clips it, so the product reads as bigger than the column.
@@ -30,6 +30,7 @@ const { title, text, detail, linkLabel, href } = Astro.props
         </h2>
         <p class="mb-4 max-w-[52ch] text-lg text-text-secondary">{text}</p>
         {detail && <p class="mb-8 max-w-[52ch] text-text-secondary">{detail}</p>}
+        <slot name="note" />
         <a
           href={href}
           target="_blank"

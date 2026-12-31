@@ -1,0 +1,51 @@
+---
+/**
+ * A few words from the author, in the first person, signed with a portrait.
+ * The portrait comes in through the slot as a markdown image. Goes in the
+ * `note` slot of `ProofSection`.
+ */
+interface Props {
+  text: string
+  name: string
+  role: string
+  href: string
+}
+
+const { text, name, role, href } = Astro.props
+---
+
+<figure class="founder m-0 mb-8 max-w-[52ch] border-l-2 border-primary pl-5">
+  <blockquote class="m-0 border-0 p-0 text-text-main not-italic">
+    {text}
+  </blockquote>
+  <figcaption class="mt-4 flex items-center gap-3 text-sm">
+    <div class="founder-photo h-11 w-11 shrink-0 overflow-hidden rounded-full">
+      <slot />
+    </div>
+    <div>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener"
+        class="block font-medium text-text-main no-underline hover:underline"
+        >{name}</a
+      >
+      <span class="text-text-secondary">{role}</span>
+    </div>
+  </figcaption>
+</figure>
+
+<style>
+  /* The markdown image arrives wrapped in a paragraph with prose spacing. */
+  .founder-photo :global(p) {
+    margin: 0;
+  }
+  .founder-photo :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+    object-fit: cover;
+  }
+</style>
