@@ -1,9 +1,9 @@
 ---
-title: 'Web Speech API: Speech to Text in JavaScript'
-h1: 'Speech to text in JavaScript: the Web Speech API and its limits'
-summary: 'The Web Speech API (WebSpeech) transcribes in Chrome, Safari and desktop Firefox. Chrome and Safari send audio to Google or Apple, while Firefox keeps it local.'
+title: 'Speech to Text in Chrome: Web Speech API in JavaScript'
+h1: 'Speech to text in Chrome and JavaScript: the Web Speech API and its limits'
+summary: 'Set up speech to text in Chrome with webkitSpeechRecognition in fifty lines. Chrome sends the audio to Google, so check browser support and the limits first.'
 date: 2026-09-09
-update: 2026-12-03
+update: 2026-12-31
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -32,7 +32,7 @@ takeaways:
   - 'Stream the microphone to your own server and every browser gets the same transcript, because one model writes it.'
 ---
 
-You can convert speech to text in JavaScript with the `SpeechRecognition` interface of the Web Speech API, in an HTML file of about fifty lines and with no API key. That part is easy. The result is far from perfect: Chrome and Safari send the audio to Google or to Apple, Firefox for Android has no recognition at all, and the same spoken sentence comes back written one way in Chrome and another one in Safari.
+You can do speech to text in Chrome with the `SpeechRecognition` interface of the Web Speech API, which Chrome exposes as `webkitSpeechRecognition`, in an HTML file of about fifty lines and with no API key. That part is easy. The result is far from perfect: Chrome sends the audio to Google and Safari sends it to Apple, Firefox for Android has no recognition at all, and the same spoken sentence comes back written one way in Chrome and another one in Safari.
 
 ## What the Web Speech API is
 
@@ -46,9 +46,9 @@ A W3C community group publishes the [Web Speech API specification](https://webau
 - [`SpeechRecognitionPhrase`](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognitionPhrase) is one entry of the `phrases` list, a word with the boost the recogniser should give it.
 - [`SpeechSynthesis`](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis), reached through `window.speechSynthesis`, reads a [`SpeechSynthesisUtterance`](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisUtterance) out loud in one of the system's [`SpeechSynthesisVoice`](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisVoice) voices.
 
-## A runnable SpeechRecognition example
+## Speech to text in Chrome: a runnable example
 
-Save this as an HTML file and open it from `localhost` or over HTTPS, since Chrome only runs recognition on a page a web server delivers. It shows the words while you speak, keeps the settled sentences in the text area and resets the button when recognition stops:
+Chrome needs three things: the `webkitSpeechRecognition` constructor (or the unprefixed `SpeechRecognition` since Chrome 139), a page served from `localhost` or over HTTPS, and the user's permission to use the microphone. Save this as an HTML file and open it in Chrome. It shows the words while you speak, keeps the settled sentences in the text area and resets the button when recognition stops:
 
 ```html
 <button id="mic">Start dictation</button>
