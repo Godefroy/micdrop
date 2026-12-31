@@ -1,0 +1,249 @@
+---
+title: 'Gladia Pricing per Minute for a Voice Agent'
+h1: 'Gladia API pricing for a voice agent: real-time cost per minute and per call'
+summary: 'Real-time transcription costs €0.0058 a minute on Solaria-3 and €0.0072 on Solaria-1. See what a call pays, with the volume bands, add-ons and concurrency limits.'
+date: 2026-12-31
+author: godefroy
+image: ./thumbnail.jpg
+keywords:
+  - 'gladia pricing'
+  - 'gladia api pricing'
+  - 'gladia cost'
+  - 'gladia real-time pricing'
+  - 'gladia solaria pricing'
+  - 'gladia speech to text price per minute'
+similarPosts:
+  - 'deepgram-pricing-voice-agent'
+  - 'top-speech-to-text-apis-voice-agents'
+  - 'eu-hosted-voice-ai-providers-gdpr'
+takeaways:
+  - 'Gladia real-time transcription costs €0.35 an hour on Solaria-3 and €0.43 on Solaria-1 on the self-serve plan, which is €0.0058 and €0.0072 a minute. Volume lowers the rate per band, down to €0.24 an hour past 10,000 hours a month.'
+  - 'A 10 minute call where the user speaks five minutes costs about €0.029 of transcription on Solaria-3, when the server streams only the user turns. Streaming the whole call, silences included, doubles that on this call, because Gladia bills every second of audio it receives.'
+  - 'Diarization costs €0.11 an hour more in real-time and a voice agent rarely needs it, since the microphone carries one speaker. Custom vocabulary is included in every plan.'
+  - 'Self-serve carries 50 real-time streams at once, so about 50 simultaneous calls, and the free plan only 5. Zero data retention is reserved for the Pro plan.'
+  - 'Gladia costs more per minute than Deepgram Nova-3, Speechmatics and Soniox. Its price includes more than 100 languages, language switching inside a call and storage in Europe chosen per session.'
+---
+
+Gladia bills real-time transcription by the hour of audio streamed: €0.35 on its Solaria-3 model and €0.43 on Solaria-1 on the self-serve plan, which makes €0.0058 and €0.0072 a minute, according to the [prices Gladia publishes](https://www.gladia.io/pricing), read on December 31, 2026. A 10 minute call where the user speaks for five minutes costs about €0.029 of Gladia on Solaria-3, before the language model and the voice. That is in the same range as Deepgram Nova-3 or Speechmatics.
+
+We turn Gladia's grid into numbers a voice agent can use: the cost of a minute and of a whole call, the volume bands, the add-ons worth paying for, how many calls a plan carries at once, and how it compares with the other speech to text APIs and with a model you run yourself. Every Gladia price comes from that pricing page. The other providers' figures come from our [comparison of streaming speech to text APIs](/blog/top-speech-to-text-apis-voice-agents) and from [Deepgram's pricing](/blog/deepgram-pricing-voice-agent).
+
+Gladia is a French company, bought by OVHcloud in July 2026, that sells speech to text through one API. Figures of €0.68 an hour for real-time, still quoted by comparison sites, come from an earlier grid and no longer match the page.
+
+## How much the Gladia API costs
+
+Gladia sells three plans. Self-serve is the one a voice agent starts on, and it is a prepaid wallet with no subscription:
+
+| Plan | What you pay | Real-time streams at once | Data retention and training |
+| --- | --- | --- | --- |
+| Free | €50 of credit, valid one year | 5 | Standard retention, trained on your data unless you opt out |
+| Self-serve | Usage, drawn from prepaid credits | 50 | Flexible retention, trained on your data unless you opt out |
+| Pro | On quote | 200 by default, more on request | Custom retention, opted out of training by default |
+
+The €50 of free credit needs no commitment. Gladia puts it at about 142 hours of real-time transcription on Solaria-3, or 116 hours on Solaria-1. For a voice agent where the user speaks half of the call, that covers about 1,700 calls of 10 minutes on Solaria-3.
+
+You top up the wallet in advance, and larger top-ups come with a bonus: €1,000 gives 10% more credit, €2,500 gives 15% and €5,000 gives 20%. Gladia says top-up credits never expire.
+
+## Real-time pricing on Solaria-3 and Solaria-1
+
+A live call uses the real-time rates. Each volume band is billed at its own rate, so the first 100 hours of the month always cost the base price:
+
+| Hours per month | Solaria-3, per hour | Solaria-3, per minute | Solaria-1, per hour | Solaria-1, per minute |
+| --- | --- | --- | --- | --- |
+| 0 to 100 | €0.35 | €0.0058 | €0.43 | €0.0072 |
+| 100 to 500 | €0.33 | €0.0055 | €0.40 | €0.0067 |
+| 500 to 2,000 | €0.31 | €0.0052 | €0.37 | €0.0062 |
+| 2,000 to 5,000 | €0.26 | €0.0043 | €0.33 | €0.0055 |
+| 5,000 to 10,000 | €0.25 | €0.0042 | €0.30 | €0.0050 |
+| Over 10,000 | €0.24 | €0.0040 | €0.28 | €0.0047 |
+
+A thousand hours of real-time transcription in a month costs €322 on Solaria-3 and €388 on Solaria-1, which averages €0.32 and €0.39 an hour. Recorded files cost less, from €0.17 an hour on Solaria-3 and €0.28 on Solaria-1. A voice agent has no use for them, apart from a transcript of the full call you want to produce afterwards.
+
+Solaria-3 costs about a fifth less than Solaria-1 on every band, so price alone points to Solaria-3. The model also changes the accuracy and the delay to the final transcript, which matter more to a caller than a cent. Coval measured Solaria-1 [slower to its final transcript than every API in our ranking](/blog/top-speech-to-text-apis-voice-agents), so test the delay of each model on your own calls before choosing.
+
+Gladia bills the audio it receives, silence included. Its help center states that real-time is billed on the total duration of audio streamed through the WebSocket, with silence, background noise and empty frames counted. A server that keeps the connection open and streams the whole call pays for the whole call.
+
+## What the add-ons cost
+
+Gladia charges for most features on top of the transcription, per hour of audio and only when you turn them on:
+
+| Add-on | Real-time, per hour | Per minute |
+| --- | --- | --- |
+| Speaker diarization | €0.11 | €0.0018 |
+| Named entity recognition | €0.11 | €0.0018 |
+| Translation | €0.06 | €0.0010 |
+| Summarization | €0.03 | €0.0005 |
+| Sentiment analysis | €0.02 | €0.0003 |
+
+Custom vocabulary is included on every plan, and Gladia lists no separate rate for switching languages inside a call. PII redaction and speaker re-identification belong to the Pro plan only.
+
+For a voice agent, most of these add-ons repeat what the rest of the pipeline already does. The microphone of a caller carries one speaker, so diarization buys nothing. The language model reads the transcript anyway, so it can extract names and the caller's mood for the price of a few tokens. Translation and custom vocabulary are the two worth a look: the first when the agent answers in a language the caller did not speak, the second when callers say product names the model gets wrong.
+
+Turning on translation and named entity recognition together adds €0.17 an hour, a rise of almost half on Solaria-3. Count the add-ons in the price of a minute before you enable them in the session settings.
+
+## What a whole call costs on Gladia
+
+Take a 10 minute call where the user speaks five minutes and the agent the other five. A server that streams only the audio of the user's turns sends Gladia five minutes of audio:
+
+- Solaria-3 transcribes five minutes at €0.0058, which makes €0.029.
+- Solaria-1 transcribes the same five minutes at €0.0072, which makes €0.036.
+- The call costs €0.0029 a minute of call on Solaria-3 and €0.0036 on Solaria-1, before the language model and the voice.
+
+A server that streams the whole call to Gladia pays for ten minutes instead of five: €0.058 on Solaria-3 and €0.072 on Solaria-1. The same call costs twice as much, for the same transcript.
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "Four horizontal bars on a dark surface, each with its label on the left and its value at the end of the bar. Bar 1 labelled 'Solaria-3, user turns only', value '€0.029', in bright emerald. Bar 2 labelled 'Solaria-1, user turns only', value '€0.036', in bright emerald. Bar 3 labelled 'Solaria-3, whole call streamed', value '€0.058', in sky blue. Bar 4 labelled 'Solaria-1, whole call streamed', value '€0.072', in sky blue. Bar lengths strictly proportional to the values on one shared axis starting at zero: the €0.072 bar fills the full width, the €0.058 bar four fifths of it, the €0.036 bar half of it, the €0.029 bar two fifths of it. Title at the top in a modern clean bold sans-serif: 'One 10 minute call on Gladia, speech to text only'. Subtitle under the title: 'User speaks 5 of the 10 minutes, real-time, self-serve'. Small footer text: 'Gladia prices read on December 31, 2026'. Flat vector style, generous spacing."
+    Infographic only: regenerate if Gladia changes its real-time prices. Last data sync: 2026-12-31. */}
+![A 10 minute call costs €0.029 of Gladia transcription on Solaria-3 and €0.036 on Solaria-1 when only the user turns are streamed, and €0.058 and €0.072 when the whole call is streamed](./call-cost.jpg)
+
+The language model and the voice bill on top, and they usually cost more than the transcription. On a phone line, the telephony provider adds its own per minute rate. Gladia is the smallest line of the call, so the choice of the voice and the length of the answers move the bill more than the choice of the transcription.
+
+## Gladia against the other speech to text APIs
+
+Prices below are per minute of audio streamed in real-time, each in the currency its provider publishes, on the entry plan. The thousand hours column applies Gladia's volume bands to the Gladia rows:
+
+| Speech to text | Per minute | A thousand hours | Languages | Regions |
+| --- | --- | --- | --- | --- |
+| Soniox | about $0.002 | $120 | 60+ | EU on request |
+| Deepgram Nova-3 | $0.0048 | $288 | about 100 | EU endpoint |
+| Speechmatics Linden 1 | $0.005 | $300 | 55+ | EU endpoint, on premises |
+| Gladia Solaria-3 | €0.0058 | €322 | 100+ | EU or US, per session |
+| Gladia Solaria-1 | €0.0072 | €388 | 100+ | EU or US, per session |
+| Deepgram Flux | $0.0065 | $390 | Switches between 10 languages, 55 on v1.5 | EU endpoint |
+| AssemblyAI STT 3.7 Realtime-Agent | $0.0075 | $450 | 32 | EU endpoint |
+| A local model such as Whisper | Hardware | Hardware | Varies | Your servers |
+
+{/* IMAGE regen: api.py image, infographic, 1600x900. Scene: "A horizontal bar chart on a dark surface, six bars read from top to bottom, each with its label on the left and its value at the end of the bar. Bar 1 labelled 'Soniox', value '$120', in sky blue. Bar 2 labelled 'Deepgram Nova-3', value '$288', in sky blue. Bar 3 labelled 'Speechmatics', value '$300', in sky blue. Bar 4 labelled 'Gladia Solaria-3', value '€322', in bright emerald. Bar 5 labelled 'Gladia Solaria-1', value '€388', in bright emerald. Bar 6 labelled 'AssemblyAI', value '$450', in sky blue. Bar lengths strictly proportional to the values on one shared axis starting at zero: the $450 bar fills the full width. Title at the top in a modern clean bold sans-serif: '1,000 hours of user speech, real-time transcription'. Subtitle: 'Cost of one month, list prices, in each provider currency'. Small footer text: 'Prices published by each provider, read in December 2026'. Flat vector style, generous spacing."
+    Infographic only: regenerate if one of these providers changes its real-time price. Last data sync: 2026-12-31. */}
+![One thousand hours of user speech costs $120 on Soniox, $288 on Deepgram Nova-3, $300 on Speechmatics, €322 on Gladia Solaria-3, €388 on Gladia Solaria-1 and $450 on AssemblyAI](./thousand-hours.jpg)
+
+Gladia lands in the middle of the price range. It costs more than Soniox, Deepgram Nova-3 and Speechmatics, and less than Deepgram Flux and AssemblyAI. On a 10 minute call where the user speaks five minutes, Gladia Solaria-3 costs €0.029, against $0.024 for Nova-3 and about $0.010 for Soniox. The gap is under two cents a call, so choose on what the transcription does for the call.
+
+Gladia has three strengths. It recognises more than 100 languages and switches between them inside a call, which suits [a multilingual voice agent](/blog/multilingual-voice-agent). It stores the data in Europe when the session asks for it, which fits the [voice pipelines hosted in the EU](/blog/eu-hosted-voice-ai-providers-gdpr). And it sits in the [fully European stack](/docs/providers/sovereign-voice-ai) with Mistral and Gradium. Ask for the Europe region in the session request: the setting is `region=eu-west` on the live session of the Gladia API.
+
+Pick another API when the first priority is the fastest final transcript or the lowest word error rate. Our [ranking of streaming speech to text APIs](/blog/top-speech-to-text-apis-voice-agents) and the [comparison with gpt-4o-transcribe, Gemini and Voxtral](/blog/gpt-4o-transcribe-vs-gemini-vs-voxtral) measure both.
+
+## Gladia or a model that runs on your server
+
+A model you run yourself has no price per minute. Whisper, Moonshine, Parakeet and the other [open source speech to text models](/blog/top-open-source-speech-to-text-models) cost the machine that runs them and the time to operate it. A local model starts to pay off when the volume is high and steady, or when the audio must never leave your servers. At a low volume, an API bill of a few tens of euros a month costs less than the infrastructure and needs nothing to maintain.
+
+A model running in the Node process, without a GPU, changes that arithmetic for small agents. [Local speech to text in Node](/blog/local-speech-to-text-node) shows which models run on a CPU and how fast.
+
+## Gladia against a hosted voice agent platform
+
+A hosted platform bills the whole call by the minute and chooses the transcriber for you. [Vapi](https://vapi.ai) charges $0.05 a minute for hosting and adds the provider's transcription on top, at $0.005 to $0.012 a minute in its calculator, so about [$0.10 a minute once the model and the voice are added](/blog/vapi-pricing). The same call on Gladia Solaria-3 from your own server costs €0.0029 a minute for the transcription, and you add the language model and the voice you chose.
+
+The platform fee buys a dashboard, a call history, telephone numbers and a campaign scheduler. A team that needs none of them pays the fee for infrastructure it does not use, and a team that needs all of them would otherwise build them.
+
+## Concurrency limits by plan
+
+The concurrency limit sets how many calls your agent carries at once. Each call keeps one real-time stream open while the user speaks:
+
+| Plan | Real-time streams at once | Recorded files at once |
+| --- | --- | --- |
+| Free | 5 | 5 |
+| Self-serve | 50 | 25 |
+| Pro | 200 by default, more on request | 50 by default |
+
+A request over the limit receives an HTTP 429 and can be retried. Fifty streams cover about 50 simultaneous calls on self-serve. Move to Pro, or add a second transcription provider with a fallback, when your peak goes past that.
+
+## What an unfinished sentence costs
+
+A caller who stops mid-sentence still sends audio. Gladia bills what it receives, so the audio of an interrupted or abandoned turn costs the same as a complete one. Silence at the end of a turn costs too, which is the reason to close the turn as soon as the user stops speaking. In [Micdrop](/), the browser's [voice activity detection](/docs/client/vad) ends the turn and the server stops sending audio, so silences stay out of the stream.
+
+Gladia keeps its own silence threshold on top of that. When the threshold is too short, Gladia cuts one sentence into two segments. The integration joins the segments of a turn before it hands the text to the agent.
+
+## Running Gladia from your own Node server
+
+Calling Gladia from a voice agent means writing the browser microphone, the detection of speech, the audio stream, the reconnections and the playback that stops when the user talks. [Micdrop](/), an open source TypeScript library for real-time voice conversations with AI, does that work in the browser and in Node. Its [Gladia integration](/docs/speech-to-text/gladia) opens one stream per user turn, so Gladia receives the speech and almost no silence. Micdrop also counts the audio sent to the provider in its [usage metrics](/docs/server/metrics), so you can price every call:
+
+```typescript
+import { GladiaSTT } from '@micdrop/gladia'
+import { OpenaiAgent } from '@micdrop/openai'
+import { MicdropServer } from '@micdrop/server'
+
+// Gladia self-serve, Solaria-3, December 2026
+const GLADIA_EUROS_PER_MINUTE = 0.0058
+
+const server = new MicdropServer(socket, {
+  stt: new GladiaSTT({
+    apiKey: process.env.GLADIA_API_KEY || '',
+  }),
+  agent: new OpenaiAgent({
+    apiKey: process.env.OPENAI_API_KEY || '',
+    systemPrompt: 'You are a helpful assistant. Answer in two sentences.',
+  }),
+  // ... a text to speech
+})
+
+server.on('End', ({ metrics }) => {
+  const minutes = metrics.usage.inputAudioSeconds / 60
+  const euros = minutes * GLADIA_EUROS_PER_MINUTE
+  console.log(`€${euros.toFixed(4)} of Gladia for ${minutes.toFixed(1)} min of audio`)
+})
+```
+
+Check the model and the region of your sessions before you trust the rate in this snippet. The integration's `settings` option passes your values to Gladia's session request, and the integration sends no region parameter today, so the session runs on Gladia's default server. The [Gladia page](/docs/speech-to-text/gladia) lists every option, with language switching, custom vocabulary and translation.
+
+Micdrop is free under the MIT license and runs on your server with your own Gladia key, so Gladia bills its rates and nothing else. In exchange, you host the server and build the call history and the dashboard that a hosted platform would give you. Products such as [Raconte](https://raconte.ai), built by Micdrop's maintainer, run on it: Raconte uses Gladia first and OpenAI as its fallback.
+
+A voice agent that stops answering when its transcription fails loses the call, and Gladia is one provider among several. [`FallbackSTT`](/docs/speech-to-text/fallback) moves to a second provider when the first one fails, and replays the audio of the sentence in progress:
+
+```typescript
+import { DeepgramSTT } from '@micdrop/deepgram'
+import { GladiaSTT } from '@micdrop/gladia'
+import { FallbackSTT } from '@micdrop/server'
+
+const stt = new FallbackSTT({
+  factories: [
+    () => new GladiaSTT({ apiKey: process.env.GLADIA_API_KEY || '' }),
+    () => new DeepgramSTT({ apiKey: process.env.DEEPGRAM_API_KEY || '' }),
+  ],
+})
+```
+
+## Frequently asked questions
+
+<FaqList>
+  <FaqItem question="Is Gladia free to use?">
+    Gladia gives €50 of free credit to a new account, valid for one year. It
+    covers about 142 hours of real-time transcription on Solaria-3 or 116 hours
+    on Solaria-1, and the free plan carries 5 streams at once. Past the credit,
+    you top up a prepaid wallet on the self-serve plan.
+  </FaqItem>
+  <FaqItem question="How much does Gladia cost per hour?">
+    Real-time transcription costs €0.35 an hour on Solaria-3 and €0.43 on
+    Solaria-1 on the self-serve plan, for the first 100 hours of the month. The
+    rate falls to €0.24 and €0.28 past 10,000 hours. Recorded files cost €0.17
+    and €0.28 an hour.
+  </FaqItem>
+  <FaqItem question="How much does Gladia cost per minute?">
+    Real-time transcription costs €0.0058 a minute on Solaria-3 and €0.0072 on
+    Solaria-1. A voice agent call where the user speaks half of the time costs
+    about €0.0029 a minute of call on Solaria-3, when the server streams only
+    the user's turns.
+  </FaqItem>
+  <FaqItem question="Does Gladia charge for silence?">
+    Gladia bills the total duration of audio streamed through the WebSocket in
+    real-time, silence and background noise included. A server that streams
+    only the user's turns pays for speech alone.
+  </FaqItem>
+  <FaqItem question="Is Gladia cheaper than Deepgram?">
+    No, on the entry plan. Gladia Solaria-3 costs €0.0058 a minute in real-time
+    against $0.0048 for Deepgram Nova-3. Gladia recognises more than 100
+    languages and switches between them during a call, and it stores data in
+    Europe on a per session setting.
+  </FaqItem>
+  <FaqItem question="Does Gladia train on my audio?">
+    The free and self-serve plans may use your data to train models unless you
+    opt out, which you can do at any time. The Pro plan is opted out by default
+    and is the only one with zero data retention. Gladia's compliance hub
+    words this differently, so ask Gladia which terms bind your plan before you
+    send real calls.
+  </FaqItem>
+</FaqList>
+
+---
+
+For a voice agent, Gladia costs about €0.0029 per minute of call on Solaria-3, the smallest line of the bill. Its price sits in the middle of the streaming APIs, and it pays off for calls in many languages or when the audio must stay in Europe. The setting that moves the bill most is how much audio you stream: only the user's turns, or the whole call.
+
+[Micdrop](/) streams the turns of each call to Gladia from your own server, with your own key, and counts the audio of every call. You can [connect Gladia to a Node voice agent](/docs/speech-to-text/gladia) and [run a first voice call in about five minutes](/docs/getting-started).
