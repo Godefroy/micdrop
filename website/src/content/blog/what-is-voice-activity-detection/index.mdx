@@ -3,6 +3,7 @@ title: 'What Is Voice Activity Detection? How VAD Works'
 h1: 'What is voice activity detection (VAD), and how does it decide that someone is speaking?'
 summary: 'VAD tells speech from silence in short audio frames. See how energy, WebRTC and Silero detectors decide, how to tune them and where turn detection takes over.'
 date: 2026-12-08
+update: 2026-12-31
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -28,7 +29,9 @@ takeaways:
   - 'Run the VAD next to the microphone when you can. A phone call streams its audio continuously, so there the server runs it.'
 ---
 
-Voice activity detection (VAD) is the step of an audio pipeline that decides, frame by frame, whether a signal holds human speech or only silence and noise. A VAD reads short slices of audio, usually 10 to 32 milliseconds long, gives each one a score and reports two events: speech started, speech ended. Speech recognition, further along the pipeline, works out what was said. In a voice AI app, the pipeline uses those two events to decide when to record, when to send audio to speech to text and when to stop the assistant because the user is talking over it. Detectors come in three families: energy thresholds, statistical models such as WebRTC VAD, and neural networks such as Silero. Their thresholds and the silence they wait for set how fast the agent answers and how often it cuts people off. A turn detector then judges whether each pause ends what the person wanted to say. Run the VAD next to the microphone when you can. A phone line streams the audio to your server, so on a call the VAD runs there.
+Voice activity detection (VAD) is the step of an audio pipeline that decides, frame by frame, whether a signal holds human speech or only silence and noise. It reads slices of audio 10 to 32 milliseconds long and reports two events, speech started and speech ended, which a voice app uses to record, to answer and to stop talking when the user interrupts.
+
+Detectors come in three families: energy thresholds, statistical models such as WebRTC VAD, and neural networks such as Silero. Their thresholds and the silence they wait for set how fast an agent answers and how often it cuts people off. A turn detector then judges whether each pause ends what the person wanted to say.
 
 ## What VAD means
 
@@ -71,6 +74,20 @@ graph TD
 ```
 
 This smoothing has a classic name, hangover: the detector keeps saying "speech" for a few frames after the score drops, so the gaps between words and the soft ends of syllables stay inside the utterance. Without it, a VAD would cut a sentence into dozens of fragments.
+
+## Where VAD sits in a voice agent
+
+The VAD is the first stage after the microphone. Its speech started event opens a recording and, while the assistant talks, triggers the [interruption](/blog/voice-agent-interruption-barge-in). Its speech ended event hands the utterance to speech to text, once the turn detector agrees the person is done. The transcript then goes to the language model and its answer to text to speech.
+
+```mermaid
+graph LR
+    A[Microphone] --> B[VAD]
+    B -->|Speech started| C[Interruption]
+    B -->|Speech ended| D[Turn detection]
+    D --> E[Speech to text]
+    E --> F[Language model]
+    F --> G[Text to speech]
+```
 
 ## Energy, statistical and neural detectors
 
@@ -169,7 +186,7 @@ A VAD is small enough to run almost anywhere, so run it on the machine that hold
 | On your server | The audio stream it receives | Phone calls, clients too small to run a model, one set of settings for every user |
 | At the speech provider | The audio you stream to it | Hosted speech to text and speech to speech APIs that detect turns themselves |
 
-On a web page, the browser holds the microphone, so the VAD runs there without a network round trip. Silero runs on ONNX Runtime Web in WebAssembly. You can compare [Silero, WebRTC VAD and a volume threshold in the browser](/blog/voice-activity-detection-browser), along with the JavaScript libraries that run each one. On iOS and Android, the same model runs on the native ONNX runtime.
+On a web page, the browser holds the microphone, so the VAD runs there without a network round trip. Silero runs on ONNX Runtime Web in WebAssembly. The code and the libraries for [voice activity detection in the browser](/blog/voice-activity-detection-browser) have their own tutorial, which compares Silero, WebRTC VAD and a volume threshold. On iOS and Android, the same model runs on the native ONNX runtime.
 
 On a phone call, the microphone is in the caller's handset, while your code runs only on your server. Twilio, Vonage, Telnyx and Plivo stream the call to your server as 8 kHz audio, μ-law for most of them, all the time, silence included. The server has to run the VAD, after resampling the audio to the 16 kHz Silero expects. Many hosted APIs also run a VAD of their own. Let one detector decide the turns, yours or the provider's, because two detectors with different settings make the agent answer at random moments.
 
