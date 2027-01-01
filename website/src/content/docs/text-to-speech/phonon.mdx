@@ -18,8 +18,7 @@ and its runtime, written in Rust and compiled to WebAssembly, as
 [@micdrop/server](../server), with no API key, no native addon and no
 server next to yours.
 
-It is the local voice with the shortest delay before the first word, and the
-one running inside Node that speaks the most languages: English, French,
+It is the local voice running inside Node that speaks the most languages: English, French,
 German, Spanish, Portuguese, Italian, Dutch, Polish, Swedish, Norwegian,
 Finnish, Arabic, Hindi, Japanese and Korean. On a MacBook Pro M2, on a single CPU core, the
 first audio of a sentence arrives 30 to 100 ms after the model receives it,
@@ -262,7 +261,8 @@ stays small next to the language model running beside it.
 
 Phonon starts from Pocket TTS and adds the other languages, a catalog of
 voices and a text normalization that reads numbers and dates. Pocket TTS keeps
-one advantage, cloning a voice from a wav file on the fly. The hosted voices
+one advantage, cloning a voice from a wav file on the fly, which
+[NeuTTS](./neutts) does in nine languages. The hosted voices
 of [Gradium](./gradium) run on the same company's servers, with more voices
 and a streaming WebSocket API, for when the call can leave the machine.
 

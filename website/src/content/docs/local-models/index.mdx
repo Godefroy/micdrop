@@ -35,13 +35,15 @@ that machine.
 | Speech to text | @micdrop/whisper                                    | [Local Whisper transcription in Node](../speech-to-text/whisper) |
 | Speech to text | [@micdrop/tinyasr](../speech-to-text/tinyasr)       | TinyASR, in your Node process, 75 languages                      |
 | Text to speech | [@micdrop/kokoro](../text-to-speech/kokoro)         | Kokoro, in your Node process, English only                       |
+| Text to speech | [@micdrop/neutts](../text-to-speech/neutts)         | NeuTTS, in your Node process, nine languages, cloning a voice    |
 | Text to speech | [@micdrop/phonon](../text-to-speech/phonon)         | Phonon, in your Node process, 15 languages                       |
 | Text to speech | [@micdrop/piper](../text-to-speech/piper)           | Piper, as a subprocess, 53 languages                             |
 | Text to speech | [@micdrop/pocket-tts](../text-to-speech/pocket-tts) | Pocket TTS, in your Node process, English only, cloning a voice  |
 | Text to speech | [@micdrop/qwen-tts](../text-to-speech/qwen-tts)     | Qwen3-TTS, on an mlx-audio server, ten languages                 |
 
 An npm install is enough for Whisper, TinyASR, Kokoro and Phonon. They download
-their weights on first use and run inside Node. The LLM needs a server such as
+their weights on first use and run inside Node. NeuTTS does the same, with a
+Hugging Face token once the terms of its model are accepted. The LLM needs a server such as
 [Ollama](https://ollama.com), Qwen3-TTS needs an mlx-audio server, Piper needs
 its binary, and Pocket TTS needs its archive extracted somewhere the server can
 read.

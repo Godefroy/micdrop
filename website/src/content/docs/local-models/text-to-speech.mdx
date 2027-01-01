@@ -1,17 +1,18 @@
 ---
 title: 'Local Text to Speech Engines for Voice Calls'
 sidebarLabel: 'Local TTS'
-description: 'The five local text to speech engines, what each one asks for, and which to pick for the language of your call.'
+description: 'The local text to speech engines, what each one asks for, and which to pick for the language of your call.'
 order: 67
 ---
 
 # Local Text to Speech Engines for Voice Calls
 
-Five engines generate speech locally. Choose by the language of the call first,
+Several engines generate speech locally. Choose by the language of the call first,
 then by what you can install next to your app.
 
 | Engine                                            | Runs                   | Languages    | Voice comes from                        | First audio    |
 | ------------------------------------------------- | ---------------------- | ------------ | --------------------------------------- | -------------- |
+| [NeuTTS](../text-to-speech/neutts)         | In the Node process    | Nine         | 20 stock voices, or a sample to clone   | 30 to 65 ms    |
 | [Phonon](../text-to-speech/phonon)         | In the Node process    | 15           | A catalog of 165 voices                 | 30 to 100 ms   |
 | [Piper](../text-to-speech/piper)           | In a subprocess        | 53           | A voice file downloaded next to the app | ~390 ms        |
 | [Pocket TTS](../text-to-speech/pocket-tts) | In the Node process    | English      | A bundled voice, or a sample to clone   | 250 to 430 ms  |
@@ -21,13 +22,16 @@ then by what you can install next to your app.
 ## In English
 
 Phonon 31M installs with npm alone, downloads 65 MB on first use, and starts
-speaking within 100 ms of receiving a sentence, the shortest delay of the five.
-It is free for commercial use and offers 37 English voices. Kokoro also installs
+speaking within 100 ms of receiving a sentence. It is free for commercial use and offers 37 English voices. Kokoro also installs
 with npm alone, but it starts speaking about a second later, which the user
 notices. Pocket
 TTS also needs a 98 MB archive, downloaded and extracted once. It can clone a
 voice from a few seconds of audio but uses 600 MB while it generates. Qwen3-TTS sounds better than both, but it
 needs a server and a GPU.
+
+NeuTTS starts as fast as Phonon and clones a voice, for 300 MB of memory. Its
+model is gated on Hugging Face, and free for commercial use under 1 million US
+dollars of annual revenue.
 
 ## In the other languages
 
@@ -35,7 +39,12 @@ Phonon covers French, German, Spanish and Portuguese with its 40M models, one
 per language plus a multilingual one, inside the Node process and on the CPU.
 Whisper transcribes its French back word for word, dates and times included.
 These models are gated on Hugging Face and free for non-commercial use only,
-so a commercial product in those languages turns to Piper or Qwen3-TTS.
+so a commercial product in those languages turns to NeuTTS, Piper or Qwen3-TTS.
+
+NeuTTS covers French, German, Spanish, Portuguese, Italian, Korean, Chinese and
+Japanese with one model, inside the Node process and on the CPU. It reads
+numbers, dates and prices in each of them, and clones a voice in any. A company
+above 1 million US dollars of annual revenue needs a license from Neuphonic.
 
 Piper covers 53 languages, with voice files of a few dozen megabytes,
 and generates much faster than real time on any CPU. Its voices are small VITS
@@ -78,6 +87,8 @@ Each engine names its voices its own way:
 - [Phonon](../text-to-speech/phonon) takes a name from its catalog of
   102 voices, such as `Easton` or `Noémie`, each with a sample to listen to on
   Hugging Face, and every voice works with every model.
+- [NeuTTS](../text-to-speech/neutts) takes a first name such as `camille` or
+  `arthur`, or a wav file to clone with the words it says.
 - [Kokoro](../text-to-speech/kokoro) takes shorthands such as
   `americanFemale` or `britishFemale`, and any of its 28 English voice ids.
 - [Piper](../text-to-speech/piper) names its voices after their language,
@@ -101,7 +112,7 @@ fixing a memory issue in their inference code.
 
 ## XTTS and Tortoise
 
-Two open source engines often compared with these five have no Micdrop
+Two open source engines often compared with these have no Micdrop
 integration. XTTS v2, from Coqui, clones a voice in seventeen languages, but its
 weights are under the Coqui Public Model License, which allows only
 non-commercial use. Coqui closed in early 2024, so no commercial license can be

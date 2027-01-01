@@ -5,6 +5,7 @@ import { GeminiTTS } from '@micdrop/gemini'
 import { GradiumTTS } from '@micdrop/gradium'
 import { MistralTTS } from '@micdrop/mistral'
 import { KokoroTTS } from '@micdrop/kokoro'
+import { NeuTTS } from '@micdrop/neutts'
 import { OpenaiTTS } from '@micdrop/openai'
 import {
   getHubToken,
@@ -327,6 +328,22 @@ const text2speech: ProviderRegistry<TTS> = {
       }),
     defaultVoice: 'bria',
     create: ({ voice }) => new PocketTTS({ modelDir: POCKET_MODEL_DIR, voice }),
+  },
+
+  // Local, nine languages, downloads its model on first use. The model is
+  // gated, so it takes a Hugging Face token: see the README of @micdrop/neutts
+  neutts: {
+    label: 'NeuTTS',
+    description: 'Neuphonic, nine languages, on-device',
+    local: true,
+    isAvailable: () => Boolean(getHubToken()),
+    voices: async (_model, lang) =>
+      toVoiceOptions(await NeuTTS.listVoices({ language: lang }), {
+        setsLanguage: true,
+      }),
+    defaultVoice: 'arthur',
+    // The voice sets the language the text is read as
+    create: ({ voice }) => new NeuTTS({ voice }),
   },
 
   // Local, downloads its model and voices from Hugging Face on first use

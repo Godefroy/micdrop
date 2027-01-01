@@ -5,7 +5,7 @@ it in: an answer cut off, a second utterance before the first transcript, a
 refused key, a connection that never opens.
 
 The cloud providers are paid APIs, a run costs a few cents per provider. The
-local ones (Kokoro, Phonon, Piper, Pocket TTS, Qwen3-TTS, Whisper) cost nothing,
+local ones (Kokoro, NeuTTS, Phonon, Piper, Pocket TTS, Qwen3-TTS, Whisper) cost nothing,
 and download their model on their first run.
 
 ## Running
@@ -22,7 +22,8 @@ The keys come from `e2e/.env` (see `.env.example`), then from
 is a local one whose model, binary or server is missing. The local models are
 looked for where the advanced demo keeps them, with the same variables:
 `PIPER_VOICES_DIR`, `PIPER_BINARY`, `POCKET_MODEL_DIR`, `PHONON_MODEL`,
-`QWEN_URL` and `QWEN_MODEL`.
+`QWEN_URL` and `QWEN_MODEL`. NeuTTS needs a Hugging Face token whose account
+accepted the terms of its model, in `HF_TOKEN` or saved by `hf auth login`.
 
 `E2E_ENV=none` loads no key, so every cloud provider is skipped and nothing is
 billed, while the local ones still run. `E2E_SAVE_AUDIO=1` writes each voice heard to

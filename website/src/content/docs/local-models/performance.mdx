@@ -24,7 +24,7 @@ hardware you deploy to.
 
 ## Choosing a stack
 
-Five combinations cover most cases. Pick a row by the language of the call and
+These combinations cover most cases. Pick a row by the language of the call and
 the machine it runs on. Each part links to its page if you want to replace it.
 
 | What you need                 | Agent       | Speech to text   | Voice                                   | First word   | Held    |
@@ -32,11 +32,15 @@ the machine it runs on. Each part links to its page if you want to replace it.
 | English, the least setup      | Qwen3 4B    | Whisper `base`   | [Kokoro](../text-to-speech/kokoro)      | 1.4 to 1.9 s | ~4 GB   |
 | English, the shortest wait    | MiniCPM5-2B | Whisper `base`   | [Phonon 31M](../text-to-speech/phonon)  | 0.5 to 0.6 s | ~3.4 GB |
 | Five languages, inside Node   | Qwen3 4B    | Whisper `french` | [Phonon 40M](../text-to-speech/phonon)  | ~1.3 s       | ~4.9 GB |
+| Nine languages, inside Node   | Qwen3 4B    | Whisper `french` | [NeuTTS](../text-to-speech/neutts)      | ~1.3 s       | ~4.7 GB |
 | Another language, on any CPU  | Qwen3 4B    | Whisper `french` | [Piper](../text-to-speech/piper)        | ~1.6 s       | ~4.5 GB |
 | Ten languages, the best voice | Qwen3 4B    | Whisper `french` | [Qwen3-TTS](../text-to-speech/qwen-tts) | ~1.6 s       | ~6.5 GB |
 
 The Phonon 40M models are free for non-commercial use only. For a commercial
-call in French, Piper and Qwen3-TTS remain.
+call in French, pick NeuTTS under 1 million US dollars of annual revenue, or
+Piper and Qwen3-TTS whatever the revenue. Whisper `french` is for a call in
+French, a multilingual checkpoint such as `small` takes its place in another
+language.
 
 [TinyASR](../speech-to-text/tinyasr) in place of Whisper takes the
 transcription of a three second sentence from 1100 ms to 150 ms in French and
@@ -57,7 +61,7 @@ Piper.
 
 Which rows fit depends on the machine.
 
-- **8 GB.** The first four rows fit, with little memory left. Use MiniCPM5-2B
+- **8 GB.** Every row but the last fits, with little memory left. Use MiniCPM5-2B
   instead of Qwen3 4B for an English call, or Piper, the voice that uses the
   least memory.
 - **16 GB.** Every row fits. The last one needs Apple Silicon.
@@ -69,7 +73,7 @@ Which rows fit depends on the machine.
   only because they were too slow.
 
 Each part also has its own install: Ollama for the agent, an npm install for
-Whisper, TinyASR, Kokoro and Phonon, a binary and a voice file for Piper, an extracted
+Whisper, TinyASR, Kokoro, Phonon and NeuTTS, a binary and a voice file for Piper, an extracted
 archive for Pocket TTS, and a running mlx-audio server for Qwen3-TTS.
 
 ## Latency
@@ -86,11 +90,12 @@ archive for Pocket TTS, and a running mlx-audio server for Qwen3-TTS.
 | First sentence from Piper                | ~390 ms        |
 | First sentence from Pocket TTS           | 250 to 430 ms  |
 | First sentence from Phonon               | 30 to 100 ms   |
+| First sentence from NeuTTS               | 30 to 65 ms    |
 | First sentence from Qwen3-TTS            | ~400 ms        |
 
 So a local call answers in about 1 second with Piper, Pocket TTS or Qwen3-TTS,
-in about 2 seconds with Kokoro, and in about half a second with Phonon and
-MiniCPM5-2B in English. When the model answers an automatic prompt,
+in about 2 seconds with Kokoro, and in about half a second with Phonon or
+NeuTTS and MiniCPM5-2B in English. When the model answers an automatic prompt,
 the turn needs a second pass, which takes longer than transcription and voice
 together.
 
@@ -105,7 +110,7 @@ Qwen3 4B in `Q4`, Whisper `base` and Kokoro together take around 4 GB including
 the key value cache, which leaves enough room on a 16 GB machine and plenty on
 24 GB. Pocket TTS in place of Kokoro adds about half a gigabyte, since Pocket
 TTS holds 600 MB while it generates, against 80 MB for Kokoro. Phonon holds
-about 450 MB, counting the whole Node process. Qwen3-TTS runs
+about 450 MB and NeuTTS about 300 MB, counting the whole Node process. Qwen3-TTS runs
 in the mlx-audio server, outside the Node process. With the default checkpoint,
 that server uses 2.5 GB on top of the rest of the call. A 16 GB machine can run
 it next to a 4B agent, with little memory left.

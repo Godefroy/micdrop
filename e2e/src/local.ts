@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -25,6 +26,12 @@ export const POCKET_MODEL_DIR =
 
 /** Where the mlx-audio server holding Qwen3-TTS answers */
 export const QWEN_URL = process.env.QWEN_URL || 'http://localhost:8000'
+
+/** Whether a Hugging Face token is set or saved, for the gated models */
+export function hasHubToken(): boolean {
+  const home = process.env.HF_HOME || join(homedir(), '.cache/huggingface')
+  return Boolean(process.env.HF_TOKEN) || existsSync(join(home, 'token'))
+}
 
 /** The first file of a folder with this extension, if any */
 export function firstFile(dir: string, extension: string): string | undefined {

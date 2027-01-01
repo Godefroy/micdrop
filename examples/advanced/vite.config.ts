@@ -9,6 +9,8 @@ export default defineConfig({
   server: {
     // host: '0.0.0.0',
     port: 8080,
+    // Another port would be 8081, which belongs to the server of the demo
+    strictPort: true,
   },
   build: {
     outDir: '../dist/client',

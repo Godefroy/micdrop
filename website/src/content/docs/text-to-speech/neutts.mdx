@@ -1,0 +1,282 @@
+---
+title: 'NeuTTS in Node.js'
+sidebarLabel: 'NeuTTS'
+description: "Run Neuphonic's NeuTTS Mini 1 in your Node voice agent: nine languages, local voice cloning, first audio in 30 to 65 ms on the CPU, no API key."
+order: 47.62
+---
+
+# NeuTTS in Node.js
+
+NeuTTS Mini 1 is an on-device text to speech model from
+[Neuphonic](https://www.neuphonic.com), with 37 million parameters. It speaks
+English, French, German, Spanish, Portuguese, Italian, Korean, Chinese and
+Japanese, and clones a voice from a few seconds of audio. `@micdrop/neutts`
+runs its native library on a worker thread of the Node process of
+[@micdrop/server](../server), with no API key, no Python and no server next to
+yours.
+
+Among the local voices of Micdrop, it is the one that clones a voice inside
+Node in another language than English. On a MacBook Pro M2, on the CPU, the
+first audio of a French sentence arrives 30 to 65 ms after the model receives
+it.
+
+<Callout type="warning">
+  NeuTTS Mini 1 is free for commercial use under 1 million US dollars of annual
+  revenue. From there on, a commercial deployment needs a [license from
+  Neuphonic](#license).
+</Callout>
+
+## Installation
+
+```bash
+npm install @micdrop/neutts
+```
+
+The model is gated on Hugging Face:
+
+1. Accept its terms on the [model page](https://huggingface.co/neuphonic/neutts-mini-1).
+2. Create a [token](https://huggingface.co/settings/tokens) with read access on
+   the same account.
+3. Give it to the package through `HF_TOKEN`, the `hfToken` option or
+   `hf auth login`.
+
+### What gets downloaded
+
+The package fetches what it needs on first use, at pinned versions. Once in
+the cache, everything loads offline and the token is no longer needed.
+
+| File                | Size   | From         | When                       | Kept in                    |
+| ------------------- | ------ | ------------ | -------------------------- | -------------------------- |
+| NeuTTS runtime      | 12 MB  | PyPI         | First use                  | `~/.cache/micdrop/neutts`  |
+| Model               | 80 MB  | Hugging Face | First use                  | `~/.cache/huggingface/hub` |
+| Voice encoder       | 50 MB  | Hugging Face | First voice cloned         | `~/.cache/huggingface/hub` |
+| Japanese dictionary | 107 MB | Hugging Face | First sentence in Japanese | `~/.cache/huggingface/hub` |
+
+The runtime is the library Neuphonic builds for its Python package. Micdrop
+takes it out of the official archive, after checking its SHA-256 hash. `XDG_CACHE_HOME`
+moves the first folder, and `HF_HUB_CACHE` the second.
+
+### Supported platforms
+
+| Platform | Needs                                                                      |
+| -------- | -------------------------------------------------------------------------- |
+| macOS    | Apple silicon, macOS 13 or later                                           |
+| Linux    | x64 with AVX2, or arm64 from Armv8.2 (Graviton2), with glibc 2.28 or later |
+| Windows  | x64 with AVX2                                                              |
+
+Alpine Linux has no glibc, so build your Docker image from `node:24-slim`
+rather than `node:24-alpine`. Keep both cache folders in a volume or in the
+image, so that a new container starts without downloading.
+
+## Usage with MicdropServer
+
+```typescript
+import { NeuTTS } from '@micdrop/neutts'
+import { MicdropServer } from '@micdrop/server'
+
+const tts = new NeuTTS({ voice: 'camille' })
+
+// Use with MicdropServer
+new MicdropServer(socket, {
+  tts,
+  // ... other options
+})
+```
+
+## Usage without MicdropServer
+
+```typescript
+import { NeuTTS } from '@micdrop/neutts'
+import { Readable } from 'stream'
+
+const tts = new NeuTTS({ voice: 'arthur' })
+
+// Audio is raw PCM, 16 bits, mono, at tts.sampleRate
+tts.on('Audio', (chunk) => console.log('Audio:', chunk.length, 'bytes'))
+tts.on('Failed', (texts) => console.error('Failed:', texts))
+
+tts.speak(Readable.from(['Hello! ', 'What can I do for you?']))
+```
+
+## Voices
+
+| Language   | Female             | Male               |
+| ---------- | ------------------ | ------------------ |
+| English    | `nora`             | `arthur` (British) |
+| French     | `camille`, `elise` | `louis`            |
+| German     | `lena`             | `jonas`            |
+| Spanish    | `valeria`          | `javier`           |
+| Portuguese | `sofia`            | `rafael`           |
+| Italian    | `giulia`           | `luca`             |
+| Korean     | `minji`            | `junho`            |
+| Chinese    | `lin`              | `wei`, `jun`       |
+| Japanese   | `haruka`           | `ren`              |
+
+Each voice speaks the language it was recorded in. `voice: 'camille'` is
+enough for a French call, and `language: 'fr'` alone picks the first French
+voice. A voice can read another language when you set both options, with less
+reliable results.
+
+`NeuTTS.listVoices()` returns them with their language and gender. Pass
+`language`, such as `fr` or `fr-FR`, to keep the voices recorded in it:
+
+```typescript
+const voices = await NeuTTS.listVoices({ language: 'fr' })
+// [{ id: 'camille', name: 'Camille', languages: ['fr'], gender: 'female' }, ...]
+```
+
+## Cloning a voice
+
+Pass a wav file of one person speaking, with the words it says:
+
+```typescript
+const tts = new NeuTTS({
+  language: 'fr',
+  voice: {
+    path: './voices/claire.wav',
+    transcript: 'Every word said in the recording, in its language.',
+  },
+})
+```
+
+The transcript has to hold every word of the recording. `language` inside
+`voice` names the language of the recording when it differs from the one of the
+call.
+
+A good recording makes most of the quality:
+
+- five to eight seconds of speech, and twenty at most
+- mono, at 16 kHz or more
+- a quiet room, without echo or music
+- natural speech with few pauses
+
+The voice is made on your machine in under a second, and the recording never
+leaves it. The result is kept in `~/.cache/micdrop/neutts/voices`, so the same
+recording is encoded once. Those files reproduce the voice of a person: delete
+them when that person asks you to. The logs carry a warning when the recording
+is too short, noisy, or does not match its transcript.
+
+`path` also takes a `.mtv` file, the format NeuTTS saves its voices in.
+
+<Callout type="warning">
+  Get the speaker's consent before cloning their voice.
+</Callout>
+
+## Numbers, dates and prices
+
+NeuTTS writes out numbers, dates, times and prices itself, in its nine
+languages, so your agent can answer `12 mars à 14h30` or `1 249,90 €` as is.
+Regions make no difference but in English: `language: 'en-GB'` reads dates and
+times the British way, without changing the accent of the voice.
+
+In Chinese and Japanese, ask your agent for a line break after each sentence.
+Micdrop splits sentences on Western punctuation followed by a space, so the
+voice would otherwise wait for the end of the answer.
+
+## Options
+
+| Option       | Default                | Description                                                                      |
+| ------------ | ---------------------- | -------------------------------------------------------------------------------- |
+| `voice`      | The language's first   | A stock voice by name, or a recording to clone, `{ path, transcript, language }` |
+| `language`   | The voice's, else `en` | One of the nine language codes, `en-GB`, or a locale such as `fr-FR`             |
+| `seed`       | Random                 | Sampling seed, so the same sentence comes out the same way                       |
+| `threads`    | Chosen by the runtime  | CPU threads                                                                      |
+| `hfToken`    | `HF_TOKEN`             | Hugging Face token of an account that accepted the terms                         |
+| `cacheDir`   | `HF_HUB_CACHE`         | Hugging Face cache folder, `~/.cache/huggingface/hub` when unset                 |
+| `modelDir`   | Optional               | Folder holding the model files, instead of downloading them                      |
+| `runtimeDir` | Optional               | Folder holding the NeuTTS runtime, instead of downloading it                     |
+| `warmup`     | `true`                 | Speaks one word at startup, so the first sentence of the call starts sooner      |
+
+## Events
+
+| Event    | Payload    | Description                                                                            |
+| -------- | ---------- | -------------------------------------------------------------------------------------- |
+| `Audio`  | `Buffer`   | A chunk of audio, PCM 16 bits, mono, at `tts.sampleRate` (24 kHz), ready to be played. |
+| `Failed` | `string[]` | Synthesis failed, with the text that stayed unspoken.                                  |
+
+See the [TTS interface](./custom) for the full contract.
+
+## Latency
+
+These times come from a MacBook Pro M2, on the CPU, in French, with the model
+already in the cache.
+
+| Step                                 | Time        |
+| ------------------------------------ | ----------- |
+| Loading the model and the first word | ~0.3 s      |
+| First audio of a sentence            | 30 to 65 ms |
+| Generating four seconds of speech    | ~0.2 s      |
+| Stopping on an interruption          | 20 to 30 ms |
+
+The audio is sent to the client as it is generated, and starts on the first
+word, without a silence before it.
+
+## Several calls at once
+
+Micdrop loads the model once and shares it across every call and every
+language. The sentences are generated one after the other, on a worker thread
+that leaves the event loop of your server free. When several calls ask for a
+sentence at the same moment, the last one waits for the others:
+
+| Calls asking at once | First audio of the last one |
+| -------------------- | --------------------------- |
+| 1                    | ~55 ms                      |
+| 2                    | ~0.3 s                      |
+| 4                    | ~0.65 s                     |
+| 8                    | ~1.2 s                      |
+
+These were measured on the same MacBook, with a French sentence of four
+seconds. Should the worker crash, the sentences it was given emit `Failed` and
+the next sentence starts a new worker.
+
+The Node process holds about 300 MB with the model loaded.
+
+## Privacy
+
+Neither the text, the audio nor the recordings leave your machine. The NeuTTS
+runtime can count its use for Neuphonic, and Micdrop turns that off.
+
+## Running without internet access
+
+On a machine that reaches neither Hugging Face nor PyPI, pass folders that hold
+the files already:
+
+```typescript
+const tts = new NeuTTS({
+  voice: 'camille',
+  modelDir: '/opt/neutts/model',
+  runtimeDir: '/opt/neutts/runtime',
+})
+```
+
+`modelDir` holds the files of the
+[Hugging Face repo](https://huggingface.co/neuphonic/neutts-mini-1), and
+`runtimeDir` is a copy of the `runtime-…` folder found in
+`~/.cache/micdrop/neutts` on a machine with the same system and processor.
+
+## NeuTTS, Phonon or Piper
+
+- [Phonon](./phonon) speaks 15 languages with 165 voices. Its English model is
+  free for commercial use whatever your revenue, while its other languages are
+  for non commercial use only. It clones a voice through Gradium's API.
+- [Piper](./piper) speaks 53 languages and uses the least memory, with voices
+  that sound less natural.
+- [Pocket TTS](./pocket-tts) clones a voice in Node as well, in English only.
+
+The [local text to speech guide](../local-models/text-to-speech) compares all
+of them.
+
+## License
+
+`@micdrop/neutts` is released under the MIT license. The model and the runtime
+it downloads are under the
+[NeuTTS Open License 1.1](https://github.com/neuphonic/neutts/blob/main/LICENSE).
+Commercial use is free under 1 million US dollars of annual revenue, counting
+the companies under common control with yours. From there on, it needs a license
+from [Neuphonic](https://www.neuphonic.com). The voice encoder is under Apache
+2.0 and the Japanese dictionary under BSD 3-Clause.
+
+The stock voices come from recordings of the FLEURS and VCTK datasets under CC
+BY 4.0, which asks for a credit:
+[the list of recordings](https://github.com/neuphonic/neutts/blob/main/neutts/voices/VOICES.md)
+names each one.

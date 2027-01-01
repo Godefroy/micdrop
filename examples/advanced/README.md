@@ -180,6 +180,12 @@ curl -LO $BASE/fr_FR-siwis-medium.onnx.json
 Every voice of the [samples page](https://rhasspy.github.io/piper-samples/) is
 downloaded the same way, with its own path in the repository.
 
+For a local voice in nine languages that starts within 65 ms, accept the terms
+of [NeuTTS Mini 1](https://huggingface.co/neuphonic/neutts-mini-1) on Hugging
+Face, then put a token of that account in `HF_TOKEN` (or run `hf auth login`).
+The NeuTTS entry stays greyed out without a token, and downloads its model on
+the first call.
+
 For a local English voice that clones a recording, extract the Pocket TTS
 archive into `examples/advanced/server/models`, where the demo looks for it:
 

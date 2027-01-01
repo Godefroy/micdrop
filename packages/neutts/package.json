@@ -1,0 +1,55 @@
+{
+  "name": "@micdrop/neutts",
+  "version": "1.0.0",
+  "description": "Local NeuTTS text to speech for @micdrop/server",
+  "author": "Godefroy de Compreignac",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "rm -rf dist && tsup",
+    "dev": "tsup --watch",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Godefroy/micdrop.git",
+    "directory": "packages/neutts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "microphone",
+    "audio",
+    "voice",
+    "conversation",
+    "neutts",
+    "neuphonic",
+    "local",
+    "offline",
+    "tts",
+    "voice-cloning"
+  ],
+  "dependencies": {
+    "@huggingface/hub": "^2.18.1",
+    "fflate": "^0.8.2",
+    "koffi": "^3.6.0"
+  },
+  "peerDependencies": {
+    "@micdrop/server": ">=2.15.0"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.12",
+    "tsup": "^9.0.0",
+    "tsx": "^4.20.6",
+    "typescript": "^6.0.3"
+  }
+}
