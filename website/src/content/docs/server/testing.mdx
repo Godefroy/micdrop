@@ -316,7 +316,7 @@ it('hears a question spoken with a pause', async () => {
 })
 ```
 
-`readWav()` reads a PCM16 WAV file at any rate, mono or stereo, and brings it to mono at 16 kHz, the audio the server hears. `tone(ms)` and `silence(ms)` synthesize a loud tone and silence, enough for a volume VAD. `encodeWav(pcm, sampleRate, path)` writes a WAV file, to listen to what a test heard.
+`readWav()` reads a WAV file, PCM in 16, 24 or 32 bits or float, at any rate, mono or stereo, and brings it to mono at 16 kHz, the audio the server hears. `tone(ms)` and `silence(ms)` synthesize a loud tone and silence, enough for a volume VAD. `encodeWav(pcm, sampleRate, path)` writes a WAV file, to listen to what a test heard.
 
 ### Who finds the turns
 

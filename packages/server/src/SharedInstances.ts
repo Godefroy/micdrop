@@ -40,25 +40,29 @@ export class SharedInstances<T> {
    * The key can be any JSON-serializable value, usually an array of the
    * options that define the instance. Concurrent callers get the same promise
    * instead of loading the model twice.
+   *
+   * `create` receives a function that forgets this instance, for one that may
+   * break later. It leaves alone a newer instance under the same key.
    */
-  load(key: unknown, create: () => Promise<T>): Promise<T> {
+  load(key: unknown, create: (forget: () => void) => Promise<T>): Promise<T> {
     const id = typeof key === 'string' ? key : JSON.stringify(key)
     this.expire(id)
     const existing = this.entries.get(id)
     if (existing) return existing
 
-    let loading: Promise<T>
+    let loading: Promise<T> | undefined
+    const forget = () => {
+      if (loading && this.entries.get(id) === loading) this.delete(key)
+    }
     try {
-      loading = create()
+      loading = create(forget)
     } catch (error) {
       // Report a synchronous throw as a rejection, without keeping an entry
       return Promise.reject(error)
     }
 
     // A failed download must not poison the cache, the next call retries it
-    loading.catch(() => {
-      if (this.entries.get(id) === loading) this.entries.delete(id)
-    })
+    loading.catch(forget)
 
     this.entries.set(id, loading)
     const { ttl } = this.options

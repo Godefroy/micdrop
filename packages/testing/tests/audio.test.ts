@@ -65,10 +65,10 @@ describe('WAV files', () => {
     assert.equal(audioDuration(readWav(path)), 100)
   })
 
-  it('refuses anything but PCM16', () => {
+  it('refuses a format it cannot read', () => {
     const wav = encodeWav(tone(10))
-    wav.writeUInt16LE(32, 34)
-    assert.throws(() => decodeWav(wav), /Only PCM16/)
+    wav.writeUInt16LE(8, 34)
+    assert.throws(() => decodeWav(wav), /not supported/)
     assert.throws(() => decodeWav(Buffer.from('nope')), /Not a WAV/)
   })
 })

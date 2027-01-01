@@ -1,4 +1,4 @@
-import { getDefaultLogger, SharedInstances } from '@micdrop/server'
+import { ModelWorker, SharedInstances } from '@micdrop/server'
 import { join } from 'path'
 import { Worker } from 'worker_threads'
 import {
@@ -9,12 +9,11 @@ import {
   ModelSource,
 } from './hub'
 import type {
-  NeuTTSLanguage,
-  NeuTTSLocale,
-  VoiceFile,
+  CreateVoiceRequest,
+  GenerateRequest,
   WorkerData,
-  WorkerReply,
   WorkerRequest,
+  WorkerResult,
 } from './protocol'
 import { loadRuntime, Runtime } from './runtime'
 
@@ -26,35 +25,13 @@ export interface SynthesizerOptions {
   threads?: number
 }
 
-export interface GenerateOptions {
-  voice: VoiceFile
-  text: string
-  language: NeuTTSLocale
-  seed: number
+export interface GenerateOptions extends Omit<GenerateRequest, 'type'> {
   /** Returns false to stop the generation, the utterance being cancelled. */
   onAudio: (samples: Float32Array) => boolean
   signal?: AbortSignal
 }
 
-export interface CreateVoiceOptions {
-  encoder: string
-  samples: Float32Array
-  sampleRate: number
-  transcript: string
-  language: NeuTTSLanguage
-  outPath: string
-}
-
 const WORKER_PATH = join(__dirname, 'worker.mjs')
-
-interface Job {
-  onAudio?: (samples: Float32Array) => void
-  resolve: (warnings: string[]) => void
-  reject: (error: Error) => void
-}
-
-// Left to itself, a union loses the fields its members do not share
-type WithoutId<T> = T extends unknown ? Omit<T, 'id'> : never
 
 /**
  * The model, loaded on a worker thread of its own.
@@ -64,34 +41,19 @@ type WithoutId<T> = T extends unknown ? Omit<T, 'id'> : never
  * model, and spreads it over several cores.
  */
 export class Synthesizer {
-  private counter = 0
-  private jobs = new Map<number, Job>()
-  // Set once the worker crashed or exited: every pending job was rejected
-  // with it, and so is every later one
-  private death?: Error
-
   private constructor(
-    private readonly worker: Worker,
-    readonly runtime: Runtime,
-    // Called once when the worker dies, so the cache forgets this instance
-    private readonly onDeath: () => void
-  ) {
-    worker.on('message', (message: WorkerReply) => this.handleReply(message))
-    worker.on('error', (error) =>
-      this.die(error instanceof Error ? error : new Error(String(error)))
-    )
-    worker.on('exit', (code) =>
-      this.die(new Error(`NeuTTS worker exited with code ${code}`))
-    )
-    // The shared instance lives as long as the process, it must not keep it
-    // up when it has nothing to say. Done once the listeners are on, since
-    // adding one refs the worker again.
-    worker.unref()
-  }
+    private readonly worker: ModelWorker<
+      undefined,
+      WorkerRequest,
+      WorkerResult,
+      Float32Array
+    >,
+    readonly runtime: Runtime
+  ) {}
 
   static async load(
     options: SynthesizerOptions,
-    onDeath: () => void = () => {}
+    onDeath?: () => void
   ): Promise<Synthesizer> {
     const runtime = await loadRuntime(options.runtimeDir)
     const modelDir = await loadModelFiles(
@@ -105,112 +67,31 @@ export class Synthesizer {
       decoder: join(modelDir, DECODER),
       threads: options.threads,
     }
-    const worker = new Worker(WORKER_PATH, { workerData })
-
-    return new Promise((resolve, reject) => {
-      // The loading listeners go away once settled, the synthesizer puts its
-      // own on, so a later error is not swallowed by this promise
-      const settle = () => {
-        worker.off('message', handleMessage)
-        worker.off('error', handleError)
-        worker.off('exit', handleExit)
-      }
-      const handleMessage = (message: WorkerReply) => {
-        settle()
-        if (message.type === 'ready') {
-          resolve(new Synthesizer(worker, runtime, onDeath))
-        } else {
-          worker.terminate()
-          const reason = message.type === 'loadFailed' ? message.message : ''
-          reject(new Error(`NeuTTS failed to load: ${reason}`))
-        }
-      }
-      const handleError = (error: Error) => {
-        settle()
-        reject(error)
-      }
-      const handleExit = (code: number) => {
-        settle()
-        reject(
-          new Error(`NeuTTS worker exited with code ${code} while loading`)
-        )
-      }
-      worker.on('message', handleMessage)
-      worker.on('error', handleError)
-      worker.on('exit', handleExit)
+    const worker = await ModelWorker.load<
+      undefined,
+      WorkerRequest,
+      WorkerResult,
+      Float32Array
+    >(new Worker(WORKER_PATH, { workerData }), {
+      name: 'NeuTTS',
+      component: 'tts',
+      onDeath,
     })
+    return new Synthesizer(worker, runtime)
   }
 
   /** Generates one sentence, handing its audio over as it comes. */
   async generate(options: GenerateOptions): Promise<void> {
     const { signal, onAudio, ...request } = options
-    if (signal?.aborted) return
-
-    const cancelled = new SharedArrayBuffer(4)
-    const flag = new Int32Array(cancelled)
-    const cancel = () => Atomics.store(flag, 0, 1)
-    signal?.addEventListener('abort', cancel, { once: true })
-    try {
-      await this.run({ type: 'generate', ...request, cancelled }, (samples) => {
-        // Audio already on its way when the cancel was asked for
-        if (Atomics.load(flag, 0)) return
-        if (!onAudio(samples)) cancel()
-      })
-    } finally {
-      signal?.removeEventListener('abort', cancel)
-    }
+    await this.worker.run(
+      { type: 'generate', ...request },
+      { signal, onProgress: onAudio }
+    )
   }
 
   /** Writes the voice of a recording, and returns what may be wrong in it. */
-  createVoice(options: CreateVoiceOptions): Promise<string[]> {
-    return this.run({ type: 'createVoice', ...options })
-  }
-
-  private run(
-    request: WithoutId<WorkerRequest>,
-    onAudio?: Job['onAudio']
-  ): Promise<string[]> {
-    if (this.death) return Promise.reject(this.death)
-    const id = ++this.counter
-    return new Promise((resolve, reject) => {
-      this.jobs.set(id, { onAudio, resolve, reject })
-      this.worker.ref()
-      this.worker.postMessage({ ...request, id })
-    })
-  }
-
-  /**
-   * Rejects every pending job and makes the cache load a new worker.
-   *
-   * An error event is followed by an exit event, only the first one counts.
-   */
-  private die(error: Error) {
-    if (this.death) return
-    this.death = error
-    // Shared by every call, so it logs outside of any of them
-    getDefaultLogger()
-      .child({ component: 'tts', provider: 'NeuTTS' })
-      .error('Worker died', { error })
-
-    const jobs = [...this.jobs.values()]
-    this.jobs.clear()
-    for (const job of jobs) job.reject(error)
-    this.worker.terminate().catch(() => {})
-    this.onDeath()
-  }
-
-  private handleReply(message: WorkerReply) {
-    if (!('id' in message)) return
-    const job = this.jobs.get(message.id)
-    if (!job) return
-    if (message.type === 'audio') {
-      job.onAudio?.(message.samples)
-      return
-    }
-    this.jobs.delete(message.id)
-    if (!this.jobs.size) this.worker.unref()
-    if (message.type === 'failed') job.reject(new Error(message.message))
-    else job.resolve(message.warnings ?? [])
+  createVoice(options: Omit<CreateVoiceRequest, 'type'>): Promise<string[]> {
+    return this.worker.run({ type: 'createVoice', ...options })
   }
 }
 
@@ -227,12 +108,6 @@ export function loadSynthesizer(
     options.japanese,
     options.threads ?? null,
   ]
-  const loading: Promise<Synthesizer> = synthesizers.load(key, () =>
-    Synthesizer.load(options, () => {
-      // The call after a crash loads a new worker instead of getting the dead
-      // one back. A newer worker under the same key is left alone.
-      if (synthesizers.get(key) === loading) synthesizers.delete(key)
-    })
-  )
-  return loading
+  // The call after a crash loads a new worker instead of getting the dead one
+  return synthesizers.load(key, (forget) => Synthesizer.load(options, forget))
 }

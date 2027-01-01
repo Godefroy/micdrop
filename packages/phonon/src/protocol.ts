@@ -30,20 +30,17 @@ export interface WorkerData {
   conditions?: string[]
 }
 
-export type WorkerRequest =
-  | {
-      type: 'generate'
-      id: number
-      voicePath?: string
-      text: string
-      temperature: number
-      seed: number
-    }
-  | { type: 'cancel'; id: number }
+/** What the worker says of the model once loaded. */
+export interface ModelInfo {
+  sampleRate: number
+  /** Languages the model was trained for, as its config lists them. */
+  languages: string[]
+}
 
-export type WorkerReply =
-  | { type: 'ready'; sampleRate: number; languages: string[] }
-  | { type: 'loadFailed'; message: string }
-  | { type: 'audio'; id: number; samples: Float32Array }
-  | { type: 'done'; id: number }
-  | { type: 'failed'; id: number; message: string }
+export interface WorkerRequest {
+  /** No voice prompt when left out, for a model whose voice is a condition. */
+  voicePath?: string
+  text: string
+  temperature: number
+  seed: number
+}

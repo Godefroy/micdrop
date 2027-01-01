@@ -36,32 +36,26 @@ export interface VoiceFile {
   language: NeuTTSLanguage
 }
 
-export type WorkerRequest =
-  | {
-      type: 'generate'
-      id: number
-      voice: VoiceFile
-      text: string
-      language: NeuTTSLocale
-      seed: number
-      /** One Int32, set to 1 to stop the generation. */
-      cancelled: SharedArrayBuffer
-    }
-  | {
-      type: 'createVoice'
-      id: number
-      encoder: string
-      samples: Float32Array
-      sampleRate: number
-      transcript: string
-      language: NeuTTSLanguage
-      /** Where the `.mtv` file is written. */
-      outPath: string
-    }
+export interface GenerateRequest {
+  type: 'generate'
+  voice: VoiceFile
+  text: string
+  language: NeuTTSLocale
+  seed: number
+}
 
-export type WorkerReply =
-  | { type: 'ready' }
-  | { type: 'loadFailed'; message: string }
-  | { type: 'audio'; id: number; samples: Float32Array }
-  | { type: 'done'; id: number; warnings?: string[] }
-  | { type: 'failed'; id: number; message: string }
+export interface CreateVoiceRequest {
+  type: 'createVoice'
+  encoder: string
+  samples: Float32Array
+  sampleRate: number
+  transcript: string
+  language: NeuTTSLanguage
+  /** Where the `.mtv` file is written. */
+  outPath: string
+}
+
+export type WorkerRequest = GenerateRequest | CreateVoiceRequest
+
+/** What may be wrong in the voice just made, nothing for a sentence. */
+export type WorkerResult = string[]

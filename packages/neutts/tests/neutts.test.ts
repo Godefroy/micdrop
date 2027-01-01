@@ -5,7 +5,6 @@ import { NEUTTS_LANGUAGES } from '../src/protocol'
 import { extractRuntime, findWheel } from '../src/runtime'
 import { baseLanguage, parseLanguage, splitText } from '../src/text'
 import { NEUTTS_VOICES } from '../src/voices'
-import { readWav } from '../src/wav'
 
 describe('parseLanguage', () => {
   it('reads a locale as its language', () => {
@@ -93,44 +92,5 @@ describe('runtime', () => {
       ]
     )
     assert.throws(() => extractRuntime(wheel, 'neutts.dll'), /neutts\.dll/)
-  })
-})
-
-describe('readWav', () => {
-  function wav(format: number, channels: number, bits: number, data: Buffer) {
-    const header = Buffer.alloc(44)
-    header.write('RIFF', 0)
-    header.writeUInt32LE(36 + data.length, 4)
-    header.write('WAVEfmt ', 8)
-    header.writeUInt32LE(16, 16)
-    header.writeUInt16LE(format, 20)
-    header.writeUInt16LE(channels, 22)
-    header.writeUInt32LE(16000, 24)
-    header.writeUInt16LE(bits, 34)
-    header.write('data', 36)
-    header.writeUInt32LE(data.length, 40)
-    return Buffer.concat([header, data])
-  }
-
-  it('mixes the channels of a PCM file', () => {
-    const data = Buffer.alloc(8)
-    ;[16384, 0, -32768, -32768].forEach((s, i) => data.writeInt16LE(s, i * 2))
-    const { samples, sampleRate } = readWav(wav(1, 2, 16, data))
-    assert.equal(sampleRate, 16000)
-    assert.deepEqual([...samples], [0.25, -1])
-  })
-
-  it('reads 24 bits and float files', () => {
-    const pcm = Buffer.alloc(3)
-    pcm.writeIntLE(-(2 ** 22), 0, 3)
-    assert.deepEqual([...readWav(wav(1, 1, 24, pcm)).samples], [-0.5])
-    const float = Buffer.alloc(4)
-    float.writeFloatLE(0.5)
-    assert.deepEqual([...readWav(wav(3, 1, 32, float)).samples], [0.5])
-  })
-
-  it('refuses another file', () => {
-    assert.throws(() => readWav(Buffer.from('ID3 not a wav file')), /Not a wav/)
-    assert.throws(() => readWav(wav(7, 1, 8, Buffer.alloc(2))), /not supported/)
   })
 })

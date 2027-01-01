@@ -104,6 +104,22 @@ describe('SharedInstances', () => {
     assert.equal(await instances.load(['a'], create), 'instance 3')
     assert.equal(await instances.load(['b'], create), 'instance 2')
   })
+
+  it('lets an instance that broke forget itself, not a newer one', async () => {
+    const instances = new SharedInstances<string>()
+    const forgets: (() => void)[] = []
+    const load = () =>
+      instances.load(
+        'key',
+        async (forget) => `instance ${forgets.push(forget)}`
+      )
+
+    assert.equal(await load(), 'instance 1')
+    forgets[0]()
+    assert.equal(await load(), 'instance 2')
+    forgets[0]()
+    assert.equal(await load(), 'instance 2')
+  })
 })
 
 describe('SharedInstances with a ttl', () => {

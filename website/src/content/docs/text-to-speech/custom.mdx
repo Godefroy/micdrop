@@ -486,6 +486,79 @@ there is one, `delete(key)` forgets one that broke, a crashed worker for
 instance, so the next call loads a new one, and `clear()` forgets them all.
 Releasing what a forgotten instance holds is left to the caller.
 
+### Running a Local Model on a Worker Thread
+
+A model computing on the main thread holds the audio of every other call.
+`ModelWorker` is the main thread side of a model running on a
+[worker thread](https://nodejs.org/api/worker_threads.html): it waits for the
+load, matches the replies with the jobs, cancels them, and rejects the pending
+ones when the worker crashes. It needs Node.
+
+```typescript
+import { ModelWorker, SharedInstances } from '@micdrop/server'
+import { Worker } from 'worker_threads'
+
+type Info = { sampleRate: number }
+type Request = { text: string }
+
+const workers = new SharedInstances<
+  ModelWorker<Info, Request, void, Float32Array>
+>()
+
+function loadWorker(model: string) {
+  // `forget` drops a worker that died, so the next call loads a new one
+  return workers.load([model], (forget) =>
+    ModelWorker.load(new Worker('./worker.mjs', { workerData: { model } }), {
+      name: 'MyModel',
+      component: 'tts',
+      onDeath: forget,
+    })
+  )
+}
+
+// In the synthesize() method of a SentenceTTS
+const worker = await loadWorker('my-model')
+await worker.run(
+  { text },
+  {
+    signal,
+    // Returns false once the utterance is cancelled, which stops the job
+    onProgress: (samples) => this.emitAudio(float32ToPcm16(samples)),
+  }
+)
+```
+
+The worker says it is ready, then answers each job with any number of
+`progress` messages and one `done` or `failed`. The `cancelled` flag is shared
+memory, so it can be read in the middle of a generation that never gives the
+thread back.
+
+```typescript
+// worker.mjs
+import { parentPort, workerData } from 'worker_threads'
+
+const model = await loadModel(workerData.model)
+parentPort.postMessage({
+  type: 'ready',
+  info: { sampleRate: model.sampleRate },
+})
+
+parentPort.on('message', ({ id, request, cancelled }) => {
+  try {
+    for (const progress of model.generate(request.text)) {
+      if (Atomics.load(cancelled, 0)) break
+      parentPort.postMessage({ type: 'progress', id, progress })
+    }
+    parentPort.postMessage({ type: 'done', id })
+  } catch (error) {
+    parentPort.postMessage({ type: 'failed', id, message: String(error) })
+  }
+})
+```
+
+A model that fails to load answers `{ type: 'loadFailed', message }` instead of
+`ready`.
+
 ## Audio Format Considerations
 
 ### Output Format

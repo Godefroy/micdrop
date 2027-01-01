@@ -1,10 +1,11 @@
+import type { ModelWorkerJob, ModelWorkerReply } from '@micdrop/server'
 import koffi from 'koffi'
 import { parentPort, workerData } from 'worker_threads'
 import type {
   VoiceFile,
   WorkerData,
-  WorkerReply,
   WorkerRequest,
+  WorkerResult,
 } from './protocol'
 
 /**
@@ -32,7 +33,10 @@ const NEURAL_ENGINE_OFF = 2
 const port = parentPort!
 const data = workerData as WorkerData
 
-function reply(message: WorkerReply, transfer?: ArrayBuffer[]) {
+function reply(
+  message: ModelWorkerReply<undefined, WorkerResult, Float32Array>,
+  transfer?: ArrayBuffer[]
+) {
   port.postMessage(message, transfer ?? [])
 }
 
@@ -97,7 +101,11 @@ function load() {
     return voices.get(key)
   }
 
-  function handle(request: WorkerRequest): string[] | undefined {
+  function handle({
+    id,
+    request,
+    cancelled,
+  }: ModelWorkerJob<WorkerRequest>): WorkerResult {
     if (request.type === 'createVoice') {
       const warnings: [number] = [0]
       check(
@@ -116,10 +124,9 @@ function load() {
       return VOICE_WARNINGS.filter((_, bit) => warnings[0] & (1 << bit))
     }
 
-    const { id, voice, text, language, seed } = request
-    const cancelled = new Int32Array(request.cancelled)
+    const { voice, text, language, seed } = request
     // Cancelled while it was waiting for its turn
-    if (Atomics.load(cancelled, 0)) return
+    if (Atomics.load(cancelled, 0)) return []
     check(
       synthesize(
         model[0],
@@ -133,7 +140,7 @@ function load() {
             // The library reuses its buffer once the callback returns
             const view = koffi.view(pointer, Number(count) * 4)
             const samples = new Float32Array(view.slice(0))
-            reply({ type: 'audio', id, samples }, [samples.buffer])
+            reply({ type: 'progress', id, progress: samples }, [samples.buffer])
           }
           return 1
         },
@@ -141,16 +148,16 @@ function load() {
         null
       )
     )
+    return []
   }
 
-  port.on('message', (request: WorkerRequest) => {
+  port.on('message', (job: ModelWorkerJob<WorkerRequest>) => {
     try {
-      const warnings = handle(request)
-      reply({ type: 'done', id: request.id, warnings })
+      reply({ type: 'done', id: job.id, result: handle(job) })
     } catch (error) {
       reply({
         type: 'failed',
-        id: request.id,
+        id: job.id,
         message: error instanceof Error ? error.message : String(error),
       })
     }
@@ -159,7 +166,7 @@ function load() {
 
 try {
   load()
-  reply({ type: 'ready' })
+  reply({ type: 'ready', info: undefined })
 } catch (error) {
   reply({
     type: 'loadFailed',

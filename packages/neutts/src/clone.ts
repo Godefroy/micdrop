@@ -1,3 +1,4 @@
+import { decodeWav, mixToMono } from '@micdrop/server'
 import { createHash, randomUUID } from 'crypto'
 import { existsSync } from 'fs'
 import { mkdir, readFile, rename, rm } from 'fs/promises'
@@ -6,7 +7,6 @@ import { loadModelFiles, ModelSource, VOICE_ENCODER } from './hub'
 import type { NeuTTSLanguage, VoiceFile } from './protocol'
 import { getCacheDir } from './runtime'
 import type { Synthesizer } from './synthesizer'
-import { readWav } from './wav'
 
 /** A recording to clone, or the voice file made from one. */
 export interface NeuTTSVoiceSample {
@@ -41,7 +41,7 @@ export async function cloneVoice(
   const voice = { path: join(dir, `${hash}.mtv`), transcript, language }
   if (existsSync(voice.path)) return { voice, warnings: [] }
 
-  const { samples, sampleRate } = readWav(file)
+  const { samples, channels, sampleRate } = decodeWav(file)
   const modelDir = await loadModelFiles([VOICE_ENCODER], model)
   await mkdir(dir, { recursive: true })
   // Written aside then moved, so a voice in the cache is always whole
@@ -49,7 +49,7 @@ export async function cloneVoice(
   try {
     const warnings = await synthesizer.createVoice({
       encoder: join(modelDir, VOICE_ENCODER),
-      samples,
+      samples: mixToMono(samples, channels),
       sampleRate,
       transcript,
       language,

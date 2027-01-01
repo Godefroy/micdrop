@@ -4,19 +4,17 @@ export interface WorkerData {
   vad: string
 }
 
-export type WorkerRequest = {
-  type: 'transcribe'
-  id: number
-  /** Mono audio at 16 kHz, between -1 and 1. */
+/** What the worker says of the model once loaded. */
+export interface ModelInfo {
+  /** Languages of the model, as its file names them. */
+  languages: string[]
+}
+
+export interface WorkerRequest {
+  /** Mono audio at 16 kHz, between -1 and 1. Handed over to the worker. */
   samples: Float32Array
-  /** A code of the model, as `ready` listed them. */
+  /** A code among the languages of the model. */
   language: string
   beam: number
   keyterms?: string
 }
-
-export type WorkerReply =
-  | { type: 'ready'; languages: string[] }
-  | { type: 'loadFailed'; message: string }
-  | { type: 'transcript'; id: number; text: string }
-  | { type: 'failed'; id: number; message: string }

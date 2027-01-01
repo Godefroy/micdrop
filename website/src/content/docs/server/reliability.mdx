@@ -114,7 +114,7 @@ A Micdrop server runs every call of the process side by side, each in its own `M
 The [load test](https://github.com/Godefroy/micdrop/tree/main/benchmarks) runs the server in its own process, one `MicdropServer` per WebSocket, on providers that answer at once, so the numbers show what Micdrop adds and nothing else. Each call speaks five turns of one second of audio at real time pace, and waits for an answer of one second of voice.
 
 ```bash
-pnpm build:vad && pnpm build:server
+pnpm build
 pnpm bench:load --calls 1000 --turns 5
 ```
 

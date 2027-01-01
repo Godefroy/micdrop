@@ -6,7 +6,7 @@ show what the SDK adds and nothing else. No paid API is called.
 ## Load test
 
 ```bash
-pnpm build:vad && pnpm build:server
+pnpm build
 pnpm bench:load --calls 1000 --turns 5
 ```
 

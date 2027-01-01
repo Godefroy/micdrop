@@ -1,5 +1,10 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { DEFAULT_SAMPLE_RATE, Pcm16Resampler } from '@micdrop/server'
+import {
+  decodeWav as decodeWavSamples,
+  DEFAULT_SAMPLE_RATE,
+  float32ToPcm16,
+  Pcm16Resampler,
+} from '@micdrop/server'
 
 /** The audio of a WAV file */
 export interface WavAudio {
@@ -11,8 +16,8 @@ export interface WavAudio {
 }
 
 /**
- * Reads a WAV file holding PCM16, in the format the server hears: mono at
- * 16 kHz, whatever the rate and channels of the file
+ * Reads a WAV file in the format the server hears: PCM16 mono at 16 kHz,
+ * whatever the format, the rate and the channels of the file
  * @param source - Path of the file, or its bytes
  * @returns PCM16 mono at 16 kHz
  */
@@ -23,56 +28,12 @@ export function readWav(source: string | Buffer | Uint8Array): Buffer {
 }
 
 /**
- * Reads the samples of a WAV file
- * @throws When the file holds anything but PCM16
+ * Reads the samples of a WAV file, whatever their format, as PCM16
+ * @throws When the file is not a WAV file, or is a compressed one
  */
 export function decodeWav(bytes: Buffer): WavAudio {
-  if (
-    bytes.toString('ascii', 0, 4) !== 'RIFF' ||
-    bytes.toString('ascii', 8, 12) !== 'WAVE'
-  ) {
-    throw new Error('Not a WAV file')
-  }
-  let offset = 12
-  let format:
-    | {
-        audioFormat: number
-        channels: number
-        sampleRate: number
-        bits: number
-      }
-    | undefined
-  while (offset + 8 <= bytes.length) {
-    const id = bytes.toString('ascii', offset, offset + 4)
-    const size = bytes.readUInt32LE(offset + 4)
-    const body = offset + 8
-    if (id === 'fmt ') {
-      format = {
-        audioFormat: bytes.readUInt16LE(body),
-        channels: bytes.readUInt16LE(body + 2),
-        sampleRate: bytes.readUInt32LE(body + 4),
-        bits: bytes.readUInt16LE(body + 14),
-      }
-    } else if (id === 'data') {
-      if (!format) throw new Error('The WAV file has no format before its data')
-      // 0xfffe is WAVE_FORMAT_EXTENSIBLE, PCM when its bits say so
-      const isPcm = format.audioFormat === 1 || format.audioFormat === 0xfffe
-      if (!isPcm || format.bits !== 16) {
-        throw new Error(
-          `Only PCM16 WAV files are read, this one has format ${format.audioFormat} with ${format.bits} bits`
-        )
-      }
-      const end = Math.min(bytes.length, body + size)
-      return {
-        pcm: bytes.subarray(body, end - ((end - body) % 2)),
-        sampleRate: format.sampleRate,
-        channels: format.channels,
-      }
-    }
-    // Chunks are padded to an even size
-    offset = body + size + (size % 2)
-  }
-  throw new Error('The WAV file has no data')
+  const { samples, ...audio } = decodeWavSamples(bytes)
+  return { pcm: float32ToPcm16(samples), ...audio }
 }
 
 /**

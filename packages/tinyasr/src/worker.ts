@@ -1,9 +1,10 @@
+import type { ModelWorkerJob, ModelWorkerReply } from '@micdrop/server'
 import { readFileSync } from 'fs'
 import { dirname, join } from 'path'
 import { fileURLToPath } from 'url'
 import { parentPort, workerData } from 'worker_threads'
 import { gunzipSync } from 'zlib'
-import type { WorkerData, WorkerReply, WorkerRequest } from './protocol'
+import type { ModelInfo, WorkerData, WorkerRequest } from './protocol'
 
 /**
  * Runs the tinyasr WebAssembly module off the main thread.
@@ -70,7 +71,7 @@ const wasmDir = join(dirname(fileURLToPath(import.meta.url)), 'wasm')
 let tinyasr: TinyAsrExports
 let models = 0
 
-function reply(message: WorkerReply) {
+function reply(message: ModelWorkerReply<ModelInfo, string>) {
   port.postMessage(message)
 }
 
@@ -164,7 +165,7 @@ function load() {
   const languages = Array.from({ length: count }, (_, index) =>
     readString(tinyasr.tinyasr_lang(models, index))
   )
-  reply({ type: 'ready', languages })
+  reply({ type: 'ready', info: { languages } })
 }
 
 function transcribe(request: WorkerRequest): string {
@@ -221,11 +222,11 @@ function transcribe(request: WorkerRequest): string {
   }
 }
 
-port.on('message', (request: WorkerRequest) => {
+port.on('message', ({ id, request }: ModelWorkerJob<WorkerRequest>) => {
   try {
-    reply({ type: 'transcript', id: request.id, text: transcribe(request) })
+    reply({ type: 'done', id, result: transcribe(request) })
   } catch (error) {
-    reply({ type: 'failed', id: request.id, message: String(error) })
+    reply({ type: 'failed', id, message: String(error) })
   }
 })
 
