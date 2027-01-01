@@ -3,6 +3,7 @@ title: 'GDPR Compliant Voice AI: EU-Hosted STT, LLM and TTS in 2026'
 h1: 'EU-hosted speech to text, LLM and text to speech providers for a GDPR voice agent in 2026'
 summary: 'Pick the European speech to text API, language model and voice that keep a voice agent in the EU. We rank 15 providers on region, retention, plan and price.'
 date: 2026-11-30
+update: 2027-01-01
 author: godefroy
 image: ./thumbnail.jpg
 keywords:
@@ -91,6 +92,17 @@ Each stage has its own ranking. Companies based in the EU come first, then those
 | **Amazon Polly** | US | Frankfurt region | Self-serve | May be used to improve Amazon services unless your organisation opts out | $30 per 1M generative characters |
 
 Prices are pay as you go list prices before tax. Volume plans go lower. The Mistral price leaves out its 10% EU surcharge, while the Azure and Google prices are their EU prices. The Bedrock price is the in-region price in Ireland. Both Gradium ranges come from its credit price, about $30 to $44 per million depending on the plan.
+
+## Which speech to text APIs keep the audio in the EU
+
+Speech to text is the stage that receives the raw voice of your users, so it carries most of the GDPR risk of a voice agent. Three questions sort the providers: where the audio is processed, how long it is kept, and whether the provider trains on it.
+
+- Reson8 runs everything in the Netherlands, and Gladia names the EU as its default server. Gradium, Speechmatics, AssemblyAI and Deepgram need you to call their EU host, at `eu.api.gradium.ai`, `eu.rt.speechmatics.com`, `streaming.eu.assemblyai.com` and `api.eu.deepgram.com`.
+- Soniox creates the region per project on request in its console. Azure AI Speech keeps audio in the region of the Speech resource you create. Amazon Transcribe streams from Frankfurt or Ireland.
+- Reson8, Soniox, Speechmatics and Azure AI Speech document that they do not store real-time audio. Gradium offers zero retention as a setting on its paid plans.
+- Deepgram keeps requests for model improvement unless you send `mip_opt_out=true`, and Amazon Transcribe may use content to improve the service unless your AWS organisation sets an opt-out policy. Gladia's pricing page and compliance hub give two different answers on training self-serve data.
+
+An EU region rarely covers everything. AssemblyAI and Deepgram keep account and billing data in the US, and Soniox may process it outside the EU. OpenAI and ElevenLabs keep their EU processing for approved or Enterprise customers. These terms come from the providers' documentation read on 30 November 2026. None of this replaces a signed DPA, and it guarantees no compliance.
 
 ## The speech to text providers
 
