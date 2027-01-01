@@ -3,7 +3,7 @@ export function unlock(audioContext: AudioContext): void {
   const events = ['touchstart', 'touchend', 'mousedown', 'keydown']
 
   const unlock = async () => {
-    unlockSafari(audioContext)
+    playSilence(audioContext)
     if (audioContext.state === 'suspended') {
       await audioContext.resume()
     }
@@ -17,7 +17,7 @@ export function unlock(audioContext: AudioContext): void {
 
 // safari/ios hack - inspired by https://codepen.io/kslstn/pen/pagLqL
 // unlock audioContext - call when interactive (button click)
-function unlockSafari(audioContext: AudioContext): void {
+export function playSilence(audioContext: AudioContext): void {
   // create empty buffer and play it to unlock audioContext when interactive
   const source = audioContext.createBufferSource()
   source.buffer = audioContext.createBuffer(1, 1, 22050)

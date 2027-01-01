@@ -16,6 +16,7 @@ export function getSpeakerOutput(): AudioNode | undefined {
 
 export * from '@micdrop/client'
 export * from './audio/audioContext'
+export * from './audio/clockWatch'
 export * from './audio/WebAudioSink'
 export * from './audio/WebMic'
 export * from './audio/WebSpeaker'
@@ -28,7 +29,21 @@ export * from './audio/WebSpeaker'
 export function registerWebAudio() {
   Mic.setDriver(new WebMic())
   Speaker.setDriver(new WebSpeaker())
-  setMicdropStorage(localStorage)
+  const storage = getLocalStorage()
+  if (storage) setMicdropStorage(storage)
+}
+
+/**
+ * The `localStorage` of the page, when there is one. The browser of an app (an
+ * Android WebView) may have none, where it reads null, and a page whose
+ * storage is blocked throws on the mere read.
+ */
+function getLocalStorage(): Storage | undefined {
+  try {
+    return globalThis.localStorage ?? undefined
+  } catch {
+    return undefined
+  }
 }
 
 registerWebAudio()

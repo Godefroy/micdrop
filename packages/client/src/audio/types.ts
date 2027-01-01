@@ -87,6 +87,12 @@ export interface SpeakerDriverEvents {
   StopPlaying: []
   /** Level of the audio being played */
   Volume: [number]
+  /**
+   * The audio engine stopped running while a call uses it (true), or runs
+   * again (false). Nothing is heard nor recorded in the meantime, and a tap on
+   * the page is often what the platform waits for to let it run again.
+   */
+  Blocked: [boolean]
 }
 
 /**
@@ -94,6 +100,11 @@ export interface SpeakerDriverEvents {
  */
 export abstract class SpeakerDriver extends EventEmitter<SpeakerDriverEvents> {
   abstract get isPlaying(): boolean
+
+  /** Whether the audio engine is stuck while a call uses it, see `Blocked` */
+  get isBlocked(): boolean {
+    return false
+  }
 
   /** Identifier of the output device in use, when the system reports one */
   abstract get deviceId(): string | undefined
