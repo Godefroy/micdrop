@@ -12,7 +12,12 @@ const RESUME_DELAY = 500 // ms
  */
 export function resumeContext(context: AudioContext): void {
   if (context.state === 'running' || context.state === 'closed') return
-  context.resume().catch(() => undefined)
+  context.resume().catch((error) => {
+    Speaker.logger.warn('Resuming the audio context failed', {
+      error,
+      state: context.state,
+    })
+  })
 }
 
 /**

@@ -141,6 +141,11 @@ export interface MicdropState {
   isAssistantSpeaking: boolean
   isMicStarted: boolean
   isMicMuted: boolean
+  /**
+   * The audio engine is stuck: nothing is heard nor recorded until it runs
+   * again, which a tap on the page often brings, see `Speaker.isBlocked`
+   */
+  isAudioBlocked: boolean
   micDeviceId: string | undefined
   speakerDeviceId: string | undefined
   micDevices: MicdropDevice[]
@@ -207,6 +212,7 @@ export class MicdropClient
     // Add speaker listener
     Speaker.on('StartPlaying', this.onSpeakerStartPlaying)
     Speaker.on('StopPlaying', this.onSpeakerStopPlaying)
+    Speaker.on('Blocked', this.onSpeakerBlocked)
 
     // Refresh the lists when the user plugs a headset in
     Mic.on('DeviceChange', this.updateDevices)
@@ -314,6 +320,10 @@ export class MicdropClient
     return Mic.isStarted
   }
 
+  get isAudioBlocked(): boolean {
+    return Speaker.isBlocked
+  }
+
   get isMicMuted(): boolean {
     return this.micRecorder?.isPaused ?? false
   }
@@ -369,6 +379,7 @@ export class MicdropClient
       isAssistantSpeaking: this.isAssistantSpeaking,
       isMicStarted: this.isMicStarted,
       isMicMuted: this.isMicMuted,
+      isAudioBlocked: this.isAudioBlocked,
       conversation: this.conversation,
       partialAssistantMessage: this.partialAssistantMessage,
       error: this.error,
@@ -949,6 +960,12 @@ export class MicdropClient
     if (!this.reconnectTimer) return
     clearTimeout(this.reconnectTimer)
     this.reconnectTimer = undefined
+  }
+
+  private onSpeakerBlocked = (blocked: boolean) => {
+    if (blocked) this.logger.warn('The audio engine is stuck')
+    else this.logger.info('The audio engine runs again')
+    this.notifyStateChange()
   }
 
   private onSpeakerStartPlaying = () => {

@@ -1,6 +1,5 @@
 import { MicDriver, MicdropDevice } from '@micdrop/client'
-import { audioContext } from './audioContext'
-import { resumeContext } from './keepRunning'
+import { assertWebAudio, audioContext, unlockAudio } from './audioContext'
 import { initPcmProcessor } from './pcm-processor'
 import { stopStream } from './stopStream'
 
@@ -83,7 +82,7 @@ export class WebMic extends MicDriver {
   start(deviceId?: string): Promise<void> {
     // The microphone records through the context too, and a start often comes
     // from a gesture, which some browsers want for this
-    resumeContext(audioContext)
+    unlockAudio()
 
     // The same request is already on its way
     if (this.attempt && this.attempt.requested === deviceId) {
@@ -134,6 +133,14 @@ export class WebMic extends MicDriver {
     let stream: MediaStream | undefined
     let settled: string | undefined
     try {
+      assertWebAudio()
+      if (!navigator.mediaDevices?.getUserMedia) {
+        // An insecure page, or the browser of an app that records nothing
+        throw new DOMException(
+          'This browser gives no access to the microphone',
+          'NotSupportedError'
+        )
+      }
       await waitForRelease(requested, signal)
       if (signal.aborted) return
 

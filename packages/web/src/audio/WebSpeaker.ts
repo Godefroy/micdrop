@@ -1,10 +1,12 @@
 import {
+  Mic,
   MicdropDevice,
   Pcm16AudioStream,
   Speaker,
   SpeakerDriver,
 } from '@micdrop/client'
-import { audioContext } from './audioContext'
+import { assertWebAudio, audioContext } from './audioContext'
+import { watchClock } from './clockWatch'
 import { resumeContext } from './keepRunning'
 import { listDevices } from './WebMic'
 import { WebAudioSink } from './WebAudioSink'
@@ -56,6 +58,13 @@ export class WebSpeaker extends SpeakerDriver {
   private _deviceId: string | undefined
   // Device changes take turns, so the last one asked for is the one heard
   private routing: Promise<void> = Promise.resolve()
+  // Watches the clock of the context while started, see watchClock()
+  private stopWatch: (() => void) | undefined
+  private _isBlocked = false
+
+  get isBlocked(): boolean {
+    return this._isBlocked
+  }
 
   get isPlaying(): boolean {
     return this.state.status === 'started' && this.state.stream.isPlaying
@@ -75,6 +84,7 @@ export class WebSpeaker extends SpeakerDriver {
    * whose microphone just opened, at every call
    */
   async start(): Promise<void> {
+    assertWebAudio()
     // Opening the microphone may have stopped the output meanwhile
     resumeContext(audioContext)
     if (this.state.status === 'started') {
@@ -90,6 +100,17 @@ export class WebSpeaker extends SpeakerDriver {
     stream.on('Volume', (volume) => this.emit('Volume', volume))
 
     sink.output.connect(audioContext.destination)
+    this.stopWatch = watchClock(audioContext, {
+      isInUse: () => Mic.isStarted || this.isPlaying,
+      isHidden: () =>
+        typeof document !== 'undefined' &&
+        document.visibilityState === 'hidden',
+      resume: () => resumeContext(audioContext),
+      onBlockedChange: (blocked) => {
+        this._isBlocked = blocked
+        this.emit('Blocked', blocked)
+      },
+    })
     this.state = {
       status: 'started',
       sink,
@@ -126,6 +147,8 @@ export class WebSpeaker extends SpeakerDriver {
     const state = this.state
     if (state.status !== 'started') return
     this.state = { status: 'stopped' }
+    this.stopWatch?.()
+    this.stopWatch = undefined
     state.stream.destroy()
     state.sink.output.disconnect()
     closeOutput(state.output)

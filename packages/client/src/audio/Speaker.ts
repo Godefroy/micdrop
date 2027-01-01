@@ -14,6 +14,8 @@ export interface SpeakerEvents {
   StopPlaying: void
   /** Level of the audio being played */
   Volume: [number]
+  /** The audio engine is stuck (true) or runs again (false), see `isBlocked` */
+  Blocked: [boolean]
 }
 
 /**
@@ -62,11 +64,13 @@ export class SpeakerController extends EventEmitter<SpeakerEvents> {
       this.driver.off('StartPlaying', this.onStartPlaying)
       this.driver.off('StopPlaying', this.onStopPlaying)
       this.driver.off('Volume', this.onVolume)
+      this.driver.off('Blocked', this.onBlocked)
     }
     this.driver = driver
     driver.on('StartPlaying', this.onStartPlaying)
     driver.on('StopPlaying', this.onStopPlaying)
     driver.on('Volume', this.onVolume)
+    driver.on('Blocked', this.onBlocked)
   }
 
   getDriver(): SpeakerDriver {
@@ -80,6 +84,16 @@ export class SpeakerController extends EventEmitter<SpeakerEvents> {
 
   get isPlaying(): boolean {
     return this.driver?.isPlaying ?? false
+  }
+
+  /**
+   * Whether the audio engine is stuck while a call uses it. The browser of an
+   * app (a WebView) may keep it stopped until the page is tapped: the
+   * assistant then seems to speak while nothing is heard, and the microphone
+   * records nothing. Ask the user to tap the page when it is true.
+   */
+  get isBlocked(): boolean {
+    return this.driver?.isBlocked ?? false
   }
 
   get deviceId(): string | undefined {
@@ -160,6 +174,7 @@ export class SpeakerController extends EventEmitter<SpeakerEvents> {
     this.volume = -Infinity
     this.emit('StopPlaying')
   }
+  private onBlocked = (blocked: boolean) => this.emit('Blocked', blocked)
   private onVolume = (volume: number) => {
     this.volume = volume
     this.emit('Volume', volume)

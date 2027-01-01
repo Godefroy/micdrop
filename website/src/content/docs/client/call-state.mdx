@@ -28,28 +28,29 @@ See [MicdropClient](./utility-classes/micdrop-client#state) for more details.
 
 The `MicdropState` object contains these properties:
 
-| Property                  | Type                  | Description                          |
-| ------------------------- | --------------------- | ------------------------------------ |
-| `status`                  | `MicdropStatus`       | Where the call stands, see below     |
-| `activity`                | `MicdropActivity`     | Who has the floor, see below         |
-| `isStarting`              | `boolean`             | Call is connecting and starting      |
-| `isStarted`               | `boolean`             | Call is active and ready             |
-| `isReconnecting`          | `boolean`             | Call is attempting to reconnect      |
-| `isMuted`                 | `boolean`             | Call is muted, and still running     |
-| `isPaused`                | `boolean`             | Call is paused (no audio processing) |
-| `isListening`             | `boolean`             | Ready to detect user speech          |
-| `isProcessing`            | `boolean`             | Processing user input on server      |
-| `isUserSpeaking`          | `boolean`             | User voice detected                  |
-| `isAssistantSpeaking`     | `boolean`             | Assistant audio playing              |
-| `isMicStarted`            | `boolean`             | Microphone is active                 |
-| `isMicMuted`              | `boolean`             | Microphone is muted                  |
-| `micDeviceId`             | `string`              | Active microphone device ID          |
-| `speakerDeviceId`         | `string`              | Active speaker device ID             |
-| `micDevices`              | `MicdropDevice[]`     | Available microphones                |
-| `speakerDevices`          | `MicdropDevice[]`     | Available speakers                   |
-| `conversation`            | `MicdropConversation` | Message history                      |
-| `partialAssistantMessage` | `string`              | Answer being written, if streamed    |
-| `error`                   | `MicdropClientError`  | Current error if any                 |
+| Property                  | Type                  | Description                           |
+| ------------------------- | --------------------- | ------------------------------------- |
+| `status`                  | `MicdropStatus`       | Where the call stands, see below      |
+| `activity`                | `MicdropActivity`     | Who has the floor, see below          |
+| `isStarting`              | `boolean`             | Call is connecting and starting       |
+| `isStarted`               | `boolean`             | Call is active and ready              |
+| `isReconnecting`          | `boolean`             | Call is attempting to reconnect       |
+| `isMuted`                 | `boolean`             | Call is muted, and still running      |
+| `isPaused`                | `boolean`             | Call is paused (no audio processing)  |
+| `isListening`             | `boolean`             | Ready to detect user speech           |
+| `isProcessing`            | `boolean`             | Processing user input on server       |
+| `isUserSpeaking`          | `boolean`             | User voice detected                   |
+| `isAssistantSpeaking`     | `boolean`             | Assistant audio playing               |
+| `isMicStarted`            | `boolean`             | Microphone is active                  |
+| `isMicMuted`              | `boolean`             | Microphone is muted                   |
+| `isAudioBlocked`          | `boolean`             | Audio engine stuck, waiting for a tap |
+| `micDeviceId`             | `string`              | Active microphone device ID           |
+| `speakerDeviceId`         | `string`              | Active speaker device ID              |
+| `micDevices`              | `MicdropDevice[]`     | Available microphones                 |
+| `speakerDevices`          | `MicdropDevice[]`     | Available speakers                    |
+| `conversation`            | `MicdropConversation` | Message history                       |
+| `partialAssistantMessage` | `string`              | Answer being written, if streamed     |
+| `error`                   | `MicdropClientError`  | Current error if any                  |
 
 ## Status and Activity
 

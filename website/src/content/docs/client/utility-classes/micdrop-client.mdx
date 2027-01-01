@@ -161,6 +161,10 @@ interface MicdropState {
   // True if the microphone is muted
   isMicMuted: boolean
 
+  // True if the audio engine is stuck: nothing is heard nor recorded until
+  // the page is tapped, see Troubleshooting
+  isAudioBlocked: boolean
+
   // The ID of the microphone device in use
   micDeviceId: string | undefined
 

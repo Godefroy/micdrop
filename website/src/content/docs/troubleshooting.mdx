@@ -127,6 +127,24 @@ where it stands, see [Echo and interruptions](./client/vad#echo-and-interruption
 Browsers keep audio locked until the user interacts with the page. Call
 `Micdrop.start()` from a click or tap handler, never on page load.
 
+## The assistant seems to speak forever, with no sound, in the browser of an app
+
+A link opened from Facebook, Instagram or LinkedIn on Android loads in the
+app's own browser, an Android WebView. It may keep the audio engine stopped
+until the page is tapped, and then the assistant seems to speak while nothing
+is heard and the microphone records nothing. The state says so with
+`isAudioBlocked`, a couple of seconds into it: show a message that asks the
+user to tap the page, which lets the sound run again.
+
+Call `unlockAudio()` from `@micdrop/web` first thing in the handler of the
+button that starts the call, before anything is awaited: some of these
+browsers only let the sound run inside the handler of the tap itself.
+
+Many of these browsers give no access to the microphone at all. The start
+then fails with a `Mic` error, `NotAllowedError` without any prompt, or
+`NotSupportedError` when the page gets no `navigator.mediaDevices`. Ask the
+user to open the link in Chrome or Safari.
+
 ## Answers come too late
 
 Most of the delay is the silence the client waits for before it ends your
